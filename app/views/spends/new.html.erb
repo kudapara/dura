@@ -1,0 +1,24 @@
+<%= sheet do %>
+  <h2>Spend from <%= @envelope.emoji %> <%= @envelope.name %></h2>
+  <p class="hint">Counts against the <%= @envelope.name %> budget.</p>
+  <%= form_with url: envelope_spends_path(@envelope), scope: :spend,
+        data: { controller: "spend receipt", spend_budget_id_value: @envelope.id, spend_budget_name_value: @envelope.name,
+                receipt_url_value: direct_uploads_path } do |f| %>
+    <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
+    <label class="f" for="spend_amount">How much?</label>
+    <%= money_input "spend[amount]", @amount, id: "spend_amount", autofocus: true, required: true, data: { spend_target: "amount", action: "input->spend#update" } %>
+    <label class="f" for="spend_note">What for?</label>
+    <%= text_field_tag "spend[note]", @note, id: "spend_note", class: "inp", placeholder: "e.g. Bread, milk, tomatoes", maxlength: 500 %>
+    <label class="f" for="spend_cash_envelope_id">Whose cash did you actually hand over?</label>
+    <select class="inp" id="spend_cash_envelope_id" name="spend[cash_envelope_id]" data-spend-target="cash" data-action="spend#update">
+      <%= envelope_options(@cash_envelopes, selected: @cash_envelope_id, snapshot: @snapshot) %>
+    </select>
+    <p class="note" data-spend-target="preview" aria-live="polite"></p>
+    <label class="f">Receipt</label>
+    <button type="button" class="receipt-btn" data-action="receipt#pick" data-receipt-target="label"><span style="font-size:1.6rem" aria-hidden="true">📷</span><span>Snap the receipt</span></button>
+    <input type="file" accept="image/*" capture="environment" hidden data-receipt-target="file" data-action="receipt#upload" aria-label="Receipt photo">
+    <%= hidden_field_tag "spend[receipt_signed_id]", nil, data: { receipt_target: "signedId" } %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full" data-spend-target="submit" data-receipt-target="submit">Pay <%= Current.household.currency_symbol %>0</button>
+  <% end %>
+<% end %>

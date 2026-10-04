@@ -1,0 +1,18 @@
+<%= sheet do %>
+  <div style="width:220px;margin:6px auto 0" class="pigart">
+    <%= render "tables/pig_svg", pct: @snapshot.piggy_pct, poke: true, uid: "sheet" %>
+  </div>
+  <div class="stage-meta">
+    <div class="big"><%= money(@piggy.balance_cents) %></div>
+    <div class="sm">
+      <% if @piggy.goal_cents.positive? %>
+        <%= (@snapshot.piggy_pct * 100).floor %>% of <%= money(@piggy.goal_cents) %> for <%= @piggy.goal_name.presence || "the goal" %>
+      <% else %>No goal set<% end %>
+    </div>
+  </div>
+  <div class="acts">
+    <%= link_to "Feed it", feed_piggy_path, class: "pri" %>
+    <%= link_to "Take out", new_envelope_move_path(@piggy) %>
+    <%= link_to "Goal", edit_piggy_path %>
+  </div>
+<% end %>

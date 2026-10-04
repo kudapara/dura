@@ -1,0 +1,72 @@
+<% content_for :title, "Settings" %>
+<div class="wrap page">
+  <%= link_to "← Back to the table", root_path, class: "back" %>
+  <h1>Settings</h1>
+  <%= flash_messages %>
+
+  <div class="card">
+    <h2>Household</h2>
+    <%= form_with model: Current.household, url: household_path(Current.household), method: :patch do |f| %>
+      <%= f.label :name, "Household name", class: "f" %><%= f.text_field :name, class: "inp", disabled: !current_membership.owner? %>
+      <div class="row">
+        <div><%= f.label :currency_symbol, class: "f" %><%= f.text_field :currency_symbol, class: "inp", maxlength: 4, disabled: !current_membership.owner? %></div>
+        <div><%= f.label :month_start_day, "Month starts on day", class: "f" %><%= f.number_field :month_start_day, class: "inp", min: 1, max: 28, disabled: !current_membership.owner? %></div>
+      </div>
+      <%= f.label :time_zone, class: "f" %>
+      <%= f.select :time_zone, ActiveSupport::TimeZone.all.map { |z| [z.to_s, z.tzinfo.identifier] }.uniq(&:last), {}, class: "inp", disabled: !current_membership.owner? %>
+      <% if current_membership.owner? %><%= f.submit "Save settings", class: "btn pri full" %><% end %>
+    <% end %>
+  </div>
+
+  <div class="card" id="envelopes">
+    <h2>Envelopes</h2>
+    <% @envelopes.each_with_index do |e, i| %>
+      <div class="member">
+        <span class="bd"><%= e.label %><br><span class="role"><%= e.budget? ? "#{money(e.monthly_budget_cents)} a month" : "No budget" %> · <%= money(e.balance_cents) %> inside</span></span>
+        <%= button_to "↑", envelope_path(e, move: "up"), method: :patch, class: "del", disabled: i.zero?, aria: { label: "Move #{e.name} up" } %>
+        <%= button_to "↓", envelope_path(e, move: "down"), method: :patch, class: "del", disabled: i == @envelopes.size - 1, aria: { label: "Move #{e.name} down" } %>
+        <%= link_to "Edit", edit_envelope_path(e), class: "del" %>
+      </div>
+    <% end %>
+    <% if @archived.any? %>
+      <p class="small">Archived: <%= @archived.map(&:name).to_sentence %></p>
+    <% end %>
+    <%= link_to "+ New envelope", new_envelope_path, class: "btn full" %>
+  </div>
+
+  <div class="card">
+    <h2>Cash</h2>
+    <%= link_to "🧮 Count everything", count_everything_path, class: "btn full" %>
+    <%= link_to "Funding sources", funding_sources_path, class: "btn full" %>
+    <%= link_to "Month summary", month_summary_path, class: "btn full" %>
+  </div>
+
+  <div class="card">
+    <h2>People</h2>
+    <%= link_to "Members & invitations", memberships_path, class: "btn full" %>
+    <%= link_to "Your account & devices", account_path, class: "btn full" %>
+    <%= link_to "Join another household", new_join_path, class: "btn full" %>
+    <%= button_to "Explore with sample data", demo_households_path, class: "btn full" %>
+  </div>
+
+  <div class="card">
+    <h2>Your data</h2>
+    <div class="row">
+      <%= link_to "Export CSV", export_path(format: :csv), class: "btn", data: { turbo: false } %>
+      <%= link_to "Export JSON", export_path(format: :json), class: "btn", data: { turbo: false } %>
+    </div>
+  </div>
+
+  <% if current_membership.owner? %>
+    <div class="card">
+      <h2 class="danger" style="border:0">Delete household</h2>
+      <p class="note">This permanently deletes every envelope, entry and receipt. Type <b><%= Current.household.name %></b> to confirm.</p>
+      <%= form_with url: household_path(Current.household), method: :delete, data: { turbo_confirm: "This can't be undone. Delete everything?" } do %>
+        <%= text_field_tag :confirm_name, nil, class: "inp", aria: { label: "Household name" }, autocomplete: "off" %>
+        <button type="submit" class="btn full danger">Delete <%= Current.household.name %></button>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= button_to "Sign out", session_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
+</div>

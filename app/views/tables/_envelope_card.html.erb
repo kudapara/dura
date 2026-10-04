@@ -1,0 +1,11 @@
+<a class="slot" id="<%= dom_id(envelope, :card) %>" href="/envelopes/<%= envelope.id %>" data-turbo-frame="sheet"
+   style="--tilt:<%= snapshot.tilt(envelope) %>deg" aria-label="Open <%= envelope.name %> envelope, <%= household.format_money(envelope.balance_cents) %> inside">
+  <%= render "tables/envelope_art", envelope: envelope, household: household, snapshot: snapshot %>
+  <span class="cap">
+    <% if envelope.budget? %>
+      <%= household.format_money(snapshot.spent_cents(envelope)) %> of <%= household.format_money(envelope.monthly_budget_cents) %> spent
+    <% else %>
+      No monthly budget
+    <% end %>
+  </span>
+</a>

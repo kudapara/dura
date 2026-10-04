@@ -1,0 +1,14 @@
+<%= sheet title: "Entry" do %>
+  <ul class="list"><%= render "entries/entry", entry: @entry, household: Current.household, envelopes: @envelopes %></ul>
+  <% if @entry.receipt.attached? %>
+    <div class="lightbox"><img src="<%= receipt_path(@entry, variant: "full") %>" alt="Receipt"></div>
+  <% end %>
+  <% if (x = @entry.receipt_extraction).present? %>
+    <div class="extract">
+      <b>Receipt reading (check it):</b> <%= x["merchant"] %>, <%= x["date"] %>, total <%= Current.household.currency_symbol %><%= x["total"] %>
+      <% if @entry.kind == "spend" && @entry.reversible? && Money.parse(x["total"].to_s) != @entry.spend.amount_cents %>
+        <br><%= link_to "Use #{Current.household.currency_symbol}#{x["total"]} as the amount", edit_entry_path(@entry, amount: x["total"]) %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

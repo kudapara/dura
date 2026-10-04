@@ -1,0 +1,2 @@
+<%= turbo_stream.remove "coach_message_limited" %>
+<%= turbo_stream.append "coach_thread", partial: "coaches/message", locals: { message: @limited } %>

@@ -1,0 +1,20 @@
+<% content_for :title, "Count everything" %>
+<div class="wrap page">
+  <%= link_to "← Settings", settings_path, class: "back" %>
+  <h1>Count everything</h1>
+  <%= flash_messages %>
+  <% if @envelope %>
+    <p class="small">Envelope <%= @step + 1 %> of <%= @envelopes.size %></p>
+    <div class="card">
+      <h2><%= @envelope.piggy? ? "🐷" : @envelope.emoji %> <%= @envelope.name %></h2>
+      <%= render "cash_counts/form", envelope: @envelope, counted: nil, reason: nil, step: @step, error: nil %>
+      <%= link_to "Skip this one", count_everything_path(step: @step + 1), class: "btn full" %>
+    </div>
+  <% else %>
+    <div class="empty">
+      <h2>All counted</h2>
+      <p class="hint">Every envelope has been checked.</p>
+      <%= link_to "Back to the table", root_path, class: "btn pri" %>
+    </div>
+  <% end %>
+</div>

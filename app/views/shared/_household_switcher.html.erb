@@ -1,0 +1,13 @@
+<% if memberships.size > 1 %>
+  <form method="post" class="switcher" data-controller="switcher" action="<%= switch_household_path(Current.household) %>">
+    <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>">
+    <label for="household-switch">Table</label>
+    <select id="household-switch" data-action="switcher#go">
+      <% memberships.sort_by(&:id).each do |m| %>
+        <option value="<%= m.household_id %>" data-url="<%= switch_household_path(m.household_id) %>" <%= "selected" if m.household_id == Current.household.id %>>
+          <%= m.household.name %><%= " (sample)" if m.household.demo? %>
+        </option>
+      <% end %>
+    </select>
+  </form>
+<% end %>

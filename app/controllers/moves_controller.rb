@@ -1,0 +1,37 @@
+class MovesController < ApplicationController
+  before_action :set_envelope
+
+  def new
+    prepare_form
+  end
+
+  def create
+    from_id = move_params[:from_id].presence || @envelope.id
+    entry = Ledger::MoveCash.call(household: Current.household, user: Current.user,
+      from_id: from_id, to_id: move_params[:to_id], amount_cents: Money.parse(move_params[:amount]), note: move_params[:note])
+    from, to = entry.envelope_postings.partition { |p| p.amount_cents.negative? }.map { |ps| ps.first.envelope_id }
+    to_envelope = Current.household.envelopes.find(to)
+    effects = if to_envelope.piggy?
+      [ [ "coins", 0 ], [ "sfx", 0, "coins" ], [ "sfx", 450, "oink" ] ]
+    else
+      [ [ "fly", 0, from, to ], [ "sfx", 0, "paper" ] ]
+    end
+    render_ledger_success(entry, effects: effects)
+  end
+
+  private
+    def set_envelope
+      @envelope = Current.household.envelopes.active.find(params[:envelope_id])
+    end
+
+    def prepare_form
+      @snapshot = Ledger::Snapshot.new(Current.household)
+      @targets = @snapshot.envelopes.reject { |e| e.id == @envelope.id }
+      @to_id = params[:move] ? move_params[:to_id] : params[:to_id]
+      @amount = move_params[:amount] if params[:move]
+    end
+
+    def move_params
+      params.fetch(:move, {}).permit(:from_id, :to_id, :amount, :note)
+    end
+end

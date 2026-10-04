@@ -1,29 +1,52 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title><%= content_for(:title) || "Dura" %></title>
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title><%= content_for(:title) || "Kitchen Table" %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Dura">
+    <meta name="application-name" content="Kitchen Table">
     <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#E4E9DC" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#163E37" media="(prefers-color-scheme: dark)">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <% if authenticated? %>
+      <meta name="current-user-id" content="<%= Current.user.id %>">
+      <meta name="sound-enabled" content="<%= Current.user.sound_enabled %>">
+    <% end %>
+    <meta name="currency-symbol" content="<%= Current.household&.currency_symbol || "$" %>">
+    <meta name="turbo-refresh-method" content="morph">
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
+  <body data-controller="sound" data-sound-url-value="<%= account_path %>">
     <%= yield %>
+
+    <% if authenticated? && Current.household %>
+      <div class="veil" data-controller="sheet" data-action="click->sheet#backdrop keydown@window->sheet#keydown">
+        <div class="panel" role="dialog" aria-modal="true" aria-label="Sheet">
+          <%= turbo_frame_tag "sheet", data: { sheet_target: "frame" } %>
+        </div>
+      </div>
+    <% end %>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <% if flash[:effects].present? %>
+      <%= turbo_stream_action_tag "effects", "data-effects": flash[:effects] %>
+    <% end %>
+    <script type="module" nonce="<%= content_security_policy_nonce %>">
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/service-worker.js")
+    </script>
   </body>
 </html>

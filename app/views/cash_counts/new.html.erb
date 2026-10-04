@@ -1,0 +1,4 @@
+<%= sheet do %>
+  <h2>Count <%= @envelope.emoji %> <%= @envelope.name %></h2>
+  <%= render "form", envelope: @envelope, counted: @counted, reason: @reason, step: @step, error: @error %>
+<% end %>

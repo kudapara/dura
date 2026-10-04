@@ -1,0 +1,42 @@
+<% content_for :title, "Activity" %>
+<%= turbo_stream_from Current.household, :ledger %>
+<div class="wrap page">
+  <%= link_to "← Back to the table", root_path, class: "back" %>
+  <h1>Activity</h1>
+  <p class="hint">Every note in and out, newest first.</p>
+  <%= flash_messages %>
+  <%= form_with url: entries_path, method: :get, class: "filters", data: { controller: "autosubmit", action: "change->autosubmit#submit", turbo_action: "replace" } do %>
+    <select name="envelope_id" class="inp" aria-label="Envelope">
+      <option value="">All envelopes</option>
+      <% @envelopes.values.sort_by { |e| [e.position, e.id] }.each do |e| %>
+        <option value="<%= e.id %>" <%= "selected" if @filters["envelope_id"] == e.id.to_s %>><%= e.label %><%= " (archived)" if e.archived? %></option>
+      <% end %>
+    </select>
+    <select name="kind" class="inp" aria-label="Kind">
+      <option value="">Everything</option>
+      <% { "cash_in" => "Cash in", "spend" => "Spends", "move" => "Moves", "settle" => "Settles", "adjustment" => "Count adjustments" }.each do |k, label| %>
+        <option value="<%= k %>" <%= "selected" if @filters["kind"] == k %>><%= label %></option>
+      <% end %>
+    </select>
+    <select name="member" class="inp" aria-label="Recorded by">
+      <option value="">Anyone</option>
+      <% @members.each do |u| %>
+        <option value="<%= u.id %>" <%= "selected" if @filters["member"] == u.id.to_s %>><%= u.display_name %></option>
+      <% end %>
+    </select>
+    <input type="month" name="month" class="inp" value="<%= @filters["month"] %>" aria-label="Month">
+    <label class="full"><input type="checkbox" name="undone" value="1" <%= "checked" if @filters["undone"] == "1" %>> Show undone</label>
+  <% end %>
+  <% if @entries.empty? %>
+    <p class="note">Nothing yet. Cash in to get started.</p>
+  <% end %>
+  <ul class="list" id="activity_entries">
+    <%= render partial: "entries/entry", collection: @entries, as: :entry, locals: { household: Current.household, envelopes: @envelopes } %>
+  </ul>
+  <% if @more %>
+    <%= turbo_frame_tag "entries_page_#{@page + 1}", src: entries_path(@filters.merge(page: @page + 1)), loading: :lazy do %>
+      <span class="lazy-more">Loading more…</span>
+    <% end %>
+  <% end %>
+</div>
+<%= render "tables/dock" %>

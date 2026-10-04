@@ -1,0 +1,39 @@
+<%= sheet do %>
+  <h2>Cash in</h2>
+  <p class="hint">Record the exchange, then stuff the envelopes.</p>
+  <%= form_with url: cash_ins_path, scope: :cash_in, data: { controller: "cash-in", action: "input->cash-in#update" } do %>
+    <fieldset style="border:0;padding:0;margin:0">
+      <legend class="f">Where did the money come from?</legend>
+      <div class="chips">
+        <% @sources.each do |source| %>
+          <label class="chip"><%= radio_button_tag "cash_in[funding_source_id]", source.id, source.id.to_s == @source_id.to_s, data: { action: "sound#play", sound_name_param: "tick" } %><%= source.name %></label>
+        <% end %>
+      </div>
+    </fieldset>
+    <div class="row">
+      <div><label class="f" for="cash_in_electronic">Sent electronically</label>
+        <%= money_input "cash_in[electronic]", @values[:electronic], id: "cash_in_electronic", class: "inp", autofocus: true, data: { cash_in_target: "electronic" } %></div>
+      <div><label class="f" for="cash_in_cash">Cash in hand</label>
+        <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", class: "inp", data: { cash_in_target: "cash" } %></div>
+    </div>
+    <p class="note" data-cash-in-target="fx" aria-live="polite"></p>
+    <label class="f">Stuff the envelopes</label>
+    <% @snapshot.envelopes.each do |envelope| %>
+      <% need = @snapshot.need_cents(envelope) %>
+      <div class="split">
+        <label class="nm" for="split_<%= envelope.id %>"><%= envelope.piggy? ? "🐷" : envelope.emoji %> <%= envelope.name %>
+          <% if need.positive? %><br><span class="need">needs <%= money(need) %> to cover the month</span><% end %></label>
+        <%= text_field_tag "cash_in[splits][#{envelope.id}]", @values.dig(:splits, envelope.id.to_s), id: "split_#{envelope.id}",
+              class: "inp", inputmode: "decimal", placeholder: "0", autocomplete: "off",
+              data: { cash_in_target: "split", need: need, piggy: envelope.piggy? } %>
+      </div>
+    <% end %>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="btn" data-action="cash-in#fill">Fill to budget</button>
+      <button type="button" class="btn" data-action="cash-in#rest">Rest to piggy</button>
+    </div>
+    <p class="note" data-cash-in-target="left" aria-live="polite"></p>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full" data-cash-in-target="submit" disabled>Stuff the envelopes</button>
+  <% end %>
+<% end %>

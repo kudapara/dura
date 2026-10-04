@@ -1,0 +1,29 @@
+<% content_for :title, "Money coach" %>
+<%= turbo_stream_from Current.household, Current.user, :coach %>
+<div class="wrap page" data-controller="coach">
+  <%= link_to "← Back to the table", root_path, class: "back" %>
+  <h1>✨ Money coach</h1>
+  <p class="hint">Reads only this household's envelopes and activity.</p>
+  <% unless @configured %>
+    <p class="note warn"><%= Coach::UNCONFIGURED_MESSAGE %></p>
+  <% end %>
+  <div class="chips">
+    <% Coach::QUICK_PROMPTS.each do |prompt| %>
+      <button type="button" class="chip" data-action="coach#ask" data-coach-prompt-param="<%= prompt %>"><%= prompt %></button>
+    <% end %>
+  </div>
+  <div class="coach-thread" id="coach_thread" data-coach-target="thread">
+    <% if @messages.empty? %>
+      <div class="coach-msg assistant" id="coach_intro">Pick a question or ask your own.</div>
+    <% end %>
+    <%= render partial: "coaches/message", collection: @messages, as: :message %>
+  </div>
+  <div class="coach-form">
+    <%= form_with url: coach_messages_path, scope: :message, class: "row", data: { coach_target: "form", action: "turbo:submit-end->coach#submitted" } do %>
+      <%= text_field_tag "message[content]", nil, class: "inp", placeholder: "Ask anything about your money", maxlength: 500,
+            aria: { label: "Ask the coach" }, data: { coach_target: "input" }, autocomplete: "off" %>
+      <button type="submit" class="btn pri" style="flex:.35" data-action="sound#play" data-sound-name-param="coin">Ask</button>
+    <% end %>
+  </div>
+</div>
+<%= render "tables/dock" %>

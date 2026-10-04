@@ -1,0 +1,3 @@
+<%= turbo_stream.remove "coach_intro" %>
+<%= turbo_stream.append "coach_thread", partial: "coaches/message", locals: { message: @question } %>
+<%= turbo_stream.append "coach_thread", partial: "coaches/message", locals: { message: @reply } %>

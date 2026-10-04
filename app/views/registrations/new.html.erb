@@ -1,0 +1,13 @@
+<% content_for :title, "Create an account" %>
+<div class="wrap auth">
+  <p class="brand">Kitchen Table</p>
+  <p class="hint">One account each. You'll share a household with your partner.</p>
+  <%= form_with model: @user, url: registration_path do |f| %>
+    <% if @user.errors.any? %><%= form_error @user.errors.full_messages.to_sentence %><% end %>
+    <%= f.label :first_name, class: "f" %><%= f.text_field :first_name, class: "inp", required: true, autofocus: true, autocomplete: "given-name" %>
+    <%= f.label :email_address, "Email", class: "f" %><%= f.email_field :email_address, class: "inp", required: true, autocomplete: "username" %>
+    <%= f.label :password, class: "f" %><%= f.password_field :password, class: "inp", required: true, minlength: 8, maxlength: 72, autocomplete: "new-password" %>
+    <%= f.submit "Create account", class: "btn pri full" %>
+  <% end %>
+  <p class="alt">Already have one? <%= link_to "Sign in", new_session_path %></p>
+</div>
