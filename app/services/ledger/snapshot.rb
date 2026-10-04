@@ -1,0 +1,111 @@
+module Ledger
+  # Read model for the Table and month summary: balances come from the cache,
+  # budget usage and exchange cost from the month's live entries.
+  class Snapshot
+    attr_reader :household, :range
+
+    def initialize(household, at: Time.current)
+      @household = household
+      @range = household.month_range(at)
+    end
+
+    def envelopes
+      @envelopes ||= household.envelopes.active.ordered.to_a
+    end
+
+    def spendable = envelopes.reject(&:piggy?)
+    def piggy = envelopes.find(&:piggy?)
+
+    def envelope(id) = by_id[id.to_i]
+
+    def by_id
+      @by_id ||= household.envelopes.index_by(&:id)
+    end
+
+    def cash_in_envelopes_cents = spendable.sum(&:balance_cents)
+    def piggy_cents = piggy&.balance_cents.to_i
+
+    def spent_cents(envelope)
+      spent_by_envelope[envelope.id].to_i
+    end
+
+    def spent_by_envelope
+      @spent_by_envelope ||= household.spends.joins(:entry)
+        .where(entries: { voided_at: nil, occurred_at: range })
+        .group(:budget_envelope_id).sum(:amount_cents)
+    end
+
+    def exchange_cost_cents = exchange_cost_for(range)
+
+    def exchange_cost_for(r)
+      household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: r })
+        .sum("cash_ins.electronic_cents - cash_ins.cash_cents").to_i
+    end
+
+    def electronic_cents
+      household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range }).sum(:electronic_cents).to_i
+    end
+
+    # Net cash that went into the piggy this month (moves, cash-ins, undo).
+    def saved_cents
+      return 0 unless piggy
+      household.postings.joins(:entry).where(account_type: "Envelope", account_id: piggy.id.to_s,
+        entries: { occurred_at: range, kind: %w[cash_in move settle] }).sum(:amount_cents).to_i
+    end
+
+    def ious
+      @ious ||= Ious::Calculator.new(household).call.select { |i| by_id[i.debtor_id] && by_id[i.creditor_id] }
+    end
+
+    # Money still needed to cover the month's budget (prototype "needs X").
+    def need_cents(envelope)
+      return 0 if envelope.piggy? || !envelope.budget?
+      [ envelope.monthly_budget_cents - spent_cents(envelope) - envelope.balance_cents, 0 ].max
+    end
+
+    def budget_state(envelope)
+      return nil unless envelope.budget?
+      spent = spent_cents(envelope)
+      if spent > envelope.monthly_budget_cents then "over"
+      elsif spent > envelope.monthly_budget_cents * 0.8 then "warn"
+      end
+    end
+
+    def budget_pct(envelope)
+      return 0 unless envelope.budget?
+      [ spent_cents(envelope).to_f / envelope.monthly_budget_cents, 1.0 ].min
+    end
+
+    def piggy_pct
+      return 0 unless piggy
+      goal = piggy.goal_cents.positive? ? piggy.goal_cents : 50_000
+      [ [ piggy.balance_cents.to_f / goal, 1.0 ].min, 0 ].max
+    end
+
+    def tilt(envelope)
+      Envelope::TILTS[(spendable.index(envelope) || 0) % Envelope::TILTS.size]
+    end
+
+    # Consecutive local days, ending today or yesterday, with an entry or count.
+    def streak_days
+      @streak_days ||= begin
+        tz = ActiveRecord::Base.connection.quote(household.time_zone)
+        days = ActiveRecord::Base.connection.select_values(<<~SQL).map(&:to_date).to_set
+          SELECT DISTINCT (occurred_at AT TIME ZONE 'UTC' AT TIME ZONE #{tz})::date FROM entries
+            WHERE household_id = #{household.id.to_i} AND occurred_at > now() - interval '400 days'
+          UNION
+          SELECT DISTINCT (created_at AT TIME ZONE 'UTC' AT TIME ZONE #{tz})::date FROM cash_counts
+            WHERE household_id = #{household.id.to_i} AND created_at > now() - interval '400 days'
+        SQL
+        day = household.today
+        day -= 1 unless days.include?(day)
+        count = 0
+        while days.include?(day)
+          count += 1
+          day -= 1
+        end
+        count
+      end
+    end
+  end
+end

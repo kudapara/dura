@@ -1,0 +1,118 @@
+module Coach
+  # Read-only tools (PRD §8.3). Each instance is bound to one household; ids and
+  # envelopes are always resolved through it.
+  module Tools
+    class Base < RubyLLM::Tool
+      def initialize(household)
+        @household = household
+        super()
+      end
+
+      def name = self.class.name.demodulize.underscore
+
+      private
+        def money(cents) = (cents.to_i / 100.0).round(2)
+
+        def find_envelope(name)
+          @household.envelopes.active.where("LOWER(name) = ?", name.to_s.strip.downcase).first ||
+            @household.envelopes.active.where("name ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(name.to_s.strip)}%").first
+        end
+
+        def month_range(month)
+          return @household.month_range if month.blank?
+          date = Date.strptime(month.to_s, "%Y-%m")
+          @household.month_range(@household.zone.local(date.year, date.month, @household.month_start_day) + 1.hour)
+        rescue Date::Error
+          nil
+        end
+    end
+
+    class SpendingByEnvelope < Base
+      description "Budget vs spent for every envelope in a month."
+      param :month, type: :string, desc: "Month as YYYY-MM. Omit for the current month.", required: false
+
+      def execute(month: nil)
+        range = month_range(month) or return { error: "Use YYYY-MM for month." }
+        spent = @household.spends.joins(:entry).where(entries: { voided_at: nil, occurred_at: range }).group(:budget_envelope_id).sum(:amount_cents)
+        {
+          month_starting: range.begin.to_date.iso8601,
+          envelopes: @household.envelopes.active.ordered.reject(&:piggy?).map do |e|
+            { name: e.name, budget: money(e.monthly_budget_cents), spent: money(spent[e.id]) }
+          end
+        }
+      end
+    end
+
+    class Entries < Base
+      description "List spends and cash movements for one envelope between two dates."
+      param :envelope, type: :string, desc: "Envelope name", required: true
+      param :from, type: :string, desc: "Start date YYYY-MM-DD", required: false
+      param :to, type: :string, desc: "End date YYYY-MM-DD", required: false
+
+      def execute(envelope:, from: nil, to: nil)
+        env = find_envelope(envelope) or return { error: "No envelope called #{envelope}." }
+        start = from.present? ? Date.iso8601(from) : @household.today - 30
+        finish = to.present? ? Date.iso8601(to) : @household.today
+        range = @household.zone.local(start.year, start.month, start.day)..@household.zone.local(finish.year, finish.month, finish.day).end_of_day
+        entries = @household.entries_touching(env).live.where(occurred_at: range)
+          .includes(:postings, :spend).newest_first.limit(100)
+        {
+          envelope: env.name,
+          entries: entries.map do |e|
+            { date: e.occurred_at.in_time_zone(@household.zone).to_date.iso8601, kind: e.kind,
+              amount: money(e.spend&.amount_cents || e.amount_for(env)), note: e.note&.truncate(80) }.compact
+          end
+        }
+      rescue Date::Error
+        { error: "Use YYYY-MM-DD for dates." }
+      end
+    end
+
+    class Affordability < Base
+      description "Can the household afford an amount from an envelope? Returns remaining budget, cash and projected month-end spend."
+      param :amount, type: :number, desc: "Amount in the household currency", required: true
+      param :envelope, type: :string, desc: "Envelope name", required: true
+
+      def execute(amount:, envelope:)
+        env = find_envelope(envelope) or return { error: "No envelope called #{envelope}." }
+        snap = Ledger::Snapshot.new(@household)
+        cents = (amount.to_f * 100).round
+        spent = snap.spent_cents(env)
+        days_total = ((snap.range.end - snap.range.begin) / 1.day).round
+        days_gone = [ ((Time.current - snap.range.begin) / 1.day).ceil, 1 ].max
+        projected = days_gone >= days_total ? spent : (spent * days_total / days_gone)
+        {
+          envelope: env.name, amount: money(cents), cash_in_envelope: money(env.balance_cents),
+          budget_remaining: env.budget? ? money(env.monthly_budget_cents - spent) : nil,
+          projected_month_end_spend: money(projected),
+          affordable_from_cash: env.balance_cents >= cents,
+          within_budget: env.budget? ? (spent + cents <= env.monthly_budget_cents) : nil
+        }.compact
+      end
+    end
+
+    class PiggyProjection < Base
+      description "Estimate when the piggy bank reaches its goal from the average monthly feed."
+
+      def execute
+        piggy = @household.piggy or return { error: "No piggy bank." }
+        since = 90.days.ago
+        fed = @household.postings.joins(:entry).where(account_type: "Envelope", account_id: piggy.id.to_s, entries: { occurred_at: since.. }).sum(:amount_cents)
+        first = @household.entries.minimum(:occurred_at) || Time.current
+        months = [ [ (Time.current - [ first, since ].max) / 30.days, 1 ].max, 3 ].min
+        monthly = (fed / months).round
+        remaining = [ piggy.goal_cents - piggy.balance_cents, 0 ].max
+        eta = monthly.positive? && remaining.positive? ? (@household.today + (remaining.to_f / monthly * 30).ceil) : nil
+        {
+          goal_name: piggy.goal_name, goal: money(piggy.goal_cents), saved: money(piggy.balance_cents),
+          average_monthly_feed: money(monthly), estimated_goal_date: eta&.iso8601,
+          reached: piggy.goal_cents.positive? && remaining.zero?
+        }.compact
+      end
+    end
+
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection ].freeze
+
+    def self.for(household) = ALL.map { |t| t.new(household) }
+  end
+end

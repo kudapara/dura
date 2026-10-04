@@ -1,0 +1,34 @@
+module Ledger
+  # A spend counts against the budget envelope but the physical cash comes out
+  # of the cash envelope. When they differ, an IOU is derived (Ious::Calculator).
+  class RecordSpend < Base
+    def initialize(household:, user:, budget_envelope_id:, amount_cents:, cash_envelope_id: nil, note: nil,
+                   category: nil, receipt: nil, occurred_at: nil)
+      super(household:, user:)
+      @budget_envelope_id = budget_envelope_id
+      @cash_envelope_id = cash_envelope_id.presence || budget_envelope_id
+      @amount_cents = amount_cents
+      @note = note
+      @category = category.presence
+      @receipt = receipt.presence
+      @occurred_at = occurred_at
+    end
+
+    private
+      def perform
+        budget = envelope!(@budget_envelope_id, allow_piggy: false)
+        cash = envelope!(@cash_envelope_id, allow_piggy: false)
+        positive_amount!(@amount_cents)
+
+        entry = new_entry("spend", note: @note, occurred_at: @occurred_at)
+        add_posting(entry, "Envelope", cash.id, -@amount_cents)
+        add_posting(entry, "External", "expense", @amount_cents)
+        entry.build_spend(household: household, budget_envelope: budget, cash_envelope: cash,
+          amount_cents: @amount_cents, category: @category)
+        entry.receipt.attach(@receipt) if @receipt
+        save_and_apply!(entry)
+      rescue ActiveSupport::MessageVerifier::InvalidSignature
+        raise Ledger::Error, "That receipt upload expired. Snap it again."
+      end
+  end
+end
