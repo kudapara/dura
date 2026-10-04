@@ -2,8 +2,10 @@
 
 one:
   email_address: one@example.com
+  first_name: One
   password_digest: <%= password_digest %>
 
 two:
   email_address: two@example.com
+  first_name: Two
   password_digest: <%= password_digest %>
