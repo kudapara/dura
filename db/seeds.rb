@@ -1,9 +1,19 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
+# Idempotent. Creates a sample login with a ready-made household so a fresh
+# checkout has something on the table:
 #
-# Example:
+#   email:    demo@kitchentable.test
+#   password: password123
 #
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# Never runs in production.
+return if Rails.env.production?
+
+user = User.find_or_create_by!(email_address: "demo@kitchentable.test") do |u|
+  u.first_name = "Demo"
+  u.password = "password123"
+end
+
+if user.households.none?
+  household = Households::DemoBuilder.call(user: user)
+  household.update!(name: "Demo family", demo: false)
+  puts "Seeded #{household.name} (#{household.entries.count} entries). Sign in as #{user.email_address} / password123"
+end

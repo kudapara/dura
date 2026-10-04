@@ -20,7 +20,13 @@ Rails.application.configure do
 
   # Show full error reports.
   config.consider_all_requests_local = true
-  config.cache_store = :null_store
+  # Memory store so rate_limit (coach daily cap, auth throttles) is testable.
+  config.cache_store = :memory_store
+
+  # Tests (and CI, which has no master key) use fixed encryption keys.
+  config.active_record.encryption.primary_key = "test-primary-key-0123456789abcdef"
+  config.active_record.encryption.deterministic_key = "test-deterministic-key-0123456789"
+  config.active_record.encryption.key_derivation_salt = "test-key-derivation-salt-01234567"
 
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
