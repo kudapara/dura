@@ -1,12 +1,20 @@
 <% earned = household.stamps.pluck(:key) %>
-<section class="stamps" id="stamps" aria-label="Stamps">
-  <h2>Stamps</h2>
-  <div class="stamprow">
-    <% Gamification::Stamps::ALL.each do |stamp| %>
-      <div class="stamp <%= "got" if earned.include?(stamp.key) %>" title="<%= earned.include?(stamp.key) ? "Earned" : "Not yet" %>">
-        <span class="e" aria-hidden="true"><%= stamp.emoji %></span><%= stamp.name %>
-        <span class="visually-hidden"><%= earned.include?(stamp.key) ? "(earned)" : "(not yet)" %></span>
-      </div>
-    <% end %>
+<% stamps = Gamification::Stamps::ALL.sort_by { |s| earned.include?(s.key) ? 0 : 1 } %>
+<section class="stamps" id="stamps" aria-labelledby="stamps-title">
+  <div class="stamps-head">
+    <h2 id="stamps-title">Stamps</h2>
+    <span class="stamps-count"><%= stamps.count { |s| earned.include?(s.key) } %> of <%= stamps.size %> collected</span>
   </div>
+  <ul class="stampgrid">
+    <% stamps.each_with_index do |stamp, i| %>
+      <% got = earned.include?(stamp.key) %>
+      <li class="stamp <%= "got" if got %>" style="--r:<%= [ -2.5, 1.5, -1, 2, -1.5, 1 ][i % 6] %>deg">
+        <span class="stamp-in">
+          <span class="e" aria-hidden="true"><%= stamp.emoji %></span>
+          <span class="nm"><%= stamp.name %></span>
+          <span class="visually-hidden"><%= got ? "(earned)" : "(not yet)" %></span>
+        </span>
+      </li>
+    <% end %>
+  </ul>
 </section>

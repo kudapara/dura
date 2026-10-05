@@ -1,8 +1,9 @@
 <% piggy = snapshot.piggy %>
 <% if piggy %>
   <a class="pigslot" id="piggy_card" href="/piggy" data-turbo-frame="sheet" data-env="<%= piggy.id %>" aria-label="Open the piggy bank">
+    <span class="tape" aria-hidden="true"></span>
     <%= render "tables/pig_svg", pct: snapshot.piggy_pct %>
-    <div>
+    <div class="pigtext">
       <h3><%= piggy.name %></h3>
       <p><%= household.format_money(piggy.balance_cents) %><% if piggy.goal_cents.positive? %> of <%= household.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% else %> saved<% end %></p>
       <p>Tap to feed the pig</p>

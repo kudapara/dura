@@ -20,6 +20,17 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_select ".stamp", Gamification::Stamps::ALL.size
   end
 
+  test "envelope labels sit above the flap and the piggy sits outside the envelope grid" do
+    get root_path
+    # The label tag is rendered after the flap (later sibling = painted on top), never inside the clipped front.
+    assert_select ".env > .env-flap + .tag .label", 4
+    assert_select ".env-front .label", 0
+    # Piggy and stamps are their own blocks below the grid, so they can't overlap envelopes.
+    assert_select ".tbl #piggy_card", 0
+    assert_select ".tbl + #piggy_card"
+    assert_select "ul.stampgrid > li.stamp", Gamification::Stamps::ALL.size
+  end
+
   test "cash in from the sheet updates the table with turbo streams" do
     post cash_ins_path, headers: FRAME, params: { cash_in: { funding_source_id: @household.funding_sources.first.id,
       electronic: "420", cash: "400", splits: { @groceries.id => "120", @transport.id => "60", @household.piggy.id => "220" } } }
