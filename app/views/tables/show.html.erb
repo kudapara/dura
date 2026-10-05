@@ -23,9 +23,10 @@
     <% @snapshot.spendable.each do |envelope| %>
       <%= render "tables/envelope_card", envelope: envelope, household: Current.household, snapshot: @snapshot %>
     <% end %>
-    <%= sheet_link "+ New envelope", new_envelope_path, class: "addenv" %>
-    <%= render "tables/piggy", household: Current.household, snapshot: @snapshot %>
+    <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
   </section>
+
+  <%= render "tables/piggy", household: Current.household, snapshot: @snapshot %>
 
   <%= render "tables/stamps", household: Current.household, snapshot: @snapshot %>
   <p class="foot-link"><%= link_to "This month's summary", month_summary_path %></p>
