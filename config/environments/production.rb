@@ -31,7 +31,8 @@ Rails.application.configure do
   config.force_ssl = true
 
   # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  # (Coolify/Traefik probes /up over plain HTTP inside the container.)
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -59,9 +60,21 @@ Rails.application.configure do
 
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
-  if (smtp = Rails.application.credentials.smtp)
+  # SMTP from credentials, or from env (SMTP_ADDRESS etc.) so a PaaS can set it.
+  smtp = Rails.application.credentials.smtp&.to_h&.symbolize_keys
+  smtp ||= if ENV["SMTP_ADDRESS"].present?
+    {
+      address: ENV["SMTP_ADDRESS"],
+      port: ENV.fetch("SMTP_PORT", 587).to_i,
+      user_name: ENV["SMTP_USERNAME"],
+      password: ENV["SMTP_PASSWORD"],
+      authentication: ENV.fetch("SMTP_AUTHENTICATION", "plain").to_sym,
+      enable_starttls_auto: true
+    }.compact
+  end
+  if smtp
     config.action_mailer.delivery_method = :smtp
-    config.action_mailer.smtp_settings = smtp.to_h.symbolize_keys
+    config.action_mailer.smtp_settings = smtp
   end
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
