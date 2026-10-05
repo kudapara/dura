@@ -1,0 +1,18 @@
+<%= form_with model: envelope, data: { turbo_frame: "_top" } do |f| %>
+  <% if envelope.errors.any? %><%= form_error envelope.errors.full_messages.to_sentence %><% end %>
+  <div class="row">
+    <div style="flex:.35"><%= f.label :emoji, "Icon", class: "f" %><%= f.text_field :emoji, class: "inp", maxlength: 8 %></div>
+    <div><%= f.label :name, class: "f" %><%= f.text_field :name, class: "inp", placeholder: "e.g. Electricity", autofocus: envelope.new_record?, required: true %></div>
+  </div>
+  <label class="f" for="envelope_monthly_budget">Monthly budget</label>
+  <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{Current.household.currency_symbol}0" %>
+  <fieldset style="border:0;padding:0;margin:0">
+    <legend class="f">Paper colour</legend>
+    <div class="swatches">
+      <% Envelope::COLORS.each do |color| %>
+        <label><%= f.radio_button :color, color, aria: { label: "Colour #{color}" } %><span class="sw <%= "on" if envelope.color == color %>" style="background:<%= color %>;display:block"></span></label>
+      <% end %>
+    </div>
+  </fieldset>
+  <%= f.submit envelope.new_record? ? "Add envelope" : "Save envelope", class: "btn pri full" %>
+<% end %>

@@ -1,0 +1,13 @@
+<%= turbo_stream.update "sheet", "" %>
+<% locals = { household: Current.household, snapshot: @snapshot } %>
+<%= turbo_stream.replace "table_header", partial: "tables/header", locals: locals %>
+<%= turbo_stream.replace "ious", partial: "tables/ious", locals: locals %>
+<%= turbo_stream.replace "piggy_card", partial: "tables/piggy", locals: locals %>
+<%= turbo_stream.replace "stamps", partial: "tables/stamps", locals: locals %>
+<% @snapshot.spendable.each do |envelope| %>
+  <%= turbo_stream.replace dom_id(envelope, :card), partial: "tables/envelope_card", locals: locals.merge(envelope: envelope) %>
+<% end %>
+<% if @removed %>
+  <%= turbo_stream.remove dom_id(@removed) %>
+<% end %>
+<%= turbo_stream_action_tag "effects", "data-effects": (@effects || []).to_json %>

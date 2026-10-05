@@ -1,0 +1,39 @@
+class ApplicationController < ActionController::Base
+  include Authentication
+  include HouseholdScoped
+
+  # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
+  allow_browser versions: :modern
+
+  # Changes to the importmap will invalidate the etag for HTML responses
+  stale_when_importmap_changes
+
+  rescue_from Ledger::Error, with: :render_ledger_error
+
+  private
+    # Ledger validation failures re-render the current form with the message.
+    def render_ledger_error(error)
+      @error = error.message
+      prepare_form if respond_to?(:prepare_form, true)
+      render action_name == "create" ? :new : :edit, status: :unprocessable_entity
+    end
+
+    # Sheet forms answer with Turbo Streams: close the sheet, refresh the table
+    # parts for the acting user straight away, then run the effects.
+    def render_ledger_success(entry, effects: [])
+      if turbo_frame_request?
+        @snapshot = Ledger::Snapshot.new(Current.household)
+        @entry = entry
+        @effects = effects
+        render "shared/ledger_success", formats: :turbo_stream
+      else
+        flash[:effects] = effects.to_json
+        redirect_to safe_return_to || root_path, status: :see_other
+      end
+    end
+
+    def safe_return_to
+      path = params[:return_to].to_s
+      path if path.start_with?("/") && !path.start_with?("//")
+    end
+end

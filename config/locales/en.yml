@@ -1,0 +1,5 @@
+en:
+  date:
+    formats:
+      short: "%-d %b"
+      month: "%B %Y"

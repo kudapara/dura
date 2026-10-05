@@ -1,0 +1,38 @@
+<% content_for :title, "#{Current.household.name}'s kitchen table" %>
+<%= turbo_stream_from Current.household, :ledger %>
+<div class="wrap">
+  <%= render "shared/household_switcher", memberships: @memberships %>
+  <% if Current.household.demo? %>
+    <div class="demo-banner">
+      <span>🧪 Sample data. Nothing here is real.</span>
+      <%= button_to "Delete it", household_path(Current.household), method: :delete, form: { data: { turbo_confirm: "Delete the sample household?" } } %>
+    </div>
+  <% end %>
+  <%= flash_messages %>
+  <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
+  <% if @insight %>
+    <div class="insight" id="<%= dom_id(@insight) %>">
+      <span aria-hidden="true">✨</span>
+      <p><%= @insight.content %></p>
+      <%= button_to "✕", dismiss_insight_path(@insight), aria: { label: "Dismiss insight" } %>
+    </div>
+  <% end %>
+  <%= render "tables/ious", household: Current.household, snapshot: @snapshot %>
+
+  <section class="tbl" aria-label="Envelopes">
+    <% @snapshot.spendable.each do |envelope| %>
+      <%= render "tables/envelope_card", envelope: envelope, household: Current.household, snapshot: @snapshot %>
+    <% end %>
+    <%= sheet_link "+ New envelope", new_envelope_path, class: "addenv" %>
+    <%= render "tables/piggy", household: Current.household, snapshot: @snapshot %>
+  </section>
+
+  <%= render "tables/stamps", household: Current.household, snapshot: @snapshot %>
+  <p class="small" style="text-align:center;margin-top:18px">
+    <%= link_to "This month's summary", month_summary_path %>
+  </p>
+</div>
+<%= render "tables/dock" %>
+<% if params[:open] == "cash_in" %>
+  <%= tag.div data: { controller: "autoload", autoload_url_value: new_cash_in_path } %>
+<% end %>

@@ -1,0 +1,14 @@
+<% content_for :title, "Join #{@invitation.household.name}" %>
+<div class="wrap auth">
+  <p class="brand">Kitchen Table</p>
+  <h1 style="font-size:1.3rem"><%= @invitation.invited_by.display_name %> invited you to <%= @invitation.household.name %>'s kitchen table</h1>
+  <p class="hint">You'll both see the same envelopes, live.</p>
+  <%= form_with url: accept_invitation_path(@invitation.token) do %>
+    <% unless @existing_user || authenticated? %>
+      <label class="f" for="first_name">Your first name</label>
+      <%= text_field_tag :first_name, params[:first_name], class: "inp", required: true, autofocus: true, autocomplete: "given-name" %>
+    <% end %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Join the table</button>
+  <% end %>
+</div>

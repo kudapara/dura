@@ -1,0 +1,89 @@
+module Coach
+  # Compact, household-only JSON for the model (PRD §8.1). No emails, no user
+  # ids, first names only. Everything is loaded through the household.
+  class Context
+    NOTE_LIMIT = 80
+
+    def initialize(household)
+      @household = household
+      @snapshot = Ledger::Snapshot.new(household)
+    end
+
+    def to_h
+      {
+        household: @household.name,
+        currency: { code: @household.currency_code, symbol: @household.currency_symbol },
+        today: @household.today.iso8601,
+        month_starts: @snapshot.range.begin.to_date.iso8601,
+        members: @household.member_names,
+        envelopes: envelopes,
+        ious: ious,
+        exchange_cost: exchange_cost,
+        recent_entries: recent_entries,
+        cash_count_discrepancies: discrepancies
+      }
+    end
+
+    def to_json(*) = to_h.to_json
+
+    private
+      def money(cents) = (cents.to_i / 100.0).round(2)
+
+      def envelopes
+        @snapshot.envelopes.map do |e|
+          {
+            name: e.name, kind: e.kind, balance: money(e.balance_cents),
+            monthly_budget: e.budget? ? money(e.monthly_budget_cents) : nil,
+            spent_this_month: e.piggy? ? nil : money(@snapshot.spent_cents(e)),
+            goal: e.piggy? && e.goal_cents.positive? ? money(e.goal_cents) : nil,
+            goal_name: e.piggy? ? e.goal_name : nil
+          }.compact
+        end
+      end
+
+      def ious
+        @snapshot.ious.map do |i|
+          { owes: @snapshot.envelope(i.debtor_id).name, to: @snapshot.envelope(i.creditor_id).name, amount: money(i.amount_cents) }
+        end
+      end
+
+      def exchange_cost
+        months = (0..3).map do |back|
+          range = @household.month_range(@snapshot.range.begin - back.months + 1.day)
+          { month_starting: range.begin.to_date.iso8601, cost: money(@snapshot.exchange_cost_for(range)) }
+        end
+        { this_month: months.first[:cost], last_3_months: months.drop(1) }
+      end
+
+      def recent_entries
+        names = @household.envelopes.pluck(:id, :name).to_h
+        @household.entries.live.where(occurred_at: 60.days.ago..)
+          .includes(:postings, :spend, :created_by, cash_in: :funding_source).newest_first.limit(300).map do |entry|
+            row = { date: entry.occurred_at.in_time_zone(@household.zone).to_date.iso8601, kind: entry.kind, by: entry.created_by.display_name }
+            case entry.kind
+            when "spend"
+              row.merge!(amount: money(entry.spend.amount_cents), envelope: names[entry.spend.budget_envelope_id])
+              row[:paid_with_cash_from] = names[entry.spend.cash_envelope_id] if entry.spend.borrowed?
+            when "cash_in"
+              row.merge!(cash: money(entry.cash_in.cash_cents), electronic: money(entry.cash_in.electronic_cents),
+                source: entry.cash_in.funding_source.name)
+            else
+              from = entry.envelope_postings.find { |p| p.amount_cents.negative? }
+              to = entry.envelope_postings.find { |p| p.amount_cents.positive? }
+              row[:amount] = money((from || to)&.amount_cents.to_i.abs)
+              row[:from] = names[from.envelope_id] if from
+              row[:to] = names[to.envelope_id] if to
+            end
+            row[:note] = entry.note.truncate(NOTE_LIMIT) if entry.note.present?
+            row
+          end
+      end
+
+      def discrepancies
+        @household.cash_counts.discrepancies.includes(:envelope).order(created_at: :desc).limit(3).map do |c|
+          { date: c.created_at.in_time_zone(@household.zone).to_date.iso8601, envelope: c.envelope.name,
+            expected: money(c.expected_cents), counted: money(c.counted_cents), reason: CashCount::REASONS[c.reason] }
+        end
+      end
+  end
+end

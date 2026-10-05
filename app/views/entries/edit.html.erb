@@ -1,0 +1,11 @@
+<%= sheet title: "Edit spend" do %>
+  <p class="hint">Saving undoes the old spend and records the new one.</p>
+  <%= form_with url: entry_path(@entry), method: :patch, scope: :entry do %>
+    <label class="f" for="entry_amount">Amount</label>
+    <%= money_input "entry[amount]", params[:amount].presence || @amount, id: "entry_amount", autofocus: true, required: true %>
+    <label class="f" for="entry_note">What for?</label>
+    <%= text_field_tag "entry[note]", @entry.note, id: "entry_note", class: "inp", maxlength: 500 %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Save</button>
+  <% end %>
+<% end %>

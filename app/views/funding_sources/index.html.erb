@@ -1,0 +1,25 @@
+<% content_for :title, "Funding sources" %>
+<div class="wrap page">
+  <%= link_to "← Settings", settings_path, class: "back" %>
+  <h1>Funding sources</h1>
+  <p class="hint">Where electronic money comes from before you swap it for cash.</p>
+  <%= flash_messages %>
+  <div class="card">
+    <% @sources.each do |s| %>
+      <div class="member">
+        <% if s.archived_at %>
+          <span class="bd"><%= s.name %> <span class="role">(archived)</span></span>
+          <%= button_to "Restore", funding_source_path(s, restore: 1), method: :patch, class: "del" %>
+        <% else %>
+          <%= form_with model: s, url: funding_source_path(s), class: "inline-form bd" do |f| %>
+            <%= f.text_field :name, class: "inp", aria: { label: "Name" } %><%= f.submit "Save", class: "btn" %>
+          <% end %>
+          <%= button_to "Archive", funding_source_path(s), method: :delete, class: "del danger" %>
+        <% end %>
+      </div>
+    <% end %>
+    <%= form_with model: FundingSource.new, url: funding_sources_path, class: "inline-form", style: "margin-top:10px" do |f| %>
+      <%= f.text_field :name, class: "inp", placeholder: "e.g. Mukuru", aria: { label: "New source" } %><%= f.submit "Add", class: "btn pri" %>
+    <% end %>
+  </div>
+</div>

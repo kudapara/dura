@@ -1,0 +1,12 @@
+<%= sheet do %>
+  <h2>Feed the pig</h2>
+  <p class="hint">Move cash from an envelope into savings.</p>
+  <%= form_with url: envelope_moves_path(@piggy), scope: :move do %>
+    <%= hidden_field_tag "move[to_id]", @piggy.id %>
+    <label class="f" for="move_from_id">From</label>
+    <select class="inp" id="move_from_id" name="move[from_id]"><%= envelope_options(@sources, snapshot: @snapshot) %></select>
+    <label class="f" for="feed_amount">Amount</label>
+    <%= money_input "move[amount]", nil, id: "feed_amount", autofocus: true, required: true %>
+    <button type="submit" class="btn pri full">Drop it in</button>
+  <% end %>
+<% end %>

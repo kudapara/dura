@@ -1,0 +1,14 @@
+<% fill_y = (88 - pct * 66).round(2) %>
+<svg viewBox="0 0 140 100" aria-hidden="true"<% if local_assigns[:poke] %> data-controller="pig" data-action="click->pig#poke"<% end %>>
+  <defs><clipPath id="pigclip-<%= local_assigns[:uid] || "card" %>"><ellipse cx="68" cy="56" rx="48" ry="34"/></clipPath></defs>
+  <rect x="34" y="78" width="12" height="16" rx="4" fill="var(--pig-d)"/><rect x="84" y="78" width="12" height="16" rx="4" fill="var(--pig-d)"/>
+  <ellipse cx="68" cy="56" rx="48" ry="34" fill="var(--pig)"/>
+  <g clip-path="url(#pigclip-<%= local_assigns[:uid] || "card" %>)"><rect x="0" y="<%= fill_y %>" width="140" height="100" fill="var(--gold)" opacity=".85"/>
+    <% if pct > 0 %><circle cx="50" cy="<%= fill_y + 6 %>" r="5" fill="#f6d77a"/><circle cx="74" cy="<%= fill_y + 9 %>" r="5" fill="#f6d77a"/><circle cx="92" cy="<%= fill_y + 5 %>" r="4" fill="#f6d77a"/><% end %></g>
+  <ellipse cx="68" cy="56" rx="48" ry="34" fill="none" stroke="var(--pig-d)" stroke-width="2"/>
+  <path d="M40 28 L46 12 L56 25 Z" fill="var(--pig-d)"/><path d="M70 23 L82 10 L86 26 Z" fill="var(--pig-d)"/>
+  <ellipse cx="116" cy="58" rx="11" ry="13" fill="var(--pig-d)"/><circle cx="113" cy="54" r="2.2" fill="#7a3446"/><circle cx="119" cy="62" r="2.2" fill="#7a3446"/>
+  <circle cx="96" cy="44" r="3.5" fill="#3a2128"/>
+  <rect x="56" y="24" width="22" height="4" rx="2" fill="#7a3446"/>
+  <path d="M20 52 q-12 -4 -6 -12 q6 -6 4 4" fill="none" stroke="var(--pig-d)" stroke-width="3" stroke-linecap="round"/>
+</svg>

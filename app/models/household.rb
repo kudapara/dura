@@ -1,0 +1,93 @@
+class Household < ApplicationRecord
+  CURRENCY_SYMBOLS = %w[$ R ZiG £ € P].freeze
+
+  # Tenant data. Rows are deleted by ON DELETE CASCADE foreign keys when the
+  # household is hard-deleted (Households::DestroyJob purges blobs first).
+  has_many :memberships
+  has_many :users, through: :memberships
+  has_many :invitations
+  has_many :envelopes
+  has_many :funding_sources
+  has_many :entries
+  has_many :postings
+  has_many :cash_ins
+  has_many :spends
+  has_many :cash_counts
+  has_many :stamps
+  has_many :piggy_milestones
+  has_many :coach_messages
+  has_many :insights
+
+  normalizes :name, with: ->(n) { n.to_s.strip }
+
+  validates :name, presence: true, length: { maximum: 60 }
+  validates :currency_code, presence: true, length: { is: 3 }
+  validates :currency_symbol, presence: true, length: { maximum: 4 }
+  validates :month_start_day, inclusion: { in: 1..28 }
+  validate :time_zone_exists
+
+  scope :real, -> { where(demo: false) }
+
+  # Entries that moved cash in or out of the envelope, or were budgeted to it
+  # (a spend paid with another envelope's cash still counts against its budget).
+  def entries_touching(envelope)
+    entries.where(id: postings.where(account_type: "Envelope", account_id: envelope.id.to_s).select(:entry_id))
+      .or(entries.where(id: spends.where(budget_envelope_id: envelope.id).select(:entry_id)))
+  end
+
+  def piggy
+    envelopes.find_by(kind: "piggy")
+  end
+
+  def zone
+    ActiveSupport::TimeZone[time_zone] || ActiveSupport::TimeZone["UTC"]
+  end
+
+  def today
+    Time.current.in_time_zone(zone).to_date
+  end
+
+  # A "month" starts on month_start_day in the household time zone (PRD F9).
+  def month_range(at = Time.current)
+    local = at.in_time_zone(zone).to_date
+    start_date = local.day >= month_start_day ? local.change(day: month_start_day) : local.prev_month.change(day: month_start_day)
+    starts = zone.local(start_date.year, start_date.month, start_date.day)
+    starts...(starts + 1.month)
+  end
+
+  def owner?(user)
+    memberships.exists?(user: user, role: "owner")
+  end
+
+  def member_names
+    users.order(:id).map(&:display_name)
+  end
+
+  def format_money(cents)
+    Money.format(cents, symbol: currency_symbol)
+  end
+
+  JOIN_CODE_ALPHABET = %w[A C D E F G H J K L M N P Q R T U V W X Y 3 4 6 7 9].freeze
+
+  def regenerate_join_code!
+    loop do
+      code = Array.new(6) { JOIN_CODE_ALPHABET.sample(random: SecureRandom) }.join
+      next if Household.exists?(join_code: code)
+      update!(join_code: code, join_code_expires_at: 24.hours.from_now)
+      return code
+    end
+  end
+
+  def join_code_active?
+    join_code.present? && join_code_expires_at&.future?
+  end
+
+  def self.find_by_active_join_code(code)
+    where(join_code: code.to_s.strip.upcase).where("join_code_expires_at > ?", Time.current).first
+  end
+
+  private
+    def time_zone_exists
+      errors.add(:time_zone, "is not a known time zone") unless ActiveSupport::TimeZone[time_zone.to_s]
+    end
+end

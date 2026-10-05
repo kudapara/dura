@@ -1,0 +1,9 @@
+<%= sheet title: "Edit envelope" do %>
+  <%= flash_messages %>
+  <%= render "form", envelope: @envelope %>
+  <%= button_to "Archive envelope", envelope_path(@envelope), method: :delete, class: "btn full danger",
+        disabled: !@envelope.balance_cents.zero?, form: { data: { turbo_frame: "_top", turbo_confirm: "Archive #{@envelope.name}? Its history stays in Activity." } } %>
+  <% unless @envelope.balance_cents.zero? %>
+    <p class="note">Empty it first: move its cash to another envelope.</p>
+  <% end %>
+<% end %>

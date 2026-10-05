@@ -1,0 +1,16 @@
+<header class="top" id="table_header">
+  <div>
+    <p class="hh"><%= household.name %>'s kitchen table</p>
+    <div class="onhand"><%= household.format_money(snapshot.cash_in_envelopes_cents) %><small>in envelopes</small></div>
+    <div class="sub">
+      <% if snapshot.piggy %><%= household.format_money(snapshot.piggy_cents) %> in the piggy<% end %><% if snapshot.exchange_cost_cents.positive? %> · <%= household.format_money(snapshot.exchange_cost_cents) %> lost to cash exchange this month<% end %>
+    </div>
+    <% if snapshot.streak_days > 1 %>
+      <span class="streak">🔥 <%= snapshot.streak_days %>-day streak</span>
+    <% end %>
+  </div>
+  <div class="icons">
+    <button type="button" class="ibtn" data-sound-target="toggle" data-action="sound#toggle" aria-label="Sound">🔊</button>
+    <a class="ibtn" href="/settings" aria-label="Settings">⚙️</a>
+  </div>
+</header>

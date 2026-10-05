@@ -1,0 +1,3 @@
+<p>Hi <%= @user.display_name %>,</p>
+<p><%= link_to "Sign in to Kitchen Table", magic_link_url(token: @token) %></p>
+<p>The link works once, for 15 minutes.</p>

@@ -1,0 +1,21 @@
+<% content_for :title, "Sign in" %>
+<div class="wrap auth">
+  <p class="brand">Kitchen Table</p>
+  <p class="hint">Cash envelopes for the household.</p>
+  <%= flash_messages %>
+  <%= form_with url: session_path do |form| %>
+    <label class="f" for="email_address">Email</label>
+    <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", class: "inp", value: params[:email_address] %>
+    <label class="f" for="password">Password</label>
+    <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "inp" %>
+    <%= form.submit "Sign in", class: "btn pri full" %>
+  <% end %>
+  <details class="card">
+    <summary>Email me a sign-in link instead</summary>
+    <%= form_with url: magic_link_path do |form| %>
+      <%= form.email_field :email_address, required: true, class: "inp", placeholder: "you@example.com", aria: { label: "Email" } %>
+      <%= form.submit "Send link", class: "btn full" %>
+    <% end %>
+  </details>
+  <p class="alt"><%= link_to "Forgot password?", new_password_path %> · New here? <%= link_to "Create an account", new_registration_path %></p>
+</div>

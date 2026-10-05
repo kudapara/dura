@@ -1,0 +1,26 @@
+<% content_for :title, "Your account" %>
+<div class="wrap page">
+  <%= link_to "← Settings", settings_path, class: "back" %>
+  <h1>Your account</h1>
+  <%= flash_messages %>
+  <div class="card">
+    <%= form_with model: Current.user, url: account_path, method: :patch, scope: :user do |f| %>
+      <%= f.label :first_name, class: "f" %><%= f.text_field :first_name, class: "inp", required: true %>
+      <label class="f"><%= f.check_box :sound_enabled %> Sounds on</label>
+      <%= f.submit "Save", class: "btn pri full" %>
+    <% end %>
+    <p class="small"><%= Current.user.email_address %> · <%= link_to "Change password", new_password_path %></p>
+  </div>
+  <div class="card">
+    <h2>Signed-in devices</h2>
+    <ul class="list sessions">
+      <% @sessions.each do |s| %>
+        <li>
+          <span class="bd"><div class="t"><%= s.user_agent.to_s.truncate(60).presence || "Unknown device" %></div>
+          <div class="d"><%= s.ip_address %> · since <%= l(s.created_at.to_date, format: :short) %><%= " · this device" if s == Current.session %></div></span>
+          <% unless s == Current.session %><%= button_to "Sign out", device_path(s), method: :delete, class: "del danger" %><% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</div>

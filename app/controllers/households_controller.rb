@@ -1,0 +1,71 @@
+class HouseholdsController < ApplicationController
+  skip_household only: %i[new create demo switch]
+  before_action :set_owned_household, only: :destroy
+  before_action :require_owner!, only: :update
+
+  def new
+    @household = Household.new
+    @picked = Envelope::PRESETS.first(4).map(&:first)
+  end
+
+  def create
+    household = Households::Setup.call(user: Current.user, **setup_params)
+    switch_household!(household)
+    redirect_to root_path(open: "cash_in")
+  rescue ActiveRecord::RecordInvalid => e
+    @household = Household.new(name: params[:name])
+    @picked = Array(params[:envelopes])
+    @error = e.record.errors.full_messages.to_sentence
+    render :new, status: :unprocessable_entity
+  end
+
+  # "Explore with sample data": a separate demo household, never mixed with
+  # real data, deletable in one tap.
+  def demo
+    household = Households::DemoBuilder.call(user: Current.user)
+    switch_household!(household)
+    redirect_to root_path
+  end
+
+  def update
+    Current.household.update!(params.expect(household: %i[name currency_symbol time_zone month_start_day]))
+    redirect_to settings_path, notice: "Settings saved."
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to settings_path, alert: e.record.errors.full_messages.to_sentence
+  end
+
+  def switch
+    membership = Current.user.memberships.find_by!(household_id: params[:id])
+    switch_household!(membership.household)
+    redirect_to root_path
+  end
+
+  def destroy
+    unless @household.demo? || params[:confirm_name].to_s.strip == @household.name
+      return redirect_to settings_path, alert: "Type the household name exactly to delete it."
+    end
+    # Detach members now so nobody lands on it; the job hard-deletes data + blobs.
+    # Bare association#delete_all would nullify household_id (no dependent:);
+    # delete the rows explicitly.
+    Membership.where(household_id: @household.id).delete_all
+    Invitation.where(household_id: @household.id).delete_all
+    Households::DestroyJob.perform_later(@household.id)
+    session.delete(:household_id)
+    redirect_to root_path, status: :see_other,
+      notice: "#{@household.demo? ? "Sample household" : @household.name} deleted."
+  end
+
+  private
+    def setup_params
+      {
+        name: params[:name], envelope_names: Array(params[:envelopes]),
+        goal_name: params[:goal_name], goal_cents: Money.parse(params[:goal]) || 0
+      }
+    end
+
+    def set_owned_household
+      membership = Current.user.memberships.find_by!(household_id: params[:id])
+      return head(:forbidden) unless membership.owner?
+      @household = membership.household
+    end
+end

@@ -1,0 +1,38 @@
+<% content_for :title, "Lay out your envelopes" %>
+<div class="wrap page">
+  <div class="empty" style="padding-top:10px">
+    <div style="width:min(70%,260px);margin:10px auto 26px;transform:rotate(-3deg)">
+      <div class="env" style="--c:#CDA772;--seal:0"><div class="env-back"></div><div class="env-cash"></div>
+        <div class="env-front"><span class="label">🛒 Groceries</span><span class="bal">$0 inside</span></div><div class="env-flap"></div></div>
+    </div>
+    <h2>The table is clear</h2>
+    <p class="hint" style="max-width:34ch;margin:0 auto 10px">Lay out your envelopes, then cash in your Payoneer or FNB money and stuff them.</p>
+  </div>
+  <div class="card">
+    <h2>Which envelopes are on your table?</h2>
+    <p class="hint">Pick the ones you use. You can rename them and set budgets later.</p>
+    <%= form_with url: households_path do %>
+      <label class="f" for="name">Household name</label>
+      <%= text_field_tag :name, @household.name, class: "inp", placeholder: "e.g. Kuda & family", required: true %>
+      <fieldset style="border:0;padding:0;margin:0"><legend class="f">Envelopes</legend>
+        <div class="chips">
+          <% Envelope::PRESETS.each do |name, emoji, _| %>
+            <label class="chip"><%= check_box_tag "envelopes[]", name, @picked.include?(name), id: "env_#{name.parameterize}", data: { action: "sound#play", sound_name_param: "tick" } %><%= emoji %> <%= name %></label>
+          <% end %>
+        </div>
+      </fieldset>
+      <label class="f" for="goal_name">Saving for</label>
+      <div class="row">
+        <%= text_field_tag :goal_name, params[:goal_name], class: "inp", placeholder: "e.g. Emergency fund" %>
+        <%= text_field_tag :goal, params[:goal], class: "inp", inputmode: "decimal", placeholder: "Goal $", aria: { label: "Goal amount" } %>
+      </div>
+      <%= form_error @error %>
+      <button type="submit" class="btn pri full">Lay them out</button>
+    <% end %>
+  </div>
+  <div class="card">
+    <%= button_to "Play with a sample month", demo_households_path, class: "btn full" %>
+    <%= link_to "I have a join code", new_join_path, class: "btn full" %>
+    <% if Current.user.memberships.any? %><%= link_to "Back to my table", root_path, class: "btn full" %><% end %>
+  </div>
+</div>

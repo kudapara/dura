@@ -1,0 +1,40 @@
+<% content_for :title, "Members" %>
+<div class="wrap page">
+  <%= link_to "← Settings", settings_path, class: "back" %>
+  <h1>Members</h1>
+  <%= flash_messages %>
+  <div class="card">
+    <% @memberships.each do |m| %>
+      <div class="member">
+        <span class="bd"><%= m.user.display_name %><%= " (you)" if m.user == Current.user %><br><span class="role"><%= m.role.capitalize %></span></span>
+        <% if current_membership.owner? && !m.owner? %>
+          <%= button_to "Make owner", transfer_membership_path(m), class: "del", form: { data: { turbo_confirm: "Make #{m.user.display_name} the owner? You'll become a member." } } %>
+        <% end %>
+        <% if m.user == Current.user || (current_membership.owner? && !m.owner?) %>
+          <%= button_to m.user == Current.user ? "Leave" : "Remove", membership_path(m), method: :delete, class: "del danger",
+                form: { data: { turbo_confirm: m.user == Current.user ? "Leave #{Current.household.name}?" : "Remove #{m.user.display_name}?" } } %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <% if current_membership.owner? %>
+    <div class="card">
+      <h2>Invite your partner</h2>
+      <%= form_with url: invitations_path, class: "inline-form" do %>
+        <div><label class="f" for="invite_email">Email</label><%= email_field_tag :email, nil, id: "invite_email", class: "inp", required: true %></div>
+        <button type="submit" class="btn pri">Send invite</button>
+      <% end %>
+      <% if @invitations.any? %>
+        <p class="small">Waiting: <%= @invitations.map(&:email).to_sentence %> (links last 7 days)</p>
+      <% end %>
+    </div>
+    <div class="card">
+      <h2>Join code</h2>
+      <% if Current.household.join_code_active? %>
+        <p class="code"><%= Current.household.join_code %></p>
+        <p class="small">Valid until <%= l(Current.household.join_code_expires_at.in_time_zone(Current.household.zone), format: :short) %>. They enter it at <b>Join a household</b>.</p>
+      <% end %>
+      <%= button_to Current.household.join_code_active? ? "New code" : "Make a 6-character code", join_code_path, class: "btn full" %>
+    </div>
+  <% end %>
+</div>

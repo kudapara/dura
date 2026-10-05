@@ -1,0 +1,12 @@
+<%= sheet do %>
+  <h2>Move cash out of <%= @envelope.name %></h2>
+  <p class="hint">Physically moving notes from one envelope to another.</p>
+  <%= form_with url: envelope_moves_path(@envelope), scope: :move do %>
+    <label class="f" for="move_to_id">To</label>
+    <select class="inp" id="move_to_id" name="move[to_id]"><%= envelope_options(@targets, selected: @to_id) %></select>
+    <label class="f" for="move_amount">Amount (holds <%= money(@envelope.balance_cents) %>)</label>
+    <%= money_input "move[amount]", @amount, id: "move_amount", autofocus: true, required: true %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Move it</button>
+  <% end %>
+<% end %>

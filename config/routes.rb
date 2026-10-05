@@ -1,0 +1,62 @@
+Rails.application.routes.draw do
+  resource :session, only: %i[new create destroy]
+  resource :registration, only: %i[new create]
+  resources :passwords, param: :token, only: %i[new create edit update]
+  resource :magic_link, only: %i[create show]
+  resources :invitations, only: %i[create show], param: :token do
+    post :accept, on: :member
+  end
+  resource :join, only: %i[new create]
+  resources :households, only: %i[new create update destroy] do
+    post :switch, on: :member
+    post :demo, on: :collection
+  end
+  resource :account, only: %i[show update]
+  resources :devices, only: :destroy
+
+  # Household-scoped (Current.household). Every controller below loads records
+  # through Current.household associations.
+  root "tables#show"
+  resources :envelopes, except: :index do
+    resources :spends, only: %i[new create]
+    resources :moves, only: %i[new create]
+    resources :cash_counts, only: %i[new create]
+  end
+  resources :cash_ins, only: %i[new create]
+  resources :settlements, only: %i[new create]
+  resources :entries, only: %i[index show edit update] do
+    post :reverse, on: :member
+  end
+  resources :receipts, only: :show
+  resource :piggy, only: %i[show edit update] do
+    get :feed
+  end
+  resource :coach, only: :show do
+    resources :messages, only: :create, module: :coaches
+  end
+  resource :month_summary, only: :show
+  resource :export, only: :show
+  resource :settings, only: :show
+  resource :count_everything, only: :show, controller: "count_everything"
+  resources :memberships, only: %i[index destroy] do
+    post :transfer, on: :member
+  end
+  resource :join_code, only: :create
+  resources :funding_sources, only: %i[index create update destroy]
+  resources :insights, only: [] do
+    post :dismiss, on: :member
+  end
+
+  # Active Storage: direct uploads go through an authenticated controller; the
+  # disk service (dev/test) serves short-lived signed URLs only. No permanent
+  # blob redirect/proxy routes exist (config.active_storage.draw_routes = false).
+  post "/uploads" => "direct_uploads#create", as: :direct_uploads
+  scope ActiveStorage.routes_prefix do
+    get "/disk/:encoded_key/*filename" => "active_storage/disk#show", as: :rails_disk_service
+    put "/disk/:encoded_token" => "active_storage/disk#update", as: :update_rails_disk_service
+  end
+
+  get "up" => "rails/health#show", as: :rails_health_check
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+end

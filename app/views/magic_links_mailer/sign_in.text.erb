@@ -1,0 +1,5 @@
+Hi <%= @user.display_name %>,
+
+Sign in to Kitchen Table: <%= magic_link_url(token: @token) %>
+
+The link works once, for 15 minutes.

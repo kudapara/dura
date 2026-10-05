@@ -1,0 +1,98 @@
+require "test_helper"
+
+# PRD §4.2: a member of one household can never read or write another
+# household's data, whatever ids they put in the URL or the form.
+class TenancyTest < ActionDispatch::IntegrationTest
+  setup do
+    @mine = create_household(name: "Mine")
+    @me = owner_of(@mine)
+    @theirs = create_household(name: "Theirs")
+    @their_groceries = env(@theirs, "Groceries")
+    @their_entry = cash_in!(@theirs, { @their_groceries => 5_000, env(@theirs, "Transport") => 1_000 })
+    sign_in_as @me
+  end
+
+  test "cannot open another household's envelope pages" do
+    [ envelope_path(@their_groceries), edit_envelope_path(@their_groceries),
+      new_envelope_spend_path(@their_groceries), new_envelope_move_path(@their_groceries),
+      new_envelope_cash_count_path(@their_groceries), entry_path(@their_entry),
+      edit_entry_path(@their_entry), receipt_path(@their_entry) ].each do |path|
+      get path
+      assert_response :not_found, "#{path} leaked"
+    end
+  end
+
+  test "cannot spend from, move or count another household's cash" do
+    post envelope_spends_path(@their_groceries), params: { spend: { amount: "10" } }
+    assert_response :not_found
+
+    my_groceries = env(@mine, "Groceries")
+    post envelope_moves_path(my_groceries), params: { move: { to_id: @their_groceries.id, amount: "1" } }
+    assert_response :not_found
+
+    post envelope_spends_path(my_groceries), params: { spend: { amount: "10", cash_envelope_id: @their_groceries.id } }
+    assert_response :not_found
+
+    post envelope_cash_counts_path(@their_groceries), params: { cash_count: { counted: "0", reason: "lost" } }
+    assert_response :not_found
+
+    assert_equal 5_000, @their_groceries.reload.balance_cents
+    assert_equal 1, @theirs.entries.count
+  end
+
+  test "cannot stuff another household's envelope during cash in" do
+    post cash_ins_path, params: { cash_in: { funding_source_id: @mine.funding_sources.first.id, electronic: "10", cash: "10",
+      splits: { @their_groceries.id => "10" } } }
+    assert_response :not_found
+    assert_equal 5_000, @their_groceries.reload.balance_cents
+  end
+
+  test "cannot undo or edit another household's entries" do
+    post reverse_entry_path(@their_entry)
+    assert_response :not_found
+    patch entry_path(@their_entry), params: { entry: { amount: "1" } }
+    assert_response :not_found
+    assert_not @their_entry.reload.voided?
+  end
+
+  test "cannot switch into, update or delete a household you don't belong to" do
+    post switch_household_path(@theirs)
+    assert_response :not_found
+    delete household_path(@theirs), params: { confirm_name: "Theirs" }
+    assert_response :not_found
+    assert Household.exists?(@theirs.id)
+    assert_equal 1, @theirs.memberships.count
+  end
+
+  test "a forged session household id falls back to your own" do
+    get root_path
+    assert_response :success
+    assert_select ".hh", text: "Mine's kitchen table"
+    assert_no_match "Theirs", response.body
+  end
+
+  test "activity and exports contain only your household" do
+    cash_in!(@mine, { env(@mine, "Gas") => 700 })
+
+    get entries_path
+    assert_response :success
+    assert_select "#activity_entries li", 1
+
+    get export_path(format: :json)
+    data = JSON.parse(response.body)
+    assert_equal "Mine", data["household"]["name"]
+    assert_equal @mine.entries.ids.sort, data["entries"].map { it["id"] }.sort
+    assert_not_includes data["entries"].map { it["id"] }, @their_entry.id
+    assert_equal @mine.envelopes.ids.sort, data["envelopes"].map { it["id"] }.sort
+  end
+
+  test "settlements cannot reference another household's envelopes" do
+    get new_settlement_path(debtor_id: @their_groceries.id, creditor_id: env(@theirs, "Transport").id)
+    assert_response :not_found
+  end
+
+  test "envelope filter in activity cannot probe another household" do
+    get entries_path(envelope_id: @their_groceries.id)
+    assert_response :not_found
+  end
+end

@@ -1,0 +1,56 @@
+class Entry < ApplicationRecord
+  KINDS = %w[cash_in spend move settle adjustment].freeze
+  EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment].freeze
+
+  belongs_to :household
+  belongs_to :created_by, class_name: "User"
+  belongs_to :reversed_entry, class_name: "Entry", optional: true
+  has_one :reversal, class_name: "Entry", foreign_key: :reversed_entry_id
+  has_many :postings, dependent: :delete_all, inverse_of: :entry
+  has_one :cash_in, dependent: :delete
+  has_one :spend, dependent: :delete
+  has_one :cash_count
+
+  has_one_attached :receipt do |a|
+    a.variant :thumb, resize_to_fill: [ 120, 120 ], format: :webp
+    a.variant :full, resize_to_limit: [ 1600, 1600 ]
+  end
+
+  encrypts :note
+
+  validates :kind, inclusion: { in: KINDS }
+  validates :occurred_at, presence: true
+  validates :note, length: { maximum: 500 }
+  validate :postings_balance
+  validate :receipt_is_image
+
+  # Visible in the default activity list: not undone and not an undo.
+  scope :live, -> { where(voided_at: nil, reversed_entry_id: nil) }
+  scope :not_voided, -> { where(voided_at: nil) }
+  scope :newest_first, -> { order(occurred_at: :desc, id: :desc) }
+
+  def voided? = voided_at.present?
+  def reversal? = reversed_entry_id.present?
+  def reversible? = !voided? && !reversal?
+
+  def amount_for(envelope)
+    postings.select { |p| p.account_type == "Envelope" && p.account_id == envelope.id.to_s }.sum(&:amount_cents)
+  end
+
+  def envelope_postings
+    postings.select { |p| p.account_type == "Envelope" }
+  end
+
+  private
+    def postings_balance
+      return if postings.empty?
+      errors.add(:postings, "must sum to zero") unless postings.sum(&:amount_cents).zero?
+      errors.add(:postings, "must belong to the entry's household") if postings.any? { |p| p.household_id != household_id }
+    end
+
+    def receipt_is_image
+      return unless receipt.attached?
+      errors.add(:receipt, "must be an image") unless receipt.blob.content_type.to_s.start_with?("image/")
+      errors.add(:receipt, "must be smaller than 10 MB") if receipt.blob.byte_size > 10.megabytes
+    end
+end

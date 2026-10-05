@@ -1,0 +1,15 @@
+<% big = local_assigns.fetch(:big, false) %>
+<% state = snapshot.budget_state(envelope) %>
+<div class="env" style="--c:<%= envelope.color %>;--seal:<%= envelope.balance_cents.positive? ? 1 : 0 %>" data-env="<%= envelope.id %>"<% if local_assigns[:opening] %> data-controller="envelope-open"<% end %>>
+  <div class="env-back"></div>
+  <div class="env-cash"><%= bills(envelope.balance_cents, symbol: household.currency_symbol, big: big) %></div>
+  <div class="env-front">
+    <span class="label"><%= envelope.emoji %> <%= envelope.name %></span>
+    <span class="bal"><%= household.format_money(envelope.balance_cents) %> inside</span>
+    <% if envelope.budget? %>
+      <div class="meter <%= state %>"><i style="width:<%= (snapshot.budget_pct(envelope) * 100).round(1) %>%"></i></div>
+    <% end %>
+  </div>
+  <div class="env-flap"></div>
+  <% if state == "over" %><span class="overstamp">Over budget</span><% end %>
+</div>

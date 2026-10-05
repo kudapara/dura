@@ -1,0 +1,65 @@
+module ApplicationHelper
+  def money(cents, household = Current.household)
+    household ? household.format_money(cents) : Money.format(cents)
+  end
+
+  # Bottom sheet when loaded into the "sheet" frame; a plain page otherwise
+  # (direct visits, no-JS, system tests that open URLs directly).
+  def sheet(title: nil, &block)
+    body = capture(&block)
+    if turbo_frame_request?
+      turbo_frame_tag("sheet") do
+        tag.div(class: "grab") +
+          tag.button("✕", type: "button", class: "x", aria: { label: "Close" }, data: { action: "sheet#close" }) +
+          (title ? tag.h2(title) : "".html_safe) + body
+      end
+    else
+      tag.div(class: "wrap page") do
+        link_to("← Back to the table", root_path, class: "back") + (title ? tag.h1(title) : "".html_safe) + body
+      end
+    end
+  end
+
+  def sheet_link(name = nil, url = nil, **options, &block)
+    options[:data] = (options[:data] || {}).merge(turbo_frame: "sheet")
+    block ? link_to(name, options, &block) : link_to(name, url, **options)
+  end
+
+  # Prototype billsHTML: a little stack of notes sized by the amount.
+  def bills(cents, symbol:, big: false)
+    amount = cents.to_i / 100.0
+    count = amount <= 0 ? 0 : [ big ? 6 : 4, [ 1, Math.log2(amount / 5 + 1).ceil ].max ].min
+    denom = if amount >= 100 then "100" elsif amount >= 50 then "50" elsif amount >= 20 then "20" elsif amount >= 10 then "10" else "5" end
+    safe_join(Array.new(count) do |i|
+      tag.div(tag.span("#{symbol}#{denom}"), class: "bill", style: "top:#{i * 5}%;transform:rotate(#{(i.odd? ? 1 : -1) * (i * 1.6)}deg)")
+    end)
+  end
+
+  def envelope_options(envelopes, selected: nil, snapshot: nil, household: Current.household)
+    safe_join(envelopes.map do |e|
+      label = e.label
+      label += " (#{household.format_money(e.balance_cents)})" if snapshot
+      tag.option(label, value: e.id, selected: e.id.to_s == selected.to_s,
+        data: { name: e.name, balance: e.balance_cents })
+    end)
+  end
+
+  def money_input(form_or_name, value = nil, **options)
+    options = { class: "inp money", inputmode: "decimal", autocomplete: "off", placeholder: "#{Current.household&.currency_symbol || "$"}0" }.merge(options)
+    text_field_tag(form_or_name, value, **options)
+  end
+
+  def flash_messages
+    safe_join(flash.to_h.slice("notice", "alert").map do |type, message|
+      tag.div(message, class: "flash #{type == "alert" ? "alert" : ""}", role: type == "alert" ? "alert" : "status")
+    end)
+  end
+
+  def form_error(message)
+    tag.p(message, class: "err", role: "alert") if message.present?
+  end
+
+  def entry_date(entry, household = Current.household)
+    l(entry.occurred_at.in_time_zone(household.zone).to_date, format: :short)
+  end
+end
