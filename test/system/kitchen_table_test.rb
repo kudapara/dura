@@ -109,6 +109,6 @@ class KitchenTableTest < ApplicationSystemTestCase
     assert_selector ".iou"
 
     accept_confirm { click_on "Delete it" }
-    assert_selector ".hh", text: "Real's kitchen table"
+    assert_selector ".hh", text: "Real's table"
   end
 end

@@ -1,4 +1,4 @@
-<% content_for :title, "#{Current.household.name}'s kitchen table" %>
+<% content_for :title, "#{Current.household.name}'s table" %>
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap">
   <%= render "shared/household_switcher", memberships: @memberships %>

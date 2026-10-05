@@ -29,7 +29,7 @@ class InvitationsController < ApplicationController
     @invitation.accept!(user)
     start_new_session_for(user) unless Current.user == user
     switch_household!(@invitation.household)
-    redirect_to root_path, notice: "Welcome to #{@invitation.household.name}'s kitchen table."
+    redirect_to root_path, notice: "Welcome to #{@invitation.household.name}'s table."
   rescue ActionController::ParameterMissing, ActiveRecord::RecordInvalid
     @existing_user = nil
     @error = "Tell us your first name."

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "Dura" %></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="<%= content_for(:description) %>">
+    <meta name="theme-color" content="#EEF0E8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0F1713" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <link rel="canonical" href="<%= root_url %>">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Dura">
+    <meta property="og:title" content="<%= content_for(:title) %>">
+    <meta property="og:description" content="<%= content_for(:description) %>">
+    <meta property="og:url" content="<%= root_url %>">
+    <meta property="og:image" content="<%= image_url("landing/og.jpg") %>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A kitchen table at night with a stack of cash envelopes and a piggy bank">
+    <meta name="twitter:card" content="summary_large_image">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+    <link rel="preload" href="<%= asset_path("bricolage-grotesque-400-800.woff2") %>" as="font" type="font/woff2" crossorigin>
+    <%= stylesheet_link_tag "landing", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body class="landing">
+    <%= yield %>
+  </body>
+</html>
