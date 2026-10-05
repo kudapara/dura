@@ -17,7 +17,7 @@ export default class extends Controller {
     }
     const diff = parse(raw) - this.expectedValue
     if (diff === 0) {
-      this.diffTarget.textContent = "✅ Counted and correct"
+      this.diffTarget.textContent = "Counted and correct"
       this.diffTarget.className = "diff ok"
       this.toggle(true, false)
     } else {

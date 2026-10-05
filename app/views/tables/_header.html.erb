@@ -6,11 +6,11 @@
       <% if snapshot.piggy %><%= household.format_money(snapshot.piggy_cents) %> in the piggy<% end %><% if snapshot.exchange_cost_cents.positive? %> · <%= household.format_money(snapshot.exchange_cost_cents) %> lost to cash exchange this month<% end %>
     </div>
     <% if snapshot.streak_days > 1 %>
-      <span class="streak">🔥 <%= snapshot.streak_days %>-day streak</span>
+      <span class="streak"><%= icon "flame" %><%= snapshot.streak_days %>-day streak</span>
     <% end %>
   </div>
   <div class="icons">
-    <button type="button" class="ibtn" data-sound-target="toggle" data-action="sound#toggle" aria-label="Sound">🔊</button>
-    <a class="ibtn" href="/settings" aria-label="Settings">⚙️</a>
+    <button type="button" class="ibtn" data-sound-target="toggle" data-action="sound#toggle" aria-label="Sound"><%= icon "speaker-high", css: "on-ico" %><%= icon "speaker-slash", css: "off-ico" %></button>
+    <a class="ibtn" href="/settings" aria-label="Settings"><%= icon "gear-six" %></a>
   </div>
 </header>

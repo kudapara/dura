@@ -10,14 +10,18 @@ module ApplicationHelper
     if turbo_frame_request?
       turbo_frame_tag("sheet") do
         tag.div(class: "grab") +
-          tag.button("✕", type: "button", class: "x", aria: { label: "Close" }, data: { action: "sheet#close" }) +
+          tag.button(icon("x"), type: "button", class: "x", aria: { label: "Close" }, data: { action: "sheet#close" }) +
           (title ? tag.h2(title) : "".html_safe) + body
       end
     else
       tag.div(class: "wrap page") do
-        link_to("← Back to the table", root_path, class: "back") + (title ? tag.h1(title) : "".html_safe) + body
+        back_link("Back to the table", root_path) + (title ? tag.h1(title) : "".html_safe) + body
       end
     end
+  end
+
+  def back_link(text, path)
+    link_to(safe_join([ icon("arrow-left"), text ]), path, class: "back")
   end
 
   def sheet_link(name = nil, url = nil, **options, &block)

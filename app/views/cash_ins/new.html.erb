@@ -2,7 +2,7 @@
   <h2>Cash in</h2>
   <p class="hint">Record the exchange, then stuff the envelopes.</p>
   <%= form_with url: cash_ins_path, scope: :cash_in, data: { controller: "cash-in", action: "input->cash-in#update" } do %>
-    <fieldset style="border:0;padding:0;margin:0">
+    <fieldset class="bare">
       <legend class="f">Where did the money come from?</legend>
       <div class="chips">
         <% @sources.each do |source| %>
@@ -28,7 +28,7 @@
               data: { cash_in_target: "split", need: need, piggy: envelope.piggy? } %>
       </div>
     <% end %>
-    <div class="row" style="margin-top:10px">
+    <div class="row mt-sm">
       <button type="button" class="btn" data-action="cash-in#fill">Fill to budget</button>
       <button type="button" class="btn" data-action="cash-in#rest">Rest to piggy</button>
     </div>

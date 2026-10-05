@@ -1,7 +1,7 @@
 <nav class="dock" aria-label="Main">
   <div class="in">
-    <a class="main" href="/cash_ins/new" data-turbo-frame="sheet">💵 Cash in</a>
-    <a href="/coach">✨ Coach</a>
-    <a href="/entries">📒 Activity</a>
+    <a class="main" href="/cash_ins/new" data-turbo-frame="sheet"><%= icon "money" %>Cash in</a>
+    <a href="/coach" <%= "aria-current=page" if current_page?("/coach") %>><%= icon "sparkle" %>Coach</a>
+    <a href="/entries" <%= "aria-current=page" if current_page?("/entries") %>><%= icon "receipt" %>Activity</a>
   </div>
 </nav>

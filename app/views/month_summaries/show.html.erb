@@ -1,12 +1,12 @@
 <% content_for :title, "Month summary" %>
 <div class="wrap page">
-  <%= link_to "← Back to the table", root_path, class: "back" %>
+  <%= back_link "Back to the table", root_path %>
   <h1><%= l(@snapshot.range.begin.to_date, format: :month) %></h1>
-  <p class="hint">
-    <%= l(@snapshot.range.begin.to_date, format: :short) %> to <%= l((@snapshot.range.end - 1.day).to_date, format: :short) %>.
-    <%= link_to "← Previous", month_summary_path(month: @prev) %>
-    <% if @next %> · <%= link_to "Next →", month_summary_path(month: @next) %><% end %>
-  </p>
+  <p class="hint"><%= l(@snapshot.range.begin.to_date, format: :short) %> to <%= l((@snapshot.range.end - 1.day).to_date, format: :short) %>.</p>
+  <nav class="pager" aria-label="Months">
+    <%= link_to safe_join([ icon("arrow-left"), "Previous" ]), month_summary_path(month: @prev) %>
+    <% if @next %><%= link_to safe_join([ "Next", icon("arrow-right") ]), month_summary_path(month: @next) %><% end %>
+  </nav>
   <div class="card">
     <table class="summary">
       <thead><tr><th>Envelope</th><th>Budget</th><th>Spent</th><th>Left</th></tr></thead>

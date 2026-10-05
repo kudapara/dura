@@ -8,7 +8,7 @@
   <%= money_input "cash_count[counted]", counted, id: "count_#{envelope.id}", autofocus: true, required: true,
         data: { count_target: "counted", action: "input->count#update" } %>
   <p class="diff" data-count-target="diff" aria-live="polite"></p>
-  <fieldset data-count-target="reasons" hidden style="border:0;padding:0;margin:0">
+  <fieldset data-count-target="reasons" hidden class="bare">
     <legend class="f">What happened?</legend>
     <div class="chips">
       <% CashCount::REASONS.each do |key, label| %>

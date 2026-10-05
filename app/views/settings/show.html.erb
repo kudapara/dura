@@ -1,6 +1,6 @@
 <% content_for :title, "Settings" %>
 <div class="wrap page">
-  <%= link_to "← Back to the table", root_path, class: "back" %>
+  <%= back_link "Back to the table", root_path %>
   <h1>Settings</h1>
   <%= flash_messages %>
 
@@ -23,9 +23,11 @@
     <% @envelopes.each_with_index do |e, i| %>
       <div class="member">
         <span class="bd"><%= e.label %><br><span class="role"><%= e.budget? ? "#{money(e.monthly_budget_cents)} a month" : "No budget" %> · <%= money(e.balance_cents) %> inside</span></span>
-        <%= button_to "↑", envelope_path(e, move: "up"), method: :patch, class: "del", disabled: i.zero?, aria: { label: "Move #{e.name} up" } %>
-        <%= button_to "↓", envelope_path(e, move: "down"), method: :patch, class: "del", disabled: i == @envelopes.size - 1, aria: { label: "Move #{e.name} down" } %>
-        <%= link_to "Edit", edit_envelope_path(e), class: "del" %>
+        <span class="tools">
+          <%= button_to icon("caret-up"), envelope_path(e, move: "up"), method: :patch, class: "del", disabled: i.zero?, aria: { label: "Move #{e.name} up" } %>
+          <%= button_to icon("caret-down"), envelope_path(e, move: "down"), method: :patch, class: "del", disabled: i == @envelopes.size - 1, aria: { label: "Move #{e.name} down" } %>
+          <%= link_to "Edit", edit_envelope_path(e), class: "del" %>
+        </span>
       </div>
     <% end %>
     <% if @archived.any? %>
@@ -36,7 +38,7 @@
 
   <div class="card">
     <h2>Cash</h2>
-    <%= link_to "🧮 Count everything", count_everything_path, class: "btn full" %>
+    <%= link_to safe_join([ icon("calculator"), "Count everything" ]), count_everything_path, class: "btn full" %>
     <%= link_to "Funding sources", funding_sources_path, class: "btn full" %>
     <%= link_to "Month summary", month_summary_path, class: "btn full" %>
   </div>
@@ -58,8 +60,8 @@
   </div>
 
   <% if current_membership.owner? %>
-    <div class="card">
-      <h2 class="danger" style="border:0">Delete household</h2>
+    <div class="card danger-zone">
+      <h2 class="danger-title">Delete household</h2>
       <p class="note">This permanently deletes every envelope, entry and receipt. Type <b><%= Current.household.name %></b> to confirm.</p>
       <%= form_with url: household_path(Current.household), method: :delete, data: { turbo_confirm: "This can't be undone. Delete everything?" } do %>
         <%= text_field_tag :confirm_name, nil, class: "inp", aria: { label: "Household name" }, autocomplete: "off" %>

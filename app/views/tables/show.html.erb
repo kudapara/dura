@@ -4,7 +4,7 @@
   <%= render "shared/household_switcher", memberships: @memberships %>
   <% if Current.household.demo? %>
     <div class="demo-banner">
-      <span>🧪 Sample data. Nothing here is real.</span>
+      <span><%= icon "flask" %>Sample data. Nothing here is real.</span>
       <%= button_to "Delete it", household_path(Current.household), method: :delete, form: { data: { turbo_confirm: "Delete the sample household?" } } %>
     </div>
   <% end %>
@@ -12,9 +12,9 @@
   <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
   <% if @insight %>
     <div class="insight" id="<%= dom_id(@insight) %>">
-      <span aria-hidden="true">✨</span>
+      <%= icon "sparkle" %>
       <p><%= @insight.content %></p>
-      <%= button_to "✕", dismiss_insight_path(@insight), aria: { label: "Dismiss insight" } %>
+      <%= button_to icon("x"), dismiss_insight_path(@insight), aria: { label: "Dismiss insight" } %>
     </div>
   <% end %>
   <%= render "tables/ious", household: Current.household, snapshot: @snapshot %>
@@ -28,9 +28,7 @@
   </section>
 
   <%= render "tables/stamps", household: Current.household, snapshot: @snapshot %>
-  <p class="small" style="text-align:center;margin-top:18px">
-    <%= link_to "This month's summary", month_summary_path %>
-  </p>
+  <p class="foot-link"><%= link_to "This month's summary", month_summary_path %></p>
 </div>
 <%= render "tables/dock" %>
 <% if params[:open] == "cash_in" %>
