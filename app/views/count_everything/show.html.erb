@@ -1,6 +1,6 @@
 <% content_for :title, "Count everything" %>
 <div class="wrap page">
-  <%= link_to "← Settings", settings_path, class: "back" %>
+  <%= back_link "Settings", settings_path %>
   <h1>Count everything</h1>
   <%= flash_messages %>
   <% if @envelope %>

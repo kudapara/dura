@@ -13,22 +13,22 @@ module EntriesHelper
       ci = source.cash_in
       part = context ? source.amount_for(context) : ci.cash_cents
       cost = ci.exchange_cost_cents
-      EntryRow.new("🏧", "Cashed in from #{ci.funding_source.name}", "#{date}#{cost.positive? ? ", exchange cost #{fmt.(cost)}" : ""}", "+#{fmt.(part)}", "pos")
+      EntryRow.new("ph:bank", "Cashed in from #{ci.funding_source.name}", "#{date}#{cost.positive? ? ", exchange cost #{fmt.(cost)}" : ""}", "+#{fmt.(part)}", "pos")
     when "spend"
       sp = source.spend
       budget = envelopes[sp.budget_envelope_id]
       sub = "#{date}, #{budget&.name}#{sp.borrowed? ? " paid with #{name.(sp.cash_envelope_id)} cash" : ""}"
-      EntryRow.new(budget&.emoji.presence || "🧾", source.note.presence || budget&.name || "Spent", sub, "-#{fmt.(sp.amount_cents)}", "neg")
+      EntryRow.new(budget&.emoji.presence || "ph:receipt", source.note.presence || budget&.name || "Spent", sub, "-#{fmt.(sp.amount_cents)}", "neg")
     when "adjustment"
       posting = source.envelope_postings.first
       amount = posting&.amount_cents.to_i
-      EntryRow.new("🧮", "Count adjustment: #{name.(posting&.account_id)}", "#{date}, #{source.note.to_s.delete_prefix("Cash count: ")}",
+      EntryRow.new("ph:calculator", "Count adjustment: #{name.(posting&.account_id)}", "#{date}, #{source.note.to_s.delete_prefix("Cash count: ")}",
         "#{amount.positive? ? "+" : "-"}#{fmt.(amount.abs)}", amount.positive? ? "pos" : "neg")
     else
       from = source.envelope_postings.find { |p| p.amount_cents.negative? }
       to = source.envelope_postings.find { |p| p.amount_cents.positive? }
       to_env = envelopes[to&.account_id.to_i]
-      icon = source.kind == "settle" ? "🤝" : to_env&.piggy? ? "🐷" : "↔️"
+      icon = source.kind == "settle" ? "ph:handshake" : to_env&.piggy? ? "ph:piggy-bank" : "ph:arrows-left-right"
       amount = to&.amount_cents.to_i
       text, tone = fmt.(amount), ""
       if context
@@ -38,6 +38,6 @@ module EntriesHelper
     end
 
     return row unless entry.reversal?
-    EntryRow.new("↩️", "Undo: #{row.title}", "#{date}, undone", row.amount.start_with?("-") ? row.amount.delete_prefix("-") : "-#{row.amount.delete_prefix("+")}", "")
+    EntryRow.new("ph:arrow-counter-clockwise", "Undo: #{row.title}", "#{date}, undone", row.amount.start_with?("-") ? row.amount.delete_prefix("-") : "-#{row.amount.delete_prefix("+")}", "")
   end
 end

@@ -78,7 +78,6 @@ export default class extends Controller {
 
   render() {
     this.toggleTargets.forEach(t => {
-      t.textContent = enabled ? "🔊" : "🔈"
       t.setAttribute("aria-pressed", enabled)
       t.setAttribute("aria-label", enabled ? "Sound on" : "Sound off")
     })

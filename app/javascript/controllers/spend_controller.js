@@ -18,7 +18,7 @@ export default class extends Controller {
 
     let message = ""
     if (this.cashTarget.value !== this.budgetIdValue) {
-      message = `🪢 ${cashName} will lend ${this.budgetNameValue} ${format(cents)}. Move it back when you get change.`
+      message = `${cashName} will lend ${this.budgetNameValue} ${format(cents)}. Move it back when you get change.`
     }
     const short = cents > balance
     if (short) message += ` ${cashName} only holds ${format(balance)}, so this will show negative until you count again.`

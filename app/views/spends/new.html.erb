@@ -15,7 +15,7 @@
     </select>
     <p class="note" data-spend-target="preview" aria-live="polite"></p>
     <label class="f">Receipt</label>
-    <button type="button" class="receipt-btn" data-action="receipt#pick" data-receipt-target="label"><span style="font-size:1.6rem" aria-hidden="true">📷</span><span>Snap the receipt</span></button>
+    <button type="button" class="receipt-btn" data-action="receipt#pick" data-receipt-target="label"><%= icon "camera" %><span>Snap the receipt</span></button>
     <input type="file" accept="image/*" capture="environment" hidden data-receipt-target="file" data-action="receipt#upload" aria-label="Receipt photo">
     <%= hidden_field_tag "spend[receipt_signed_id]", nil, data: { receipt_target: "signedId" } %>
     <%= form_error @error %>

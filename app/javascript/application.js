@@ -2,3 +2,8 @@
 import "@hotwired/turbo-rails"
 import "controllers"
 import "lib/stream_actions"
+
+// Busy state for every Turbo form submission. Turbo already disables the
+// submitter while the request is in flight; aria-busy drives the CSS spinner.
+document.addEventListener("turbo:submit-start", ({ target }) => target.setAttribute("aria-busy", "true"))
+document.addEventListener("turbo:submit-end", ({ target }) => target.removeAttribute("aria-busy"))

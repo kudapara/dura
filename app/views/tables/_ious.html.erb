@@ -2,10 +2,9 @@
   <% snapshot.ious.each do |iou| %>
     <% debtor, creditor = snapshot.envelope(iou.debtor_id), snapshot.envelope(iou.creditor_id) %>
     <div class="iou">
-      <span aria-hidden="true">🪢</span>
+      <%= icon "link-simple" %>
       <span class="txt"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b> <%= household.format_money(iou.amount_cents) %></span>
-      <a class="btn" style="border:0;background:var(--kraft);color:var(--marker);border-radius:8px;padding:6px 10px;font-weight:600"
-         href="/settlements/new?debtor_id=<%= iou.debtor_id %>&creditor_id=<%= iou.creditor_id %>" data-turbo-frame="sheet">Settle</a>
+      <a class="settle" href="/settlements/new?debtor_id=<%= iou.debtor_id %>&creditor_id=<%= iou.creditor_id %>" data-turbo-frame="sheet">Settle</a>
     </div>
   <% end %>
 </div>

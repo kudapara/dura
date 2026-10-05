@@ -27,7 +27,7 @@ export default class extends Controller {
       sfx("paper")
     } catch (e) {
       this.signedIdTarget.value = ""
-      this.labelTarget.innerHTML = "<span style=\"font-size:1.6rem\">📷</span><span>Upload failed. Tap to try again.</span>"
+      this.labelTarget.innerHTML = "<span>Upload failed. Tap to try again.</span>"
     } finally {
       delete this.submitTarget?.dataset.busy
     }

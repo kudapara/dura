@@ -2,7 +2,7 @@
 <% context = local_assigns[:context] %>
 <% row = entry_row(entry, household: household, envelopes: envelopes, context: context) %>
 <li id="<%= dom_id(entry) %>" class="<%= "voided" if entry.voided? %>">
-  <span class="ic" aria-hidden="true"><%= row.icon %></span>
+  <span class="ic" aria-hidden="true"><%= row.icon.start_with?("ph:") ? icon(row.icon.delete_prefix("ph:")) : row.icon %></span>
   <span class="bd">
     <div class="t"><%= row.title %></div>
     <div class="d"><%= row.sub %></div>
@@ -16,11 +16,11 @@
   <span class="amt <%= row.tone %>"><%= row.amount %></span>
   <% if entry.reversible? %>
     <% if entry.kind == "spend" %>
-      <a class="del" href="<%= edit_entry_path(entry) %>" data-turbo-frame="sheet" aria-label="Edit">✎</a>
+      <a class="del" href="<%= edit_entry_path(entry) %>" data-turbo-frame="sheet" aria-label="Edit"><%= icon "pencil-simple" %></a>
     <% end %>
     <form action="<%= reverse_entry_path(entry) %>" method="post" data-turbo-confirm="Undo this entry? Balances will be recalculated.">
       <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>">
-      <button class="del" type="submit" aria-label="Undo">✕</button>
+      <button class="del" type="submit" aria-label="Undo"><%= icon "arrow-counter-clockwise" %></button>
     </form>
   <% end %>
 </li>
