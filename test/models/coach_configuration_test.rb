@@ -1,6 +1,6 @@
 require "test_helper"
 
-class CoachTest < ActiveSupport::TestCase
+class CoachConfigurationTest < ActiveSupport::TestCase
   def with_provider(provider, key_attr = nil, key = nil)
     coach = Rails.configuration.x.coach
     original_provider = coach.provider
