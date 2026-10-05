@@ -23,7 +23,7 @@ class PartnerAccessTest < ActionDispatch::IntegrationTest
     rudo = User.find_by!(email_address: "rudo@example.test")
     assert_equal "member", @household.memberships.find_by!(user: rudo).role
     follow_redirect!
-    assert_select ".hh", text: "Kuda & family's kitchen table"
+    assert_select ".hh", text: "Kuda & family's table"
   end
 
   test "invitations can only be used once and expire after a week" do

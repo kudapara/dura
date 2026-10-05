@@ -67,7 +67,7 @@ class TenancyTest < ActionDispatch::IntegrationTest
   test "a forged session household id falls back to your own" do
     get root_path
     assert_response :success
-    assert_select ".hh", text: "Mine's kitchen table"
+    assert_select ".hh", text: "Mine's table"
     assert_no_match "Theirs", response.body
   end
 

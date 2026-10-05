@@ -2,10 +2,30 @@ require "test_helper"
 
 class AuthenticationTest < ActionDispatch::IntegrationTest
   test "every household page requires sign in" do
-    [ root_path, entries_path, settings_path, coach_path, new_cash_in_path, export_path(format: :csv) ].each do |path|
+    [ entries_path, settings_path, coach_path, new_cash_in_path, export_path(format: :csv) ].each do |path|
       get path
       assert_redirected_to new_session_path, "#{path} is public"
     end
+  end
+
+  test "signed-out visitors get the public landing page at the root" do
+    get root_path
+    assert_response :success
+    assert_select "h1", text: /Two of you\.\s*One table\./
+    assert_select "a[href='#{new_registration_path}']", minimum: 2
+    assert_select "a[href='#{new_session_path}']", minimum: 1
+    assert_select ".tbl", 0
+    assert_select "link[rel=stylesheet][href*='landing']"
+    assert_select "link[rel=stylesheet][href*='application']", 0
+  end
+
+  test "signed-in members still get their table at the root" do
+    household = create_household
+    sign_in_as owner_of(household)
+    get root_path
+    assert_response :success
+    assert_select ".tbl"
+    assert_select "link[rel=stylesheet][href*='landing']", 0
   end
 
   test "registering signs in and starts onboarding" do

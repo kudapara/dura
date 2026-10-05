@@ -1,0 +1,207 @@
+<% content_for :title, "Dura - a cash envelope budget for two" %>
+<% content_for :description, "Dura is a shared cash envelope budget for households. Stuff the envelopes together, see every spend as it happens, and square up without the awkward conversation." %>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <div class="shell nav-in">
+    <a class="mark" href="<%= root_path %>" aria-label="Dura home">
+      <span class="mark-glyph" aria-hidden="true"><%= icon "money" %></span>
+      <span class="mark-word">Dura</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#together">How it works</a>
+      <a href="#trust">Privacy</a>
+    </nav>
+    <div class="nav-cta">
+      <%= link_to "Sign in", new_session_path, class: "link" %>
+      <%= link_to "Start your table", new_registration_path, class: "btn btn-sm" %>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <%# HERO: asymmetric split. The photograph carries the collaboration story; the copy stays short. %>
+  <section class="hero">
+    <div class="shell hero-grid">
+      <div class="hero-copy rise">
+        <h1>Two of you.<br><em>One table.</em></h1>
+        <p class="lede">A shared cash envelope budget. Stuff the envelopes together, see every spend as it lands, and stop keeping score.</p>
+        <div class="ctas">
+          <%= link_to new_registration_path, class: "btn" do %>Start your table<%= icon "arrow-right" %><% end %>
+          <a class="btn btn-ghost" href="#together">How it works</a>
+        </div>
+      </div>
+      <figure class="hero-media rise rise-2">
+        <%= landing_picture "hero", widths: [ 640, 928 ], sizes: "(min-width: 1024px) 44vw, 100vw",
+              alt: "Two people at a wooden table sliding US dollar notes into kraft envelopes labelled Groceries, Transport, School and Airtime",
+              width: 928, height: 1152, eager: true, css: "photo" %>
+        <div class="hero-note" aria-hidden="true">
+          <span class="hand">Groceries</span>
+          <span class="num">$89.50 left</span>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <%# THE IDEA: editorial statement with the granary photograph. %>
+  <section class="idea" id="idea">
+    <div class="shell idea-grid">
+      <figure class="idea-media" data-controller="reveal">
+        <%= landing_picture "granary", widths: [ 720, 1264 ], sizes: "(min-width: 1024px) 52vw, 100vw",
+              alt: "A thatched dura granary raised on granite stones in the Zimbabwean countryside at golden hour",
+              width: 1264, height: 848, css: "photo" %>
+      </figure>
+      <div class="idea-copy" data-controller="reveal">
+        <p class="kicker">Why Dura</p>
+        <h2>Named for the granary every family shared.</h2>
+        <p>A dura held the harvest for the whole homestead. Everyone added to it, everyone drew from it, and everyone could see how much was left before the dry season. We built the same thing for the cash in your house.</p>
+      </div>
+    </div>
+  </section>
+
+  <%# TOGETHER: the collaboration story, told with real product screens, as a two-phone conversation. %>
+  <section class="together" id="together">
+    <div class="shell">
+      <div class="together-head" data-controller="reveal">
+        <h2>One of you spends. The other one knows.</h2>
+        <p>When Tendai pays for bread from the Groceries envelope, Rudo's table updates the moment he taps Pay. No screenshots in the family chat, no end-of-month reconstruction.</p>
+      </div>
+
+      <div class="duet" data-controller="reveal">
+        <figure class="phone phone-a">
+          <figcaption><span class="who who-t">T</span><span><b>Tendai</b> at the shops</span></figcaption>
+          <div class="screen">
+            <%= landing_picture "app-tendai-spend", widths: [ 390, 780 ], sizes: "(min-width: 768px) 300px, 70vw",
+                  alt: "Dura on Tendai's phone: a $4.50 spend for bread and milk from the Groceries envelope, ready to pay",
+                  width: 780, height: 1688 %>
+          </div>
+        </figure>
+
+        <figure class="phone phone-b">
+          <figcaption><span class="who who-r">R</span><span><b>Rudo</b> at home, a second later</span></figcaption>
+          <div class="screen">
+            <%= landing_picture "app-rudo-toast", widths: [ 390, 780 ], sizes: "(min-width: 768px) 300px, 70vw",
+                  alt: "Dura on Rudo's phone: the shared table with a notice reading Tendai added a spend",
+                  width: 780, height: 1688 %>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <%# FEATURES: asymmetric bento, every tile is a real crop of the app. %>
+  <section class="bento-wrap" aria-labelledby="bento-title">
+    <div class="shell">
+      <h2 id="bento-title" class="bento-title" data-controller="reveal">Everything the two of you need. Nothing you'll have to explain.</h2>
+      <div class="bento">
+        <article class="tile tile-env" data-controller="reveal">
+          <div class="tile-copy">
+            <h3>Envelopes you can both reach</h3>
+            <p>Cash in once, split it across Groceries, Transport and School. Each of you sees what is left in every envelope.</p>
+          </div>
+          <%= landing_picture "ui-envelopes-light", dark: "ui-envelopes-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 500px, 86vw",
+                alt: "Five kraft envelopes on the Dura table, each with a paper tag showing its name and the cash inside",
+                width: 772, height: 970, css: "shot" %>
+        </article>
+
+        <article class="tile tile-iou" data-controller="reveal">
+          <div class="tile-copy">
+            <h3>IOUs that settle themselves</h3>
+            <p>Paid for groceries out of the transport cash? Dura ties a string between the two envelopes until someone squares up.</p>
+          </div>
+          <%= landing_picture "ui-ious-light", dark: "ui-ious-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 380px, 86vw",
+                alt: "An IOU tag reading Groceries owes Transport, with a Settle button",
+                width: 756, height: 158, css: "shot shot-strip" %>
+        </article>
+
+        <article class="tile tile-coach" data-controller="reveal">
+          <div class="tile-copy">
+            <h3>A coach that only reads your table</h3>
+            <p>Ask how much is left for groceries, or where the month went. It answers from your household's own numbers.</p>
+          </div>
+          <div class="chat" aria-label="Example coach conversation">
+            <p class="bubble bubble-q"><span class="asker">Rudo</span>How much is left in Groceries?</p>
+            <p class="bubble bubble-a">$89.50 of the $120 you set aside. Tendai bought bread this morning, so that's already counted.</p>
+            <p class="bubble bubble-q"><span class="asker">Tendai</span>Can School cover the trip money?</p>
+          </div>
+        </article>
+
+        <article class="tile tile-act" data-controller="reveal">
+          <div class="tile-copy">
+            <h3>A ledger with names on it</h3>
+            <p>Every note in and out, who recorded it and when. Undo is one tap, and it shows.</p>
+          </div>
+          <%= landing_picture "ui-activity-light", dark: "ui-activity-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 560px, 86vw",
+                alt: "The Dura activity list with entries recorded by Tendai and by Rudo",
+                width: 756, height: 740, css: "shot" %>
+        </article>
+
+        <article class="tile tile-stamps" data-controller="reveal">
+          <div class="tile-copy">
+            <h3>Small wins, collected together</h3>
+            <p>Stamps for your first full month, for squaring up, for counting the cash and finding it right.</p>
+          </div>
+          <%= landing_picture "ui-stamps-light", dark: "ui-stamps-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 380px, 86vw",
+                alt: "The piggy bank card and a grid of postage stamps, three of them collected",
+                width: 764, height: 1198, css: "shot" %>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <%# HOW: three verbs on a single rule, not three cards. %>
+  <section class="how" aria-labelledby="how-title">
+    <div class="shell">
+      <h2 id="how-title" data-controller="reveal">Three things, then it runs itself.</h2>
+      <ol class="steps" data-controller="reveal">
+        <li>
+          <span class="step-ico" aria-hidden="true"><%= icon "users-three" %></span>
+          <h3>Invite your partner</h3>
+          <p>Send an email invite, or share a six-character code across the table. Each of you keeps your own login.</p>
+        </li>
+        <li>
+          <span class="step-ico" aria-hidden="true"><%= icon "money" %></span>
+          <h3>Cash in and stuff</h3>
+          <p>Record what came in and what the exchange cost you, then split it across your envelopes.</p>
+        </li>
+        <li>
+          <span class="step-ico" aria-hidden="true"><%= icon "arrows-clockwise" %></span>
+          <h3>Spend, count, square up</h3>
+          <p>Log spends as they happen. Count the real cash now and then, and Dura keeps the two in line.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <%# TRUST: plain statement with one icon, no card. %>
+  <section class="trust" id="trust" data-controller="reveal">
+    <div class="shell trust-in">
+      <span class="trust-ico" aria-hidden="true"><%= icon "lock-simple" %></span>
+      <div>
+        <h2>Your household, and nobody else's.</h2>
+        <p>Each household is sealed off from every other. Receipts open only for signed-in members, through links that expire in minutes. The coach sees your table and nothing more.</p>
+      </div>
+    </div>
+  </section>
+
+  <%# CLOSING: full-bleed evening photograph with the single primary CTA. %>
+  <section class="close" aria-labelledby="close-title">
+    <%= landing_picture "evening", widths: [ 800, 1376 ], sizes: "100vw",
+          alt: "A kitchen table at night with a stack of envelopes tied in string, a piggy bank and two empty chairs",
+          width: 1376, height: 768, css: "close-photo" %>
+    <div class="shell close-in" data-controller="reveal">
+      <h2 id="close-title">Pull up a chair.</h2>
+      <p>Bring the person you share a wallet with. Setting up takes one evening.</p>
+      <%= link_to new_registration_path, class: "btn btn-light" do %>Start your table<%= icon "arrow-right" %><% end %>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="shell foot-in">
+    <span class="mark mark-sm"><span class="mark-glyph" aria-hidden="true"><%= icon "money" %></span><span class="mark-word">Dura</span></span>
+    <p>A Muchiround product.</p>
+    <nav aria-label="Footer"><%= link_to "Sign in", new_session_path %></nav>
+  </div>
+</footer>
