@@ -69,7 +69,11 @@ Rails.application.configure do
       user_name: ENV["SMTP_USERNAME"],
       password: ENV["SMTP_PASSWORD"],
       authentication: ENV.fetch("SMTP_AUTHENTICATION", "plain").to_sym,
-      enable_starttls_auto: true
+      enable_starttls_auto: true,
+      # Verify the relay's certificate by default. Set "none" only for a relay
+      # reached over a private network (e.g. a Coolify-internal Stalwart),
+      # where the certificate cannot match the internal hostname.
+      openssl_verify_mode: ENV.fetch("SMTP_OPENSSL_VERIFY_MODE", "peer")
     }.compact
   end
   if smtp

@@ -84,18 +84,18 @@ are not drawn.
 
 ## AI coach (optional)
 
-Everything works without it. To enable it, add the following to credentials
-(`bin/rails credentials:edit`):
+Everything works without it. Production runs the coach through OpenRouter
+with RubyLLM:
 
-```yaml
-ai:
-  provider: anthropic        # or xai, openai, gemini
-  model: claude-sonnet-4-6
-  anthropic_api_key: ...
+```
+COACH_PROVIDER=openrouter            # default
+COACH_MODEL=deepseek/deepseek-v4.1-flash   # default; any OpenRouter model id with tool calling
+OPENROUTER_API_KEY=...
 ```
 
-ENV fallbacks: `COACH_PROVIDER`, `COACH_MODEL`, `ANTHROPIC_API_KEY`,
-`XAI_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`.
+Any other RubyLLM provider works too: set `COACH_PROVIDER` (anthropic, xai,
+openai, gemini, deepseek, ...) and its `<PROVIDER>_API_KEY`. The same keys can
+come from credentials under `ai:` (`provider`, `model`, `<provider>_api_key`).
 
 Other settings:
 - `COACH_DAILY_LIMIT` (default 30) caps questions per user per household per
@@ -105,13 +105,21 @@ Other settings:
 The coach only sees a compact JSON of the current household: first names, no
 emails. Its tools are read-only and bound to that household.
 
-## Production
+## Production (Coolify)
 
-- `config/deploy.yml` (Kamal) is still the generator default and has to be
-  filled in.
-- Receipts: `ACTIVE_STORAGE_SERVICE=s3` with `STORAGE_BUCKET`,
-  `STORAGE_ENDPOINT`, `STORAGE_REGION` and `storage.access_key_id` /
-  `secret_access_key` in credentials. Keep the bucket private and versioned.
-- Mail: `smtp:` in credentials, `MAILER_FROM`, `APP_HOST`.
-- Active Record Encryption keys (entry notes are encrypted) live in
-  credentials. The production credentials need their own keys.
+Deployed on Coolify (project "Dura"): app `dura` built from `main` with the
+Dockerfile, Postgres 16 `dura-db`, Garage S3 `dura-s3`, Stalwart for mail.
+
+- Database: `DATABASE_URL` for the primary DB. The Solid Cache/Queue/Cable
+  databases are derived from it (`<db>_cache`, `_queue`, `_cable`) and created
+  by `db:prepare` on boot. Override with `CACHE_DATABASE_URL` etc.
+- Background jobs run inside Puma: `SOLID_QUEUE_IN_PUMA=1`.
+- Receipts: `ACTIVE_STORAGE_SERVICE=s3`, `STORAGE_ENDPOINT`, `STORAGE_REGION`,
+  `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY`. Keep
+  the bucket private; browsers upload directly, so it needs CORS for the app
+  origin.
+- Mail: `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`
+  (or `smtp:` in credentials), `MAILER_FROM`, `APP_HOST`.
+- `RAILS_MASTER_KEY` unlocks credentials, including the Active Record
+  Encryption keys (entry notes are encrypted).
+- Health check: `GET /up` (exempt from the HTTPS redirect).

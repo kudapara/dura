@@ -9,11 +9,9 @@ module Coach
   UNCONFIGURED_MESSAGE = "The coach isn't switched on yet. Everything else on the table works without it.".freeze
   ERROR_MESSAGE = "The coach couldn't answer just now. Try again in a moment.".freeze
 
-  KEY_FOR = { "anthropic" => :anthropic_api_key, "xai" => :xai_api_key, "openai" => :openai_api_key, "gemini" => :gemini_api_key }.freeze
-
   def self.configured?
-    key = KEY_FOR[Rails.configuration.x.coach.provider]
-    key.present? && RubyLLM.config.public_send(key).present?
+    key = :"#{Rails.configuration.x.coach.provider}_api_key"
+    RubyLLM.config.respond_to?(key) && RubyLLM.config.public_send(key).present?
   end
 
   def self.system_prompt
