@@ -825,7 +825,10 @@ CREATE TABLE public.users (
     updated_at timestamp(6) without time zone NOT NULL,
     first_name character varying DEFAULT ''::character varying NOT NULL,
     sound_enabled boolean DEFAULT true NOT NULL,
-    magic_login_used_at timestamp(6) without time zone
+    magic_login_used_at timestamp(6) without time zone,
+    tour_seen_at timestamp(6) without time zone,
+    tour_dismissed_at timestamp(6) without time zone,
+    tour_completed_at timestamp(6) without time zone
 );
 
 
@@ -1883,6 +1886,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261006080000'),
 ('20261005233000'),
 ('20261005232108'),
 ('20261004183500'),

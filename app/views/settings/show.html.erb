@@ -64,6 +64,19 @@
     <%= button_to "Explore with sample data", demo_households_path, class: "btn full" %>
   </div>
 
+  <div class="card" id="tour-settings">
+    <h2>Getting started</h2>
+    <% tour = Tour.new(Current.user) %>
+    <p class="note">
+      <% if Current.user.tour_completed_at %>
+        You earned the <%= Tour::STICKER[:emoji] %> <%= Tour::STICKER[:name] %> sticker. Take the tour again any time.
+      <% else %>
+        The welcome tour and the "Learn the table" checklist (<%= tour.done_count %> of <%= tour.steps.size %> done).
+      <% end %>
+    </p>
+    <%= button_to "Show me around again", restart_tour_path, class: "btn full" %>
+  </div>
+
   <div class="card">
     <h2>Your data</h2>
     <div class="row">

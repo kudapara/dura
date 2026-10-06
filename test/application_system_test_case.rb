@@ -11,6 +11,10 @@ Capybara.register_driver(:kitchen_table_cuprite) do |app|
     process_timeout: 20, timeout: 15, js_errors: true, headless: true)
 end
 
+# Ledger updates arrive as Turbo Streams after a round trip; on a busy CI box
+# that can take longer than Capybara's 2s default (seen flaking on main).
+Capybara.default_max_wait_time = 6
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :kitchen_table_cuprite
 
@@ -45,7 +49,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     find("label.chip", text: label).click
   end
 
-  def sign_in_through_ui(user, password: "password123")
+  # Tests that aren't about the welcome tour start as returning members.
+  def sign_in_through_ui(user, password: "password123", welcome: false)
+    user.update!(tour_seen_at: Time.current) unless welcome
     visit new_session_path
     fill_in "Email", with: user.email_address
     fill_in "Password", with: password

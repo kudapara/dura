@@ -13,6 +13,9 @@ module Gamification
     def self.live_entries(h) = h.entries.where(voided_at: nil, reversed_entry_id: nil)
 
     ALL = [
+      define("table_ready", "🎟️", "Table ready") do |h|
+        h.memberships.joins(:user).where.not(users: { tour_completed_at: nil }).exists?
+      end,
       define("first_stuffing", "✉️", "First stuffing") { |h| live_entries(h).where(kind: "cash_in").exists? },
       define("receipt_keeper", "🧾", "Receipt keeper (5)") do |h|
         live_entries(h).joins(:receipt_attachment).count >= 5

@@ -18,8 +18,10 @@ StreamActions.partner_toast = function () {
 }
 
 StreamActions.stamp_awarded = function () {
+  // The sticker card already celebrated on this screen a moment ago.
+  const justCelebrated = Date.now() - Number(document.body.dataset.stickerCelebrated || 0) < 15000
   setTimeout(() => {
-    sfx("fanfare"); confetti(90)
+    if (!justCelebrated) { sfx("fanfare"); confetti(90) }
     toast(`${this.getAttribute("data-emoji")} Stamp earned: ${this.getAttribute("data-name")}`)
   }, 700)
 }

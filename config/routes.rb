@@ -37,6 +37,12 @@ Rails.application.routes.draw do
     end
   end
   resource :receipt_address, only: :create
+  # New-member tour: welcome spotlight + "Learn the table" checklist + sticker.
+  resource :tour, only: :show do
+    post :seen
+    post :dismiss
+    post :restart
+  end
   resource :piggy, only: %i[show edit update] do
     get :feed
   end
