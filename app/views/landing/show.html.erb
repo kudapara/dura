@@ -1,5 +1,5 @@
 <% content_for :title, "Dura - a cash envelope budget for two" %>
-<% content_for :description, "Dura is a shared cash envelope budget for households. Stuff the envelopes together, see every spend as it happens, and square up without the awkward conversation." %>
+<% content_for :description, "Dura is a shared cash envelope budget for households. Stuff the envelopes together, snap receipts instead of typing them, see every spend as it happens, and square up without the awkward conversation." %>
 
 <a class="skip" href="#main">Skip to content</a>
 
@@ -11,6 +11,7 @@
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a href="#together">How it works</a>
+      <a href="#receipts">Receipts</a>
       <a href="#trust">Privacy</a>
     </nav>
     <div class="nav-cta">
@@ -90,6 +91,52 @@
     </div>
   </section>
 
+  <%# RECEIPTS: three ways in on the left, the real review screen on the right with the deduct summary pinned over it. %>
+  <section class="scan" id="receipts" aria-labelledby="scan-title">
+    <div class="shell scan-grid">
+      <div class="scan-copy" data-controller="reveal">
+        <h2 id="scan-title">Snap the receipt. Dura does the sums.</h2>
+        <p class="scan-lede">Dura reads every line, suggests an envelope for each, and adds them up. Nothing comes out of an envelope until you tap Deduct.</p>
+        <ol class="ways">
+          <li>
+            <span class="way-ico" aria-hidden="true"><%= icon "scan" %></span>
+            <div>
+              <h3>Snap it</h3>
+              <p>Tap the scan button on your table and take a photo, or pick one from your gallery. PDFs work too.</p>
+            </div>
+          </li>
+          <li>
+            <span class="way-ico" aria-hidden="true"><%= icon "paperclip" %></span>
+            <div>
+              <h3>Hand it to the coach</h3>
+              <p>Attach it in the coach chat. The coach tells you what it found and links you straight to check it.</p>
+            </div>
+          </li>
+          <li>
+            <span class="way-ico" aria-hidden="true"><%= icon "envelope-simple" %></span>
+            <div>
+              <h3>Forward the email</h3>
+              <p>Each of you gets a private receipts address. Forward an emailed receipt and it waits under To check on your table.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <figure class="scan-media" data-controller="reveal">
+        <div class="screen">
+          <%= landing_picture "app-review-light", dark: "app-review-dark", widths: [ 390, 780 ], sizes: "(min-width: 768px) 320px, 74vw",
+                alt: "Dura reading a grocery receipt: the photo at the top, then each line with an envelope picked for it, white bread under Groceries and an airtime voucher under Airtime and data",
+                width: 780, height: 1688 %>
+        </div>
+        <div class="scan-card">
+          <%= landing_picture "ui-deduct-light", dark: "ui-deduct-dark", widths: [ 380, 756 ], sizes: "(min-width: 768px) 320px, 78vw",
+                alt: "What will be deducted: $16.99 from Groceries, leaving $68.01, and $3 from Airtime and data. A Deduct $19.99 button, with the note that nothing is deducted until you confirm",
+                width: 756, height: 492 %>
+        </div>
+      </figure>
+    </div>
+  </section>
+
   <%# FEATURES: asymmetric bento, every tile is a real crop of the app. %>
   <section class="bento-wrap" aria-labelledby="bento-title">
     <div class="shell">
@@ -102,17 +149,17 @@
           </div>
           <%= landing_picture "ui-envelopes-light", dark: "ui-envelopes-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 500px, 86vw",
                 alt: "Five kraft envelopes on the Dura table, each with a paper tag showing its name and the cash inside",
-                width: 772, height: 970, css: "shot" %>
+                width: 756, height: 954, css: "shot" %>
         </article>
 
         <article class="tile tile-iou" data-controller="reveal">
           <div class="tile-copy">
             <h3>IOUs that settle themselves</h3>
-            <p>Paid for groceries out of the transport cash? Dura ties a string between the two envelopes until someone squares up.</p>
+            <p>Paid for groceries out of the airtime cash? Dura ties a string between the two envelopes until someone squares up.</p>
           </div>
           <%= landing_picture "ui-ious-light", dark: "ui-ious-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 380px, 86vw",
-                alt: "An IOU tag reading Groceries owes Transport, with a Settle button",
-                width: 756, height: 158, css: "shot shot-strip" %>
+                alt: "An IOU tag reading Groceries owes Airtime and data $9, with a Settle button",
+                width: 760, height: 160, css: "shot shot-strip" %>
         </article>
 
         <article class="tile tile-coach" data-controller="reveal">
@@ -122,7 +169,7 @@
           </div>
           <div class="chat" aria-label="Example coach conversation">
             <p class="bubble bubble-q"><span class="asker">Rudo</span>How much is left in Groceries?</p>
-            <p class="bubble bubble-a">$89.50 of the $120 you set aside. Tendai bought bread this morning, so that's already counted.</p>
+            <p class="bubble bubble-a">$85 of the $120 you set aside. Tendai's bread this morning is already taken off.</p>
             <p class="bubble bubble-q"><span class="asker">Tendai</span>Can School cover the trip money?</p>
           </div>
         </article>
@@ -140,11 +187,21 @@
         <article class="tile tile-stamps" data-controller="reveal">
           <div class="tile-copy">
             <h3>Small wins, collected together</h3>
-            <p>Stamps for your first full month, for squaring up, for counting the cash and finding it right.</p>
+            <p>Stamps for a month inside budget, for squaring up, for counting the cash and finding it right.</p>
           </div>
           <%= landing_picture "ui-stamps-light", dark: "ui-stamps-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 380px, 86vw",
-                alt: "The piggy bank card and a grid of postage stamps, three of them collected",
-                width: 764, height: 1198, css: "shot" %>
+                alt: "The piggy bank card and a grid of ten postage stamps, five of them collected, starting with Table ready",
+                width: 756, height: 1438, css: "shot" %>
+        </article>
+
+        <article class="tile tile-learn" data-controller="reveal">
+          <div class="tile-copy">
+            <h3>A first evening that teaches itself</h3>
+            <p>A short tour shows you around the table. Then do six first things once each to earn the Table ready sticker.</p>
+          </div>
+          <%= landing_picture "ui-checklist-light", dark: "ui-checklist-dark", widths: [ 380, 756 ], sizes: "(min-width: 1024px) 380px, 86vw",
+                alt: "The Learn the table checklist at 2 of 6 done: Put cash in and Record a spend are ticked, Scan a receipt is next",
+                width: 756, height: 1000, css: "shot" %>
         </article>
       </div>
     </div>
@@ -168,7 +225,7 @@
         <li>
           <span class="step-ico" aria-hidden="true"><%= icon "arrows-clockwise" %></span>
           <h3>Spend, count, square up</h3>
-          <p>Log spends as they happen. Count the real cash now and then, and Dura keeps the two in line.</p>
+          <p>Log spends as they happen, or snap the receipt instead. Count the real cash now and then, and Dura keeps the two in line.</p>
         </li>
       </ol>
     </div>
