@@ -19,6 +19,18 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=stylesheet][href*='application']", 0
   end
 
+  test "the landing page shows receipt scanning and the first-evening tour" do
+    get root_path
+    assert_select "nav a[href='#receipts']", text: "Receipts"
+    assert_select "#receipts h2", text: "Snap the receipt. Dura does the sums."
+    assert_select "#receipts .ways li", 3
+    assert_select "#receipts .ways h3", text: "Forward the email"
+    assert_select ".tile-learn h3", text: "A first evening that teaches itself"
+    assert_select ".tile-learn img[alt*='Learn the table']"
+    assert_select "img[alt*='\u2014'], img[alt*='\u2013']", 0
+    assert_no_match(/[\u2013\u2014]/, response.body.scan(/<main.*<\/main>/m).first)
+  end
+
   test "signed-in members still get their table at the root" do
     household = create_household
     sign_in_as owner_of(household)

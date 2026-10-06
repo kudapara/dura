@@ -21,6 +21,7 @@ body.landing{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sa
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-optical-sizing:auto}
 img{display:block;max-width:100%;height:auto}
 picture{display:contents}
+picture source{display:none}
 a{color:inherit}
 h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
 p{margin:0;text-wrap:pretty}
@@ -117,6 +118,32 @@ p{margin:0;text-wrap:pretty}
   .phone figcaption{font-size:.82rem;align-items:flex-start}
   .who{width:28px;height:28px;font-size:.85rem}}
 
+/* ---------- receipts ---------- */
+.scan{padding:clamp(88px,11vw,160px) 0 clamp(40px,6vw,80px)}
+.scan-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(40px,7vw,112px);align-items:center}
+.scan h2{font-size:clamp(2rem,1.2rem + 2.8vw,3.4rem);line-height:1.04;max-width:16ch}
+.scan-lede{margin-top:20px;color:var(--ink-2);max-width:46ch}
+.ways{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:26px;max-width:520px}
+.ways li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:18px;align-items:start}
+.way-ico{display:grid;place-items:center;width:48px;height:48px;border-radius:999px;background:var(--surface-2);color:var(--accent)}
+.way-ico .ico{width:24px;height:24px}
+.ways h3{font-size:1.2rem;line-height:1.25;margin-top:2px}
+.ways p{margin-top:6px;color:var(--ink-2);font-size:1rem;max-width:44ch}
+.scan-media{position:relative;margin:0;justify-self:center;width:min(100%,320px);padding-bottom:108px;container-type:inline-size;
+  --pad:9px}
+/* The deduct card sits in the gap under the second receipt line of the screenshot (app y=681 of 844):
+   top = frame padding + screenshot height x 681/844, screenshot height = (width - 2 x padding) x 1688/780. */
+.scan-card{position:absolute;left:-64px;right:24px;bottom:0;border-radius:18px;overflow:hidden;background:var(--surface);
+  box-shadow:0 1px 0 var(--line),0 28px 50px -22px rgba(25,45,30,.55)}
+@supports (top:1cqw){.scan-card{bottom:auto;top:calc(var(--pad) + (100cqw - 2 * var(--pad)) * 1.7462)}}
+.scan-card img{width:100%}
+@media (prefers-color-scheme:dark){.scan-card{box-shadow:0 0 0 1px var(--line),0 28px 50px -22px rgba(0,0,0,.9)}}
+@media (max-width:899px){
+  .scan-grid{grid-template-columns:1fr;gap:48px}
+  .scan-media{width:min(74vw,320px)}
+  .scan-card{left:-10%;right:-6%}}
+@media (max-width:767px){.scan-media{--pad:6px}}
+
 /* ---------- bento ---------- */
 .bento-wrap{padding:clamp(88px,11vw,160px) 0 clamp(56px,8vw,112px)}
 .bento-title{font-size:clamp(1.9rem,1.2rem + 2.4vw,3rem);line-height:1.06;max-width:20ch}
@@ -133,7 +160,9 @@ p{margin:0;text-wrap:pretty}
 .tile-env .shot{max-width:500px}
 .tile-stamps .shot{max-width:350px}
 .tile-coach{grid-column:4 / span 3;grid-row:2;padding-bottom:30px;background:var(--coach)}
-.tile-stamps{grid-column:4 / span 3;grid-row:3;padding:30px 30px 0}
+.tile-stamps{grid-column:4 / span 3;grid-row:3 / span 2;padding:30px 30px 0}
+.tile-learn{grid-column:1 / span 3;grid-row:4;background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--kraft) 16%,var(--surface)))}
+.tile-learn .shot{max-width:380px}
 .chat{display:grid;gap:10px;margin-top:auto;padding-top:8px}
 .bubble{padding:12px 16px;border-radius:18px;margin:0;font-size:.98rem;line-height:1.45;max-width:92%}
 .bubble-q{justify-self:end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:6px}
@@ -141,7 +170,7 @@ p{margin:0;text-wrap:pretty}
 .bubble-a{background:var(--surface);color:var(--ink);border-bottom-left-radius:6px;box-shadow:0 1px 0 var(--line)}
 @media (max-width:1023px){
   .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tile-env,.tile-iou,.tile-act,.tile-coach,.tile-stamps{grid-column:span 2;grid-row:auto}}
+  .tile-env,.tile-iou,.tile-act,.tile-coach,.tile-stamps,.tile-learn{grid-column:span 2;grid-row:auto}}
 @media (max-width:640px){
   .tile{padding:24px 22px 0;border-radius:22px;min-height:0}
   .tile-iou,.tile-coach{padding-bottom:24px}
@@ -196,6 +225,8 @@ p{margin:0;text-wrap:pretty}
   [data-controller~="reveal"][data-armed].is-in{opacity:1;transform:none}
   .duet[data-armed] .phone-b{transition:transform 1.1s var(--ease) .2s}
   .duet[data-armed]:not(.is-in) .phone-b{transform:translateY(90px)}
+  .scan-media[data-armed] .scan-card{transition:transform 1s var(--ease) .25s,opacity 1s var(--ease) .25s}
+  .scan-media[data-armed]:not(.is-in) .scan-card{transform:translateY(40px);opacity:0}
   .tile{transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
   @media (hover:hover){.tile:hover{transform:translateY(-3px);box-shadow:var(--shadow)}}
   .close-photo{animation:drift linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
