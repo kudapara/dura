@@ -10,6 +10,10 @@ production:
     class: Coach::WeeklyInsightSchedulerJob
     queue: default
     schedule: every hour at minute 0
+  receipts_fetch_mail:
+    class: Receipts::FetchMailJob
+    queue: default
+    schedule: every minute
 
 development:
   ledger_verify:

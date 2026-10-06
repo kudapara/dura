@@ -10,6 +10,10 @@
     <% end %>
   </div>
   <div class="icons">
+    <span class="scan-pick" data-controller="scan" data-scan-url-value="<%= receipt_scans_path %>">
+      <a class="ibtn scan-btn" href="<%= new_receipt_scan_path %>" data-action="scan#pick" aria-label="Scan a receipt"><%= icon "scan" %></a>
+      <input type="file" accept="image/*,application/pdf" hidden data-scan-target="file" data-action="change->scan#upload" aria-label="Receipt photo or PDF">
+    </span>
     <button type="button" class="ibtn" data-sound-target="toggle" data-action="sound#toggle" aria-label="Sound"><%= icon "speaker-high", css: "on-ico" %><%= icon "speaker-slash", css: "off-ico" %></button>
     <a class="ibtn" href="/settings" aria-label="Settings"><%= icon "gear-six" %></a>
   </div>

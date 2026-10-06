@@ -36,6 +36,39 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: action_mailbox_inbound_emails; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.action_mailbox_inbound_emails (
+    id bigint NOT NULL,
+    status integer DEFAULT 0 NOT NULL,
+    message_id character varying NOT NULL,
+    message_checksum character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: action_mailbox_inbound_emails_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.action_mailbox_inbound_emails_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: action_mailbox_inbound_emails_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.action_mailbox_inbound_emails_id_seq OWNED BY public.action_mailbox_inbound_emails.id;
+
+
+--
 -- Name: active_storage_attachments; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -232,7 +265,8 @@ CREATE TABLE public.coach_messages (
     status character varying DEFAULT 'done'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT coach_messages_role CHECK (((role)::text = ANY (ARRAY[('user'::character varying)::text, ('assistant'::character varying)::text])))
+    receipt_scan_id bigint,
+    CONSTRAINT coach_messages_role CHECK (((role)::text = ANY ((ARRAY['user'::character varying, 'assistant'::character varying])::text[])))
 );
 
 
@@ -271,7 +305,7 @@ CREATE TABLE public.entries (
     receipt_extraction jsonb,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY (ARRAY[('cash_in'::character varying)::text, ('spend'::character varying)::text, ('move'::character varying)::text, ('settle'::character varying)::text, ('adjustment'::character varying)::text])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying])::text[])))
 );
 
 
@@ -313,7 +347,7 @@ CREATE TABLE public.envelopes (
     balance_cents bigint DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY (ARRAY[('envelope'::character varying)::text, ('piggy'::character varying)::text]))),
+    CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
 
@@ -491,7 +525,8 @@ CREATE TABLE public.memberships (
     role character varying DEFAULT 'member'::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT memberships_role CHECK (((role)::text = ANY (ARRAY[('owner'::character varying)::text, ('member'::character varying)::text])))
+    receipt_email_token character varying,
+    CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
 );
 
 
@@ -562,8 +597,8 @@ CREATE TABLE public.postings (
     amount_cents bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY (ARRAY[('Envelope'::character varying)::text, ('External'::character varying)::text]))),
-    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY (ARRAY[('income'::character varying)::text, ('expense'::character varying)::text, ('exchange_cost'::character varying)::text, ('adjustment'::character varying)::text]))))
+    CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
+    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying])::text[]))))
 );
 
 
@@ -584,6 +619,85 @@ CREATE SEQUENCE public.postings_id_seq
 --
 
 ALTER SEQUENCE public.postings_id_seq OWNED BY public.postings.id;
+
+
+--
+-- Name: receipt_scan_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.receipt_scan_items (
+    id bigint NOT NULL,
+    receipt_scan_id bigint NOT NULL,
+    envelope_id bigint,
+    "position" integer DEFAULT 0 NOT NULL,
+    name character varying NOT NULL,
+    amount_cents integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: receipt_scan_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.receipt_scan_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: receipt_scan_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.receipt_scan_items_id_seq OWNED BY public.receipt_scan_items.id;
+
+
+--
+-- Name: receipt_scans; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.receipt_scans (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    source character varying DEFAULT 'camera'::character varying NOT NULL,
+    status character varying DEFAULT 'reading'::character varying NOT NULL,
+    merchant character varying,
+    purchased_on date,
+    total_cents integer,
+    currency character varying,
+    email_text text,
+    error character varying,
+    tokens integer DEFAULT 0 NOT NULL,
+    confirmed_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT receipt_scans_source CHECK (((source)::text = ANY ((ARRAY['camera'::character varying, 'coach'::character varying, 'email'::character varying])::text[]))),
+    CONSTRAINT receipt_scans_status CHECK (((status)::text = ANY ((ARRAY['reading'::character varying, 'ready'::character varying, 'failed'::character varying, 'confirmed'::character varying, 'discarded'::character varying])::text[])))
+);
+
+
+--
+-- Name: receipt_scans_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.receipt_scans_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: receipt_scans_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.receipt_scans_id_seq OWNED BY public.receipt_scans.id;
 
 
 --
@@ -642,6 +756,7 @@ CREATE TABLE public.spends (
     category character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    receipt_scan_id bigint,
     CONSTRAINT spends_positive CHECK ((amount_cents > 0))
 );
 
@@ -731,6 +846,13 @@ CREATE SEQUENCE public.users_id_seq
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
+-- Name: action_mailbox_inbound_emails id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.action_mailbox_inbound_emails ALTER COLUMN id SET DEFAULT nextval('public.action_mailbox_inbound_emails_id_seq'::regclass);
 
 
 --
@@ -839,6 +961,20 @@ ALTER TABLE ONLY public.postings ALTER COLUMN id SET DEFAULT nextval('public.pos
 
 
 --
+-- Name: receipt_scan_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scan_items ALTER COLUMN id SET DEFAULT nextval('public.receipt_scan_items_id_seq'::regclass);
+
+
+--
+-- Name: receipt_scans id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scans ALTER COLUMN id SET DEFAULT nextval('public.receipt_scans_id_seq'::regclass);
+
+
+--
 -- Name: sessions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -864,6 +1000,14 @@ ALTER TABLE ONLY public.stamps ALTER COLUMN id SET DEFAULT nextval('public.stamp
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: action_mailbox_inbound_emails action_mailbox_inbound_emails_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.action_mailbox_inbound_emails
+    ADD CONSTRAINT action_mailbox_inbound_emails_pkey PRIMARY KEY (id);
 
 
 --
@@ -995,6 +1139,22 @@ ALTER TABLE ONLY public.postings
 
 
 --
+-- Name: receipt_scan_items receipt_scan_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scan_items
+    ADD CONSTRAINT receipt_scan_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: receipt_scans receipt_scans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scans
+    ADD CONSTRAINT receipt_scans_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1039,6 +1199,13 @@ ALTER TABLE ONLY public.users
 --
 
 CREATE INDEX idx_on_household_id_user_id_created_at_b58b072c9f ON public.coach_messages USING btree (household_id, user_id, created_at);
+
+
+--
+-- Name: index_action_mailbox_inbound_emails_uniqueness; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_action_mailbox_inbound_emails_uniqueness ON public.action_mailbox_inbound_emails USING btree (message_id, message_checksum);
 
 
 --
@@ -1123,6 +1290,13 @@ CREATE INDEX index_cash_ins_on_household_id ON public.cash_ins USING btree (hous
 --
 
 CREATE INDEX index_coach_messages_on_household_id ON public.coach_messages USING btree (household_id);
+
+
+--
+-- Name: index_coach_messages_on_receipt_scan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_coach_messages_on_receipt_scan_id ON public.coach_messages USING btree (receipt_scan_id);
 
 
 --
@@ -1245,6 +1419,13 @@ CREATE UNIQUE INDEX index_memberships_on_household_id_and_user_id ON public.memb
 
 
 --
+-- Name: index_memberships_on_receipt_email_token; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_memberships_on_receipt_email_token ON public.memberships USING btree (receipt_email_token);
+
+
+--
 -- Name: index_memberships_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1294,6 +1475,41 @@ CREATE INDEX index_postings_on_household_id_and_account_type_and_account_id ON p
 
 
 --
+-- Name: index_receipt_scan_items_on_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_receipt_scan_items_on_envelope_id ON public.receipt_scan_items USING btree (envelope_id);
+
+
+--
+-- Name: index_receipt_scan_items_on_receipt_scan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_receipt_scan_items_on_receipt_scan_id ON public.receipt_scan_items USING btree (receipt_scan_id);
+
+
+--
+-- Name: index_receipt_scans_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_receipt_scans_on_household_id ON public.receipt_scans USING btree (household_id);
+
+
+--
+-- Name: index_receipt_scans_on_household_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_receipt_scans_on_household_id_and_created_at ON public.receipt_scans USING btree (household_id, created_at);
+
+
+--
+-- Name: index_receipt_scans_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_receipt_scans_on_user_id ON public.receipt_scans USING btree (user_id);
+
+
+--
 -- Name: index_sessions_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1329,6 +1545,13 @@ CREATE INDEX index_spends_on_household_id ON public.spends USING btree (househol
 
 
 --
+-- Name: index_spends_on_receipt_scan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_spends_on_receipt_scan_id ON public.spends USING btree (receipt_scan_id);
+
+
+--
 -- Name: index_stamps_on_household_id_and_key; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1347,6 +1570,14 @@ CREATE UNIQUE INDEX index_users_on_email_address ON public.users USING btree (em
 --
 
 CREATE CONSTRAINT TRIGGER postings_balanced AFTER INSERT OR DELETE OR UPDATE ON public.postings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_entry_balanced();
+
+
+--
+-- Name: spends fk_rails_057348f0e3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.spends
+    ADD CONSTRAINT fk_rails_057348f0e3 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
 
 
 --
@@ -1374,11 +1605,27 @@ ALTER TABLE ONLY public.piggy_milestones
 
 
 --
+-- Name: receipt_scans fk_rails_20c3923189; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scans
+    ADD CONSTRAINT fk_rails_20c3923189 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
 -- Name: cash_ins fk_rails_2386a2d9c2; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cash_ins
     ADD CONSTRAINT fk_rails_2386a2d9c2 FOREIGN KEY (funding_source_id) REFERENCES public.funding_sources(id);
+
+
+--
+-- Name: receipt_scan_items fk_rails_28db4ec700; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scan_items
+    ADD CONSTRAINT fk_rails_28db4ec700 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE CASCADE;
 
 
 --
@@ -1403,6 +1650,14 @@ ALTER TABLE ONLY public.cash_counts
 
 ALTER TABLE ONLY public.cash_counts
     ADD CONSTRAINT fk_rails_3363a73bd2 FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: receipt_scans fk_rails_33894a3162; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scans
+    ADD CONSTRAINT fk_rails_33894a3162 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -1462,6 +1717,14 @@ ALTER TABLE ONLY public.stamps
 
 
 --
+-- Name: receipt_scan_items fk_rails_5a85b14565; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.receipt_scan_items
+    ADD CONSTRAINT fk_rails_5a85b14565 FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id) ON DELETE SET NULL;
+
+
+--
 -- Name: envelopes fk_rails_69663f6513; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1483,6 +1746,14 @@ ALTER TABLE ONLY public.sessions
 
 ALTER TABLE ONLY public.invitations
     ADD CONSTRAINT fk_rails_7c90338b97 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coach_messages fk_rails_8376f6bb18; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_messages
+    ADD CONSTRAINT fk_rails_8376f6bb18 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
 
 
 --
@@ -1612,6 +1883,8 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261005233000'),
+('20261005232108'),
 ('20261004183500'),
 ('20261004162401'),
 ('20261004160722'),

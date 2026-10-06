@@ -3,7 +3,7 @@ module Ledger
   # of the cash envelope. When they differ, an IOU is derived (Ious::Calculator).
   class RecordSpend < Base
     def initialize(household:, user:, budget_envelope_id:, amount_cents:, cash_envelope_id: nil, note: nil,
-                   category: nil, receipt: nil, occurred_at: nil)
+                   category: nil, receipt: nil, occurred_at: nil, receipt_scan: nil)
       super(household:, user:)
       @budget_envelope_id = budget_envelope_id
       @cash_envelope_id = cash_envelope_id.presence || budget_envelope_id
@@ -12,6 +12,7 @@ module Ledger
       @category = category.presence
       @receipt = receipt.presence
       @occurred_at = occurred_at
+      @receipt_scan = receipt_scan
     end
 
     private
@@ -24,7 +25,7 @@ module Ledger
         add_posting(entry, "Envelope", cash.id, -@amount_cents)
         add_posting(entry, "External", "expense", @amount_cents)
         entry.build_spend(household: household, budget_envelope: budget, cash_envelope: cash,
-          amount_cents: @amount_cents, category: @category)
+          amount_cents: @amount_cents, category: @category, receipt_scan: @receipt_scan)
         entry.receipt.attach(@receipt) if @receipt
         save_and_apply!(entry)
       rescue ActiveSupport::MessageVerifier::InvalidSignature

@@ -1,0 +1,178 @@
+module Receipts
+  # Reads one ReceiptScan with a vision model (RubyLLM via the coach provider,
+  # OpenRouter in production) and stores suggested line items, each with the
+  # envelope the model thinks it belongs to. Suggestions only: nothing here
+  # moves money. A person confirms on the review screen (Receipts::Confirm).
+  class Reader
+    NONE = "none".freeze
+    MAX_ITEMS = 60
+    MAX_EMAIL_CHARS = 20_000
+
+    PROMPT = <<~MD.freeze
+      You read shop receipts for a household that budgets with cash envelopes
+      (mostly Zimbabwe and southern Africa; prices may be in USD, ZiG or rand).
+
+      Return every purchased line with its final price for that line (quantity
+      times unit price, after any discount printed on that line). Keep item
+      names short and human ("Bread", "Cooking oil 2L"), fixing obvious OCR
+      noise. Add separate lines for tax, service charges, deposits or delivery
+      only when they are not already inside the line prices, and add receipt-wide
+      discounts or coupons as negative amounts, so the lines add up to the total
+      the customer paid. Ignore cash tendered, change, loyalty points and card
+      slips.
+
+      For each line pick the envelope it should come out of, using the exact
+      envelope name from the list. Use "none" only when nothing fits. The
+      household's earlier choices are strong hints: follow them for the same or
+      similar items.
+
+      If the image or email is not a purchase receipt or invoice, set
+      is_receipt to false and leave items empty.
+    MD
+
+    def self.call(scan) = new(scan).call
+
+    def initialize(scan)
+      @scan = scan
+      @household = scan.household
+    end
+
+    def call
+      return fail!("Receipt reading isn't switched on yet. Add the lines by hand.") unless Receipts.configured?
+
+      data, tokens = read
+      apply(data, tokens)
+    rescue RubyLLM::Error, Faraday::Error, Timeout::Error, JSON::ParserError, ActiveStorage::FileNotFoundError => e
+      Rails.logger.warn({ event: "receipt.read_error", scan_id: @scan.id, error: e.class.name, message: e.message.to_s.truncate(200) }.to_json)
+      fail!("We couldn't read this one. Add the lines by hand or try a clearer photo.")
+    end
+
+    def envelopes
+      @envelopes ||= @household.envelopes.spendable.ordered.to_a
+    end
+
+    def schema
+      {
+        name: "receipt",
+        schema: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            is_receipt: { type: "boolean" },
+            merchant: { type: "string", description: "Shop or company name" },
+            date: { type: "string", description: "Purchase date as YYYY-MM-DD, or empty if not printed" },
+            currency: { type: "string", description: "ISO code such as USD, ZWG or ZAR, or empty if unclear" },
+            total: { type: "number", description: "Total paid" },
+            items: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  name: { type: "string" },
+                  amount: { type: "number" },
+                  envelope: { type: "string", enum: envelopes.map(&:name).uniq + [ NONE ] }
+                },
+                required: %w[name amount envelope]
+              }
+            }
+          },
+          required: %w[is_receipt merchant date currency total items]
+        }
+      }
+    end
+
+    # The household-specific half of the prompt: envelopes and past choices.
+    def context
+      lines = envelopes.map do |e|
+        budget = e.budget? ? " (budget #{@household.format_money(e.monthly_budget_cents)} a month)" : ""
+        "- #{e.name}#{budget}"
+      end
+      hints = past_choices.map { |name, envelope| "- #{name} -> #{envelope}" }
+      text = +"Envelopes:\n#{lines.join("\n")}\n"
+      text << "\nEarlier choices in this household:\n#{hints.join("\n")}\n" if hints.any?
+      text << "\nHousehold currency: #{@household.currency_code} (#{@household.currency_symbol}).\n"
+      text
+    end
+
+    private
+      # Seam for tests: returns [Hash, tokens].
+      def read
+        chat = RubyLLM.chat(model: Receipts.model, provider: Receipts.provider, assume_model_exists: true)
+          .with_instructions(PROMPT)
+          .with_schema(schema)
+          .with_temperature(0)
+        response = with_attachment do |path|
+          question = "#{context}\nRead this receipt."
+          question += "\n\nThe receipt arrived as this email:\n\n#{email_text}" if path.nil?
+          path ? chat.ask(question, with: path) : chat.ask(question)
+        end
+        tokens = response.input_tokens.to_i + response.output_tokens.to_i
+        Coach.log_usage(@household, tokens: tokens, kind: "receipt")
+        content = response.content
+        [ content.is_a?(Hash) ? content : JSON.parse(content.to_s), tokens ]
+      end
+
+      def with_attachment
+        return yield(nil) unless @scan.image.attached?
+        @scan.image.blob.open(tmpdir: Dir.tmpdir) { |file| yield file.path }
+      end
+
+      def email_text
+        @scan.email_text.to_s.first(MAX_EMAIL_CHARS)
+      end
+
+      def past_choices
+        ReceiptScanItem.joins(:receipt_scan, :envelope)
+          .where(receipt_scans: { household_id: @household.id, status: "confirmed" }, envelopes: { archived_at: nil })
+          .order(id: :desc).limit(200).pluck(:name, "envelopes.name")
+          .uniq { |name, _| name.downcase }.first(40)
+      end
+
+      def apply(data, tokens)
+        data = data.to_h.stringify_keys
+        items = Array(data["items"]).first(MAX_ITEMS).filter_map { |row| item_from(row) }
+        unless data["is_receipt"] && items.any?
+          return fail!("That doesn't look like a receipt. Add the lines by hand if it is one.", tokens: tokens)
+        end
+
+        ReceiptScan.transaction do
+          @scan.items.delete_all
+          items.each_with_index { |attrs, i| @scan.items.create!(attrs.merge(position: i)) }
+          @scan.update!(status: "ready", error: nil, tokens: @scan.tokens + tokens,
+            merchant: data["merchant"].to_s.squish.first(80).presence,
+            purchased_on: parse_date(data["date"]),
+            total_cents: cents(data["total"]),
+            currency: data["currency"].to_s.strip.upcase.first(8).presence)
+        end
+        @scan
+      end
+
+      def item_from(row)
+        row = row.to_h.stringify_keys
+        name = row["name"].to_s.squish
+        amount = cents(row["amount"])
+        return if name.blank? || amount.nil? || amount.zero?
+        { name: name, amount_cents: amount, envelope: envelopes.find { |e| e.name == row["envelope"] } }
+      end
+
+      def cents(value)
+        return if value.nil? || value.to_s.strip.empty?
+        (BigDecimal(value.to_s) * 100).round.to_i
+      rescue ArgumentError
+        nil
+      end
+
+      def parse_date(value)
+        date = Date.iso8601(value.to_s)
+        date if date.between?(@household.today - 400, @household.today + 1)
+      rescue Date::Error
+        nil
+      end
+
+      def fail!(message, tokens: 0)
+        @scan.update!(status: "failed", error: message, tokens: @scan.tokens + tokens)
+        @scan
+      end
+  end
+end

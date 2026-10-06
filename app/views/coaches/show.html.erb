@@ -3,7 +3,7 @@
 <div class="wrap page" data-controller="coach">
   <%= back_link "Back to the table", root_path %>
   <h1><%= icon "sparkle" %>Money coach</h1>
-  <p class="hint">Reads only this household's envelopes and activity.</p>
+  <p class="hint">Reads only this household's envelopes and activity. Tap the paperclip to send a receipt.</p>
   <% unless @configured %>
     <p class="note warn"><%= Coach::UNCONFIGURED_MESSAGE %></p>
   <% end %>
@@ -20,6 +20,10 @@
   </div>
   <div class="coach-form">
     <%= form_with url: coach_messages_path, scope: :message, class: "row", data: { coach_target: "form", action: "turbo:submit-end->coach#submitted" } do %>
+      <span class="scan-pick" data-controller="scan" data-scan-url-value="<%= receipt_scans_path %>" data-scan-source-value="coach" data-action="scan:sent->coach#submitted">
+        <button type="button" class="btn attach" data-action="scan#pick" aria-label="Send a receipt to the coach"><%= icon "paperclip" %></button>
+        <input type="file" accept="image/*,application/pdf" hidden data-scan-target="file" data-action="change->scan#upload" aria-label="Receipt photo or PDF">
+      </span>
       <%= text_field_tag "message[content]", nil, class: "inp", placeholder: "Ask anything about your money", maxlength: 500,
             aria: { label: "Ask the coach" }, data: { coach_target: "input" }, autocomplete: "off" %>
       <button type="submit" class="btn pri" data-action="sound#play" data-sound-name-param="coin">Ask</button>

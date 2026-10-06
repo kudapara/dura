@@ -36,9 +36,22 @@
     <%= link_to "+ New envelope", new_envelope_path, class: "btn full" %>
   </div>
 
+  <% if Receipts::Inbox.enabled? %>
+    <div class="card" id="receipts">
+      <h2>Email receipts</h2>
+      <p class="note">Forward e-receipts or photos to your private address. We read them and they wait under "To check" on the table until you confirm. Only you can use this address.</p>
+      <div class="copy-row" data-controller="copy">
+        <input class="inp" type="text" readonly value="<%= current_membership.receipt_email_address %>" aria-label="Your receipts address" data-copy-target="source">
+        <button type="button" class="btn" data-action="copy#copy"><%= icon "copy" %>Copy</button>
+      </div>
+      <%= button_to "Make a new address", receipt_address_path, class: "btn full ghost", form: { data: { turbo_confirm: "The old address will stop working. Continue?" } } %>
+    </div>
+  <% end %>
+
   <div class="card">
     <h2>Cash</h2>
     <%= link_to safe_join([ icon("calculator"), "Count everything" ]), count_everything_path, class: "btn full" %>
+    <%= link_to safe_join([ icon("receipt"), "Scan a receipt" ]), new_receipt_scan_path, class: "btn full" %>
     <%= link_to "Funding sources", funding_sources_path, class: "btn full" %>
     <%= link_to "Month summary", month_summary_path, class: "btn full" %>
   </div>
