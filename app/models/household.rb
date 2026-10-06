@@ -17,6 +17,7 @@ class Household < ApplicationRecord
   has_many :piggy_milestones
   has_many :coach_messages
   has_many :insights
+  has_many :receipt_scans
 
   normalizes :name, with: ->(n) { n.to_s.strip }
 

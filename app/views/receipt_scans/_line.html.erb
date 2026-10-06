@@ -1,0 +1,15 @@
+<div class="scan-line" data-scan-review-target="line">
+  <div class="top">
+    <input class="inp" type="text" name="receipt[lines][<%= index %>][name]" value="<%= row["name"] %>" maxlength="80"
+           placeholder="Item" aria-label="Item" autocomplete="off">
+    <input class="inp money" type="text" name="receipt[lines][<%= index %>][amount]" value="<%= row["amount"] %>"
+           inputmode="decimal" placeholder="<%= household.currency_symbol %>0" aria-label="Price" autocomplete="off" data-field="amount">
+    <button type="button" class="del" data-action="scan-review#remove" aria-label="Remove this line"><%= icon "x" %></button>
+  </div>
+  <select class="inp" name="receipt[lines][<%= index %>][envelope_id]" aria-label="Envelope for this line">
+    <option value="">Skip (don't deduct)</option>
+    <% envelopes.each do |e| %>
+      <option value="<%= e.id %>" data-name="<%= e.name %>" data-balance="<%= e.balance_cents %>" <%= "selected" if e.id.to_s == row["envelope_id"].to_s %>><%= e.label %></option>
+    <% end %>
+  </select>
+</div>

@@ -1,0 +1,7 @@
+Hi <%= @scan.user.display_name %>,
+
+<%= @summary %>
+
+<%= @scan.failed? ? "Open it in Dura" : "Check and confirm" %>: <%= @url %>
+
+Forwarded to your private Dura receipts address for <%= @household.name %>.

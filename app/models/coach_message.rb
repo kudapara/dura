@@ -1,6 +1,7 @@
 class CoachMessage < ApplicationRecord
   belongs_to :household
   belongs_to :user
+  belongs_to :receipt_scan, optional: true
 
   validates :role, inclusion: { in: %w[user assistant] }
 

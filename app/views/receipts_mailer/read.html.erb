@@ -1,0 +1,4 @@
+<p>Hi <%= @scan.user.display_name %>,</p>
+<p><%= @summary %></p>
+<p><%= link_to(@scan.failed? ? "Open it in Dura" : "Check and confirm", @url) %></p>
+<p>Forwarded to your private Dura receipts address for <%= @household.name %>.</p>

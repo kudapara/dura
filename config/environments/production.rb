@@ -1,6 +1,9 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
+  # Inbound mail is pulled from Stalwart over IMAP (Receipts::FetchMailJob), so
+  # no HTTP ingress is enabled; the ingress routes answer 404.
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Code is not reloaded between requests.

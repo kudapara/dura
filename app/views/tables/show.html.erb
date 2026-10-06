@@ -10,6 +10,7 @@
   <% end %>
   <%= flash_messages %>
   <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
+  <%= render "receipt_scans/inbox", household: Current.household %>
   <% if @insight %>
     <div class="insight" id="<%= dom_id(@insight) %>">
       <%= icon "sparkle" %>

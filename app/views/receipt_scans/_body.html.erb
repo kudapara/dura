@@ -1,0 +1,81 @@
+<%# Rendered in the request and by broadcasts (no Current, no instance vars). %>
+<% envelopes ||= household.envelopes.spendable.ordered.to_a %>
+<% lines ||= nil %>
+<% error ||= nil %>
+<div id="<%= dom_id(scan, :body) %>" class="scan">
+  <h1><%= icon "receipt" %><%= scan.title %></h1>
+  <p class="hint">
+    <%= [ scan.purchased_on&.to_fs(:long), { "camera" => "Snapped", "coach" => "Sent to the coach", "email" => "Emailed" }[scan.source], "by #{scan.user.display_name}" ].compact.join(" · ") %>
+  </p>
+
+  <% if scan.image.attached? %>
+    <a class="scan-img" href="<%= image_receipt_scan_path(scan) %>" target="_blank" rel="noopener">
+      <% if scan.pdf? %>
+        <%= icon "receipt" %><span>Open the PDF</span>
+      <% else %>
+        <img src="<%= image_receipt_scan_path(scan) %>" alt="The receipt photo" loading="lazy">
+      <% end %>
+    </a>
+  <% end %>
+
+  <% if scan.reading? %>
+    <div class="card scan-wait" role="status">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><b>Reading the receipt</b><p class="note">Usually under 15 seconds. You can leave this page; it waits on the table under "To check".</p></div>
+    </div>
+  <% elsif scan.confirmed? %>
+    <div class="card">
+      <p class="scan-done"><%= icon "check-circle" %>Recorded <%= scan.confirmed_at&.to_fs(:short) %>.</p>
+      <ul class="scan-sum">
+        <% scan.spends.includes(:budget_envelope).each do |spend| %>
+          <li><span><%= spend.budget_envelope.label %></span><b><%= household.format_money(-spend.amount_cents) %></b></li>
+        <% end %>
+      </ul>
+      <%= link_to "See it in Activity", entries_path, class: "btn full" %>
+    </div>
+  <% elsif scan.discarded? %>
+    <p class="note">Discarded. Nothing was deducted.</p>
+  <% else %>
+    <% if scan.failed? %>
+      <p class="note warn" role="alert"><%= scan.error %></p>
+    <% end %>
+    <% rows = lines || scan.items.map { |i| { "name" => i.name, "amount" => Money.to_input(i.amount_cents), "envelope_id" => i.envelope_id } } %>
+    <% rows = [ { "name" => "", "amount" => "", "envelope_id" => nil } ] if rows.empty? %>
+    <%= form_with url: receipt_scan_path(scan), method: :patch, scope: :receipt, class: "scan-form",
+          data: { controller: "scan-review", action: "input->scan-review#update change->scan-review#update" } do %>
+      <p class="f">Which envelope pays for each line?</p>
+      <div class="scan-lines" data-scan-review-target="lines">
+        <% rows.each_with_index do |row, i| %>
+          <%= render "receipt_scans/line", index: i, row: row, envelopes: envelopes, household: household %>
+        <% end %>
+      </div>
+      <template data-scan-review-target="template">
+        <%= render "receipt_scans/line", index: "NEW", row: { "name" => "", "amount" => "", "envelope_id" => nil }, envelopes: envelopes, household: household %>
+      </template>
+      <button type="button" class="btn ghost" data-action="scan-review#add"><%= icon "plus" %>Add a line</button>
+      <% if scan.total_cents && scan.total_cents != scan.items_total_cents && scan.items.any? %>
+        <p class="note warn">The receipt total says <%= household.format_money(scan.total_cents) %> but the lines add up to <%= household.format_money(scan.items_total_cents) %>. Check the amounts.</p>
+      <% end %>
+
+      <label class="f" for="receipt_paid_with">Whose cash did you hand over?</label>
+      <select class="inp" id="receipt_paid_with" name="receipt[paid_with]" data-scan-review-target="paidWith">
+        <option value="">Each envelope pays for its own lines</option>
+        <%= envelope_options(envelopes, snapshot: true, household: household) %>
+      </select>
+
+      <div class="scan-total">
+        <p class="f">What will be deducted</p>
+        <ul class="scan-sum" data-scan-review-target="summary" aria-live="polite"></ul>
+      </div>
+      <%= form_error error %>
+      <button type="submit" class="btn pri full" data-scan-review-target="submit">Confirm</button>
+      <p class="note">Nothing is deducted until you confirm.</p>
+    <% end %>
+    <div class="scan-acts">
+      <% if scan.failed? && (scan.image.attached? || scan.email_text.present?) %>
+        <%= button_to "Try reading again", retry_receipt_scan_path(scan), class: "btn" %>
+      <% end %>
+      <%= button_to "Discard", receipt_scan_path(scan), method: :delete, class: "btn ghost", form: { data: { turbo_confirm: "Discard this receipt? Nothing is deducted." } } %>
+    </div>
+  <% end %>
+</div>

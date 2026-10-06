@@ -28,6 +28,15 @@ Rails.application.routes.draw do
     post :reverse, on: :member
   end
   resources :receipts, only: :show
+  # Receipt scanning: snap or pick a receipt, check the suggested envelopes,
+  # confirm. Confirming (update) is the only step that records spends.
+  resources :receipt_scans, only: %i[new create show update destroy] do
+    member do
+      get :image
+      post :retry
+    end
+  end
+  resource :receipt_address, only: :create
   resource :piggy, only: %i[show edit update] do
     get :feed
   end
