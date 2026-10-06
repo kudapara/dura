@@ -13,7 +13,7 @@ When this was written, production had 2 real households, 0 ledger entries and 3 
 |---|------|--------|----------------------|-------|
 | 1 | Receipt reading (AI vision) | Receipts scanned | about 3,868 tokens per receipt on `google/gemini-3.5-flash` ($1.50/M in, $9/M out), about **$0.007 to $0.01 per receipt** | Biggest variable cost. Current limit: 40 per household per day, so a heavy user could cost **about $12/month**. `gemini-3.1-flash-lite` costs about $0.0016 per receipt (6x less) but is less accurate. |
 | 2 | Coach chat and weekly insights | Questions asked | about 320 tokens per reply on `deepseek/deepseek-v4.1-flash`, **under $0.001 each** | 30 questions a day (the cap) is still under $0.50/month. |
-| 3 | Server | Fixed | Not yet known; Warren to pull the invoice | One Coolify server runs the app, Postgres, Garage S3 and Stalwart mail. It is shared with other projects. |
+| 3 | Server | Fixed | **$50/month** (confirmed by Kuda, 2026-10-06) | One Coolify server runs the app, Postgres, Garage S3 and Stalwart mail. It is shared with other projects, so Dura's real share is lower. |
 | 4 | Storage and email | Receipt photos, outbound and inbound mail | Close to free | Photos are shrunk to 1,600px, about 10 MB per household per month. Self-hosted mail has no per-email cost; the hidden cost is keeping the server's sending reputation clean. |
 | 5 | Payment fees (once we charge) | Each payment | Cards: about 3% plus about $0.30 | About **13% of a $2.99 monthly charge**. Annual billing fixes most of that. EcoCash and other Zimbabwe options need a local gateway such as Paynow; Paystack does not cover Zimbabwe. |
 | 6 | Support, fraud on free AI features, ops time | People | Not costed | Real, but no dollar figure yet. |
@@ -72,14 +72,15 @@ The ledger itself (envelopes, partner sync, stamps) costs almost nothing per hou
 ## Break-even
 
 - Each paying household contributes about **$2.30/month** after AI and payment fees.
-- Every **$50 of monthly fixed cost needs about 22 paying households**.
-- Once Warren has the real server cost, that gives the target.
+- The server costs **$50/month**, so **about 22 paying households cover it** ($50 / $2.30) if Dura carries the whole server.
+- That is the worst case. The server is shared with other projects, so Dura's real share, and its break-even, is lower.
+- With the free tier capped (cost control 1), free households cost about $0.05 to $0.10 a month each in AI. 1,000 free users is about $50 to $100 a month on top of the server, so the paid share has to grow with them.
 
 ## Owners when this is picked up
 
 - **Kuda:** pricing and the diaspora sponsor plan (decision).
 - **Meredith:** spec the free/Plus split and the paywall, following `shared/design-quality.md` (honest paywall, no guilt copy).
-- **Warren:** real server cost, pricing model and payment gateway (Paynow vs card).
+- **Warren:** pricing model, how the $50 server is split across projects, and payment gateway (Paynow vs card).
 - **Linus:** cost controls 1 to 3 above.
 
 ## Triggers to revisit
