@@ -2,6 +2,14 @@ Hi <%= @scan.user.display_name %>,
 
 <%= @summary %>
 
-<%= @scan.failed? ? "Open it in Dura" : "Check and confirm" %>: <%= @url %>
+<% unless @scan.failed? -%>
+<% @items.each do |item| -%>
+- <%= item.name %>: <%= @household.format_money(item.amount_cents) %> (<%= item.envelope_id ? "to #{@envelope_names[item.envelope_id]}" : "no envelope yet" %>)
+<% end -%>
+Total: <%= @household.format_money(@scan.items_total_cents) %>
+
+<% end -%>
+<%= @scan.failed? ? "Open it in Dura" : "Check and confirm" %>:
+<%= @url %>
 
 Forwarded to your private Dura receipts address for <%= @household.name %>.

@@ -1,5 +1,6 @@
 Hi <%= @user.display_name %>,
 
-Sign in to Dura: <%= magic_link_url(token: @token) %>
+Sign in to Dura:
+<%= magic_link_url(token: @token) %>
 
-The link works once, for 15 minutes.
+The link works once, for 15 minutes. Didn't ask for this? Ignore it and nothing changes.

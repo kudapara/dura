@@ -1,13 +1,80 @@
+<% c = EmailHelper::C %>
+<% font = EmailHelper::FONT %>
+<% home = root_url %>
 <!DOCTYPE html>
-<html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title><%= message.subject %></title>
     <style>
-      /* Email styles need to be inline */
+      @font-face{font-family:'Bricolage Grotesque';src:url('<%= home %>email/bricolage.woff2') format('woff2');font-weight:400 800;}
+      body{margin:0;padding:0;-webkit-text-size-adjust:100%;}
+      a{color:<%= c[:accent] %>;}
+      @media (max-width:620px){
+        .em-shell{width:100% !important;}
+        .em-pad{padding-left:22px !important;padding-right:22px !important;}
+        .em-out{padding-left:12px !important;padding-right:12px !important;}
+      }
+      @media (prefers-color-scheme:dark){
+        .em-bg{background:#0F1713 !important;}
+        .em-card{background:#18241E !important;border-color:#2A3A31 !important;}
+        .em-ink{color:#E8ECE3 !important;}
+        .em-ink2{color:#A8B5AC !important;}
+        .em-accent{color:#9CCFA6 !important;}
+        .em-btn{background:#9CCFA6 !important;}
+        .em-btn-a{color:#0F1713 !important;}
+        .em-paper{background:#22302A !important;color:#E8ECE3 !important;}
+        .em-line{background:#2A3A31 !important;}
+      }
     </style>
   </head>
+  <body class="em-bg" style="margin:0;padding:0;background:<%= c[:bg] %>;">
+    <%# Preview text shown after the subject in the inbox, padded so the body doesn't leak in. %>
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:<%= c[:bg] %>;opacity:0;">
+      <%= content_for?(:preheader) ? yield(:preheader) : message.subject %><%= ("&#847;&zwnj;&nbsp;" * 60).html_safe %>
+    </div>
 
-  <body>
-    <%= yield %>
+    <table role="presentation" class="em-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:<%= c[:bg] %>;">
+      <tr>
+        <td align="center" class="em-out" style="padding:32px 16px 40px;">
+          <table role="presentation" class="em-shell" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;">
+            <tr>
+              <td style="padding:0 4px 18px;">
+                <a href="<%= home %>" target="_blank" rel="noopener" style="text-decoration:none;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                    <td style="padding-right:10px;vertical-align:middle;"><img src="<%= home %>email/mark.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:10px;"></td>
+                    <td class="em-ink" style="vertical-align:middle;font-family:<%= font %>;font-size:22px;line-height:26px;font-weight:800;letter-spacing:-0.6px;color:<%= c[:ink] %>;">Dura</td>
+                  </tr></table>
+                </a>
+              </td>
+            </tr>
+
+            <tr>
+              <td class="em-card em-pad" style="background:<%= c[:card] %>;border:1px solid <%= c[:line] %>;border-radius:24px;padding:36px 40px 28px;">
+                <%= yield %>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:22px 8px 0;text-align:center;">
+                <% if content_for?(:footer_note) %>
+                  <p class="em-ink2" style="margin:0 0 10px;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;"><%= yield(:footer_note) %></p>
+                <% end %>
+                <p class="em-ink2" style="margin:0;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;">
+                  <a href="<%= home %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:none;font-weight:700;">Dura</a>
+                  &middot; a shared cash envelope budget &middot;
+                  <a href="<%= guides_url %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:underline;">Guides</a>
+                </p>
+                <p class="em-ink2" style="margin:6px 0 0;font-family:<%= font %>;font-size:12px;line-height:18px;color:<%= c[:ink2] %>;">A Muchiround product.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>

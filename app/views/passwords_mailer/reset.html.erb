@@ -1,6 +1,10 @@
-<p>
-  You can reset your password on
-  <%= link_to "this password reset page", edit_password_url(@user.password_reset_token) %>.
-
-  This link will expire in <%= distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>.
-</p>
+<% expiry = distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>
+<% content_for :preheader, "Choose a new password for Dura. The link works for #{expiry}." %>
+<% content_for :footer_note, "Didn't ask to reset your password? Ignore this email. Your current password still works." %>
+<%= email_heading "Reset your password" %>
+<%= email_p "Someone asked to reset the password for #{@user.email_address}. If that was you, choose a new one here." %>
+<%= email_button "Choose a new password", edit_password_url(@user.password_reset_token) %>
+<%= email_note do %>
+  This link expires in <strong><%= expiry %></strong>.
+<% end %>
+<%= email_fallback_link edit_password_url(@user.password_reset_token) %>
