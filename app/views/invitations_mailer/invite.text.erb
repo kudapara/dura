@@ -1,5 +1,8 @@
-<%= @inviter %> invited you to share <%= @invitation.household.name %>'s table.
+<%= @inviter %> saved you a seat.
 
-Join: <%= invitation_url(@invitation.token) %>
+<%= @inviter %> invited you to share <%= @invitation.household.name %>'s table on Dura: the cash envelopes, the piggy bank and the IOUs. Every spend either of you records shows up on both phones as it happens.
 
-This link works for 7 days and signs you in. If you weren't expecting it, ignore this email.
+Join the table:
+<%= invitation_url(@invitation.token) %>
+
+The link works for 7 days and signs you in. If you weren't expecting this, ignore it.

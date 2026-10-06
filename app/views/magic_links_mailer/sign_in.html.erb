@@ -1,3 +1,9 @@
-<p>Hi <%= @user.display_name %>,</p>
-<p><%= link_to "Sign in to Dura", magic_link_url(token: @token) %></p>
-<p>The link works once, for 15 minutes.</p>
+<% content_for :preheader, "Your one-tap sign-in link. It works once, for 15 minutes." %>
+<% content_for :footer_note, "Didn't ask for this? Someone may have typed your email by mistake. Ignore it and nothing changes." %>
+<%= email_heading "Hi #{@user.display_name}, here's your way in" %>
+<%= email_p "Tap the button to sign in to Dura. No password needed." %>
+<%= email_button "Sign in to Dura", magic_link_url(token: @token) %>
+<%= email_note do %>
+  The link works <strong>once</strong>, for <strong>15 minutes</strong>. Only use it on a device you trust.
+<% end %>
+<%= email_fallback_link magic_link_url(token: @token) %>

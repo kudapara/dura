@@ -1,3 +1,12 @@
-<p><%= @inviter %> invited you to share <%= @invitation.household.name %>'s table: the cash envelopes, the piggy bank and the IOUs.</p>
-<p><%= link_to "Join the table", invitation_url(@invitation.token) %></p>
-<p>This link works for 7 days and signs you in. If you weren't expecting it, ignore this email.</p>
+<% household = @invitation.household %>
+<% content_for :preheader, "Join #{household.name}'s table on Dura: shared cash envelopes, the piggy bank and the IOUs." %>
+<% content_for :footer_note, "You got this because #{@inviter} entered your email address in Dura. If you weren't expecting it, you can ignore it." %>
+<%= email_heading "#{@inviter} saved you a seat" %>
+<%= email_p do %>
+  <%= @inviter %> invited you to share <strong><%= household.name %></strong>'s table on Dura: the cash envelopes, the piggy bank and the IOUs. Every spend either of you records shows up on both phones as it happens.
+<% end %>
+<%= email_button "Join the table", invitation_url(@invitation.token) %>
+<%= email_note do %>
+  The link works for <strong>7 days</strong> and signs you in. No password needed to start.
+<% end %>
+<%= email_fallback_link invitation_url(@invitation.token) %>
