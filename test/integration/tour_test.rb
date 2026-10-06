@@ -114,4 +114,23 @@ class TourTest < ActionDispatch::IntegrationTest
     post seen_tour_path
     assert_redirected_to new_session_path
   end
+
+  test "the home screen card waits until the member is two steps in" do
+    get root_path
+    assert_select ".install-card", 0, "not during the welcome"
+    post seen_tour_path
+    get root_path
+    assert_select ".install-card", 0, "not before any real use"
+
+    cash_in!(@household, { @groceries => 5_000 })
+    spend!(@household, @groceries, 500)
+    get root_path
+    assert_select ".install-card[hidden][data-install-mode-value=card]", 1
+    assert_select ".install-card ol.install-ios[hidden] li", 3
+  end
+
+  test "settings always offers the install panel" do
+    get settings_path
+    assert_select "#install[data-controller=install] [data-install-target=action][hidden]"
+  end
 end

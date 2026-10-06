@@ -1,0 +1,45 @@
+<% content_for :title, "Dura guides: cash envelope budgeting, step by step" %>
+<% content_for :description, "Free guides to running a cash envelope budget as a couple, budgeting when you earn online but spend cash, using Dura, and making money fun." %>
+<% content_for :canonical, guides_url %>
+<% content_for :structured_data, graph_ld(
+     organization_ld, website_ld,
+     breadcrumbs_ld([ "Dura", root_url ], [ "Guides", guides_url ]),
+     { "@type" => "CollectionPage", "@id" => "#{guides_url}#page", "name" => "Dura guides", "url" => guides_url,
+       "isPartOf" => { "@id" => "#{root_url}#website" },
+       "mainEntity" => { "@type" => "ItemList", "itemListElement" => @guides.each_with_index.map { |g, i|
+         { "@type" => "ListItem", "position" => i + 1, "url" => guide_url(g), "name" => g.title } } } }) %>
+
+<%= render "landing/nav" %>
+
+<main id="main" class="guides">
+  <header class="guides-head shell">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol><li><%= link_to "Dura", root_path %></li><li aria-current="page">Guides</li></ol>
+    </nav>
+    <h1>Guides for a calmer money month</h1>
+    <p class="guides-lede">How the cash envelope method works for two, what to do when you earn online but live in cash, how to use Dura, and how to keep it fun.</p>
+  </header>
+
+  <% Guide::CATEGORIES.each do |category| %>
+    <% in_category = @guides.select { |g| g.category == category } %>
+    <% next if in_category.empty? %>
+    <section class="shelf shell" aria-labelledby="<%= category.parameterize %>">
+      <h2 id="<%= category.parameterize %>"><%= category %></h2>
+      <ul class="shelf-list" role="list">
+        <% in_category.each do |guide| %>
+          <li>
+            <%= link_to guide_path(guide), class: "shelf-item" do %>
+              <span class="shelf-title"><%= guide.title %></span>
+              <span class="shelf-sum"><%= guide.summary %></span>
+              <span class="shelf-meta"><%= guide.reading_minutes %> min read<%= icon "arrow-right" %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <%= render "guides/cta" %>
+</main>
+
+<%= render "landing/footer" %>

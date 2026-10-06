@@ -1,17 +1,44 @@
 {
+  "id": "/",
   "name": "Dura",
   "short_name": "Dura",
-  "description": "A shared cash envelope budget for your household.",
-  "id": "/",
+  "description": "A shared cash envelope budget for your household. Stuff the envelopes together, snap receipts and see every spend as it happens.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#EEE4D3",
-  "theme_color": "#4E7A55",
+  "theme_color": "#EEE4D3",
+  "categories": ["finance", "lifestyle", "productivity"],
+  "prefer_related_applications": false,
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "icons": [
-    { "src": "/icon.png", "type": "image/png", "sizes": "512x512" },
-    { "src": "/icon.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" },
-    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" }
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icon-maskable-192.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+    { "src": "/icon-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" },
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Scan a receipt", "short_name": "Scan", "url": "/receipt_scans/new", "icons": [{ "src": "/shortcut-scan.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Cash in", "short_name": "Cash in", "url": "/cash_ins/new", "icons": [{ "src": "/shortcut-cash-in.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Ask the coach", "short_name": "Coach", "url": "/coach", "icons": [{ "src": "/shortcut-coach.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "share_target": {
+    "action": "/share-receipt",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [{ "name": "receipt", "accept": ["image/*", "application/pdf"] }]
+    }
+  },
+  "screenshots": [
+    { "src": "<%= image_path("landing/app-rudo-toast-780.webp") %>", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "The shared table: envelopes, the piggy bank and a notice when your partner spends" },
+    { "src": "<%= image_path("landing/app-review-light-780.webp") %>", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Snap a receipt and Dura suggests an envelope for every line" },
+    { "src": "<%= image_path("landing/app-tendai-spend-780.webp") %>", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Record a spend in seconds, from any envelope" }
   ]
 }

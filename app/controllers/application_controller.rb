@@ -3,7 +3,8 @@ class ApplicationController < ActionController::Base
   include HouseholdScoped
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  # Public pages (landing, guides, robots, sitemap) stay open to every browser and crawler.
+  allow_browser versions: :modern, unless: :public_page?
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
@@ -11,6 +12,8 @@ class ApplicationController < ActionController::Base
   rescue_from Ledger::Error, with: :render_ledger_error
 
   private
+    def public_page? = false
+
     # Ledger validation failures re-render the current form with the message.
     def render_ledger_error(error)
       @error = error.message

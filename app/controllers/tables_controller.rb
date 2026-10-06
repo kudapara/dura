@@ -19,6 +19,8 @@ class TablesController < ApplicationController
       Gamification::EvaluateJob.perform_later(Current.household.id) if @tour_just_finished
     end
 
+    def public_page? = !authenticated?
+
     def render_landing
       render "landing/show", layout: "landing" unless authenticated?
     end

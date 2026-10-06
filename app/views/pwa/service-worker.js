@@ -1,25 +1,105 @@
-// v1: cache static assets only (PRD §10). Pages and money data always hit the network.
-const CACHE = "kitchen-table-assets-v1"
+// Dura service worker.
+//
+// What it caches, and why:
+// - /assets/* (digested, never change) and the app icons: cache first.
+// - Public guides (/guides*): network first, with the cached copy when offline,
+//   so a guide you opened before still reads on the bus.
+// - Everything else (the table, money pages, receipts): never cached. Private
+//   household data stays on the server; with no connection the app shows the
+//   offline page instead of stale balances.
+//
+// It also receives receipts shared from other apps (Web Share Target): the
+// shared file is parked in a cache, and the scan page picks it up and uploads
+// it with the signed-in session.
+const VERSION = "v2"
+const ASSETS = `dura-assets-${VERSION}`
+const PAGES = `dura-pages-${VERSION}`
+const SHARE = "dura-share"
+const KEEP = [ ASSETS, PAGES, SHARE ]
+const OFFLINE_URL = "/offline.html"
+const SHARED_FILE = "/share-receipt/file"
 
-self.addEventListener("install", () => self.skipWaiting())
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(PAGES)
+    await cache.add(new Request(OFFLINE_URL, { cache: "reload" }))
+    await self.skipWaiting()
+  })())
+})
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key)
+    for (const key of await caches.keys()) if (!KEEP.includes(key)) await caches.delete(key)
+    if (self.registration.navigationPreload) await self.registration.navigationPreload.enable()
     await self.clients.claim()
   })())
 })
 
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url)
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return
-  if (!url.pathname.startsWith("/assets/") && !/^\/icon\.(png|svg)$/.test(url.pathname)) return
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE)
-    const hit = await cache.match(event.request)
-    if (hit) return hit
-    const response = await fetch(event.request)
+  const { request } = event
+  const url = new URL(request.url)
+  if (url.origin !== self.location.origin) return
+
+  if (request.method === "POST" && url.pathname === "/share-receipt") {
+    event.respondWith(receiveShare(request))
+  } else if (request.method !== "GET") {
+    return
+  } else if (isStatic(url)) {
+    event.respondWith(cacheFirst(request))
+  } else if (url.pathname === "/guides" || url.pathname.startsWith("/guides/")) {
+    event.respondWith(networkFirst(event))
+  } else if (request.mode === "navigate") {
+    event.respondWith(networkOrOffline(event))
+  }
+})
+
+function isStatic(url) {
+  return url.pathname.startsWith("/assets/") ||
+    /^\/(icon(-maskable)?(-\d+)?\.(png|svg)|shortcut-[a-z-]+\.png|apple-touch-icon\.png|favicon-48\.png)$/.test(url.pathname)
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(ASSETS)
+  const hit = await cache.match(request)
+  if (hit) return hit
+  const response = await fetch(request)
+  if (response.ok) cache.put(request, response.clone())
+  return response
+}
+
+async function networkFirst(event) {
+  const cache = await caches.open(PAGES)
+  try {
+    const response = (await event.preloadResponse) || (await fetch(event.request))
     if (response.ok) cache.put(event.request, response.clone())
     return response
-  })())
-})
+  } catch {
+    return (await cache.match(event.request)) || (await cache.match(OFFLINE_URL))
+  }
+}
+
+async function networkOrOffline(event) {
+  try {
+    return (await event.preloadResponse) || (await fetch(event.request))
+  } catch {
+    return (await caches.open(PAGES)).match(OFFLINE_URL)
+  }
+}
+
+// Web Share Target: keep the first shared photo or PDF, then open the scan page.
+async function receiveShare(request) {
+  const cache = await caches.open(SHARE)
+  await cache.delete(SHARED_FILE)
+  try {
+    const form = await request.formData()
+    const file = form.getAll("receipt").find((f) => typeof f === "object" && f.size > 0)
+    if (file) {
+      await cache.put(SHARED_FILE, new Response(file, {
+        headers: { "Content-Type": file.type || "application/octet-stream", "X-File-Name": encodeURIComponent(file.name || "receipt") }
+      }))
+    }
+  } catch {
+    // Nothing parked: the scan page asks for the receipt instead.
+  }
+  return Response.redirect("/receipt_scans/new?shared=1", 303)
+}
