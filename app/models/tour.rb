@@ -1,0 +1,72 @@
+# The "Learn the table" checklist: six real first actions. Progress is read
+# from what the person actually did (any household they belong to), so there
+# is nothing to keep in sync. Finishing all six earns the Table ready sticker.
+class Tour
+  Step = Data.define(:key, :title, :hint)
+
+  STEPS = [
+    Step.new(key: "cash_in", title: "Put cash in", hint: "Tell Dura about money you got and split it into envelopes."),
+    Step.new(key: "spend", title: "Record a spend", hint: "Take cash out of an envelope for something you bought."),
+    Step.new(key: "receipt", title: "Scan a receipt", hint: "Snap one and Dura suggests the envelopes."),
+    Step.new(key: "move", title: "Move cash between envelopes", hint: "Short on transport? Borrow from another envelope."),
+    Step.new(key: "count", title: "Count an envelope", hint: "Check the real cash matches what Dura expects."),
+    Step.new(key: "coach", title: "Ask the coach", hint: "Ask anything about your money.")
+  ].freeze
+
+  STICKER = { name: "Table ready", emoji: "🎟️" }.freeze
+
+  def initialize(user)
+    @user = user
+  end
+
+  attr_reader :user
+
+  def steps = STEPS
+
+  def done?(step) = done_keys.include?(step.key)
+
+  def done_count = done_keys.size
+
+  def complete? = done_count == STEPS.size
+
+  def next_step = STEPS.find { |s| !done?(s) }
+
+  # Show the welcome spotlight once, on the first visit to the table.
+  def welcome? = user.tour_seen_at.nil?
+
+  # The checklist card: until hidden. Also shown (as the sticker moment) after
+  # finishing until the person sticks it on the table.
+  def card? = user.tour_dismissed_at.nil?
+
+  def celebrate? = card? && user.tour_completed_at.present?
+
+  # Records completion once. Returns true only for the call that finished it.
+  def finish!
+    return false unless complete? && user.tour_completed_at.nil?
+    User.where(id: user.id, tour_completed_at: nil).update_all(tour_completed_at: Time.current, updated_at: Time.current).positive?.tap do |won|
+      user.reload if won
+    end
+  end
+
+  def restart!
+    user.update!(tour_seen_at: nil, tour_dismissed_at: nil)
+  end
+
+  private
+    def done_keys
+      @done_keys ||= begin
+        # Real households only: the sample household is pre-filled in the
+        # person's name, so its entries would tick everything off.
+        real = Household.where(demo: false).where(id: user.memberships.select(:household_id))
+        kinds = Entry.where(household: real, created_by_id: user.id).distinct.pluck(:kind)
+        keys = []
+        keys << "cash_in" if kinds.include?("cash_in")
+        keys << "spend" if kinds.include?("spend")
+        keys << "move" if kinds.include?("move")
+        keys << "receipt" if ReceiptScan.where(household: real, user_id: user.id).exists?
+        keys << "count" if CashCount.where(household: real, counted_by_id: user.id).exists?
+        keys << "coach" if CoachMessage.where(household: real, user_id: user.id, role: "user").exists?
+        keys
+      end
+    end
+end

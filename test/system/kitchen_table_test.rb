@@ -13,7 +13,25 @@ class KitchenTableTest < ApplicationSystemTestCase
     fill_in "goal", with: "400"
     click_on "Lay them out"
 
-    # The Cash in sheet opens straight after onboarding.
+    # First visit: the welcome tour, ending on "Put cash in".
+    within ".tour-pop" do
+      assert_text "Welcome to your table, Kuda"
+      click_on "Show me around"
+      assert_text "Your cash, at a glance"
+      click_on "Next"
+      assert_text "One envelope per job"
+      click_on "Next"
+      assert_text "Snap your receipts"
+      click_on "Next"
+      assert_text "Ask the coach"
+      click_on "Next"
+      assert_text "Start with cash in"
+      click_on "Put cash in"
+    end
+    assert_no_selector ".tour-overlay"
+    assert_selector "#tour .tour-count", text: "0 of 6 done"
+
+    # The Cash in sheet opens from the last step.
     within "#sheet" do
       assert_text "Cash in"
       fill_in "Sent electronically", with: "420"
@@ -26,6 +44,8 @@ class KitchenTableTest < ApplicationSystemTestCase
     end
     assert_selector "#table_header .onhand", text: /\$235\s*in envelopes/
     assert_selector ".stamp.got", text: "First stuffing"
+    assert_selector "#tour .tour-count", text: "1 of 6 done"
+    assert_selector "#tour li.done", text: "Put cash in"
 
     open_envelope "Groceries"
     within("#sheet") { click_on "Spend" }

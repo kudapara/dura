@@ -11,6 +11,9 @@
   <%= flash_messages %>
   <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
   <%= render "receipt_scans/inbox", household: Current.household %>
+  <% if @tour&.card? %>
+    <%= render "tours/card", tour: @tour, household: Current.household, just_finished: @tour_just_finished %>
+  <% end %>
   <% if @insight %>
     <div class="insight" id="<%= dom_id(@insight) %>">
       <%= icon "sparkle" %>
@@ -33,6 +36,9 @@
   <p class="foot-link"><%= link_to "This month's summary", month_summary_path %></p>
 </div>
 <%= render "tables/dock" %>
-<% if params[:open] == "cash_in" %>
+<% if @tour&.welcome? %>
+  <%# The welcome ends on "Put cash in", so it replaces the auto-opened sheet. %>
+  <%= render "tours/welcome" %>
+<% elsif params[:open] == "cash_in" %>
   <%= tag.div data: { controller: "autoload", autoload_url_value: new_cash_in_path } %>
 <% end %>

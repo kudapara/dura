@@ -7,9 +7,18 @@ class TablesController < ApplicationController
     @snapshot = Ledger::Snapshot.new(Current.household)
     @insight = Current.household.insights.visible.first
     @memberships = Current.user.memberships.includes(:household).to_a
+    load_tour
   end
 
   private
+    # The tour lives on real tables only (not the sample household).
+    def load_tour
+      return if Current.household.demo?
+      @tour = Tour.new(Current.user)
+      @tour_just_finished = @tour.card? && @tour.finish!
+      Gamification::EvaluateJob.perform_later(Current.household.id) if @tour_just_finished
+    end
+
     def render_landing
       render "landing/show", layout: "landing" unless authenticated?
     end
