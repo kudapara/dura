@@ -541,3 +541,26 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 .tour-pop :focus-visible{outline:3px solid #2A2118;outline-offset:3px}
 .tour-overlay.centered .tour-pop-acts{grid-template-columns:1fr auto}
 .tour-overlay.centered .tour-back[hidden]+.tour-next{grid-column:2}
+
+/* Install to home screen: table card + Settings panel */
+.install-card{position:relative;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 14px 14px;margin:14px 0 0;box-shadow:var(--shadow-sm)}
+.install-head{display:flex;gap:12px;align-items:flex-start}
+.install-app{flex:none;width:48px;height:48px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 4px 10px -4px rgba(60,40,20,.35)}
+.install-app img{display:block;width:48px;height:48px}
+.install-bd{flex:1;min-width:0}
+.install-card h2{font-family:var(--hand);font-size:1.3rem;margin:0;line-height:1.15}
+.install-bd p{margin:4px 0 0;font-size:.86rem;color:var(--ink-soft);line-height:1.42}
+.install-card .tour-x{margin:-10px -8px 0 0}
+.install-acts{display:flex;gap:8px;margin-top:12px}
+.install-acts .btn{flex:1;min-height:46px;gap:8px}
+.install-acts .btn:not(.pri){flex:0 0 auto;padding-inline:16px}
+.install-ios{list-style:none;margin:12px 0 0;padding:12px;border-radius:var(--r-md);background:var(--table);display:grid;gap:10px}
+.install-ios li{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.45}
+.install-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-size:.78rem;font-weight:800;margin-top:1px}
+.install-glyph{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;color:var(--accent)}
+#install .btn.full{display:inline-flex;gap:8px}
+.install-done{display:flex;gap:8px;align-items:center}
+.install-done .ico{color:var(--ok);font-size:1.2rem;flex:none}
+@media (display-mode:standalone){.install-card{display:none}}
+/* The install UI toggles parts with the hidden attribute; keep display rules above from overriding it. */
+.install-card [hidden],#install [hidden],.install-card[hidden]{display:none!important}

@@ -40,6 +40,10 @@ class Tour
 
   def celebrate? = card? && user.tour_completed_at.present?
 
+  # Offer "Put Dura on your home screen" once the person has found their feet:
+  # after the welcome, and once the checklist is out of the way or two steps in.
+  def install_offer? = !welcome? && !celebrate? && (!card? || done_count >= 2)
+
   # Records completion once. Returns true only for the call that finished it.
   def finish!
     return false unless complete? && user.tour_completed_at.nil?

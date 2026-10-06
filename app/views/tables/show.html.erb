@@ -14,6 +14,9 @@
   <% if @tour&.card? %>
     <%= render "tours/card", tour: @tour, household: Current.household, just_finished: @tour_just_finished %>
   <% end %>
+  <% if @tour&.install_offer? %>
+    <%= render "shared/install", mode: "card" %>
+  <% end %>
   <% if @insight %>
     <div class="insight" id="<%= dom_id(@insight) %>">
       <%= icon "sparkle" %>

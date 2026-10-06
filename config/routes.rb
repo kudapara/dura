@@ -71,6 +71,13 @@ Rails.application.routes.draw do
     put "/disk/:encoded_token" => "active_storage/disk#update", as: :update_rails_disk_service
   end
 
+  # Public: help articles and the files search engines and AI assistants read.
+  get "guides" => "guides#index", as: :guides
+  get "guides/:slug" => "guides#show", as: :guide, constraints: { slug: /[a-z0-9-]+/ }
+  get "robots.txt" => "seo#robots", as: :robots, format: false
+  get "sitemap.xml" => "seo#sitemap", as: :sitemap, defaults: { format: :xml }
+  get "llms.txt" => "seo#llms", as: :llms, format: false
+
   get "up" => "rails/health#show", as: :rails_health_check
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker

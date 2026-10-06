@@ -1,10 +1,10 @@
 <% content_for :title, "Scan a receipt" %>
-<div class="wrap page">
+<div class="wrap page" data-controller="shared-receipt" data-shared-receipt-scan-outlet="#scan-new">
   <%= back_link "Back to the table", root_path %>
   <h1><%= icon "receipt" %>Scan a receipt</h1>
   <p class="hint">Take a photo or pick one. We read the lines and suggest an envelope for each. Nothing is deducted until you confirm.</p>
-  <%= form_with url: receipt_scans_path, multipart: true, data: { turbo: false } do %>
-    <input class="inp" type="file" name="image" accept="image/*,application/pdf" required aria-label="Receipt photo or PDF">
+  <%= form_with url: receipt_scans_path, multipart: true, id: "scan-new", data: { turbo: false, controller: "scan", scan_url_value: receipt_scans_path } do %>
+    <input class="inp" type="file" name="image" accept="image/*,application/pdf" required aria-label="Receipt photo or PDF" data-scan-target="file">
     <button type="submit" class="btn pri full">Read it</button>
   <% end %>
 </div>

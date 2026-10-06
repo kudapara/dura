@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc><%= root_url %></loc>
+    <lastmod><%= @home_updated.iso8601 %></lastmod>
+  </url>
+  <url>
+    <loc><%= guides_url %></loc>
+    <lastmod><%= @guides.map(&:updated).max&.iso8601 %></lastmod>
+  </url>
+<% @guides.each do |guide| %>
+  <url>
+    <loc><%= guide_url(guide) %></loc>
+    <lastmod><%= guide.updated.iso8601 %></lastmod>
+  </url>
+<% end %>
+</urlset>

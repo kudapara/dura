@@ -1,25 +1,9 @@
-<% content_for :title, "Dura - a cash envelope budget for two" %>
-<% content_for :description, "Dura is a shared cash envelope budget for households. Stuff the envelopes together, snap receipts instead of typing them, see every spend as it happens, and square up without the awkward conversation." %>
+<% content_for :title, "Dura: shared cash envelope budget app for couples" %>
+<% content_for :og_title, "Dura: a cash envelope budget for two" %>
+<% content_for :description, "A shared cash envelope budget app for couples and families. Stuff envelopes together, snap receipts and see every spend live. Free to start." %>
+<% content_for :structured_data, graph_ld(organization_ld, website_ld, software_ld) %>
 
-<a class="skip" href="#main">Skip to content</a>
-
-<header class="nav">
-  <div class="shell nav-in">
-    <a class="mark" href="<%= root_path %>" aria-label="Dura home">
-      <span class="mark-glyph" aria-hidden="true"><%= icon "money" %></span>
-      <span class="mark-word">Dura</span>
-    </a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="#together">How it works</a>
-      <a href="#receipts">Receipts</a>
-      <a href="#trust">Privacy</a>
-    </nav>
-    <div class="nav-cta">
-      <%= link_to "Sign in", new_session_path, class: "link" %>
-      <%= link_to "Start your table", new_registration_path, class: "btn btn-sm" %>
-    </div>
-  </div>
-</header>
+<%= render "landing/nav" %>
 
 <main id="main">
   <%# HERO: asymmetric split. The photograph carries the collaboration story; the copy stays short. %>
@@ -242,6 +226,26 @@
     </div>
   </section>
 
+  <%# GUIDES: three of the public guides, one per category. %>
+  <section class="read shell" aria-labelledby="read-title">
+    <div class="read-head">
+      <h2 id="read-title">New to envelopes? Start here.</h2>
+      <%= link_to guides_path, class: "link" do %>All guides<%= icon "arrow-right" %><% end %>
+    </div>
+    <ul class="shelf-list" role="list">
+      <% Guide.all.group_by(&:category).values.map(&:first).each do |guide| %>
+        <li>
+          <%= link_to guide_path(guide), class: "shelf-item" do %>
+            <span class="shelf-cat"><%= guide.category %></span>
+            <span class="shelf-title"><%= guide.title %></span>
+            <span class="shelf-sum"><%= guide.summary %></span>
+            <span class="shelf-meta"><%= guide.reading_minutes %> min read<%= icon "arrow-right" %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
   <%# CLOSING: full-bleed evening photograph with the single primary CTA. %>
   <section class="close" aria-labelledby="close-title">
     <%= landing_picture "evening", widths: [ 800, 1376 ], sizes: "100vw",
@@ -255,10 +259,4 @@
   </section>
 </main>
 
-<footer class="foot">
-  <div class="shell foot-in">
-    <span class="mark mark-sm"><span class="mark-glyph" aria-hidden="true"><%= icon "money" %></span><span class="mark-word">Dura</span></span>
-    <p>A Muchiround product.</p>
-    <nav aria-label="Footer"><%= link_to "Sign in", new_session_path %></nav>
-  </div>
-</footer>
+<%= render "landing/footer" %>
