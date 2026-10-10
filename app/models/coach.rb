@@ -26,6 +26,12 @@ module Coach
       .with_temperature(0.3)
   end
 
+  # Input + output tokens for one model reply (RubyLLM 2: Message#tokens).
+  def self.tokens_used(message)
+    tokens = message.respond_to?(:tokens) ? message.tokens : nil
+    tokens ? tokens.input.to_i + tokens.output.to_i : 0
+  end
+
   def self.log_usage(household, tokens:, kind:)
     Rails.logger.info({ event: "coach.tokens", household_id: household.id, kind: kind, tokens: tokens }.to_json)
   end

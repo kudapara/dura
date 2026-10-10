@@ -29,7 +29,7 @@ module Coach
 
     class SpendingByEnvelope < Base
       description "Budget vs spent for every envelope in a month."
-      param :month, type: :string, desc: "Month as YYYY-MM. Omit for the current month.", required: false
+      parameter :month, type: :string, description: "Month as YYYY-MM. Omit for the current month.", required: false
 
       def execute(month: nil)
         range = month_range(month) or return { error: "Use YYYY-MM for month." }
@@ -45,9 +45,9 @@ module Coach
 
     class Entries < Base
       description "List spends and cash movements for one envelope between two dates."
-      param :envelope, type: :string, desc: "Envelope name", required: true
-      param :from, type: :string, desc: "Start date YYYY-MM-DD", required: false
-      param :to, type: :string, desc: "End date YYYY-MM-DD", required: false
+      parameter :envelope, type: :string, description: "Envelope name", required: true
+      parameter :from, type: :string, description: "Start date YYYY-MM-DD", required: false
+      parameter :to, type: :string, description: "End date YYYY-MM-DD", required: false
 
       def execute(envelope:, from: nil, to: nil)
         env = find_envelope(envelope) or return { error: "No envelope called #{envelope}." }
@@ -70,8 +70,8 @@ module Coach
 
     class Affordability < Base
       description "Can the household afford an amount from an envelope? Returns remaining budget, cash and projected month-end spend."
-      param :amount, type: :number, desc: "Amount in the household currency", required: true
-      param :envelope, type: :string, desc: "Envelope name", required: true
+      parameter :amount, type: :number, description: "Amount in the household currency", required: true
+      parameter :envelope, type: :string, description: "Envelope name", required: true
 
       def execute(amount:, envelope:)
         env = find_envelope(envelope) or return { error: "No envelope called #{envelope}." }

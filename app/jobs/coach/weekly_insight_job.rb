@@ -15,7 +15,7 @@ module Coach
       return unless household.entries.exists?
 
       response = Coach.chat(household).ask(PROMPT)
-      Coach.log_usage(household, tokens: response.input_tokens.to_i + response.output_tokens.to_i, kind: "weekly_insight")
+      Coach.log_usage(household, tokens: Coach.tokens_used(response), kind: "weekly_insight")
       content = response.content.to_s.strip
       return if content.blank?
       household.insights.create!(period_start: week_start, content: content, generated_at: Time.current)

@@ -6,9 +6,6 @@ require "rails/all"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
-# ruby_llm: we do not use acts_as_chat; opt into the new API so it stops warning.
-RubyLLM.configure { |c| c.use_new_acts_as = true } if defined?(RubyLLM)
-
 module Dura
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.

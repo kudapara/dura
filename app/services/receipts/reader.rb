@@ -107,7 +107,7 @@ module Receipts
           question += "\n\nThe receipt arrived as this email:\n\n#{email_text}" if path.nil?
           path ? chat.ask(question, with: path) : chat.ask(question)
         end
-        tokens = response.input_tokens.to_i + response.output_tokens.to_i
+        tokens = Coach.tokens_used(response)
         Coach.log_usage(@household, tokens: tokens, kind: "receipt")
         content = response.content
         [ content.is_a?(Hash) ? content : JSON.parse(content.to_s), tokens ]

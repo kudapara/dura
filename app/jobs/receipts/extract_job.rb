@@ -23,7 +23,7 @@ module Receipts
         response = RubyLLM.chat(model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
           .with_schema(SCHEMA)
           .ask("Read this receipt. Return the total, merchant, date (YYYY-MM-DD) and line items.", with: file.path)
-        Coach.log_usage(entry.household, tokens: response.input_tokens.to_i + response.output_tokens.to_i, kind: "receipt")
+        Coach.log_usage(entry.household, tokens: Coach.tokens_used(response), kind: "receipt")
         data = response.content.is_a?(Hash) ? response.content : JSON.parse(response.content.to_s)
         entry.update_columns(receipt_extraction: data.slice("total", "merchant", "date", "line_items"))
       end
