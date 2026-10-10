@@ -96,6 +96,11 @@ household's money from a terminal (`dura spend groceries 74.99 Bread`).
 - `Idempotency-Key` makes retried writes safe (`idempotency_keys`, 24 hours).
 - Tests: `test/integration/api_test.rb` (every endpoint, tenancy,
   idempotency) and `test/cli/dura_cli_test.rb`.
+- Public developer docs live at `/developers` (`DeveloperPage`, partials in
+  `app/views/developers/pages`), with `/developers/agent.md` (instructions an
+  agent reads and follows) and `/cli/dura` (the CLI download). Keep them true
+  to the API: `test/integration/developer_pages_test.rb` fails when the docs
+  mention a CLI command or API path that doesn't exist.
 
 ## AI coach (optional)
 

@@ -40,11 +40,12 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=manifest]"
   end
 
-  test "sitemap lists the home page, the index and every guide" do
+  test "sitemap lists the home page, the guides and the developer pages" do
     get sitemap_path(format: :xml)
     assert_response :success
     locs = Nokogiri::XML(response.body).remove_namespaces!.xpath("//loc").map(&:text)
-    assert_equal [ root_url, guides_url, *Guide.all.map { |g| guide_url(g) } ], locs
+    assert_equal [ root_url, guides_url, *Guide.all.map { |g| guide_url(g) },
+      developers_url, *DeveloperPage.all.map { |p| developer_page_url(p) } ], locs
   end
 
   test "robots points at the sitemap, keeps app pages out, leaves sign-in crawlable for its noindex" do

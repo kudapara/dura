@@ -1,6 +1,6 @@
 require "test_helper"
 require "stringio"
-load Rails.root.join("cli/dura").to_s
+load Rails.root.join("cli/dura").to_s unless defined?(Dura::CLI)
 
 # The CLI's own rules (no server needed): name matching that won't guess with
 # money on the line, exit codes, and JSON vs human output. The API it talks

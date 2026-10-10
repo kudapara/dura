@@ -1,0 +1,84 @@
+<p>The Dura API is JSON over HTTPS at <code><%= base %>/api/v1</code>. It does what a member does in the app, and every write goes through the same ledger as a tap on the phone.</p>
+
+<h2 id="authentication">Authentication</h2>
+<p>Send a token on every request: <code>Authorization: Bearer dura_...</code>. Make tokens under <strong>Apps and agents</strong> on the account screen, or with <code>POST /tokens</code> (<code>email_address</code>, <code>password</code>, <code>name</code>). A token is shown once, acts as its owner in every household they belong to, and works until it's revoked.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>POST /tokens</code></td><td>Email and password in, token out. No token needed.</td></tr>
+<tr><td><code>GET /tokens</code></td><td>Your tokens (names and last use, never the values).</td></tr>
+<tr><td><code>DELETE /tokens/current</code></td><td>Revoke the token making the request. <code>DELETE /tokens/:id</code> revokes another.</td></tr>
+<tr><td><code>GET /me</code></td><td>You and your households.</td></tr>
+</tbody>
+</table>
+
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li><strong>Answers:</strong> <code>{"data": ..., "meta": ...}</code> on success (<code>meta</code> on lists), <code>{"error": {"code", "message", "details"}}</code> on failure. Messages are written for people.</li>
+<li><strong>Households:</strong> everything else is under <code>/households/:household_id</code>. Anything outside your households is a <code>404</code>.</li>
+<li><strong>Money out:</strong> every amount comes as a pair, <code>"balance_cents": 5050, "balance": "$50.50"</code>.</li>
+<li><strong>Money in:</strong> amounts are currency units (<code>"amount": "74.99"</code>; <code>12</code> means twelve). Use <code>amount_cents</code> with a whole number to send cents.</li>
+<li><strong>Dates:</strong> <code>occurred_at</code> takes a date (<code>2026-10-09</code>, recorded at noon in the household's time zone) or an ISO 8601 time. The past is fine; the future isn't. Months (<code>2026-10</code>) start on the household's month start day.</li>
+</ul>
+
+<h2 id="idempotency">Safe retries</h2>
+<p>Add <code>Idempotency-Key: any-unique-string</code> to a POST, PATCH or DELETE. A retry with the same key returns the first answer with <code>Idempotent-Replayed: true</code> and records nothing new. Keys belong to your account and last 24 hours. The same key with a different request gets <code>422 idempotency_key_reused</code>, and a key whose first request is still running gets <code>409</code>. Requests the ledger refuses release the key, so you can fix them and retry.</p>
+
+<h2 id="reading">Reading</h2>
+<table>
+<thead><tr><th>Method and path</th><th>What it returns</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households</code></td><td>Your households and your role in each.</td></tr>
+<tr><td><code>GET /households/:id</code></td><td>The table: month totals, every envelope, IOUs, receipts waiting, streak.</td></tr>
+<tr><td><code>GET /households/:hid/envelopes</code></td><td>Envelopes (<code>?include_archived=true</code> for all). <code>/envelopes/:id</code> adds its last 10 entries.</td></tr>
+<tr><td><code>GET /households/:hid/entries</code></td><td>Activity, newest first. Filters: <code>envelope_id</code>, <code>kind</code>, <code>member_id</code>, <code>month</code>, <code>since</code>, <code>until</code>, <code>include_undone</code>. Pages: <code>page</code>, <code>per_page</code> (up to 100), <code>meta.next_page</code>.</td></tr>
+<tr><td><code>GET /households/:hid/entries/:id</code></td><td>One entry with its postings.</td></tr>
+<tr><td><code>GET /households/:hid/ious</code></td><td>Which envelope owes which.</td></tr>
+<tr><td><code>GET /households/:hid/month_summary</code></td><td>Budget vs spent per envelope, exchange cost and savings (<code>?month=2026-09</code>).</td></tr>
+<tr><td><code>GET /households/:hid/members</code></td><td>First names and roles.</td></tr>
+<tr><td><code>GET /households/:hid/funding_sources</code></td><td>Where cash comes from (Payoneer, FNB, ...).</td></tr>
+</tbody>
+</table>
+
+<h2 id="recording">Recording money</h2>
+<table>
+<thead><tr><th>Method and path</th><th>Body</th></tr></thead>
+<tbody>
+<tr><td><code>POST /households/:hid/spends</code></td><td><code>envelope_id</code> (the budget it counts against), <code>amount</code>, <code>note</code>, <code>paid_from_envelope_id</code> (another envelope's cash; makes an IOU), <code>category</code>, <code>occurred_at</code>, <code>receipt</code> (image, multipart).</td></tr>
+<tr><td><code>POST /households/:hid/cash_ins</code></td><td><code>cash</code>, <code>electronic</code> (what left the bank; the difference is the exchange cost), <code>funding_source_id</code>, <code>splits</code>, <code>note</code>, <code>occurred_at</code>. Splits must add up to the cash: <code>[{"envelope_id": 1, "amount": "60"}]</code> or <code>{"1": "60"}</code>.</td></tr>
+<tr><td><code>POST /households/:hid/moves</code></td><td><code>from_envelope_id</code>, <code>to_envelope_id</code>, <code>amount</code>, <code>note</code>. Feed the piggy bank by moving to it.</td></tr>
+<tr><td><code>POST /households/:hid/settlements</code></td><td><code>debtor_envelope_id</code>, <code>creditor_envelope_id</code>, <code>amount</code> (leave it out to settle the whole IOU).</td></tr>
+<tr><td><code>POST /households/:hid/cash_counts</code></td><td><code>envelope_id</code>, <code>counted</code>, and a <code>reason</code> when it doesn't match: <code>forgot_spend</code>, <code>change_not_recorded</code>, <code>lost</code>, <code>found_extra</code>, <code>other</code>.</td></tr>
+<tr><td><code>PATCH /households/:hid/entries/:id</code></td><td>A live spend's <code>amount</code> and/or <code>note</code>. Entries can't change, so this undoes the spend and records a new one: the id changes (<code>replaced_entry_id</code>).</td></tr>
+<tr><td><code>POST /households/:hid/entries/:id/reverse</code></td><td>Undo any entry.</td></tr>
+</tbody>
+</table>
+<p>Writes answer <code>201</code> with the <code>entry</code> (including a plain-English <code>summary</code>) and the <code>envelopes</code> it touched, with their new balances.</p>
+
+<h2 id="receipt-scans">Receipt scans</h2>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>POST /households/:hid/receipt_scans</code></td><td>Upload <code>image</code> (photo or PDF, multipart). Starts in <code>reading</code>.</td></tr>
+<tr><td><code>GET /households/:hid/receipt_scans/:id</code></td><td>Poll until <code>ready</code>: lines with a suggested envelope each. <code>failed</code> means add the lines yourself.</td></tr>
+<tr><td><code>POST /households/:hid/receipt_scans/:id/confirm</code></td><td>Records one spend per envelope. No body accepts the suggestions; or send <code>lines: [{name, amount, envelope_id}]</code> and <code>paid_from_envelope_id</code>.</td></tr>
+<tr><td><code>DELETE /households/:hid/receipt_scans/:id</code></td><td>Discard. <code>GET /households/:hid/receipt_scans</code> lists the ones waiting.</td></tr>
+</tbody>
+</table>
+
+<h2 id="envelopes-and-sources">Envelopes and funding sources</h2>
+<p><code>POST /households/:hid/envelopes</code> takes <code>name</code>, <code>emoji</code>, <code>color</code> and <code>monthly_budget</code>; <code>PATCH</code> changes them (the piggy bank also takes <code>goal</code> and <code>goal_name</code>); <code>DELETE</code> archives an empty envelope and keeps its history. Funding sources have <code>POST</code> (<code>name</code>), <code>PATCH</code> and <code>DELETE</code> (archive) too.</p>
+
+<h2 id="errors">Errors</h2>
+<table>
+<thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>400</td><td><code>parameter_missing</code>, <code>bad_request</code></td><td>A field is missing, or an amount or date can't be read.</td></tr>
+<tr><td>401</td><td><code>unauthorized</code>, <code>invalid_credentials</code></td><td>No token, a revoked token, or a wrong password.</td></tr>
+<tr><td>404</td><td><code>not_found</code>, <code>route_not_found</code></td><td>Not in your household, or no such endpoint.</td></tr>
+<tr><td>409</td><td><code>idempotency_key_in_progress</code></td><td>The first request with that key is still running.</td></tr>
+<tr><td>422</td><td><code>ledger_error</code></td><td>The ledger refused it, for example "Splits add up to $90 but you have $100 in cash." Nothing was written.</td></tr>
+<tr><td>422</td><td><code>invalid</code>, <code>not_editable</code>, <code>idempotency_key_reused</code></td><td>A field failed validation (see <code>details</code>), the entry can't be edited, or a key was reused.</td></tr>
+<tr><td>429</td><td><code>rate_limited</code>, <code>daily_limit</code></td><td>More than 600 requests in 5 minutes on one token, or too many receipts today.</td></tr>
+</tbody>
+</table>

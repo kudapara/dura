@@ -29,6 +29,7 @@ class SeoController < ApplicationController
   def sitemap
     expires_in 1.hour, public: true
     @guides = Guide.all
+    @developer_pages = DeveloperPage.all
     @home_updated = LANDING_UPDATED
     respond_to { |format| format.xml }
   end
@@ -36,6 +37,7 @@ class SeoController < ApplicationController
   def llms
     expires_in 1.hour, public: true
     @guides = Guide.all
+    @developer_pages = DeveloperPage.all
     render formats: :text, content_type: "text/plain"
   end
 end

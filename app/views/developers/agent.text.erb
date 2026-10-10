@@ -1,0 +1,58 @@
+<% base = root_url.chomp("/") %>---
+name: dura
+description: Use when a person asks you to read or record household cash in Dura (envelopes, spends, cash-ins, IOUs, receipts). Runs the dura CLI or the Dura API with their token.
+---
+
+# Dura for AI agents
+
+Dura (<%= base %>) is a shared cash-envelope budget for households. You are acting for one member of a household, with their API token. Everything you record shows up live on their partner's phone, so be accurate and say what you did.
+
+## Setup (once)
+
+1. The person creates a token in Dura: Settings, Your account, Apps and agents, Create a token. They give it to you through a secret store or an environment variable, never in a chat message you repeat back.
+2. If you can run shell commands, install the CLI (Ruby 3.2+, no gems):
+
+       mkdir -p ~/.local/bin && curl -fsSL <%= base %>/cli/dura -o ~/.local/bin/dura && chmod +x ~/.local/bin/dura
+       export DURA_TOKEN=...   # or: dura login --token -   (reads the token from stdin)
+
+   Otherwise call the API directly: base URL `<%= base %>/api/v1`, header `Authorization: Bearer $DURA_TOKEN`.
+3. Check it works: `dura --json whoami` (API: `GET /me`). If the person is in more than one household, ask which one and run `dura use "<name>"`.
+
+## Before you write anything
+
+- Read the table first: `dura --json table` (API: `GET /households/:id`). It has every envelope's id, name, balance, monthly budget and what's been spent this month, plus the IOUs.
+- Amounts are in the household's currency, not cents: `74.99` means seventy-four ninety-nine. Responses give `*_cents` integers and a display string; quote the display string to the person.
+- Refer to envelopes by id in API calls. In the CLI, a unique part of the name works (3+ letters); ambiguous names are refused on purpose.
+- If you aren't sure which envelope something belongs to, or whether something was already recorded, ask. Money mistakes are worse than a question.
+
+## Recording
+
+| Job | CLI | API |
+|---|---|---|
+| A spend | `dura spend groceries 74.99 "Peanut butter"` | `POST /households/:id/spends {envelope_id, amount, note}` |
+| Paid with another envelope's cash (makes an IOU) | `--from transport` | `paid_from_envelope_id` |
+| A spend on an earlier day | `--date 2026-10-08` | `occurred_at` |
+| Money swapped to cash and shared out | `dura cash-in 200 --electronic 210 --source payoneer --split groceries=120 --split piggy=80` | `POST /households/:id/cash_ins {cash, electronic, funding_source_id, splits}` |
+| Move notes between envelopes | `dura move groceries school 10` | `POST /households/:id/moves` |
+| Square up an IOU | `dura settle airtime transport` | `POST /households/:id/settlements` |
+| Count the real cash | `dura count gas 10 --reason lost` | `POST /households/:id/cash_counts` |
+| Fix a spend's amount or note | `dura edit 18 --amount 70.50` | `PATCH /households/:id/entries/18` (the id changes) |
+| Undo anything | `dura undo 22` | `POST /households/:id/entries/22/reverse` |
+| A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
+
+## House rules
+
+1. **One write per real event.** Give every write an idempotency key derived from the event, so a retry can't double-record it: `dura --idempotency-key "receipt-<hash>-line-3" spend ...` (API: header `Idempotency-Key`). The same key with a different request is refused.
+2. **Report back** each write's `summary` and the envelope's new balance from the response. Don't do the arithmetic yourself.
+3. **Undo, don't delete.** Entries are immutable. If you got one wrong, undo it and record it again, then tell the person both entry numbers.
+4. **Receipts:** nothing is deducted until you confirm. Show the person the lines and suggested envelopes first unless they've told you to confirm on their behalf.
+5. **Errors** come back as `{"error": {"code", "message"}}` (CLI: exit code 1, JSON on stdout). The message is written for people; pass it on. `ledger_error` means Dura refused the change, so nothing was written.
+6. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
+
+## Reading
+
+- `dura --json entries --envelope groceries --month 2026-10` lists activity (API: `GET /households/:id/entries`, filters `envelope_id`, `kind`, `month`, `since`, `until`, `page`, `per_page`).
+- `dura --json month 2026-09` gives budget vs spent per envelope.
+- `dura --json ious` shows which envelope owes which.
+
+Full docs: <%= developer_page_url("api") %> and <%= developer_page_url("cli") %>. Recipes (grocery run, weekly check-in, month end, importing history): <%= developer_page_url("recipes") %>.

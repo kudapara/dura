@@ -14,4 +14,14 @@
     <lastmod><%= guide.updated.iso8601 %></lastmod>
   </url>
 <% end %>
+  <url>
+    <loc><%= developers_url %></loc>
+    <lastmod><%= DeveloperPage::UPDATED.iso8601 %></lastmod>
+  </url>
+<% @developer_pages.each do |page| %>
+  <url>
+    <loc><%= developer_page_url(page) %></loc>
+    <lastmod><%= DeveloperPage::UPDATED.iso8601 %></lastmod>
+  </url>
+<% end %>
 </urlset>

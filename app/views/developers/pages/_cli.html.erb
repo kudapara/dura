@@ -1,0 +1,50 @@
+<p><code>dura</code> runs your household's money from a terminal. It's one Ruby file using only the standard library, so it installs anywhere Ruby 3.2 or newer runs, including the machine your AI agent works on.</p>
+
+<h2 id="install">Install</h2>
+<pre><code>mkdir -p ~/.local/bin
+curl -fsSL <%= base %>/cli/dura -o ~/.local/bin/dura
+chmod +x ~/.local/bin/dura
+dura version</code></pre>
+
+<h2 id="log-in">Log in</h2>
+<p>Make a token under <strong>Apps and agents</strong> on your account screen, then:</p>
+<pre><code>dura login --token -      # paste the token, then Ctrl-D
+dura whoami</code></pre>
+<p>Or sign in with your email and password (it asks for the password): <code>dura login --email you@example.com</code>. The token and server are saved in <code>~/.config/dura/config.json</code>, readable only by you. The environment variables <code>DURA_TOKEN</code>, <code>DURA_URL</code> and <code>DURA_HOUSEHOLD</code> override the file, which is the simplest setup for agents. In more than one household? <code>dura use "Moyo family"</code>.</p>
+
+<h2 id="everyday-commands">Everyday commands</h2>
+<pre><code>dura table                                    # balances, budgets, IOUs
+dura spend groceries 74.99 Peanut butter      # the rest of the line is the note
+dura spend airtime 12 "Data bundle" --from transport
+dura spend groceries 230 --receipt slip.jpg --date 2026-10-08
+dura cash-in 200 --electronic 210 --source payoneer \
+  --split groceries=120 --split transport=50 --split piggy=30
+dura move groceries school 10 --note "Uniform fund"
+dura settle airtime transport                 # the whole IOU, or add an amount
+dura count gas 10 --reason lost
+dura entries --envelope groceries --month 2026-10
+dura edit 18 --amount 70.50
+dura undo 22
+dura month 2026-09</code></pre>
+<p>Also: <code>envelopes</code>, <code>envelopes add Pharmacy --budget 40 --emoji 💊</code>, <code>envelopes edit pharm --budget 45</code>, <code>envelopes archive pharmacy</code>, <code>envelope transport</code>, <code>ious</code>, <code>sources</code>, <code>members</code>, <code>tokens</code>, <code>logout --revoke</code>, and <code>dura api GET /households</code> for anything else. <code>dura help spend</code> shows a command's options.</p>
+
+<h2 id="receipts">Receipts</h2>
+<pre><code>dura scan slip.jpg --wait       # upload, then wait for the suggested envelopes
+dura receipt 12                 # check the lines
+dura confirm 12                 # record them as suggested
+dura confirm 12 --line "Bread=24.99=groceries" --line "Bus card=5=transport" --from groceries
+dura discard 12</code></pre>
+<p>Nothing is deducted until you confirm. A line with an empty envelope (<code>--line "Gift wrap=2="</code>) is left out.</p>
+
+<h2 id="names-and-amounts">Names and amounts</h2>
+<ul>
+<li><strong>Amounts</strong> are in your currency, not cents: <code>74.99</code>, <code>R74.99</code> and <code>$74.99</code> all work.</li>
+<li><strong>Envelopes and funding sources</strong> take an id or a unique part of the name: <code>groc</code>, <code>airtime</code>, <code>piggy</code>. A partial name needs at least three letters, and a name that matches two envelopes is refused rather than guessed, because money comes out of whatever it picks.</li>
+</ul>
+
+<h2 id="output-for-agents">Output for agents and scripts</h2>
+<p>On a terminal you get readable lines. When the output is piped (as it is for an agent) you get the API's JSON: <code>{"data": ...}</code> on success and <code>{"error": {"code", "message"}}</code> on failure. <code>--json</code> and <code>--human</code> force either.</p>
+<ul>
+<li>Exit code <code>0</code>: done. <code>1</code>: the API refused or couldn't be reached. <code>2</code>: the command was wrong.</li>
+<li>Every write sends an <code>Idempotency-Key</code>, and dropped connections or 502/503/504 answers are retried with the same key. Pass your own with <code>--idempotency-key</code> to make a retry from a separate run safe too.</li>
+</ul>

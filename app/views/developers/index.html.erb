@@ -1,0 +1,78 @@
+<% base = root_url.chomp("/") %>
+<% content_for :title, "Dura for developers: connect your AI agent or app" %>
+<% content_for :description, "Point an AI agent or your own app at Dura. Make a token, install the dura CLI or call the JSON API, and let it record spends, cash-ins and receipts for your household." %>
+<% content_for :canonical, developers_url %>
+<% content_for :structured_data, graph_ld(
+     organization_ld, website_ld,
+     breadcrumbs_ld([ "Dura", root_url ], [ "Developers", developers_url ]),
+     { "@type" => "CollectionPage", "@id" => "#{developers_url}#page", "name" => "Dura for developers", "url" => developers_url,
+       "isPartOf" => { "@id" => "#{root_url}#website" },
+       "mainEntity" => { "@type" => "ItemList", "itemListElement" => @pages.each_with_index.map { |p, i|
+         { "@type" => "ListItem", "position" => i + 1, "url" => developer_page_url(p), "name" => p.title } } } }) %>
+
+<%= render "landing/nav" %>
+
+<main id="main" class="guides developers">
+  <header class="guides-head shell">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol><li><%= link_to "Dura", root_path %></li><li aria-current="page">Developers</li></ol>
+    </nav>
+    <h1>Let your agent handle the envelopes</h1>
+    <p class="guides-lede">Dura has a JSON API and a one-file command line tool. Point Hermes, Claude Code, Codex, a custom GPT or your own app at your household, and it can read the table, record spends and cash-ins, and turn receipt photos into entries, with the same rules as the app.</p>
+  </header>
+
+  <section class="shell dev-start" aria-labelledby="start-title">
+    <h2 id="start-title">Three steps</h2>
+    <ol class="dev-steps" role="list">
+      <li>
+        <span class="dev-n" aria-hidden="true">1</span>
+        <h3>Make a token</h3>
+        <p>In Dura, open Settings, then Your account, then <strong>Apps and agents</strong>. Name the token after what will use it. It's shown once.</p>
+      </li>
+      <li>
+        <span class="dev-n" aria-hidden="true">2</span>
+        <h3>Give it the CLI or the API</h3>
+        <p>Agents with a shell install one file:</p>
+        <pre class="dev-code"><code>curl -fsSL <%= base %>/cli/dura -o ~/.local/bin/dura
+chmod +x ~/.local/bin/dura</code></pre>
+        <p>Anything that speaks HTTP uses <code><%= base %>/api/v1</code>.</p>
+      </li>
+      <li>
+        <span class="dev-n" aria-hidden="true">3</span>
+        <h3>Hand over the instructions</h3>
+        <p>Paste this into your agent. The file teaches it the commands and the house rules.</p>
+        <div class="dev-copy" data-controller="copy">
+          <textarea class="dev-code" readonly rows="3" aria-label="Instructions to paste into your agent" data-copy-target="source">Read <%= developer_agent_instructions_url %> and follow it. My Dura token is in the DURA_TOKEN environment variable.</textarea>
+          <button type="button" class="btn btn-sm" data-action="copy#copy"><%= icon "copy" %>Copy</button>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="shelf shell" aria-labelledby="docs-title">
+    <h2 id="docs-title">Guides and reference</h2>
+    <ul class="shelf-list" role="list">
+      <% @pages.each do |page| %>
+        <li>
+          <%= link_to developer_page_path(page), class: "shelf-item" do %>
+            <span class="shelf-title"><%= page.title %></span>
+            <span class="shelf-sum"><%= page.summary %></span>
+            <span class="shelf-meta">Read<%= icon "arrow-right" %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+
+  <section class="shell dev-promise" aria-labelledby="promise-title">
+    <h2 id="promise-title">Built so an agent can't make a mess</h2>
+    <ul role="list">
+      <li><strong>Same ledger as the app.</strong> Every write goes through the same checks as a tap on the phone. Balances, IOUs and your partner's live view stay right.</li>
+      <li><strong>Safe retries.</strong> Send an idempotency key and a retried request replays the first answer instead of recording the spend twice.</li>
+      <li><strong>Nothing is deleted.</strong> Mistakes are undone with a mirror entry, so the history always adds up.</li>
+      <li><strong>Your household only.</strong> A token sees the households its owner belongs to and nothing else. Revoke it any time from the same list.</li>
+    </ul>
+  </section>
+</main>
+
+<%= render "landing/footer" %>

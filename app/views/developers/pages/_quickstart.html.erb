@@ -1,0 +1,44 @@
+<p>This walks through the API with <code>curl</code>: sign in, read your household's table, record a spend, check it, then undo it so your real numbers aren't touched. You need a Dura account with a household and about ten minutes.</p>
+
+<h2 id="get-a-token">1. Get a token</h2>
+<p>The easiest way is the account screen: <strong>Settings</strong>, <strong>Your account</strong>, <strong>Apps and agents</strong>, <strong>Create a token</strong>. Or exchange your email and password for one:</p>
+<pre><code>curl -X POST <%= base %>/api/v1/tokens \
+  -H "Content-Type: application/json" \
+  -d '{"email_address": "you@example.com", "password": "...", "name": "My script"}'</code></pre>
+<p>The answer contains <code>data.token</code>, shown this once. Keep it in a variable for the next steps:</p>
+<pre><code>export DURA_TOKEN=dura_...
+export DURA=<%= base %>/api/v1</code></pre>
+
+<h2 id="find-your-household">2. Find your household</h2>
+<pre><code>curl $DURA/households -H "Authorization: Bearer $DURA_TOKEN"</code></pre>
+<pre><code>{ "data": [ { "id": 1, "name": "Moyo family", "role": "owner", "currency_code": "USD", "currency_symbol": "$", ... } ] }</code></pre>
+<p>Everything else lives under <code>/households/1/...</code>. A household you're not in returns <code>404</code>.</p>
+
+<h2 id="read-the-table">3. Read the table</h2>
+<pre><code>curl $DURA/households/1 -H "Authorization: Bearer $DURA_TOKEN"</code></pre>
+<p>This is the home screen in one call: totals for the month, every envelope with <code>balance_cents</code>, <code>monthly_budget_cents</code>, <code>spent_this_month_cents</code> and <code>needs_cents</code>, the IOUs, and how many receipts are waiting. Note the id of the envelope you'll spend from.</p>
+
+<h2 id="record-a-spend">4. Record a spend</h2>
+<pre><code>curl -X POST $DURA/households/1/spends \
+  -H "Authorization: Bearer $DURA_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: quickstart-test-1" \
+  -d '{"envelope_id": 1, "amount": "2.50", "note": "API test"}'</code></pre>
+<pre><code>{ "data": {
+    "entry": { "id": 42, "kind": "spend", "summary": "Spent $2.50 from Groceries: API test", ... },
+    "envelopes": [ { "id": 1, "name": "Groceries", "balance_cents": 8250, "balance": "$82.50", ... } ] } }</code></pre>
+<p>Run the same command again: you get the same entry back with an <code>Idempotent-Replayed: true</code> header, and nothing new is recorded. If your partner has Dura open, they'll have seen "added a spend" appear.</p>
+<aside class="tip"><p><strong>Amounts are currency units.</strong> <code>"amount": 12</code> means twelve, not twelve cents. To send cents, use <code>amount_cents</code> with a whole number.</p></aside>
+
+<h2 id="check-and-undo">5. Check it and undo it</h2>
+<pre><code>curl "$DURA/households/1/entries?kind=spend&amp;per_page=3" -H "Authorization: Bearer $DURA_TOKEN"
+
+curl -X POST $DURA/households/1/entries/42/reverse -H "Authorization: Bearer $DURA_TOKEN"</code></pre>
+<p>The undo writes a mirror entry and puts the $2.50 back. Both drop out of the default activity list.</p>
+
+<h2 id="next">Next</h2>
+<ul>
+<li><a href="<%= developer_page_path("api") %>">API reference</a>: every endpoint, error code and object.</li>
+<li><a href="<%= developer_page_path("agents") %>">Connect your AI agent</a>: hand all of this to an assistant.</li>
+<li><a href="<%= developer_page_path("recipes") %>">Recipes</a>: the grocery run, the weekly check-in and more.</li>
+</ul>

@@ -19,6 +19,16 @@ Key facts:
 - [<%= guide.title %>](<%= guide_url(guide) %>): <%= guide.summary %>
 <% end %>
 
+## For developers and AI agents
+
+Dura has a JSON API and a single-file CLI so AI agents and apps can read a household's table and record spends, cash-ins, moves, IOU settlements, cash counts and receipts with a member's token.
+
+- [Agent instructions](<%= developer_agent_instructions_url %>): plain markdown an agent can read and follow ("Read this file and follow it"), with setup, commands and house rules.
+<% @developer_pages.each do |page| %>
+- [<%= page.title %>](<%= developer_page_url(page) %>): <%= page.summary %>
+<% end %>
+- [dura CLI download](<%= cli_download_url %>): one Ruby file, standard library only.
+
 ## Product
 
 - [Dura home page](<%= root_url %>): what Dura does, with screenshots of the app.

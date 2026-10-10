@@ -339,3 +339,27 @@ p{margin:0;text-wrap:pretty}
   @keyframes drift{from{transform:scale(1.08) translateY(-2%)}to{transform:scale(1.08) translateY(2%)}}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+/* Developers (/developers): code blocks, tables and the three-step start. */
+.prose pre,.dev-code{font:500 .86rem/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--ink);color:var(--surface);border-radius:14px;padding:14px 16px;overflow-x:auto;white-space:pre;tab-size:2}
+.prose pre code{font:inherit;background:none;padding:0;color:inherit;overflow-wrap:normal}
+.prose table{width:100%;border-collapse:collapse;font-size:.94em;display:block;overflow-x:auto}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+.prose th{font-weight:700;color:var(--ink-2);font-size:.9em}
+.prose td code{white-space:nowrap}
+.prose td:last-child code{white-space:normal}
+.dev-start{padding-bottom:clamp(24px,4vw,40px)}
+.dev-start > h2,.dev-promise > h2{font-size:clamp(1.5rem,1.15rem + 1.2vw,2rem);letter-spacing:-.03em;margin-bottom:18px}
+.dev-steps{list-style:none;margin:0;padding:0;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.dev-steps li{position:relative;background:var(--surface);border-radius:22px;box-shadow:0 0 0 1px var(--line);padding:22px 20px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.dev-steps h3{font-size:1.15rem;letter-spacing:-.015em}
+.dev-steps p{color:var(--ink-2);line-height:1.55}
+.dev-steps p code{font:600 .88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface-2);padding:.1em .35em;border-radius:6px;overflow-wrap:anywhere}
+.dev-n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800}
+.dev-copy{display:flex;flex-direction:column;gap:10px}
+.dev-copy textarea{width:100%;resize:none;border:0;white-space:pre-wrap}
+.dev-copy .btn{align-self:flex-start;gap:6px}
+.dev-promise{padding:clamp(24px,4vw,48px) 0 clamp(40px,6vw,72px)}
+.dev-promise ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.dev-promise li{background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:16px 18px;color:var(--ink-2);line-height:1.5}
+.dev-promise strong{display:block;color:var(--ink);margin-bottom:4px}
