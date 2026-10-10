@@ -1,0 +1,52 @@
+module Api
+  module V1
+    class EnvelopesController < HouseholdController
+      before_action :set_envelope, only: %i[show update destroy]
+
+      def index
+        scope = params[:include_archived].to_s == "true" ? household.envelopes.ordered : household.envelopes.active.ordered
+        render_data(scope.map { |e| serializer.envelope(e) })
+      end
+
+      def show
+        entries = entry_scope.where(id: household.entries_touching(@envelope).live.select(:id)).newest_first.limit(10)
+        render_data(serializer.envelope(@envelope).merge(recent_entries: entries.map { |e| serializer.entry(e) }))
+      end
+
+      def create
+        count = household.envelopes.spendable.count
+        envelope = household.envelopes.new({ emoji: "✉️", color: Envelope::COLORS[count % Envelope::COLORS.size] }.merge(envelope_attributes))
+        envelope.save!
+        render_data(fresh_serializer.envelope(envelope), status: :created)
+      end
+
+      def update
+        @envelope.update!(envelope_attributes)
+        render_data(fresh_serializer.envelope(@envelope))
+      end
+
+      # Archive. Only at a zero balance; history stays.
+      def destroy
+        @envelope.archive!
+        render_data(fresh_serializer.envelope(@envelope))
+      end
+
+      private
+        def set_envelope
+          @envelope = household.envelopes.find(params[:id])
+        end
+
+        def envelope_attributes
+          attrs = params.permit(:name, :emoji, :color).to_h.symbolize_keys
+          budget = cents_param(:monthly_budget)
+          attrs[:monthly_budget_cents] = budget unless budget.nil?
+          if @envelope&.piggy?
+            goal = cents_param(:goal)
+            attrs[:goal_cents] = goal unless goal.nil?
+            attrs[:goal_name] = params[:goal_name] if params.key?(:goal_name)
+          end
+          attrs
+        end
+    end
+  end
+end

@@ -23,4 +23,31 @@
       <% end %>
     </ul>
   </div>
+  <div class="card" id="api-tokens">
+    <h2>Apps and agents</h2>
+    <p class="note">A token lets an app, script or AI assistant use Dura as you: read the table, record spends, cash in and move cash. Give each one its own token so you can switch it off on its own. <%= link_to "How to use it", "https://github.com/kudapara/dura/blob/main/docs/api.md" %></p>
+    <% if @new_token %>
+      <p class="note warn">Copy this token now. It won't be shown again.</p>
+      <div class="copy-row" data-controller="copy">
+        <input class="inp" type="text" readonly value="<%= @new_token.token %>" aria-label="New API token for <%= @new_token.name %>" data-copy-target="source">
+        <button type="button" class="btn" data-action="copy#copy"><%= icon "copy" %>Copy</button>
+      </div>
+    <% end %>
+    <% if @tokens.any? %>
+      <ul class="list sessions">
+        <% @tokens.each do |s| %>
+          <li>
+            <span class="bd"><div class="t"><%= s.name %></div>
+            <div class="d">since <%= l(s.created_at.to_date, format: :short) %> · <%= s.last_used_at ? "last used #{time_ago_in_words(s.last_used_at)} ago" : "never used" %></div></span>
+            <%= button_to "Revoke", device_path(s), method: :delete, class: "del danger", form: { data: { turbo_confirm: "Anything using #{s.name} will stop working. Revoke it?" } } %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= form_with url: api_tokens_path, scope: :api_token, data: { turbo: false } do |f| %>
+      <%= f.label :name, "Name it after what will use it", class: "f" %>
+      <%= f.text_field :name, class: "inp", placeholder: "e.g. Hermes assistant", maxlength: 60, required: true %>
+      <%= f.submit "Create a token", class: "btn full" %>
+    <% end %>
+  </div>
 </div>

@@ -1,0 +1,141 @@
+require "test_helper"
+require "stringio"
+load Rails.root.join("cli/dura").to_s
+
+# The CLI's own rules (no server needed): name matching that won't guess with
+# money on the line, exit codes, and JSON vs human output. The API it talks
+# to is covered end to end in test/integration/api_test.rb.
+class DuraCliTest < ActiveSupport::TestCase
+  ENVELOPES = [
+    { "id" => 1, "name" => "Groceries", "kind" => "envelope" },
+    { "id" => 2, "name" => "Transport", "kind" => "envelope" },
+    { "id" => 3, "name" => "Airtime & data", "kind" => "envelope" },
+    { "id" => 4, "name" => "Gas", "kind" => "envelope" },
+    { "id" => 5, "name" => "Piggy bank", "kind" => "piggy" }
+  ].freeze
+
+  class FakeClient
+    attr_reader :requests
+
+    def initialize(responses) = (@responses = responses; @requests = [])
+
+    def get(path, query = {}) = respond("GET", path, query)
+    def post(path, body = {}, files: nil) = respond("POST", path, body.merge(files ? { files: files } : {}))
+    def patch(path, body = {}) = respond("PATCH", path, body)
+    def delete(path) = respond("DELETE", path, nil)
+
+    def respond(method, path, payload)
+      @requests << [ method, path, payload ]
+      @responses.fetch("#{method} #{path}") { raise "unexpected #{method} #{path}" }
+    end
+  end
+
+  setup do
+    @dir = Dir.mktmpdir
+    @config = Dura::Config.new(File.join(@dir, "config.json"))
+  end
+
+  teardown { FileUtils.remove_entry(@dir) }
+
+  def run_cli(*argv, client: nil, config: @config)
+    out, err = StringIO.new, StringIO.new
+    cli = Dura::CLI.new(argv, out: out, err: err, config: config)
+    cli.instance_variable_set(:@client, client) if client
+    code = cli.run
+    [ code, out.string, err.string ]
+  end
+
+  def cli_with_envelopes
+    Dura::CLI.new([], out: StringIO.new, err: StringIO.new, config: @config).tap do |cli|
+      cli.instance_variable_set(:@envelopes, { false => ENVELOPES })
+      cli.instance_variable_set(:@household_id, 9)
+    end
+  end
+
+  test "envelope names: exact, unique prefix, unique substring, id, piggy" do
+    cli = cli_with_envelopes
+    assert_equal 1, cli.send(:envelope_id, "groceries")
+    assert_equal 1, cli.send(:envelope_id, "GROC")
+    assert_equal 3, cli.send(:envelope_id, "airtime")
+    assert_equal 3, cli.send(:envelope_id, "time & d")
+    assert_equal 4, cli.send(:envelope_id, "4")
+    assert_equal 5, cli.send(:envelope_id, "piggy")
+  end
+
+  test "envelope names: short or ambiguous references are refused, not guessed" do
+    cli = cli_with_envelopes
+    assert_raises(Dura::UsageError) { cli.send(:envelope_id, "a") }
+    assert_raises(Dura::UsageError) { cli.send(:envelope_id, "gr") }
+    error = assert_raises(Dura::UsageError) { cli.send(:envelope_id, "rocket") }
+    assert_match(/Try: Groceries, Transport/, error.message)
+    assert_raises(Dura::UsageError) { cli.send(:envelope_id, "99") }
+  end
+
+  test "not logged in is a usage error (exit 2)" do
+    with_env("DURA_TOKEN" => nil) do
+      code, _out, err = run_cli("table")
+      assert_equal 2, code
+      assert_match(/Not logged in/, err)
+    end
+  end
+
+  test "unknown command and missing arguments exit 2" do
+    assert_equal 2, run_cli("frobnicate").first
+    @config.save(token: "dura_x", household_id: 9)
+    code, _out, err = run_cli("spend", client: FakeClient.new({}))
+    assert_equal 2, code
+    assert_match(/Missing envelope\. Run `dura help spend`/, err)
+  end
+
+  test "spend sends units, resolves names and prints JSON when asked" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "POST /households/9/spends" => { "data" => { "entry" => { "id" => 7, "summary" => "Spent $74.99 from Groceries" }, "envelopes" => [] } }
+    )
+    code, out, _err = run_cli("--json", "spend", "groceries", "74.99", "Peanut", "butter", "--from", "transport", client: client)
+    assert_equal 0, code
+    assert_equal 7, JSON.parse(out).dig("data", "entry", "id")
+    _, path, body = client.requests.last
+    assert_equal "/households/9/spends", path
+    assert_equal({ envelope_id: 1, amount: "74.99", note: "Peanut butter", paid_from_envelope_id: 2 }, body)
+  end
+
+  test "cash-in splits and human output" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "POST /households/9/cash_ins" => { "data" => { "entry" => { "id" => 8, "summary" => "Cashed in $100 from Payoneer" },
+        "envelopes" => [ { "name" => "Groceries", "emoji" => "🛒", "kind" => "envelope", "balance" => "$60" } ] } }
+    )
+    code, out, _err = run_cli("--human", "cash-in", "100", "--split", "groceries=60", "--split", "piggy=40", client: client)
+    assert_equal 0, code
+    assert_includes out, "✓ Cashed in $100 from Payoneer  (entry #8)"
+    assert_includes out, "🛒 Groceries: $60 in cash"
+    assert_equal [ { envelope_id: 1, amount: "60" }, { envelope_id: 5, amount: "40" } ], client.requests.last.last[:splits]
+  end
+
+  test "API errors exit 1 and print the error body in JSON mode" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = Object.new
+    def client.get(*) = raise(Dura::ApiError.new(404, { "error" => { "code" => "not_found", "message" => "Not found." } }))
+    code, out, _err = run_cli("--json", "ious", client: client)
+    assert_equal 1, code
+    assert_equal "not_found", JSON.parse(out).dig("error", "code")
+  end
+
+  test "config file is private" do
+    @config.save(token: "dura_secret", url: "https://dura.example")
+    assert_equal "600", format("%o", File.stat(@config.path).mode & 0o777)
+    assert_equal "https://dura.example", Dura::Config.new(@config.path)[:url]
+  end
+
+  private
+    def with_env(vars)
+      old = vars.keys.to_h { |k| [ k, ENV[k] ] }
+      vars.each { |k, v| ENV[k] = v }
+      yield
+    ensure
+      old.each { |k, v| ENV[k] = v }
+    end
+end

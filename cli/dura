@@ -1,0 +1,771 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# dura: command line client for the Dura API (docs/api.md, docs/cli.md).
+#
+# Built for people and AI agents alike. One file, Ruby standard library only:
+# copy it anywhere on your PATH.
+#
+#   dura login --token dura_xxx --url https://dura.example.com
+#   dura table
+#   dura spend groceries 74.99 "Peanut butter"
+#   dura cash-in 200 --source payoneer --split groceries=120 --split transport=80
+#
+# Output is human-readable on a terminal and JSON when piped (or with --json),
+# so agents get the raw `{ data, meta }` API response. Exit codes: 0 ok,
+# 1 API or network error, 2 usage error.
+
+require "json"
+require "net/http"
+require "uri"
+require "optparse"
+require "securerandom"
+require "fileutils"
+require "io/console"
+require "time"
+require "socket"
+
+module Dura
+  VERSION = "1.0.0"
+  CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
+  DEFAULT_URL = "https://dura.muchiround.com"
+
+  class UsageError < StandardError; end
+
+  class ApiError < StandardError
+    attr_reader :status, :body
+
+    def initialize(status, body)
+      @status = status
+      @body = body
+      error = body.is_a?(Hash) ? body["error"] : nil
+      super(error ? "#{error["message"]} (#{error["code"]}, HTTP #{status})" : "HTTP #{status}")
+    end
+  end
+
+  # Config file < environment < flags.
+  class Config
+    attr_reader :values
+
+    def initialize(path = CONFIG_PATH)
+      @path = path
+      @values = File.exist?(path) ? JSON.parse(File.read(path)) : {}
+    rescue JSON::ParserError
+      @values = {}
+    end
+
+    def [](key) = @values[key.to_s]
+
+    def save(changes)
+      @values = @values.merge(changes.transform_keys(&:to_s)).reject { |_, v| v.nil? }
+      FileUtils.mkdir_p(File.dirname(@path), mode: 0o700)
+      File.write(@path, JSON.pretty_generate(@values))
+      File.chmod(0o600, @path)
+    end
+
+    def path = @path
+  end
+
+  class Client
+    RETRYABLE = [ Net::OpenTimeout, Net::ReadTimeout, Errno::ECONNRESET, EOFError, Errno::EPIPE ].freeze
+    WRITES = %w[POST PATCH PUT DELETE].freeze
+    MIME = { ".png" => "image/png", ".jpg" => "image/jpeg", ".jpeg" => "image/jpeg", ".webp" => "image/webp",
+             ".heic" => "image/heic", ".gif" => "image/gif", ".pdf" => "application/pdf" }.freeze
+
+    attr_reader :url
+
+    def initialize(url:, token:, idempotency_key: nil)
+      @url = url.to_s.sub(%r{/+\z}, "")
+      @token = token
+      @idempotency_key = idempotency_key
+    end
+
+    def get(path, query = {}) = request("GET", path, query: query)
+    def post(path, body = {}, files: nil) = request("POST", path, body: body, files: files)
+    def patch(path, body = {}) = request("PATCH", path, body: body)
+    def delete(path) = request("DELETE", path)
+
+    # Writes carry an Idempotency-Key so a retry after a dropped connection
+    # can't record the same spend twice.
+    def request(method, path, query: {}, body: nil, files: nil)
+      uri = URI("#{@url}/api/v1#{path}")
+      query = query.reject { |_, v| v.nil? || v == "" }
+      uri.query = URI.encode_www_form(query) unless query.empty?
+      key = WRITES.include?(method) ? (@idempotency_key || SecureRandom.uuid) : nil
+      attempts = 0
+      begin
+        attempts += 1
+        response = http(uri).request(build(method, uri, body, files, key))
+        if %w[502 503 504].include?(response.code) && attempts < 3
+          sleep(attempts)
+          raise Errno::ECONNRESET
+        end
+        parse(response)
+      rescue *RETRYABLE
+        raise if attempts >= 3
+        sleep(attempts)
+        retry
+      end
+    end
+
+    private
+      def http(uri)
+        Net::HTTP.new(uri.host, uri.port).tap do |h|
+          h.use_ssl = uri.scheme == "https"
+          h.open_timeout = 10
+          h.read_timeout = 60
+        end
+      end
+
+      def build(method, uri, body, files, key)
+        req = Net::HTTPGenericRequest.new(method, !body.nil? || !files.nil?, true, uri.request_uri)
+        req["Accept"] = "application/json"
+        req["User-Agent"] = "dura-cli/#{VERSION}"
+        req["Authorization"] = "Bearer #{@token}" if @token
+        req["Idempotency-Key"] = key if key
+        if files
+          form = flatten_form(body || {})
+          files.each do |name, path|
+            form << [ name, File.open(path, "rb"), { filename: File.basename(path), content_type: MIME.fetch(File.extname(path).downcase, "application/octet-stream") } ]
+          end
+          req.set_form(form, "multipart/form-data")
+        elsif body
+          req["Content-Type"] = "application/json"
+          req.body = JSON.generate(body)
+        end
+        req
+      end
+
+      def flatten_form(hash, prefix = nil)
+        hash.flat_map do |k, v|
+          name = prefix ? "#{prefix}[#{k}]" : k.to_s
+          v.is_a?(Hash) ? flatten_form(v, name) : [ [ name, v.to_s ] ]
+        end
+      end
+
+      def parse(response)
+        body = response.body.to_s.empty? ? nil : (JSON.parse(response.body) rescue { "raw" => response.body })
+        raise ApiError.new(response.code.to_i, body) unless response.code.start_with?("2")
+        body || { "data" => nil }
+      end
+  end
+
+  class CLI
+    COMMANDS = {
+      "login" => "Save a token (--token) or sign in with email and password",
+      "logout" => "Forget the saved token (--revoke also revokes it on the server)",
+      "whoami" => "Who the token belongs to, and their households",
+      "households" => "List households",
+      "use" => "use <household>  Set the default household (id or name)",
+      "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
+      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E] | envelopes edit REF [...] | envelopes archive REF",
+      "envelope" => "envelope REF  One envelope with its recent activity",
+      "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
+      "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--electronic N] [--source S] [--note N] [--date D]",
+      "move" => "move FROM TO AMOUNT [--note N]",
+      "settle" => "settle DEBTOR CREDITOR [AMOUNT]  Square up an IOU (all of it by default)",
+      "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
+      "entries" => "entries [--envelope E --kind K --month YYYY-MM --member ID --since D --until D --page N --limit N --undone]",
+      "entry" => "entry ID  One entry",
+      "edit" => "edit ID [--amount N] [--note N]  Change a spend (the entry gets a new id)",
+      "undo" => "undo ID  Reverse an entry",
+      "ious" => "Which envelope owes which",
+      "month" => "month [YYYY-MM]  Budget vs spent per envelope",
+      "sources" => "sources | sources add NAME | sources archive REF  Funding sources",
+      "members" => "People in the household",
+      "receipts" => "receipts [--status S]  Receipt scans waiting to be checked",
+      "receipt" => "receipt ID  One receipt scan with its lines",
+      "scan" => "scan FILE [--wait]  Upload a receipt photo or PDF to be read",
+      "confirm" => "confirm ID [--line 'Name=12.50=Envelope' ...] [--from ENVELOPE]  Record a scanned receipt",
+      "discard" => "discard ID  Throw away a receipt scan",
+      "tokens" => "tokens | tokens revoke ID",
+      "api" => "api METHOD PATH [JSON]  Raw request, e.g. dura api GET /households",
+      "version" => "Print the version",
+      "help" => "help [COMMAND]"
+    }.freeze
+
+    ALIASES = { "status" => "table", "cashin" => "cash-in", "cash_in" => "cash-in", "reverse" => "undo",
+                "household" => "use", "source" => "sources" }.freeze
+
+    def self.start(argv, out: $stdout, err: $stderr)
+      new(argv, out: out, err: err).run
+    end
+
+    def initialize(argv, out: $stdout, err: $stderr, config: Config.new)
+      @argv = argv.dup
+      @out = out
+      @err = err
+      @config = config
+      @opts = { json: nil, extra: {} }
+    end
+
+    def run
+      parse_globals!
+      command = @argv.shift || "help"
+      command = ALIASES.fetch(command, command)
+      method_name = "cmd_#{command.tr("-", "_")}"
+      raise UsageError, "Unknown command: #{command}. Run `dura help`." unless respond_to?(method_name, true)
+      send(method_name)
+      0
+    rescue UsageError, OptionParser::ParseError => e
+      @err.puts "dura: #{e.message}"
+      2
+    rescue ApiError => e
+      if json?
+        @out.puts JSON.pretty_generate(e.body || { error: { code: "http_#{e.status}", message: e.message } })
+      else
+        @err.puts "dura: #{e.message}"
+      end
+      1
+    rescue SocketError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout, IOError => e
+      @err.puts "dura: can't reach #{url}: #{e.message}"
+      1
+    end
+
+    private
+      # --- Globals and plumbing ----------------------------------------------
+
+      def parse_globals!
+        rest = []
+        until @argv.empty?
+          arg = @argv.shift
+          case arg
+          when "--json" then @opts[:json] = true
+          when "--human" then @opts[:json] = false
+          when "--url" then @opts[:url] = @argv.shift
+          when /\A--url=(.+)\z/ then @opts[:url] = Regexp.last_match(1)
+          when "-H", "--household" then @opts[:household] = @argv.shift
+          when /\A--household=(.+)\z/ then @opts[:household] = Regexp.last_match(1)
+          when "--idempotency-key" then @opts[:idempotency_key] = @argv.shift
+          when "-h" then rest.unshift("help")
+          when "--help" then rest.unshift("help")
+          when "-v", "--version" then rest.unshift("version")
+          else rest << arg
+          end
+        end
+        @argv = rest
+      end
+
+      def json? = @opts[:json].nil? ? !@out.tty? : @opts[:json]
+
+      def url = @opts[:url] || ENV["DURA_URL"] || @config[:url] || DEFAULT_URL
+      def token = ENV["DURA_TOKEN"] || @config[:token]
+
+      def client
+        raise UsageError, "Not logged in. Run `dura login --token <token>` or set DURA_TOKEN." if token.to_s.empty?
+        @client ||= Client.new(url: url, token: token, idempotency_key: @opts[:idempotency_key])
+      end
+
+      def household_id
+        @household_id ||= begin
+          ref = @opts[:household] || ENV["DURA_HOUSEHOLD"] || @config[:household_id]
+          households = nil
+          if ref.nil?
+            households = client.get("/households")["data"]
+            raise UsageError, "You're not in any household yet. Create one in the app first." if households.empty?
+            if households.size > 1
+              names = households.map { |h| "#{h["id"]} #{h["name"]}" }.join(", ")
+              raise UsageError, "You're in several households (#{names}). Pick one: `dura use <id|name>` or --household."
+            end
+            households.first["id"]
+          elsif ref.to_s.match?(/\A\d+\z/)
+            ref.to_i
+          else
+            households = client.get("/households")["data"]
+            match(households, ref, "household").fetch("id")
+          end
+        end
+      end
+
+      def hh(path = "") = "/households/#{household_id}#{path}"
+
+      def options(banner = nil)
+        parser = OptionParser.new
+        parser.banner = banner if banner
+        yield parser
+        parser.parse!(@argv)
+      end
+
+      def arg!(name)
+        @argv.shift || raise(UsageError, "Missing #{name}. Run `dura help #{caller_command}`.".sub(" `.", "`."))
+      end
+
+      def caller_command
+        caller_locations(2, 1).first.label.to_s[/cmd_(\w+)/, 1].to_s.tr("_", "-")
+      end
+
+      def emit(body)
+        if json?
+          @out.puts JSON.pretty_generate(body)
+        else
+          yield body["data"], body
+        end
+      end
+
+      def say(line = "") = @out.puts(line)
+
+      # --- Name resolution -----------------------------------------------------
+
+      def normalize(s) = s.to_s.downcase.gsub(/[^\p{Alnum}]+/, " ").strip
+
+      # Exact name, then a unique prefix, then a unique substring. Ids work too.
+      # Partial matches need 3+ characters: a typo must not pick an envelope
+      # that money then comes out of.
+      def match(items, ref, what, name_key: "name")
+        return items.find { |i| i["id"].to_s == ref.to_s } || raise(UsageError, "No #{what} with id #{ref}.") if ref.to_s.match?(/\A\d+\z/)
+        want = normalize(ref)
+        tests = [ ->(n) { n == want } ]
+        tests += [ ->(n) { n.start_with?(want) }, ->(n) { n.include?(want) } ] if want.length >= 3
+        tests.each do |test|
+          found = items.select { |i| test.call(normalize(i[name_key])) }
+          return found.first if found.size == 1
+          if found.size > 1
+            raise UsageError, "\"#{ref}\" matches several #{what}s: #{found.map { |i| i[name_key] }.join(", ")}. Be more specific or use the id."
+          end
+        end
+        raise UsageError, "No #{what} called \"#{ref}\". Try: #{items.map { |i| i[name_key] }.join(", ")}."
+      end
+
+      def envelopes(include_archived: false)
+        @envelopes ||= {}
+        @envelopes[include_archived] ||= client.get(hh("/envelopes"), include_archived: include_archived ? "true" : nil)["data"]
+      end
+
+      def envelope_id(ref)
+        return nil if ref.nil?
+        list = envelopes
+        piggy = list.find { |e| e["kind"] == "piggy" }
+        return piggy["id"] if piggy && %w[piggy pig savings].include?(normalize(ref))
+        match(list, ref, "envelope")["id"]
+      end
+
+      def source_id(ref)
+        match(client.get(hh("/funding_sources"))["data"], ref, "funding source")["id"]
+      end
+
+      # --- Human output ----------------------------------------------------------
+
+      def env_label(e) = [ e["kind"] == "piggy" ? "🐷" : e["emoji"], e["name"] ].compact.join(" ")
+
+      def print_write(data)
+        entry = data["entry"]
+        say "✓ #{entry["summary"]}  (entry ##{entry["id"]})"
+        Array(data["envelopes"]).each { |e| say "  #{env_label(e)}: #{e["balance"]} in cash" }
+        Array(data["ious"]).each { |i| say "  IOU: #{i["summary"]}" }
+      end
+
+      def print_entries(rows)
+        return say("No entries.") if rows.empty?
+        rows.each do |e|
+          date = e["occurred_at"].to_s[0, 10]
+          flag = e["undone"] ? " (undone)" : ""
+          say format("#%-6s %s  %-10s %s — %s%s", e["id"], date, e["kind"], e["summary"], e.dig("created_by", "first_name"), flag)
+        end
+      end
+
+      def print_envelope_row(e, width)
+        line = format("%-#{width}s %10s", env_label(e), e["balance"])
+        if e["kind"] == "piggy"
+          line += "   goal #{e["goal"]}" if e["goal_cents"].to_i.positive?
+        elsif e["monthly_budget_cents"].to_i.positive?
+          line += "   spent #{e["spent_this_month"]} of #{e["monthly_budget"]}"
+          line += ", needs #{e["needs"]}" if e["needs_cents"].to_i.positive?
+          line += "  [#{e["budget_state"]}]" if e["budget_state"]
+        end
+        line += "  (archived)" if e["archived"]
+        say "  #{line}  ##{e["id"]}"
+      end
+
+      def print_envelopes(list)
+        width = list.map { |e| env_label(e).length }.max.to_i
+        list.each { |e| print_envelope_row(e, width) }
+      end
+
+      def print_scan(s)
+        say "Receipt ##{s["id"]}: #{s["merchant"] || "Receipt"} — #{s["status"]}#{s["purchased_on"] ? ", #{s["purchased_on"]}" : ""}"
+        say "  Total #{s["total"]}" if s["total_cents"]
+        say "  #{s["error"]}" if s["error"]
+        s["lines"].each { |l| say "  - #{l["name"]}: #{l["amount"]} → #{l["envelope_name"] || "(skip)"}" }
+        say "  Recorded as entries #{s["entry_ids"].map { |id| "##{id}" }.join(", ")}" if s["entry_ids"].any?
+      end
+
+      # --- Commands ----------------------------------------------------------------
+
+      def cmd_help
+        topic = @argv.shift
+        if topic && COMMANDS[ALIASES.fetch(topic, topic)]
+          say "dura #{COMMANDS[ALIASES.fetch(topic, topic)]}"
+          return
+        end
+        say <<~TEXT
+          dura #{VERSION}: command line client for Dura (cash-envelope budgeting)
+
+          Usage: dura [--json|--human] [--household ID|NAME] [--url URL] COMMAND [ARGS]
+
+          Commands:
+        TEXT
+        COMMANDS.each { |name, text| say format("  %-11s %s", name, text) }
+        say <<~TEXT
+
+          Amounts are in your currency, not cents: 74.99, R74.99 and $74.99 all work.
+          Envelopes and sources take an id or any unique part of the name.
+          Config: #{@config.path} (env: DURA_URL, DURA_TOKEN, DURA_HOUSEHOLD).
+          Output is JSON when piped; --human or --json to force. Docs: docs/cli.md
+        TEXT
+      end
+
+      def cmd_version = say("dura #{VERSION}")
+
+      def cmd_login
+        opts = {}
+        options do |o|
+          o.on("--token TOKEN") { |v| opts[:token] = v }
+          o.on("--email EMAIL") { |v| opts[:email] = v }
+          o.on("--name NAME") { |v| opts[:name] = v }
+        end
+        new_token = opts[:token]
+        new_token = $stdin.read.to_s.strip if new_token == "-"
+        if new_token.nil?
+          email = opts[:email] || prompt("Email: ")
+          password = $stdin.tty? ? IO.console.getpass("Password: ") : $stdin.gets.to_s.chomp
+          body = Client.new(url: url, token: nil).post("/tokens", { email_address: email, password: password,
+            name: opts[:name] || "dura CLI on #{Socket.gethostname rescue "this computer"}" })
+          new_token = body.dig("data", "token")
+        end
+        me = Client.new(url: url, token: new_token).get("/me")
+        @config.save(url: url, token: new_token)
+        emit(me) do |data|
+          say "Logged in to #{url} as #{data["first_name"]} (#{data["email_address"]})."
+          say "Households: #{data["households"].map { |h| "#{h["name"]} (##{h["id"]})" }.join(", ")}"
+          say "Token saved to #{@config.path}."
+        end
+      end
+
+      def prompt(text)
+        @err.print text
+        $stdin.gets.to_s.strip
+      end
+
+      def cmd_logout
+        revoke = @argv.delete("--revoke")
+        client.delete("/tokens/current") if revoke
+        @config.save(token: nil)
+        say(json? ? JSON.generate(ok: true) : "Logged out#{" and revoked the token" if revoke}.")
+      end
+
+      def cmd_whoami
+        emit(client.get("/me")) do |d|
+          say "#{d["first_name"]} <#{d["email_address"]}> on #{url}"
+          d["households"].each { |h| say "  ##{h["id"]} #{h["name"]} (#{h["role"]}#{", sample" if h["demo"]})#{" ← default" if h["id"] == @config[:household_id]}" }
+        end
+      end
+
+      def cmd_households
+        emit(client.get("/households")) do |list|
+          list.each { |h| say "##{h["id"]} #{h["name"]} — #{h["role"]}, #{h["currency_code"]}#{", sample" if h["demo"]}" }
+        end
+      end
+
+      def cmd_use
+        ref = arg!("household")
+        @opts[:household] = ref
+        id = household_id
+        @config.save(household_id: id)
+        say(json? ? JSON.generate(data: { household_id: id }) : "Default household is now ##{id}.")
+      end
+
+      def cmd_table
+        emit(client.get(hh)) do |d|
+          t = d["totals"]
+          say "#{d["name"]} — month from #{d.dig("month", "starts_at")[0, 10]}"
+          say "Cash in envelopes #{t["cash_in_envelopes"]} · piggy #{t["piggy"]} · spent #{t["spent_this_month"]} this month"
+          say "Exchange cost this month #{t["exchange_cost_this_month"]}" if t["exchange_cost_this_month_cents"].to_i.positive?
+          say
+          print_envelopes(d["envelopes"])
+          if d["ious"].any?
+            say
+            d["ious"].each { |i| say "  IOU: #{i["summary"]}" }
+          end
+          say "\n#{d["receipts_to_check"]} receipt(s) to check: `dura receipts`" if d["receipts_to_check"].to_i.positive?
+        end
+      end
+
+      def cmd_envelopes
+        case @argv.first
+        when "add", "create" then @argv.shift; envelope_write(:create)
+        when "edit", "update" then @argv.shift; envelope_write(:update)
+        when "archive" then @argv.shift; envelope_archive
+        else
+          all = @argv.delete("--all")
+          emit(client.get(hh("/envelopes"), include_archived: all ? "true" : nil)) { |list| print_envelopes(list) }
+        end
+      end
+
+      def envelope_write(mode)
+        ref = arg!(mode == :create ? "name" : "envelope")
+        body = {}
+        options do |o|
+          o.on("--name NAME") { |v| body[:name] = v }
+          o.on("--budget AMOUNT") { |v| body[:monthly_budget] = v }
+          o.on("--emoji EMOJI") { |v| body[:emoji] = v }
+          o.on("--color HEX") { |v| body[:color] = v }
+          o.on("--goal AMOUNT", "piggy only") { |v| body[:goal] = v }
+          o.on("--goal-name NAME", "piggy only") { |v| body[:goal_name] = v }
+        end
+        result = if mode == :create
+          client.post(hh("/envelopes"), { name: ref }.merge(body))
+        else
+          client.patch(hh("/envelopes/#{envelope_id(ref)}"), body)
+        end
+        emit(result) { |e| say "✓ #{mode == :create ? "Added" : "Saved"} #{env_label(e)} (##{e["id"]})" }
+      end
+
+      def envelope_archive
+        id = envelope_id(arg!("envelope"))
+        emit(client.delete(hh("/envelopes/#{id}"))) { |e| say "✓ Archived #{env_label(e)}. Its history stays." }
+      end
+
+      def cmd_envelope
+        id = envelope_id(arg!("envelope"))
+        emit(client.get(hh("/envelopes/#{id}"))) do |e|
+          print_envelopes([ e ])
+          say
+          print_entries(e["recent_entries"])
+        end
+      end
+
+      def cmd_spend
+        body = {}
+        receipt = nil
+        options do |o|
+          o.on("--from ENVELOPE", "--paid-from ENVELOPE", "Whose cash paid (creates an IOU)") { |v| body[:paid_from] = v }
+          o.on("--date DATE", "YYYY-MM-DD or ISO 8601") { |v| body[:occurred_at] = v }
+          o.on("--receipt FILE", "Receipt photo") { |v| receipt = v }
+          o.on("--category CATEGORY") { |v| body[:category] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        envelope = arg!("envelope")
+        amount = arg!("amount")
+        body[:note] ||= @argv.join(" ") unless @argv.empty?
+        paid_from = body.delete(:paid_from)
+        payload = { envelope_id: envelope_id(envelope), amount: amount }.merge(body)
+        payload[:paid_from_envelope_id] = envelope_id(paid_from) if paid_from
+        if receipt
+          raise UsageError, "No such file: #{receipt}" unless File.file?(receipt)
+          emit(client.post(hh("/spends"), payload, files: { "receipt" => receipt })) { |d| print_write(d) }
+        else
+          emit(client.post(hh("/spends"), payload)) { |d| print_write(d) }
+        end
+      end
+
+      def cmd_cash_in
+        splits = []
+        body = {}
+        options do |o|
+          o.on("--split ENVELOPE=AMOUNT", "Repeat for each envelope") { |v| splits << v }
+          o.on("--electronic AMOUNT", "What left the bank/wallet (defaults to the cash)") { |v| body[:electronic] = v }
+          o.on("--source SOURCE", "Funding source (defaults to the first one)") { |v| body[:funding_source_id] = source_id(v) }
+          o.on("--note NOTE") { |v| body[:note] = v }
+          o.on("--date DATE") { |v| body[:occurred_at] = v }
+        end
+        body[:cash] = arg!("cash amount")
+        raise UsageError, "Add at least one --split ENVELOPE=AMOUNT." if splits.empty?
+        body[:splits] = splits.map do |s|
+          name, amount = s.split("=", 2)
+          raise UsageError, "Splits look like --split groceries=50" if amount.to_s.empty?
+          { envelope_id: envelope_id(name), amount: amount }
+        end
+        emit(client.post(hh("/cash_ins"), body)) { |d| print_write(d) }
+      end
+
+      def cmd_move
+        note = nil
+        date = nil
+        options do |o|
+          o.on("--note NOTE") { |v| note = v }
+          o.on("--date DATE") { |v| date = v }
+        end
+        from = envelope_id(arg!("from envelope"))
+        to = envelope_id(arg!("to envelope"))
+        amount = arg!("amount")
+        emit(client.post(hh("/moves"), { from_envelope_id: from, to_envelope_id: to, amount: amount, note: note, occurred_at: date }.compact)) { |d| print_write(d) }
+      end
+
+      def cmd_settle
+        debtor = envelope_id(arg!("debtor envelope"))
+        creditor = envelope_id(arg!("creditor envelope"))
+        amount = @argv.shift
+        emit(client.post(hh("/settlements"), { debtor_envelope_id: debtor, creditor_envelope_id: creditor, amount: amount }.compact)) { |d| print_write(d) }
+      end
+
+      def cmd_count
+        reason = nil
+        options { |o| o.on("--reason REASON") { |v| reason = v } }
+        id = envelope_id(arg!("envelope"))
+        counted = arg!("counted amount")
+        emit(client.post(hh("/cash_counts"), { envelope_id: id, counted: counted, reason: reason }.compact)) do |d|
+          c = d["cash_count"]
+          if c["matched"]
+            say "✓ #{c["envelope_name"]}: counted #{c["counted"]}, and that's right."
+          else
+            say "✓ #{c["envelope_name"]}: counted #{c["counted"]}, expected #{c["expected"]}. Adjusted by #{c["difference"]} (entry ##{c["entry_id"]})."
+          end
+        end
+      end
+
+      def cmd_entries
+        q = {}
+        options do |o|
+          o.on("--envelope ENVELOPE") { |v| q[:envelope_id] = envelope_id(v) }
+          o.on("--kind KIND", "cash_in, spend, move, settle, adjustment") { |v| q[:kind] = v }
+          o.on("--month YYYY-MM") { |v| q[:month] = v }
+          o.on("--member ID") { |v| q[:member_id] = v }
+          o.on("--since DATE") { |v| q[:since] = v }
+          o.on("--until DATE") { |v| q[:until] = v }
+          o.on("--page N") { |v| q[:page] = v }
+          o.on("--limit N") { |v| q[:per_page] = v }
+          o.on("--undone", "Include undone entries and undos") { q[:include_undone] = "true" }
+        end
+        emit(client.get(hh("/entries"), q)) do |rows, body|
+          print_entries(rows)
+          say "More: --page #{body.dig("meta", "next_page")}" if body.dig("meta", "next_page")
+        end
+      end
+
+      def cmd_entry
+        emit(client.get(hh("/entries/#{arg!("entry id")}"))) do |e|
+          print_entries([ e ])
+          say "  Note: #{e["note"]}" if e["note"]
+          e["postings"].each { |p| say "  #{p["account"] == "envelope" ? p["envelope_name"] : "external:#{p["external"]}"} #{p["amount"]}" }
+        end
+      end
+
+      def cmd_edit
+        id = arg!("entry id")
+        body = {}
+        options do |o|
+          o.on("--amount AMOUNT") { |v| body[:amount] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        raise UsageError, "Give --amount and/or --note." if body.empty?
+        emit(client.patch(hh("/entries/#{id}"), body)) { |d| print_write(d) }
+      end
+
+      def cmd_undo
+        emit(client.post(hh("/entries/#{arg!("entry id")}/reverse"))) { |d| print_write(d) }
+      end
+
+      def cmd_ious
+        emit(client.get(hh("/ious"))) do |list|
+          list.empty? ? say("No IOUs. Every envelope is square.") : list.each { |i| say i["summary"] }
+        end
+      end
+
+      def cmd_month
+        emit(client.get(hh("/month_summary"), month: @argv.shift)) do |d|
+          say "Month from #{d.dig("month", "starts_at")[0, 10]}: spent #{d["spent"]} of #{d["budgeted"]} budgeted"
+          say "Cashed in #{d["cashed_in_electronic"]} (exchange cost #{d["exchange_cost"]}), saved #{d["saved"]}"
+          d["envelopes"].each do |e|
+            say format("  %-24s spent %-10s of %-10s left %s%s", [ e["emoji"], e["name"] ].compact.join(" "), e["spent"], e["monthly_budget"], e["left"], e["budget_state"] ? "  [#{e["budget_state"]}]" : "")
+          end
+        end
+      end
+
+      def cmd_sources
+        case @argv.first
+        when "add", "create"
+          @argv.shift
+          emit(client.post(hh("/funding_sources"), { name: arg!("name") })) { |f| say "✓ Added #{f["name"]} (##{f["id"]})" }
+        when "archive"
+          @argv.shift
+          emit(client.delete(hh("/funding_sources/#{source_id(arg!("source"))}"))) { |f| say "✓ Archived #{f["name"]}" }
+        else
+          emit(client.get(hh("/funding_sources"))) { |list| list.each { |f| say "##{f["id"]} #{f["name"]}" } }
+        end
+      end
+
+      def cmd_members
+        emit(client.get(hh("/members"))) { |list| list.each { |m| say "##{m["id"]} #{m["first_name"]} (#{m["role"]})" } }
+      end
+
+      def cmd_receipts
+        status = nil
+        options { |o| o.on("--status STATUS", "reading, ready, failed, confirmed, discarded") { |v| status = v } }
+        emit(client.get(hh("/receipt_scans"), status: status)) do |list|
+          list.empty? ? say("No receipts to check.") : list.each { |s| say "##{s["id"]} #{s["merchant"] || "Receipt"} — #{s["status"]}, #{s["lines_total"]} in #{s["lines"].size} line(s)" }
+        end
+      end
+
+      def cmd_receipt
+        emit(client.get(hh("/receipt_scans/#{arg!("receipt id")}"))) { |s| print_scan(s) }
+      end
+
+      def cmd_scan
+        wait = @argv.delete("--wait")
+        path = arg!("file")
+        raise UsageError, "No such file: #{path}" unless File.file?(path)
+        body = client.post(hh("/receipt_scans"), {}, files: { "image" => path })
+        if wait
+          id = body.dig("data", "id")
+          60.times do
+            break unless body.dig("data", "status") == "reading"
+            sleep 2
+            body = client.get(hh("/receipt_scans/#{id}"))
+          end
+        end
+        emit(body) do |s|
+          print_scan(s)
+          say(s["status"] == "reading" ? "Reading it now. Check with `dura receipt #{s["id"]}`." : "Record it with `dura confirm #{s["id"]}` (add --line to change lines).")
+        end
+      end
+
+      def cmd_confirm
+        id = arg!("receipt id")
+        lines = []
+        body = {}
+        options do |o|
+          o.on("--line 'NAME=AMOUNT=ENVELOPE'", "Repeat per line; leave ENVELOPE empty to skip a line") { |v| lines << v }
+          o.on("--from ENVELOPE", "--paid-from ENVELOPE", "One envelope's cash paid for everything") { |v| body[:paid_from_envelope_id] = envelope_id(v) }
+        end
+        unless lines.empty?
+          body[:lines] = lines.map do |l|
+            name, amount, envelope = l.split("=", 3)
+            raise UsageError, "Lines look like --line 'Bread=24.99=groceries'" if name.to_s.empty? || amount.to_s.empty?
+            { name: name, amount: amount, envelope_id: envelope.to_s.empty? ? nil : envelope_id(envelope) }
+          end
+        end
+        emit(client.post(hh("/receipt_scans/#{id}/confirm"), body)) do |d|
+          d["entries"].each { |e| say "✓ #{e["summary"]}  (entry ##{e["id"]})" }
+        end
+      end
+
+      def cmd_discard
+        emit(client.delete(hh("/receipt_scans/#{arg!("receipt id")}"))) { |s| say "✓ Receipt ##{s["id"]} #{s["status"]}. Nothing was deducted." }
+      end
+
+      def cmd_tokens
+        if @argv.first == "revoke"
+          @argv.shift
+          id = arg!("token id")
+          client.delete("/tokens/#{id}")
+          return say(json? ? JSON.generate(ok: true) : "✓ Revoked token ##{id}.")
+        end
+        emit(client.get("/tokens")) do |list|
+          list.each { |t| say "##{t["id"]} #{t["name"]} — created #{t["created_at"][0, 10]}, last used #{t["last_used_at"]&.slice(0, 10) || "never"}" }
+        end
+      end
+
+      def cmd_api
+        method = arg!("method").upcase
+        path = arg!("path")
+        path = path.sub(%r{\A/api/v1}, "")
+        body = @argv.first ? JSON.parse(@argv.shift) : nil
+        result = client.request(method, path, body: body)
+        @out.puts JSON.pretty_generate(result)
+      rescue JSON::ParserError => e
+        raise UsageError, "Body must be JSON: #{e.message}"
+      end
+  end
+end
+
+exit Dura::CLI.start(ARGV) if $PROGRAM_NAME == __FILE__

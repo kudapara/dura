@@ -444,6 +444,41 @@ ALTER SEQUENCE public.households_id_seq OWNED BY public.households.id;
 
 
 --
+-- Name: idempotency_keys; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.idempotency_keys (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    key character varying NOT NULL,
+    fingerprint character varying NOT NULL,
+    response_status integer,
+    response_body jsonb,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: idempotency_keys_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.idempotency_keys_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: idempotency_keys_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.idempotency_keys_id_seq OWNED BY public.idempotency_keys.id;
+
+
+--
 -- Name: insights; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -719,7 +754,10 @@ CREATE TABLE public.sessions (
     ip_address character varying,
     user_agent character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    token_digest character varying,
+    name character varying,
+    last_used_at timestamp(6) without time zone
 );
 
 
@@ -929,6 +967,13 @@ ALTER TABLE ONLY public.households ALTER COLUMN id SET DEFAULT nextval('public.h
 
 
 --
+-- Name: idempotency_keys id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.idempotency_keys ALTER COLUMN id SET DEFAULT nextval('public.idempotency_keys_id_seq'::regclass);
+
+
+--
 -- Name: insights id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1099,6 +1144,14 @@ ALTER TABLE ONLY public.funding_sources
 
 ALTER TABLE ONLY public.households
     ADD CONSTRAINT households_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idempotency_keys idempotency_keys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.idempotency_keys
+    ADD CONSTRAINT idempotency_keys_pkey PRIMARY KEY (id);
 
 
 --
@@ -1380,6 +1433,27 @@ CREATE UNIQUE INDEX index_households_on_join_code ON public.households USING btr
 
 
 --
+-- Name: index_idempotency_keys_on_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_idempotency_keys_on_created_at ON public.idempotency_keys USING btree (created_at);
+
+
+--
+-- Name: index_idempotency_keys_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_idempotency_keys_on_user_id ON public.idempotency_keys USING btree (user_id);
+
+
+--
+-- Name: index_idempotency_keys_on_user_id_and_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_idempotency_keys_on_user_id_and_key ON public.idempotency_keys USING btree (user_id, key);
+
+
+--
 -- Name: index_insights_on_household_id_and_period_start; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1510,6 +1584,13 @@ CREATE INDEX index_receipt_scans_on_household_id_and_created_at ON public.receip
 --
 
 CREATE INDEX index_receipt_scans_on_user_id ON public.receipt_scans USING btree (user_id);
+
+
+--
+-- Name: index_sessions_on_token_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_sessions_on_token_digest ON public.sessions USING btree (token_digest) WHERE (token_digest IS NOT NULL);
 
 
 --
@@ -1776,6 +1857,14 @@ ALTER TABLE ONLY public.spends
 
 
 --
+-- Name: idempotency_keys fk_rails_96c4cbd0a9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.idempotency_keys
+    ADD CONSTRAINT fk_rails_96c4cbd0a9 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: memberships fk_rails_99326fb65d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1886,6 +1975,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261010090000'),
 ('20261006080000'),
 ('20261005233000'),
 ('20261005232108'),

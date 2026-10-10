@@ -1,6 +1,7 @@
 class AccountsController < ApplicationController
   def show
-    @sessions = Current.user.sessions.order(created_at: :desc)
+    @sessions = Current.user.sessions.devices.order(created_at: :desc)
+    @tokens = Current.user.sessions.api_tokens.order(created_at: :desc)
   end
 
   def update
