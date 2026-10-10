@@ -74,6 +74,11 @@ Rails.application.routes.draw do
   # Public: help articles and the files search engines and AI assistants read.
   get "guides" => "guides#index", as: :guides
   get "guides/:slug" => "guides#show", as: :guide, constraints: { slug: /[a-z0-9-]+/ }
+  # Public developer docs, the agent instructions file and the CLI download.
+  get "developers" => "developers#index", as: :developers
+  get "developers/agent.md" => "developers#agent", as: :developer_agent_instructions, format: false
+  get "developers/:slug" => "developers#show", as: :developer_page, constraints: { slug: /[a-z0-9-]+/ }
+  get "cli/dura" => "developers#cli", as: :cli_download, format: false
   get "robots.txt" => "seo#robots", as: :robots, format: false
   get "sitemap.xml" => "seo#sitemap", as: :sitemap, defaults: { format: :xml }
   get "llms.txt" => "seo#llms", as: :llms, format: false

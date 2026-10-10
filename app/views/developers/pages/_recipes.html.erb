@@ -1,0 +1,44 @@
+<p>Jobs you can hand to an agent once it's <a href="<%= developer_page_path("agents") %>">connected</a>. Each one is a prompt you can give it, plus the commands it should end up running. The examples use the CLI; the API calls are named in the <a href="<%= developer_page_path("api") %>">reference</a>.</p>
+
+<h2 id="grocery-run">The grocery run</h2>
+<p><strong>Tell your agent:</strong> "I'm at the shops. I'll send receipt photos. Record each one against the right envelopes and tell me what's left in Groceries."</p>
+<pre><code>dura --json table                                   # know the envelopes first
+dura --json scan till-slip.jpg --wait               # read the receipt
+dura --idempotency-key "receipt-&lt;file hash&gt;" confirm 12
+# no receipt? record it straight away:
+dura --idempotency-key "shop-2026-10-10-bread" spend groceries 24.99 Bread</code></pre>
+<p>Keying the write to the receipt's file hash means a photo sent twice is recorded once. If something was paid with another envelope's cash, add <code>--from transport</code> and the IOU is tracked for you.</p>
+
+<h2 id="weekly-check-in">The weekly check-in</h2>
+<p><strong>Tell your agent:</strong> "Every Sunday evening, tell us which envelopes are over or close to their budget, what we still need to cash in, and any IOUs to square up."</p>
+<pre><code>dura --json table      # budget_state is "warn" past 80% and "over" past 100%; needs_cents is what's missing
+dura --json ious</code></pre>
+<p>Schedule it with your agent's cron or reminders and have it post to the chat you both read. It only reads, so it can't change anything.</p>
+
+<h2 id="month-end">The month-end report</h2>
+<p><strong>Tell your agent:</strong> "On the first, summarise last month: spent vs budget per envelope, the exchange cost, what went into the piggy bank, and the three biggest spends."</p>
+<pre><code>dura --json month 2026-09
+dura --json entries --month 2026-09 --kind spend --limit 100   # then --page 2 while meta.next_page is set</code></pre>
+
+<h2 id="import-history">Importing history from Basecamp or a spreadsheet</h2>
+<p><strong>Tell your agent:</strong> "Here's our September spending from Basecamp. Record each line in Dura on the day it happened."</p>
+<pre><code>dura --idempotency-key "import-sept-row-14" spend groceries 74.99 "Peanut butter" --date 2026-09-14</code></pre>
+<ul>
+<li><code>--date</code> (API: <code>occurred_at</code>) backdates a spend, cash-in or move; future dates are refused.</li>
+<li>Key each write to its source row so the import can be re-run after an interruption without doubling anything.</li>
+<li>Record the cash-ins first, so envelopes don't go negative on paper while the spends go in.</li>
+<li>Have the agent compare <code>dura month</code> with your old totals at the end, and fix differences with <code>dura edit</code> or <code>dura undo</code>.</li>
+</ul>
+
+<h2 id="payday">Payday: cash in and share out</h2>
+<p><strong>Tell your agent:</strong> "I swapped $500 from Payoneer and got $480 cash. Fill every envelope up to its budget, and put what's left in the piggy bank."</p>
+<pre><code>dura --json table          # needs_cents per envelope says how much each one is short
+dura cash-in 480 --electronic 500 --source payoneer \
+  --split groceries=120 --split transport=60 --split school=50 --split piggy=250</code></pre>
+<p>The $20 difference is recorded as this month's exchange cost. The splits have to add up to the cash, and Dura refuses the cash-in if they don't.</p>
+
+<h2 id="square-up">Square up the IOUs</h2>
+<p><strong>Tell your agent:</strong> "Settle any IOUs where the borrowing envelope has the cash to pay back."</p>
+<pre><code>dura --json ious
+dura settle groceries airtime        # the whole amount
+dura settle groceries airtime 5      # or part of it</code></pre>

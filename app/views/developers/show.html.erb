@@ -1,0 +1,60 @@
+<% page = @page %>
+<% content_for :title, "#{page.title} | Dura developers" %>
+<% content_for :og_title, page.title %>
+<% content_for :description, page.description %>
+<% content_for :canonical, developer_page_url(page) %>
+<% content_for :og_type, "article" %>
+<% content_for :structured_data, graph_ld(
+     organization_ld, website_ld,
+     breadcrumbs_ld([ "Dura", root_url ], [ "Developers", developers_url ], [ page.title, developer_page_url(page) ]),
+     { "@type" => "TechArticle", "@id" => "#{developer_page_url(page)}#article", "headline" => page.title, "description" => page.description,
+       "url" => developer_page_url(page), "mainEntityOfPage" => developer_page_url(page), "inLanguage" => "en",
+       "dateModified" => DeveloperPage::UPDATED.iso8601, "proficiencyLevel" => "Beginner",
+       "author" => { "@type" => "Organization", "name" => "The Dura team", "url" => root_url },
+       "publisher" => { "@id" => "#{root_url}#org" }, "isPartOf" => { "@id" => "#{root_url}#website" } }) %>
+
+<%= render "landing/nav" %>
+
+<main id="main" class="guide developers">
+  <article class="shell guide-grid" aria-labelledby="page-title">
+    <header class="guide-head">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol><li><%= link_to "Dura", root_path %></li><li><%= link_to "Developers", developers_path %></li><li aria-current="page"><%= page.nav %></li></ol>
+      </nav>
+      <h1 id="page-title"><%= page.title %></h1>
+      <p class="guide-meta"><span>Developers</span><span>Updated <time datetime="<%= DeveloperPage::UPDATED.iso8601 %>"><%= DeveloperPage::UPDATED.strftime("%-d %B %Y") %></time></span></p>
+    </header>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <details open>
+        <summary id="toc-title">On this page</summary>
+        <ol>
+          <% page.headings.each do |h| %>
+            <li><a href="#<%= h.id %>"><%= h.text %></a></li>
+          <% end %>
+        </ol>
+      </details>
+    </nav>
+
+    <div class="prose">
+      <%= render page.partial, base: root_url.chomp("/") %>
+    </div>
+  </article>
+
+  <section class="shell more" aria-labelledby="more-title">
+    <h2 id="more-title">More for developers</h2>
+    <ul class="shelf-list" role="list">
+      <% DeveloperPage.all.reject { |p| p == page }.each do |other| %>
+        <li>
+          <%= link_to developer_page_path(other), class: "shelf-item" do %>
+            <span class="shelf-title"><%= other.title %></span>
+            <span class="shelf-sum"><%= other.summary %></span>
+            <span class="shelf-meta">Read<%= icon "arrow-right" %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+</main>
+
+<%= render "landing/footer" %>

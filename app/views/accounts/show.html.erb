@@ -25,7 +25,7 @@
   </div>
   <div class="card" id="api-tokens">
     <h2>Apps and agents</h2>
-    <p class="note">A token lets an app, script or AI assistant use Dura as you: read the table, record spends, cash in and move cash. Give each one its own token so you can switch it off on its own. <%= link_to "How to use it", "https://github.com/kudapara/dura/blob/main/docs/api.md" %></p>
+    <p class="note">A token lets an app, script or AI assistant use Dura as you: read the table, record spends, cash in and move cash. Give each one its own token so you can switch it off on its own. <%= link_to "How to connect an agent", developer_page_path("agents") %></p>
     <% if @new_token %>
       <p class="note warn">Copy this token now. It won't be shown again.</p>
       <div class="copy-row" data-controller="copy">

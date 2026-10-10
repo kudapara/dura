@@ -12,6 +12,7 @@
       <a href="<%= home ? "#together" : "#{root_path}#together" %>">How it works</a>
       <a href="<%= home ? "#receipts" : "#{root_path}#receipts" %>">Receipts</a>
       <%= link_to "Guides", guides_path, aria: { current: (controller_name == "guides" ? "page" : nil) } %>
+      <%= link_to "Developers", developers_path, aria: { current: (controller_name == "developers" ? "page" : nil) } %>
     </nav>
     <div class="nav-cta">
       <%= link_to "Sign in", new_session_path, class: "link" %>

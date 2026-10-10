@@ -1,0 +1,52 @@
+<p>An AI agent with a Dura token can do what you do on the table: check the balances, record a spend while you're still at the till, share out a cash-in, read a receipt photo and square up IOUs. This guide connects one in three steps and sets the rules it should follow.</p>
+
+<h2 id="what-it-can-do">What an agent can do</h2>
+<ul>
+<li><strong>Read:</strong> the table (every envelope's balance, budget and what's been spent this month), activity, IOUs and month summaries.</li>
+<li><strong>Record:</strong> spends (including spends paid with another envelope's cash), cash-ins with the exchange cost, moves, IOU settlements and cash counts.</li>
+<li><strong>Receipts:</strong> upload a photo or PDF, read the suggested envelope for each line, and confirm it.</li>
+<li><strong>Fix:</strong> change a spend's amount or note, or undo any entry.</li>
+</ul>
+<p>It can't see other households, change who's in yours, delete your household or read your password. Every write appears on your partner's phone as it happens, with your name on it, because the agent acts as you.</p>
+
+<h2 id="make-a-token">Step 1: make a token</h2>
+<ol>
+<li>Sign in to Dura and open <strong>Settings</strong>, then <strong>Your account</strong>.</li>
+<li>Under <strong>Apps and agents</strong>, name the token after what will use it, like "Hermes assistant", and choose <strong>Create a token</strong>.</li>
+<li>Copy the token (it starts with <code>dura_</code>). It's shown once.</li>
+</ol>
+<p>Store it where your agent reads secrets: an environment variable called <code>DURA_TOKEN</code>, your agent's secret store or a password manager. Don't paste it into a chat.</p>
+<aside class="tip"><p><strong>Tip:</strong> give every agent and app its own token. The list shows when each was last used, and you can revoke one without breaking the others.</p></aside>
+
+<h2 id="give-it-access">Step 2: give it the CLI or the API</h2>
+<h3>Agents that run shell commands</h3>
+<p>Hermes, Claude Code, Codex, Cursor, Aider and most coding agents can run commands. Give them the <code>dura</code> CLI. It's one Ruby file with no dependencies (Ruby 3.2 or newer):</p>
+<pre><code>mkdir -p ~/.local/bin
+curl -fsSL <%= base %>/cli/dura -o ~/.local/bin/dura
+chmod +x ~/.local/bin/dura
+export DURA_TOKEN=dura_...
+dura --json whoami</code></pre>
+<p>When it's piped, as it is for an agent, the CLI prints the API's JSON and exits with 1 on an API error and 2 on a usage error, so the agent can tell what happened. See <a href="<%= developer_page_path("cli") %>">the CLI guide</a>.</p>
+<h3>Agents and apps that speak HTTP</h3>
+<p>Custom GPT actions, n8n, Zapier, Make, a Telegram bot or your own code call the API directly:</p>
+<pre><code>curl <%= base %>/api/v1/me -H "Authorization: Bearer $DURA_TOKEN"</code></pre>
+<p>The <a href="<%= developer_page_path("quickstart") %>">quickstart</a> records a first spend in five requests, and the <a href="<%= developer_page_path("api") %>">API reference</a> covers every endpoint.</p>
+
+<h2 id="hand-over-instructions">Step 3: hand over the instructions</h2>
+<p>Dura publishes a plain instructions file for agents at <a href="<%= developer_agent_instructions_path %>"><code><%= base %>/developers/agent.md</code></a>. It covers the setup, every command, and the house rules below. Tell your agent:</p>
+<pre><code>Read <%= base %>/developers/agent.md and follow it.
+My Dura token is in the DURA_TOKEN environment variable.</code></pre>
+<p>The file starts with skill front matter (<code>name</code> and <code>description</code>), so agents that keep skills, like Hermes and Claude Code, can save it as one and load it whenever you mention your envelopes.</p>
+
+<h2 id="house-rules">House rules for agents</h2>
+<ol>
+<li><strong>Read the table before writing.</strong> It has every envelope's id, name and balance. Ask when it isn't clear which envelope something belongs to.</li>
+<li><strong>Amounts are in your currency, not cents.</strong> <code>74.99</code> is seventy-four ninety-nine. Responses carry <code>amount_cents</code> integers and a display string.</li>
+<li><strong>One write per real event.</strong> Send an idempotency key based on the event (<code>receipt-3f2a-line-4</code>). If the network drops and the agent retries, Dura replays the first answer instead of recording the spend twice.</li>
+<li><strong>Report back from the response.</strong> Each write returns a one-line <code>summary</code> and the new balances. The agent should quote those, not do its own arithmetic.</li>
+<li><strong>Undo, don't delete.</strong> Entries can't be deleted. A mistake is undone with a mirror entry and recorded again, so the history always adds up.</li>
+<li><strong>Confirm receipts with a person</strong> unless you've told the agent it can confirm on its own. Nothing is deducted until a receipt is confirmed.</li>
+</ol>
+
+<h2 id="revoke">Revoking access</h2>
+<p>Open <strong>Apps and agents</strong> again and choose <strong>Revoke</strong> next to the token. The next request with it gets a <code>401</code>. A CLI can also revoke its own token with <code>dura logout --revoke</code>.</p>
