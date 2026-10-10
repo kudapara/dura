@@ -32,4 +32,22 @@ class CoachConfigurationTest < ActiveSupport::TestCase
     assert_equal "openrouter", Rails.configuration.x.coach.provider
     assert_equal "deepseek/deepseek-v4.1-flash", Rails.configuration.x.coach.model
   end
+
+  # RubyLLM 2 moved token counts to Message#tokens; the old
+  # input_tokens/output_tokens readers are gone.
+  test "tokens_used reads a RubyLLM reply's token counts" do
+    reply = RubyLLM::Message.new(role: :assistant, content: "Fine", input_tokens: 120, output_tokens: 30)
+    assert_equal 150, Coach.tokens_used(reply)
+    assert_equal 0, Coach.tokens_used(RubyLLM::Message.new(role: :assistant, content: "No usage"))
+  end
+
+  test "coach tools declare their arguments for the model" do
+    household = Households::Setup.call(user: User.create!(first_name: "T", email_address: "t-#{SecureRandom.hex(3)}@example.test", password: "password123"),
+      name: "T", envelope_names: [ "Groceries" ], goal_name: "Fund", goal_cents: 1_000)
+    schemas = Coach::Tools.for(household).to_h { |t| [ t.name, t.parameters_schema ] }
+    assert_equal %w[affordability entries piggy_projection spending_by_envelope], schemas.keys.sort
+    assert_equal [ "envelope" ], schemas["entries"]["required"]
+    assert_equal %w[amount envelope], schemas["affordability"]["required"].sort
+    assert_equal "number", schemas.dig("affordability", "properties", "amount", "type")
+  end
 end

@@ -26,7 +26,7 @@ module Coach
         Turbo::StreamsChannel.broadcast_update_to(*stream, target: "coach_message_#{reply.id}_content", html: ERB::Util.html_escape(text))
       end
 
-      tokens = response.input_tokens.to_i + response.output_tokens.to_i
+      tokens = Coach.tokens_used(response)
       Coach.log_usage(household, tokens: tokens, kind: "chat")
       finish(reply, stream, response.content.to_s.presence || text.presence || Coach::ERROR_MESSAGE, tokens: tokens)
     rescue RubyLLM::Error, Faraday::Error, Timeout::Error => e
