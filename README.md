@@ -82,6 +82,21 @@ Receipts are served only through `ReceiptsController`, as redirects to signed
 URLs that expire after 5 minutes. The default permanent Active Storage routes
 are not drawn.
 
+## API and CLI (apps and AI agents)
+
+`/api/v1` is a JSON API with bearer tokens that does what a member does in the
+app; every write goes through the same `Ledger::*` services. `cli/dura` is a
+zero-dependency command line client for it, built so agents can run the
+household's money from a terminal (`dura spend groceries 74.99 Bread`).
+
+- Docs: [docs/api.md](docs/api.md) and [docs/cli.md](docs/cli.md).
+- Tokens are sessions with a `token_digest` (SHA-256; the token is shown
+  once). Members create them under Your account → Apps and agents, or with
+  `POST /api/v1/tokens`, and revoke them in the same place.
+- `Idempotency-Key` makes retried writes safe (`idempotency_keys`, 24 hours).
+- Tests: `test/integration/api_test.rb` (every endpoint, tenancy,
+  idempotency) and `test/cli/dura_cli_test.rb`.
+
 ## AI coach (optional)
 
 Everything works without it. Production runs the coach through OpenRouter

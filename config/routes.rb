@@ -78,6 +78,36 @@ Rails.application.routes.draw do
   get "sitemap.xml" => "seo#sitemap", as: :sitemap, defaults: { format: :xml }
   get "llms.txt" => "seo#llms", as: :llms, format: false
 
+  # API for apps, scripts and AI agents. Docs: docs/api.md. CLI: cli/dura.
+  # Token sessions are created here or from the account screen (api_tokens).
+  resources :api_tokens, only: :create
+
+  namespace :api, defaults: { format: :json } do
+    namespace :v1 do
+      resources :tokens, only: %i[index create destroy]
+      resource :me, only: :show, controller: "me"
+      resources :households, only: %i[index show] do
+        resources :envelopes, only: %i[index show create update destroy]
+        resources :funding_sources, only: %i[index create update destroy]
+        resources :spends, only: :create
+        resources :cash_ins, only: :create
+        resources :moves, only: :create
+        resources :settlements, only: :create
+        resources :cash_counts, only: :create
+        resources :entries, only: %i[index show update] do
+          post :reverse, on: :member
+        end
+        resources :ious, only: :index
+        resource :month_summary, only: :show
+        resources :members, only: :index
+        resources :receipt_scans, only: %i[index show create destroy] do
+          post :confirm, on: :member
+        end
+      end
+    end
+    match "*path", to: "v1/base#route_not_found", via: :all, format: false
+  end
+
   get "up" => "rails/health#show", as: :rails_health_check
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker

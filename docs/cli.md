@@ -1,0 +1,85 @@
+# dura: the command line client
+
+`cli/dura` is one Ruby file with no gems (Ruby 3.2+ standard library). It
+talks to the [API](api.md) and is made for people and AI agents alike.
+
+## Install
+
+```sh
+install -m 755 cli/dura ~/.local/bin/dura     # or anywhere on your PATH
+```
+
+## Log in
+
+Give each machine or agent its own token, made on the account screen
+(Settings → Your account → Apps and agents):
+
+```sh
+dura login --token -        # paste the token on stdin
+# or sign in with email and password (prompts for the password)
+dura login --email you@example.com
+```
+
+`--url` defaults to https://dura.muchiround.com; pass it for a local or other
+server. The token and URL are saved to `~/.config/dura/config.json` (mode 600).
+Environment variables override the file: `DURA_URL`, `DURA_TOKEN`,
+`DURA_HOUSEHOLD`. In more than one household? `dura use "Moyo family"`.
+
+## Everyday use
+
+```sh
+dura table                                        # balances, budgets, IOUs
+dura spend groceries 74.99 Peanut butter          # note is the rest of the line
+dura spend airtime 12 "Data bundle" --from transport   # paid with Transport's cash: IOU
+dura spend groceries 230 --receipt till-slip.jpg --date 2026-10-08
+dura cash-in 200 --electronic 210 --source payoneer \
+  --split groceries=120 --split transport=50 --split piggy=30
+dura move groceries school 10 --note "Uniform fund"
+dura settle airtime transport                     # square up the whole IOU
+dura count gas 10 --reason lost                   # count the notes; book the difference
+dura entries --envelope groceries --month 2026-10
+dura edit 18 --amount 70.50                       # change a spend (new entry id)
+dura undo 22
+dura month 2026-09
+```
+
+Receipts:
+
+```sh
+dura scan slip.jpg --wait                         # upload; wait for the suggestions
+dura receipt 12                                   # check the lines
+dura confirm 12                                   # accept the suggestions
+dura confirm 12 --line "Bread=24.99=groceries" --line "Bus card=5=transport" --from groceries
+dura discard 12
+```
+
+Also: `envelopes [--all]`, `envelopes add NAME --budget 40 --emoji 💊`,
+`envelopes edit REF --budget 45`, `envelopes archive REF`, `envelope REF`,
+`sources`, `sources add NAME`, `members`, `ious`, `tokens`, `tokens revoke ID`,
+`whoami`, `logout [--revoke]`, and `dura api METHOD PATH [JSON]` for anything else.
+`dura help COMMAND` shows the options.
+
+## Rules
+
+- **Amounts are in your currency**, not cents: `74.99`, `R74.99`, `$74.99`.
+- **Envelopes and sources** take an id or a unique part of the name
+  (`groc`, `airtime`, `piggy`). Partial names need at least 3 letters, and an
+  ambiguous name is refused rather than guessed: money comes out of it.
+- **Output** is human-readable on a terminal and the raw API JSON
+  (`{ data, meta }` or `{ error }`) when piped. Force with `--human` / `--json`.
+- **Exit codes**: 0 ok, 1 API or network error, 2 usage error.
+- **Retries are safe.** Every write carries an `Idempotency-Key`; the CLI
+  retries dropped connections and 502/503/504 with the same key. Pass your own
+  with `--idempotency-key KEY` to make a retry across separate runs safe (an
+  agent re-running a step, say).
+
+## For AI agents
+
+- Run with `--json` and read `data`. Errors come back on stdout as
+  `{ "error": { "code", "message" } }` with exit code 1; tell the person the
+  `message`.
+- Read `dura --json table` first: it has every envelope id, balance and budget.
+- After a write, report the entry `summary` and the new balance from the
+  response rather than doing the arithmetic.
+- Use a key derived from the source for writes you might repeat, e.g.
+  `--idempotency-key "grocery-2026-10-10-peanut-butter"`.
