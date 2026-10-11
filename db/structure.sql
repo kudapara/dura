@@ -866,7 +866,9 @@ CREATE TABLE public.users (
     magic_login_used_at timestamp(6) without time zone,
     tour_seen_at timestamp(6) without time zone,
     tour_dismissed_at timestamp(6) without time zone,
-    tour_completed_at timestamp(6) without time zone
+    tour_completed_at timestamp(6) without time zone,
+    visa_sub character varying,
+    disabled_at timestamp(6) without time zone
 );
 
 
@@ -1650,6 +1652,13 @@ CREATE UNIQUE INDEX index_users_on_email_address ON public.users USING btree (em
 
 
 --
+-- Name: index_users_on_visa_sub; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_users_on_visa_sub ON public.users USING btree (visa_sub) WHERE (visa_sub IS NOT NULL);
+
+
+--
 -- Name: postings postings_balanced; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -1975,6 +1984,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261011190000'),
 ('20261010090000'),
 ('20261006080000'),
 ('20261005233000'),

@@ -35,7 +35,7 @@ module Api
         def authenticate!
           token = request.authorization.to_s[/\ABearer\s+(\S+)\z/i, 1]
           session = Session.find_by_token(token) if token
-          return render_error(:unauthorized, "unauthorized", "Missing or invalid API token.") unless session
+          return render_error(:unauthorized, "unauthorized", "Missing or invalid API token.") unless session && !session.user.disabled?
 
           session.touch_last_used!
           Current.session = session

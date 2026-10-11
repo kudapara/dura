@@ -1,0 +1,8 @@
+<% content_for :preheader, "You can now sign in to Dura with your Muchiround Visa." %>
+<% content_for :footer_note, "Didn't do this? Reply to this email straight away and we'll switch the link off." %>
+<%= email_heading "Hi #{@user.display_name}, your Visa is linked" %>
+<%= email_p "Your Dura account (#{@user.email_address}) is now linked to Muchiround Visa. Next time, tap \"Continue with Muchiround Visa\" to sign in. Your household, envelopes and API tokens are unchanged." %>
+<%= email_button "Open Dura", root_url %>
+<%= email_note do %>
+  If you didn't link your Visa, <strong>reply to this email</strong> so we can switch it off.
+<% end %>

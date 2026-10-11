@@ -279,6 +279,8 @@ select.inp{appearance:auto}
 .auth .brand{font-family:var(--hand);font-size:2.4rem;line-height:1.1;margin:0;transform:rotate(-1.5deg);transform-origin:left}
 .auth .hint{margin:6px 0 4px}
 .auth form{margin-top:10px}
+.auth .or{display:flex;align-items:center;gap:10px;margin:18px 0 0;color:var(--ink-soft);font-size:.85rem}
+.auth .or::before,.auth .or::after{content:"";flex:1;border-top:1px solid var(--line-strong)}
 .auth .alt{margin-top:20px;font-size:.92rem;color:var(--ink-soft);line-height:2}
 .auth .alt a{font-weight:700;color:var(--ink);text-underline-offset:3px}
 .top .icons{flex-wrap:wrap;justify-content:flex-end}

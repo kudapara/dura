@@ -1,0 +1,9 @@
+<%# Primary sign-in: Muchiround Visa. Hidden until VISA_CLIENT_ID/SECRET are set.
+    Turbo off: the POST answers with a redirect to visa.muchiround.com. %>
+<% if Visa.configured? %>
+  <%= button_to visa_sign_in_path, params: { return_to: local_assigns[:return_to] }.compact,
+        class: "btn pri full visa-btn", form: { data: { turbo: false }, class: "visa-sign-in" } do %>
+    Continue with Muchiround Visa
+  <% end %>
+  <p class="or"><span>or</span></p>
+<% end %>

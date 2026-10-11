@@ -22,6 +22,23 @@ class User < ApplicationRecord
   validates :first_name, presence: true, length: { maximum: 40 }
   validates :password, length: { minimum: 8 }, allow_nil: true
 
+  validates :visa_sub, uniqueness: true, allow_nil: true
+
+  # Accounts that can sign in (web and API). disabled_at switches one off.
+  scope :enabled, -> { where(disabled_at: nil) }
+
+  # Visa users without a verified email get an address nobody can receive
+  # mail at, so an unverified email is never stored against an account.
+  VISA_PLACEHOLDER_DOMAIN = "users.visa.muchiround.invalid".freeze
+
+  def self.visa_placeholder_email(sub)
+    "visa-#{Digest::SHA256.hexdigest(sub.to_s).first(24)}@#{VISA_PLACEHOLDER_DOMAIN}"
+  end
+
+  def disabled? = disabled_at.present?
+  def visa_linked? = visa_sub.present?
+  def reachable_by_email? = !email_address.end_with?("@#{VISA_PLACEHOLDER_DOMAIN}")
+
   def display_name
     first_name.presence || email_address.split("@").first
   end

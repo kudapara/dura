@@ -2,7 +2,7 @@
 class Rack::Attack
   Rack::Attack.cache.store = Rails.cache
 
-  AUTH_PATHS = %w[/session /registration /passwords /magic_link /join /api/v1/tokens].freeze
+  AUTH_PATHS = %w[/session /registration /passwords /magic_link /join /api/v1/tokens /auth/visa /auth/visa/link].freeze
 
   throttle("auth/ip", limit: 30, period: 5.minutes) do |req|
     req.ip if req.post? && AUTH_PATHS.include?(req.path)

@@ -60,6 +60,11 @@
     <h2>People</h2>
     <%= link_to "Members & invitations", memberships_path, class: "btn full" %>
     <%= link_to "Your account & devices", account_path, class: "btn full" %>
+    <% if Current.user.visa_linked? %>
+      <p class="note" id="visa-status">Linked to Muchiround Visa. You can sign in with it.</p>
+    <% elsif Visa.configured? %>
+      <%= button_to "Link your Visa", visa_link_path, class: "btn full", id: "visa-link", form: { data: { turbo: false } } %>
+    <% end %>
     <%= link_to "Join another household", new_join_path, class: "btn full" %>
     <%= button_to "Explore with sample data", demo_households_path, class: "btn full" %>
   </div>
@@ -98,5 +103,6 @@
     </div>
   <% end %>
 
-  <%= button_to "Sign out", session_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
+  <% visa_session = session[:signed_in_with_visa] && Visa.configured? %>
+  <%= button_to "Sign out", visa_session ? visa_sign_out_path : session_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
 </div>
