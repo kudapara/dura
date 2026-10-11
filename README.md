@@ -140,6 +140,15 @@ Dockerfile, Postgres 16 `dura-db`, Garage S3 `dura-s3`, Stalwart for mail.
   origin.
 - Mail: `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`
   (or `smtp:` in credentials), `MAILER_FROM`, `APP_HOST`.
+- Sign in with Muchiround Visa (Logto): `VISA_CLIENT_ID`, `VISA_CLIENT_SECRET`,
+  optional `VISA_URL` (default `https://visa.muchiround.com`) and
+  `VISA_REDIRECT_URI` (default `<origin>/auth/visa/callback`). Unset = the Visa
+  buttons stay hidden and email sign-in is the only way in. Register
+  `<origin>/auth/visa/callback` as the redirect URI and `<origin>/session/new`
+  as the post-sign-out URI on the Visa app. Users are linked on `visa_sub`;
+  email links only when Visa says it is verified.
+- `users.disabled_at` switches an account off (web sign-in of every kind and
+  API tokens).
 - `RAILS_MASTER_KEY` unlocks credentials, including the Active Record
   Encryption keys (entry notes are encrypted).
 - Health check: `GET /up` (exempt from the HTTPS redirect).
