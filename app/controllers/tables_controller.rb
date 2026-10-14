@@ -13,7 +13,7 @@ class TablesController < ApplicationController
   private
     # The tour lives on real tables only (not the sample household).
     def load_tour
-      return if Current.household.demo?
+      return if Current.household.demo? || Current.household.pocket?
       @tour = Tour.new(Current.user)
       @tour_just_finished = @tour.card? && @tour.finish!
       Gamification::EvaluateJob.perform_later(Current.household.id) if @tour_just_finished

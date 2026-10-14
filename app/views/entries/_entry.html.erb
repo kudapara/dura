@@ -15,7 +15,7 @@
   <% end %>
   <span class="amt <%= row.tone %>"><%= row.amount %></span>
   <% if entry.reversible? %>
-    <% if entry.kind == "spend" %>
+    <% if entry.kind == "spend" && entry.spend&.category != Ledger::PayAllowance::CATEGORY %>
       <a class="del" href="<%= edit_entry_path(entry) %>" data-turbo-frame="sheet" aria-label="Edit"><%= icon "pencil-simple" %></a>
     <% end %>
     <form action="<%= reverse_entry_path(entry) %>" method="post" data-turbo-confirm="Undo this entry? Balances will be recalculated.">

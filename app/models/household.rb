@@ -19,6 +19,11 @@ class Household < ApplicationRecord
   has_many :insights
   has_many :receipt_scans
 
+  # A private pocket is a solo household owned by one user (an allowance book,
+  # say). Same tenancy as any household, but nobody else can join it and it
+  # never shows in the switcher or as the landing table.
+  belongs_to :pocket_owner, class_name: "User", optional: true
+
   normalizes :name, with: ->(n) { n.to_s.strip }
 
   validates :name, presence: true, length: { maximum: 60 }
@@ -28,6 +33,11 @@ class Household < ApplicationRecord
   validate :time_zone_exists
 
   scope :real, -> { where(demo: false) }
+  scope :shared, -> { where(pocket_owner_id: nil) }
+
+  POCKET_NAME = "Private".freeze
+
+  def pocket? = pocket_owner_id.present?
 
   # Entries that moved cash in or out of the envelope, or were budgeted to it
   # (a spend paid with another envelope's cash still counts against its budget).
@@ -71,6 +81,7 @@ class Household < ApplicationRecord
   JOIN_CODE_ALPHABET = %w[A C D E F G H J K L M N P Q R T U V W X Y 3 4 6 7 9].freeze
 
   def regenerate_join_code!
+    raise ActiveRecord::RecordNotFound, "a private pocket has no join code" if pocket?
     loop do
       code = Array.new(6) { JOIN_CODE_ALPHABET.sample(random: SecureRandom) }.join
       next if Household.exists?(join_code: code)

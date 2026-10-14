@@ -2,6 +2,7 @@
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap">
   <%= render "shared/household_switcher", memberships: @memberships %>
+  <%= render "shared/pocket_bar" %>
   <% if Current.household.demo? %>
     <div class="demo-banner">
       <span><%= icon "flask" %>Sample data. Nothing here is real.</span>

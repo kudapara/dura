@@ -7,7 +7,7 @@ class JoinsController < ApplicationController
   end
 
   def create
-    household = Household.real.find_by_active_join_code(params[:code])
+    household = Household.real.shared.find_by_active_join_code(params[:code])
     if household
       household.memberships.find_or_create_by!(user: Current.user) { |m| m.role = "member" }
       switch_household!(household)

@@ -28,14 +28,15 @@ module Api
       {
         id: user.id, first_name: user.display_name, email_address: user.email_address,
         households: user.memberships.includes(:household).order(:id).map do |m|
-          { id: m.household_id, name: m.household.name, role: m.role, demo: m.household.demo? }
+          { id: m.household_id, name: m.household.name, role: m.role, demo: m.household.demo?, private: m.household.pocket? }
         end
       }
     end
 
     def household_brief(membership)
       h = membership.household
-      { id: h.id, name: h.name, role: membership.role, demo: h.demo?, currency_code: h.currency_code,
+      # private: the token user's own pocket. Only its owner can ever see it.
+      { id: h.id, name: h.name, role: membership.role, demo: h.demo?, private: h.pocket?, currency_code: h.currency_code,
         currency_symbol: h.currency_symbol, time_zone: h.time_zone, month_start_day: h.month_start_day }
     end
 

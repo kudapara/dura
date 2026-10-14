@@ -1,0 +1,20 @@
+<%= sheet do %>
+  <h2>Pay allowance from <%= @envelope.emoji %> <%= @envelope.name %></h2>
+  <p class="hint">The cash leaves <%= @envelope.name %> as a spend. It lands in their private pocket, which only they can see.</p>
+  <%= form_with url: envelope_allowances_path(@envelope), scope: :allowance do %>
+    <fieldset class="bare">
+      <legend class="f">Who gets it?</legend>
+      <div class="chips">
+        <% @members.each do |member| %>
+          <label class="chip"><%= radio_button_tag "allowance[recipient_id]", member.id, member.id.to_s == @recipient_id.to_s, data: { action: "sound#play", sound_name_param: "tick" } %><%= member.display_name %></label>
+        <% end %>
+      </div>
+    </fieldset>
+    <label class="f" for="allowance_amount">How much?</label>
+    <%= money_input "allowance[amount]", @values[:amount], id: "allowance_amount", autofocus: true, required: true %>
+    <label class="f" for="allowance_note">Note (optional)</label>
+    <%= text_field_tag "allowance[note]", @values[:note], id: "allowance_note", class: "inp", placeholder: "e.g. October", maxlength: 200 %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Pay allowance</button>
+  <% end %>
+<% end %>

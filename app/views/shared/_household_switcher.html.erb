@@ -1,4 +1,6 @@
-<% if memberships.size > 1 %>
+<%# Private pockets never appear here: they open from Settings, and only for their owner. %>
+<% memberships = memberships.reject { |m| m.household.pocket? } %>
+<% if memberships.size > 1 && !Current.household.pocket? %>
   <form method="post" class="switcher" data-controller="switcher" action="<%= switch_household_path(Current.household) %>">
     <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>">
     <label for="household-switch">Table</label>

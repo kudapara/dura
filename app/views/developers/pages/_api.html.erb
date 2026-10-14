@@ -16,6 +16,7 @@
 <ul>
 <li><strong>Answers:</strong> <code>{"data": ..., "meta": ...}</code> on success (<code>meta</code> on lists), <code>{"error": {"code", "message", "details"}}</code> on failure. Messages are written for people.</li>
 <li><strong>Households:</strong> everything else is under <code>/households/:household_id</code>. Anything outside your households is a <code>404</code>.</li>
+<li><strong>Private pockets:</strong> each person can keep one solo book only they can see, marked <code>"private": true</code> in <code>GET /households</code>. Anyone else gets a <code>404</code>. Don't pick it as a default household.</li>
 <li><strong>Money out:</strong> every amount comes as a pair, <code>"balance_cents": 5050, "balance": "$50.50"</code>.</li>
 <li><strong>Money in:</strong> amounts are currency units (<code>"amount": "74.99"</code>; <code>12</code> means twelve). Use <code>amount_cents</code> with a whole number to send cents.</li>
 <li><strong>Dates:</strong> <code>occurred_at</code> takes a date (<code>2026-10-09</code>, recorded at noon in the household's time zone) or an ISO 8601 time. The past is fine; the future isn't. Months (<code>2026-10</code>) start on the household's month start day.</li>
@@ -28,7 +29,7 @@
 <table>
 <thead><tr><th>Method and path</th><th>What it returns</th></tr></thead>
 <tbody>
-<tr><td><code>GET /households</code></td><td>Your households and your role in each.</td></tr>
+<tr><td><code>GET /households</code></td><td>Your households, your role in each, and <code>private</code> for your private pocket.</td></tr>
 <tr><td><code>GET /households/:id</code></td><td>The table: month totals, every envelope, IOUs, receipts waiting, streak.</td></tr>
 <tr><td><code>GET /households/:hid/envelopes</code></td><td>Envelopes (<code>?include_archived=true</code> for all). <code>/envelopes/:id</code> adds its last 10 entries.</td></tr>
 <tr><td><code>GET /households/:hid/entries</code></td><td>Activity, newest first. Filters: <code>envelope_id</code>, <code>kind</code>, <code>member_id</code>, <code>month</code>, <code>since</code>, <code>until</code>, <code>include_undone</code>. Pages: <code>page</code>, <code>per_page</code> (up to 100), <code>meta.next_page</code>.</td></tr>
@@ -49,6 +50,7 @@
 <tr><td><code>POST /households/:hid/moves</code></td><td><code>from_envelope_id</code>, <code>to_envelope_id</code>, <code>amount</code>, <code>note</code>. Feed the piggy bank by moving to it.</td></tr>
 <tr><td><code>POST /households/:hid/settlements</code></td><td><code>debtor_envelope_id</code>, <code>creditor_envelope_id</code>, <code>amount</code> (leave it out to settle the whole IOU).</td></tr>
 <tr><td><code>POST /households/:hid/cash_counts</code></td><td><code>envelope_id</code>, <code>counted</code>, and a <code>reason</code> when it doesn't match: <code>forgot_spend</code>, <code>change_not_recorded</code>, <code>lost</code>, <code>found_extra</code>, <code>other</code>.</td></tr>
+<tr><td><code>POST /households/:hid/allowances</code></td><td><code>member_id</code>, <code>amount</code>, <code>envelope_id</code>, <code>paid_from_envelope_id</code>, <code>note</code>. Records a spend in the household (<code>Allowance → Kuda</code>) and puts the cash into that member's private pocket in the same step. Undoing the spend undoes both; an allowance can't be edited.</td></tr>
 <tr><td><code>PATCH /households/:hid/entries/:id</code></td><td>A live spend's <code>amount</code> and/or <code>note</code>. Entries can't change, so this undoes the spend and records a new one: the id changes (<code>replaced_entry_id</code>).</td></tr>
 <tr><td><code>POST /households/:hid/entries/:id/reverse</code></td><td>Undo any entry.</td></tr>
 </tbody>

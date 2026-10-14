@@ -115,6 +115,35 @@ class DuraCliTest < ActiveSupport::TestCase
     assert_equal [ { envelope_id: 1, amount: "60" }, { envelope_id: 5, amount: "40" } ], client.requests.last.last[:splits]
   end
 
+  test "allowance resolves the member and envelope and posts to allowances" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "GET /households/9/members" => { "data" => [ { "id" => 3, "first_name" => "Kuda" }, { "id" => 4, "first_name" => "Rudo" } ] },
+      "POST /households/9/allowances" => { "data" => { "entry" => { "id" => 11, "summary" => "Spent $25 from Transport: Allowance → Kuda" },
+        "envelopes" => [] } }
+    )
+    code, out, _err = run_cli("--human", "allowance", "kuda", "25", "October", "--from", "transport", client: client)
+    assert_equal 0, code
+    assert_includes out, "✓ Spent $25 from Transport: Allowance → Kuda  (entry #11)"
+    assert_equal [ "POST", "/households/9/allowances", { member_id: 3, amount: "25", envelope_id: 2, note: "October" } ], client.requests.last
+
+    code, _out, err = run_cli("allowance", "kuda", "25", client: client)
+    assert_equal 2, code
+    assert_match "--from ENVELOPE", err
+  end
+
+  test "the default household skips the private pocket" do
+    @config.save(token: "dura_x")
+    client = FakeClient.new(
+      "GET /households" => { "data" => [ { "id" => 9, "name" => "Kitchen", "private" => false }, { "id" => 12, "name" => "Private", "private" => true } ] },
+      "GET /households/9/ious" => { "data" => [] }
+    )
+    code, _out, _err = run_cli("--json", "ious", client: client)
+    assert_equal 0, code
+    assert_equal "/households/9/ious", client.requests.last[1]
+  end
+
   test "API errors exit 1 and print the error body in JSON mode" do
     @config.save(token: "dura_x", household_id: 9)
     client = Object.new
