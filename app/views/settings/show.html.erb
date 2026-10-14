@@ -2,12 +2,15 @@
 <div class="wrap page">
   <%= back_link "Back to the table", root_path %>
   <h1>Settings</h1>
+  <%= render "shared/pocket_bar" %>
   <%= flash_messages %>
 
+  <% pocket = Current.household.pocket? %>
   <div class="card">
-    <h2>Household</h2>
+    <h2><%= pocket ? "Private pocket" : "Household" %></h2>
+    <% if pocket %><p class="note">Your own book. Nobody else can see it, join it or tell that it exists.</p><% end %>
     <%= form_with model: Current.household, url: household_path(Current.household), method: :patch do |f| %>
-      <%= f.label :name, "Household name", class: "f" %><%= f.text_field :name, class: "inp", disabled: !current_membership.owner? %>
+      <% unless pocket %><%= f.label :name, "Household name", class: "f" %><%= f.text_field :name, class: "inp", disabled: !current_membership.owner? %><% end %>
       <div class="row">
         <div><%= f.label :currency_symbol, class: "f" %><%= f.text_field :currency_symbol, class: "inp", maxlength: 4, disabled: !current_membership.owner? %></div>
         <div><%= f.label :month_start_day, "Month starts on day", class: "f" %><%= f.number_field :month_start_day, class: "inp", min: 1, max: 28, disabled: !current_membership.owner? %></div>
@@ -57,11 +60,14 @@
   </div>
 
   <div class="card">
-    <h2>People</h2>
-    <%= link_to "Members & invitations", memberships_path, class: "btn full" %>
+    <h2><%= pocket ? "You" : "People" %></h2>
+    <% unless pocket %><%= link_to "Members & invitations", memberships_path, class: "btn full" %><% end %>
     <%= link_to "Your account & devices", account_path, class: "btn full" %>
-    <%= link_to "Join another household", new_join_path, class: "btn full" %>
-    <%= button_to "Explore with sample data", demo_households_path, class: "btn full" %>
+    <% unless pocket %>
+      <%= link_to "Join another household", new_join_path, class: "btn full" %>
+      <%= button_to "Explore with sample data", demo_households_path, class: "btn full" %>
+      <%= link_to safe_join([ icon("lock-simple"), "Private" ]), pocket_path, class: "btn full ghost", id: "open-pocket" %>
+    <% end %>
   </div>
 
   <div class="card" id="tour-settings">
@@ -89,8 +95,8 @@
 
   <% if current_membership.owner? %>
     <div class="card danger-zone">
-      <h2 class="danger-title">Delete household</h2>
-      <p class="note">This permanently deletes every envelope, entry and receipt. Type <b><%= Current.household.name %></b> to confirm.</p>
+      <h2 class="danger-title"><%= pocket ? "Delete private pocket" : "Delete household" %></h2>
+      <p class="note">This permanently deletes every envelope, entry and receipt<%= " in your pocket. Allowances you were paid stay in the households that paid them" if pocket %>. Type <b><%= Current.household.name %></b> to confirm.</p>
       <%= form_with url: household_path(Current.household), method: :delete, data: { turbo_confirm: "This can't be undone. Delete everything?" } do %>
         <%= text_field_tag :confirm_name, nil, class: "inp", aria: { label: "Household name" }, autocomplete: "off" %>
         <button type="submit" class="btn full danger">Delete <%= Current.household.name %></button>

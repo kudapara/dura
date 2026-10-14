@@ -24,6 +24,8 @@ dura login --email you@example.com
 server. The token and URL are saved to `~/.config/dura/config.json` (mode 600).
 Environment variables override the file: `DURA_URL`, `DURA_TOKEN`,
 `DURA_HOUSEHOLD`. In more than one household? `dura use "Moyo family"`.
+Your private pocket is never picked as the default; use it with
+`dura --household Private table` or `dura use Private`.
 
 ## Everyday use
 
@@ -35,6 +37,7 @@ dura spend groceries 230 --receipt till-slip.jpg --date 2026-10-08
 dura cash-in 200 --electronic 210 --source payoneer \
   --split groceries=120 --split transport=50 --split piggy=30
 dura move groceries school 10 --note "Uniform fund"
+dura allowance kuda 25 October --from fun        # pay Kuda; it lands in Kuda's private pocket
 dura settle airtime transport                     # square up the whole IOU
 dura count gas 10 --reason lost                   # count the notes; book the difference
 dura entries --envelope groceries --month 2026-10

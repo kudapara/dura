@@ -102,6 +102,16 @@ class TourTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller=welcome]", 0
   end
 
+  test "an allowance landing in your private pocket doesn't tick off your cash-in" do
+    partner = create_user("Rudo")
+    @household.memberships.create!(user: partner, role: "member")
+    cash_in!(@household, { @groceries => 5_000 }, user: partner)
+    Ledger::PayAllowance.call(household: @household, user: partner, recipient_id: @user.id, amount_cents: 1_000,
+      cash_envelope_id: @groceries.id)
+    assert @user.reload.pocket.entries.where(kind: "cash_in", created_by: @user).exists?
+    assert_equal 0, tour.done_count
+  end
+
   test "people who were already using Dura skip it (migration backfill)" do
     @user.update!(tour_seen_at: 1.day.ago, tour_dismissed_at: 1.day.ago)
     get root_path

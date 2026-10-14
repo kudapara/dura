@@ -162,6 +162,7 @@ module Dura
       "envelope" => "envelope REF  One envelope with its recent activity",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--electronic N] [--source S] [--note N] [--date D]",
+      "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
       "move" => "move FROM TO AMOUNT [--note N]",
       "settle" => "settle DEBTOR CREDITOR [AMOUNT]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
@@ -261,7 +262,8 @@ module Dura
           ref = @opts[:household] || ENV["DURA_HOUSEHOLD"] || @config[:household_id]
           households = nil
           if ref.nil?
-            households = client.get("/households")["data"]
+            # A private pocket is only ever used when picked by name or id.
+            households = client.get("/households")["data"].reject { |h| h["private"] }
             raise UsageError, "You're not in any household yet. Create one in the app first." if households.empty?
             if households.size > 1
               names = households.map { |h| "#{h["id"]} #{h["name"]}" }.join(", ")
@@ -337,6 +339,10 @@ module Dura
         piggy = list.find { |e| e["kind"] == "piggy" }
         return piggy["id"] if piggy && %w[piggy pig savings].include?(normalize(ref))
         match(list, ref, "envelope")["id"]
+      end
+
+      def member_id(ref)
+        match(client.get(hh("/members"))["data"], ref, "member", name_key: "first_name")["id"]
       end
 
       def source_id(ref)
@@ -456,13 +462,13 @@ module Dura
       def cmd_whoami
         emit(client.get("/me")) do |d|
           say "#{d["first_name"]} <#{d["email_address"]}> on #{url}"
-          d["households"].each { |h| say "  ##{h["id"]} #{h["name"]} (#{h["role"]}#{", sample" if h["demo"]})#{" ← default" if h["id"] == @config[:household_id]}" }
+          d["households"].each { |h| say "  ##{h["id"]} #{h["name"]} (#{h["role"]}#{", sample" if h["demo"]}#{", private" if h["private"]})#{" ← default" if h["id"] == @config[:household_id]}" }
         end
       end
 
       def cmd_households
         emit(client.get("/households")) do |list|
-          list.each { |h| say "##{h["id"]} #{h["name"]} — #{h["role"]}, #{h["currency_code"]}#{", sample" if h["demo"]}" }
+          list.each { |h| say "##{h["id"]} #{h["name"]} — #{h["role"]}, #{h["currency_code"]}#{", sample" if h["demo"]}#{", private (only you can see it)" if h["private"]}" }
         end
       end
 
@@ -576,6 +582,24 @@ module Dura
           { envelope_id: envelope_id(name), amount: amount }
         end
         emit(client.post(hh("/cash_ins"), body)) { |d| print_write(d) }
+      end
+
+      def cmd_allowance
+        body = {}
+        from = budget = nil
+        options do |o|
+          o.on("--from ENVELOPE", "--paid-from ENVELOPE", "Whose cash pays it (required)") { |v| from = v }
+          o.on("--budget ENVELOPE", "Budget it counts against (defaults to --from)") { |v| budget = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+          o.on("--date DATE", "YYYY-MM-DD or ISO 8601") { |v| body[:occurred_at] = v }
+        end
+        member = arg!("member")
+        amount = arg!("amount")
+        body[:note] ||= @argv.join(" ") unless @argv.empty?
+        raise UsageError, "Say whose cash pays it: --from ENVELOPE." if from.nil?
+        payload = { member_id: member_id(member), amount: amount, envelope_id: envelope_id(budget || from) }
+        payload[:paid_from_envelope_id] = envelope_id(from) if budget
+        emit(client.post(hh("/allowances"), payload.merge(body))) { |d| print_write(d) }
       end
 
       def cmd_move

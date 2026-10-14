@@ -8,17 +8,18 @@ class Invitation < ApplicationRecord
   has_secure_token :token, length: 32
 
   before_validation -> { self.expires_at ||= 7.days.from_now }, on: :create
+  validate -> { errors.add(:household, "is private") if household&.pocket? }
 
   scope :pending, -> { where(accepted_at: nil).where("expires_at > ?", Time.current) }
 
   def self.find_pending!(token)
-    pending.find_by!(token: token.to_s)
+    pending.where(household: Household.shared).find_by!(token: token.to_s)
   end
 
   def accept!(user)
     transaction do
       lock!
-      raise ActiveRecord::RecordNotFound if accepted_at || expires_at.past?
+      raise ActiveRecord::RecordNotFound if accepted_at || expires_at.past? || household.pocket?
       household.memberships.find_or_create_by!(user: user) { |m| m.role = "member" }
       update!(accepted_at: Time.current)
     end

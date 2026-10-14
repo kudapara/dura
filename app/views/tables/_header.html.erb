@@ -1,6 +1,10 @@
 <header class="top" id="table_header">
   <div>
-    <p class="hh"><%= household.name %>'s table</p>
+    <% if household.pocket? %>
+      <p class="hh pocket-mark"><%= icon "lock-simple" %>Private pocket</p>
+    <% else %>
+      <p class="hh"><%= household.name %>'s table</p>
+    <% end %>
     <div class="onhand"><%= household.format_money(snapshot.cash_in_envelopes_cents) %><small>in envelopes</small></div>
     <div class="sub">
       <% if snapshot.piggy %><%= household.format_money(snapshot.piggy_cents) %> in the piggy<% end %><% if snapshot.exchange_cost_cents.positive? %> · <%= household.format_money(snapshot.exchange_cost_cents) %> lost to cash exchange this month<% end %>

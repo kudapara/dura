@@ -3,6 +3,8 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :households, through: :memberships
+  # The user's private pocket (created on first use by Users::Pocket).
+  has_one :pocket, class_name: "Household", foreign_key: :pocket_owner_id, inverse_of: :pocket_owner
 
   # Single use: redeeming a link stamps magic_login_used_at, which changes the
   # token's embedded value. (Keying off sessions was wrong: signing out deletes

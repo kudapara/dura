@@ -1,6 +1,7 @@
 class InvitationsController < ApplicationController
   allow_unauthenticated_access only: %i[show accept]
   skip_household only: %i[show accept]
+  before_action :forbid_in_pocket!, only: :create
   before_action :require_owner!, only: :create
   before_action :set_invitation, only: %i[show accept]
   rate_limit to: 10, within: 3.minutes, only: :accept, with: -> { head :too_many_requests }

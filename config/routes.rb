@@ -21,7 +21,10 @@ Rails.application.routes.draw do
     resources :spends, only: %i[new create]
     resources :moves, only: %i[new create]
     resources :cash_counts, only: %i[new create]
+    resources :allowances, only: %i[new create]
   end
+  # The signed-in user's private pocket (a solo book). Opening it creates it.
+  resource :pocket, only: :show
   resources :cash_ins, only: %i[new create]
   resources :settlements, only: %i[new create]
   resources :entries, only: %i[index show edit update] do
@@ -99,6 +102,7 @@ Rails.application.routes.draw do
         resources :moves, only: :create
         resources :settlements, only: :create
         resources :cash_counts, only: :create
+        resources :allowances, only: :create
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
         end

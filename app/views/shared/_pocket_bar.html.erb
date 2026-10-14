@@ -1,0 +1,9 @@
+<%# Inside a private pocket: a constant reminder of which book this is, and the way out. %>
+<% if Current.household&.pocket? %>
+  <div class="pocket-bar" role="note">
+    <span><%= icon "lock-simple" %>Private. Only you can see this book.</span>
+    <% if (back = shared_household_for_return) %>
+      <%= button_to "Back to #{back.name}", switch_household_path(back), class: "pocket-back" %>
+    <% end %>
+  </div>
+<% end %>

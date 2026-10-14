@@ -168,6 +168,45 @@ ALTER SEQUENCE public.active_storage_variant_records_id_seq OWNED BY public.acti
 
 
 --
+-- Name: allowance_transfers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.allowance_transfers (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    pocket_id bigint NOT NULL,
+    recipient_id bigint NOT NULL,
+    spend_entry_id bigint NOT NULL,
+    cash_in_entry_id bigint NOT NULL,
+    created_by_id bigint NOT NULL,
+    amount_cents bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT allowance_transfers_distinct_books CHECK ((household_id <> pocket_id)),
+    CONSTRAINT allowance_transfers_positive CHECK ((amount_cents > 0))
+);
+
+
+--
+-- Name: allowance_transfers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.allowance_transfers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: allowance_transfers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.allowance_transfers_id_seq OWNED BY public.allowance_transfers.id;
+
+
+--
 -- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -420,6 +459,7 @@ CREATE TABLE public.households (
     join_code_expires_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    pocket_owner_id bigint,
     CONSTRAINT households_month_start_day_range CHECK (((month_start_day >= 1) AND (month_start_day <= 28)))
 );
 
@@ -918,6 +958,13 @@ ALTER TABLE ONLY public.active_storage_variant_records ALTER COLUMN id SET DEFAU
 
 
 --
+-- Name: allowance_transfers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers ALTER COLUMN id SET DEFAULT nextval('public.allowance_transfers_id_seq'::regclass);
+
+
+--
 -- Name: cash_counts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1080,6 +1127,14 @@ ALTER TABLE ONLY public.active_storage_blobs
 
 ALTER TABLE ONLY public.active_storage_variant_records
     ADD CONSTRAINT active_storage_variant_records_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: allowance_transfers allowance_transfers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers
+    ADD CONSTRAINT allowance_transfers_pkey PRIMARY KEY (id);
 
 
 --
@@ -1293,6 +1348,48 @@ CREATE UNIQUE INDEX index_active_storage_variant_records_uniqueness ON public.ac
 
 
 --
+-- Name: index_allowance_transfers_on_cash_in_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_allowance_transfers_on_cash_in_entry_id ON public.allowance_transfers USING btree (cash_in_entry_id);
+
+
+--
+-- Name: index_allowance_transfers_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_allowance_transfers_on_created_by_id ON public.allowance_transfers USING btree (created_by_id);
+
+
+--
+-- Name: index_allowance_transfers_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_allowance_transfers_on_household_id ON public.allowance_transfers USING btree (household_id);
+
+
+--
+-- Name: index_allowance_transfers_on_pocket_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_allowance_transfers_on_pocket_id ON public.allowance_transfers USING btree (pocket_id);
+
+
+--
+-- Name: index_allowance_transfers_on_recipient_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_allowance_transfers_on_recipient_id ON public.allowance_transfers USING btree (recipient_id);
+
+
+--
+-- Name: index_allowance_transfers_on_spend_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_allowance_transfers_on_spend_entry_id ON public.allowance_transfers USING btree (spend_entry_id);
+
+
+--
 -- Name: index_cash_counts_on_counted_by_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1430,6 +1527,13 @@ CREATE INDEX index_funding_sources_on_household_id ON public.funding_sources USI
 --
 
 CREATE UNIQUE INDEX index_households_on_join_code ON public.households USING btree (join_code);
+
+
+--
+-- Name: index_households_on_pocket_owner_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_households_on_pocket_owner_id ON public.households USING btree (pocket_owner_id);
 
 
 --
@@ -1657,6 +1761,14 @@ CREATE CONSTRAINT TRIGGER postings_balanced AFTER INSERT OR DELETE OR UPDATE ON 
 
 
 --
+-- Name: allowance_transfers fk_rails_04c8a890f3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers
+    ADD CONSTRAINT fk_rails_04c8a890f3 FOREIGN KEY (cash_in_entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
+
+
+--
 -- Name: spends fk_rails_057348f0e3; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1686,6 +1798,14 @@ ALTER TABLE ONLY public.entries
 
 ALTER TABLE ONLY public.piggy_milestones
     ADD CONSTRAINT fk_rails_0efe91b129 FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id) ON DELETE CASCADE;
+
+
+--
+-- Name: allowance_transfers fk_rails_131b244625; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers
+    ADD CONSTRAINT fk_rails_131b244625 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -1761,6 +1881,14 @@ ALTER TABLE ONLY public.entries
 
 
 --
+-- Name: allowance_transfers fk_rails_446efd410f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers
+    ADD CONSTRAINT fk_rails_446efd410f FOREIGN KEY (recipient_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: postings fk_rails_454e1978be; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1806,6 +1934,30 @@ ALTER TABLE ONLY public.stamps
 
 ALTER TABLE ONLY public.receipt_scan_items
     ADD CONSTRAINT fk_rails_5a85b14565 FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id) ON DELETE SET NULL;
+
+
+--
+-- Name: allowance_transfers fk_rails_5bea2bcefe; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers
+    ADD CONSTRAINT fk_rails_5bea2bcefe FOREIGN KEY (created_by_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: allowance_transfers fk_rails_622a40af98; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers
+    ADD CONSTRAINT fk_rails_622a40af98 FOREIGN KEY (pocket_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: allowance_transfers fk_rails_6304da5a11; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.allowance_transfers
+    ADD CONSTRAINT fk_rails_6304da5a11 FOREIGN KEY (spend_entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
 
 
 --
@@ -1897,6 +2049,14 @@ ALTER TABLE ONLY public.coach_messages
 
 
 --
+-- Name: households fk_rails_bce0fdc98b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.households
+    ADD CONSTRAINT fk_rails_bce0fdc98b FOREIGN KEY (pocket_owner_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: coach_messages fk_rails_c02d43f6a6; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1975,6 +2135,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261014090000'),
 ('20261010090000'),
 ('20261006080000'),
 ('20261005233000'),

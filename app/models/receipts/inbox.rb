@@ -55,12 +55,13 @@ module Receipts
     end
 
     # Fallback for mail with no token: an authenticated sender who belongs to
-    # exactly one real (non-sample) household.
+    # exactly one real (non-sample) shared household. Private pockets never
+    # take untokened mail; their own address (token) still routes to them.
     def self.membership_by_sender(mail)
       from = Array(mail.from).first.to_s.downcase
       return if from.blank? || !sender_authenticated?(mail, from)
       user = User.find_by(email_address: from)
-      memberships = user&.memberships&.includes(:household)&.reject { |m| m.household.demo? }
+      memberships = user&.memberships&.includes(:household)&.reject { |m| m.household.demo? || m.household.pocket? }
       memberships.first if memberships&.size == 1
     end
 
