@@ -1,6 +1,6 @@
 <%= sheet do %>
   <h2>Spend from <%= @envelope.emoji %> <%= @envelope.name %></h2>
-  <p class="hint">Counts against the <%= @envelope.name %> budget.<% unless Current.household.pocket? %> Paying someone their allowance? <%= link_to "Pay allowance", new_envelope_allowance_path(@envelope), class: "inline-link" %><% end %></p>
+  <p class="hint">Counts against the <%= @envelope.name %> budget.<% if Current.household.allowances? %> Paying someone their allowance? <%= link_to "Pay allowance", new_envelope_allowance_path(@envelope), class: "inline-link" %><% end %></p>
   <%= form_with url: envelope_spends_path(@envelope), scope: :spend,
         data: { controller: "spend receipt", spend_budget_id_value: @envelope.id, spend_budget_name_value: @envelope.name,
                 receipt_url_value: direct_uploads_path } do |f| %>

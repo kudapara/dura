@@ -161,7 +161,8 @@ time). The answer shows the household side only, plus
 `allowance: { member_id, first_name, amount(_cents) }`. Undoing the spend
 (`POST .../entries/:id/reverse`) also takes the cash back out of the pocket;
 the pocket can't undo its half on its own, and an allowance can't be edited
-(`PATCH` is a `422`): undo it and pay it again.
+(`PATCH` is a `422`): undo it and pay it again. Allowances are `404` from a
+private pocket or the sample household (sample money never reaches a real book).
 
 Writes answer `201` with the entry and the envelopes it touched, with their new balances:
 

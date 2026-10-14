@@ -39,6 +39,10 @@ class Household < ApplicationRecord
 
   def pocket? = pocket_owner_id.present?
 
+  # Allowances are paid from a real shared household only: never from a
+  # pocket, and never from the sample household (its money isn't real).
+  def allowances? = !pocket? && !demo?
+
   # Entries that moved cash in or out of the envelope, or were budgeted to it
   # (a spend paid with another envelope's cash still counts against its budget).
   def entries_touching(envelope)

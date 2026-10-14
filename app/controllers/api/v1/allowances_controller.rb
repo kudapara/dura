@@ -4,9 +4,9 @@ module Api
     #   { member_id, amount, envelope_id, paid_from_envelope_id, note, occurred_at }
     # The household records a spend ("Allowance → Kuda"); the member's private
     # pocket gets the cash in. The answer shows the household side only.
-    # Not available inside a private pocket (404).
+    # Not available inside a private pocket or the sample household (404).
     class AllowancesController < HouseholdController
-      before_action -> { raise ActiveRecord::RecordNotFound if household.pocket? }
+      before_action -> { raise ActiveRecord::RecordNotFound unless household.allowances? }
 
       def create
         budget_id = household.envelopes.find(params.require(:envelope_id)).id

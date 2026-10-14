@@ -1,8 +1,9 @@
 # "Pay allowance": the household hands a member cash from an envelope. The
 # household records a plain spend; the member's private pocket gets the cash
-# in (Ledger::PayAllowance). Not available inside a pocket.
+# in (Ledger::PayAllowance). Not available inside a pocket or the sample
+# household (sample money must never reach the real pocket).
 class AllowancesController < ApplicationController
-  before_action :forbid_in_pocket!
+  before_action -> { raise ActiveRecord::RecordNotFound unless Current.household&.allowances? }
   before_action :set_envelope
 
   def new

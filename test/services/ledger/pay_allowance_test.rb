@@ -160,4 +160,17 @@ class PayAllowanceTest < ActiveSupport::TestCase
     end
     assert_match "shared household", error.message
   end
+
+  test "allowances aren't paid from the sample household; no real pocket appears" do
+    demo = Households::DemoBuilder.call(user: @kuda)
+    envelope = demo.envelopes.spendable.find { |e| e.balance_cents.positive? }
+    error = assert_raises(Ledger::Error) do
+      Ledger::PayAllowance.call(household: demo, user: @kuda, recipient_id: @kuda.id, amount_cents: 100,
+        cash_envelope_id: envelope.id)
+    end
+    assert_match "sample household", error.message
+    assert_nil @kuda.reload.pocket
+    assert_empty AllowanceTransfer.all
+    assert_not Spend.where(category: "allowance").exists?, "nothing written in the sample household either"
+  end
 end

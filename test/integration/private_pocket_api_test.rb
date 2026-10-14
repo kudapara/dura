@@ -61,6 +61,16 @@ class PrivatePocketApiTest < ActionDispatch::IntegrationTest
     assert_nil stranger.reload.pocket
   end
 
+  test "the sample household can't pay allowances over the API (404, no pocket)" do
+    demo = Households::DemoBuilder.call(user: @kuda)
+    envelope = demo.envelopes.spendable.ordered.first
+    api(:post, "/households/#{demo.id}/allowances", params: { member_id: @kuda.id, amount: "5", envelope_id: envelope.id },
+      token: @kuda_token)
+    assert_response :not_found
+    assert_nil @kuda.reload.pocket
+    assert_empty AllowanceTransfer.all
+  end
+
   test "undo through the API reverses both sides" do
     entry_id = api(:post, allowances_path, params: { member_id: @kuda.id, amount: "25", envelope_id: @fun.id }).dig("data", "entry", "id")
     api(:post, "/households/#{@household.id}/entries/#{entry_id}/reverse")

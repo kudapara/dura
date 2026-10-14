@@ -234,6 +234,21 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     assert_equal 0, env(pocket, "Spending").balance_cents
   end
 
+  test "no pay allowance from the sample household" do
+    demo = Households::DemoBuilder.call(user: @kuda)
+    envelope = demo.envelopes.spendable.ordered.first
+    sign_in_with_household(@kuda, demo)
+    get new_envelope_spend_path(envelope)
+    assert_response :success
+    assert_select "a[href=?]", new_envelope_allowance_path(envelope), false
+    get new_envelope_allowance_path(envelope)
+    assert_response :not_found
+    post envelope_allowances_path(envelope), params: { allowance: { recipient_id: @kuda.id, amount: "5" } }
+    assert_response :not_found
+    assert_nil @kuda.reload.pocket
+    assert_empty AllowanceTransfer.all
+  end
+
   test "no pay allowance inside the pocket" do
     sign_in_with_household(@kuda, @household)
     get pocket_path

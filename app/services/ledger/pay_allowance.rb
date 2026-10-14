@@ -31,6 +31,8 @@ module Ledger
     private
       def perform
         raise Ledger::Error, "Allowances are paid from a shared household." if household.pocket?
+        # Sample money never reaches a real book (the pocket is real).
+        raise Ledger::Error, "Allowances can't be paid from the sample household." if household.demo?
         recipient = recipient!
         positive_amount!(@amount_cents)
 
