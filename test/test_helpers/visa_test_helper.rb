@@ -3,13 +3,16 @@
 class FakeVisaClient
   cattr_accessor :claims, default: {}
   cattr_accessor :fail_callback, default: false
+  # What the last sign_in passed as extra_params (Legal L4 scope pinning).
+  cattr_accessor :last_extra_params
 
   def initialize(navigate:)
     @navigate = navigate
   end
 
-  def sign_in(redirect_uri:)
-    @navigate.call("https://visa.test/oidc/auth?#{{ redirect_uri: redirect_uri }.to_query}")
+  def sign_in(redirect_uri:, extra_params: nil)
+    self.class.last_extra_params = extra_params
+    @navigate.call("https://visa.test/oidc/auth?#{{ redirect_uri: redirect_uri }.merge(extra_params.to_h).to_query}")
   end
 
   def handle_sign_in_callback(url:)
@@ -34,6 +37,18 @@ module VisaTestHelper
     Visa.client_factory = saved_factory
     FakeVisaClient.claims = {}
     FakeVisaClient.fail_callback = false
+    FakeVisaClient.last_extra_params = nil
+  end
+
+  # "Link my account" / "Not now" on whichever link notice the callback showed.
+  def accept_visa_notice
+    path = response.location.to_s.include?(visa_welcome_path) ? visa_welcome_path : visa_confirm_path
+    post path
+  end
+
+  def decline_visa_notice
+    path = response.location.to_s.include?(visa_welcome_path) ? visa_welcome_path : visa_confirm_path
+    delete path
   end
 
   # Full round trip: Dura -> Visa -> Dura callback, as `claims`.

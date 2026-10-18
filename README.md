@@ -146,7 +146,11 @@ Dockerfile, Postgres 16 `dura-db`, Garage S3 `dura-s3`, Stalwart for mail.
   buttons stay hidden and email sign-in is the only way in. Register
   `<origin>/auth/visa/callback` as the redirect URI and `<origin>/session/new`
   as the post-sign-out URI on the Visa app. Users are linked on `visa_sub`;
-  email links only when Visa says it is verified.
+  email is a link offer only when Visa says it is verified. Nothing links
+  without the link notice (`/auth/visa/confirm`, `/auth/visa/welcome` for new
+  people); "Link my account" stores `visa_linked_at` and
+  `visa_link_notice_version` (`Visa::LINK_NOTICE_VERSION`). Scopes are exactly
+  `openid profile email`.
 - `users.disabled_at` switches an account off (web sign-in of every kind and
   API tokens).
 - `RAILS_MASTER_KEY` unlocks credentials, including the Active Record

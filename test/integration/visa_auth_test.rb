@@ -48,16 +48,120 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a verified Visa email links the matching Dura account and emails them" do
+  test "a verified Visa email is only an offer: nothing links until Link my account" do
     user = owner_of(create_household(user: create_user(email: "kuda@example.test")))
 
     with_visa do
-      assert_enqueued_email_with VisaMailer, :linked, args: [ user ] do
+      assert_no_enqueued_emails do
         visa_round_trip(sub: "sub-new", email: "Kuda@Example.test", email_verified: true)
       end
-      assert_redirected_to root_path
-      assert_equal "sub-new", user.reload.visa_sub
-      assert_equal user, signed_in_user
+      assert_redirected_to visa_confirm_path
+      assert_nil user.reload.visa_sub
+      assert_nil signed_in_user
+
+      follow_redirect!
+      assert_response :success
+      assert_select "h1", text: "Sign in to Dura with your Muchiround Visa"
+      assert_select ".visa-notice li", text: /household budgets and entries\) stays in Dura/
+      assert_select "#visa-operators", text: /Dura is run by #{Visa::DURA_OPERATOR}\. Muchiround Visa is run by #{Visa::VISA_OPERATOR}\./
+      assert_select "form[action='#{visa_confirm_path}'] button", text: "Link my account"
+      assert_select "form[action='#{visa_confirm_path}'] input[name=_method][value=delete]"
+
+      freeze_time do
+        assert_enqueued_email_with VisaMailer, :linked, args: [ user ] do
+          post visa_confirm_path
+        end
+        assert_redirected_to root_path
+        user.reload
+        assert_equal "sub-new", user.visa_sub
+        assert_equal Time.current, user.visa_linked_at
+        assert_equal Visa::LINK_NOTICE_VERSION, user.visa_link_notice_version
+        assert_equal user, signed_in_user
+      end
+    end
+  end
+
+  test "Not now on a sign-in link offer leaves the account unlinked and signed out" do
+    user = create_user(email: "kuda@example.test")
+
+    with_visa do
+      visa_round_trip(sub: "sub-new", email: "kuda@example.test", email_verified: true)
+      assert_no_enqueued_emails { delete visa_confirm_path }
+      assert_redirected_to new_session_path
+      assert_nil user.reload.visa_sub
+      assert_nil user.visa_linked_at
+      assert_nil signed_in_user
+
+      # The offer is gone: accepting afterwards does nothing.
+      post visa_confirm_path
+      assert_redirected_to new_session_path
+      assert_nil user.reload.visa_sub
+    end
+  end
+
+  test "a link offer expires after 30 minutes" do
+    user = create_user(email: "kuda@example.test")
+
+    with_visa do
+      visa_round_trip(sub: "sub-new", email: "kuda@example.test", email_verified: true)
+      travel 31.minutes do
+        post visa_confirm_path
+        assert_redirected_to new_session_path
+        assert_equal VisaAuthController::EXPIRED, flash[:alert]
+        assert_nil user.reload.visa_sub
+        assert_nil signed_in_user
+      end
+
+      visa_round_trip(sub: "sub-fresh", email: "fresh@example.test", email_verified: true)
+      assert_redirected_to visa_welcome_path
+      travel 31.minutes do
+        assert_no_difference -> { User.count } do
+          post visa_welcome_path
+        end
+        assert_equal VisaAuthController::EXPIRED, flash[:alert]
+      end
+    end
+  end
+
+  test "a link offer is void if the account's email changed before Link my account" do
+    user = create_user(email: "kuda@example.test")
+
+    with_visa do
+      visa_round_trip(sub: "sub-new", email: "kuda@example.test", email_verified: true)
+      user.update!(email_address: "moved@example.test")
+      post visa_confirm_path
+      assert_redirected_to new_session_path
+      assert_equal Visa::Resolve::UNMATCHED, flash[:alert]
+      assert_nil user.reload.visa_sub
+      assert_nil signed_in_user
+    end
+  end
+
+  test "a link offer is refused once the account is switched off" do
+    user = create_user(email: "kuda@example.test")
+
+    with_visa do
+      visa_round_trip(sub: "sub-new", email: "kuda@example.test", email_verified: true)
+      user.update!(disabled_at: Time.current)
+      post visa_confirm_path
+      assert_redirected_to new_session_path
+      assert_equal Visa::Resolve::DISABLED, flash[:alert]
+      assert_nil user.reload.visa_sub
+      assert_nil signed_in_user
+    end
+  end
+
+  test "a link offer never re-links an account that meanwhile got a different Visa" do
+    user = create_user(email: "kuda@example.test")
+
+    with_visa do
+      visa_round_trip(sub: "sub-new", email: "kuda@example.test", email_verified: true)
+      user.update!(visa_sub: "sub-other")
+      post visa_confirm_path
+      assert_redirected_to new_session_path
+      assert_equal Visa::Link::LINKED_ELSEWHERE, flash[:alert]
+      assert_equal "sub-other", user.reload.visa_sub
+      assert_nil signed_in_user
     end
   end
 
@@ -89,25 +193,72 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a new Visa user gets a Dura account and goes on to create or join a household" do
+  test "a new Visa user sees the notice, then gets a Dura account and goes on to create or join a household" do
     with_visa do
-      assert_difference -> { User.count }, 1 do
+      assert_no_difference -> { User.count } do
         visa_round_trip(sub: "sub-fresh", email: "new@example.test", email_verified: true, name: "Tendai Moyo")
       end
-      assert_redirected_to new_household_path
-      user = User.find_by!(visa_sub: "sub-fresh")
-      assert_equal "new@example.test", user.email_address
-      assert_equal "Tendai", user.first_name
-      assert_equal user, signed_in_user
+      assert_redirected_to visa_welcome_path
+      assert_nil signed_in_user
+
+      follow_redirect!
+      assert_response :success
+      assert_select ".hint", text: /signed in to Muchiround Visa as Tendai/
+      assert_select ".visa-notice li", text: /household budgets and entries\) stays in Dura/
+      assert_select "#visa-operators", text: /Muchiround Visa is run by #{Visa::VISA_OPERATOR}/
+      assert_select "form[action='#{visa_welcome_path}'] button", text: "Link my account"
+
+      freeze_time do
+        assert_difference -> { User.count }, 1 do
+          assert_no_enqueued_emails { post visa_welcome_path }
+        end
+        assert_redirected_to new_household_path
+        user = User.find_by!(visa_sub: "sub-fresh")
+        assert_equal "new@example.test", user.email_address
+        assert_equal "Tendai", user.first_name
+        assert_equal Time.current, user.visa_linked_at
+        assert_equal Visa::LINK_NOTICE_VERSION, user.visa_link_notice_version
+        assert_equal user, signed_in_user
+      end
 
       follow_redirect!
       assert_select "a[href='#{new_join_path}']", text: "I have a join code"
     end
   end
 
+  test "Not now on the welcome notice makes no Dura account and keeps nothing" do
+    with_visa do
+      visa_round_trip(sub: "sub-fresh", email: "new@example.test", email_verified: true)
+      assert_no_difference -> { User.count } do
+        delete visa_welcome_path
+      end
+      assert_redirected_to new_session_path
+      assert_nil session[:visa_pending]
+      assert_nil signed_in_user
+      assert_no_difference -> { User.count } do
+        post visa_welcome_path
+      end
+    end
+  end
+
+  test "an invitation link survives the welcome notice: Dura's invitation flow still decides" do
+    household = create_household
+    invitation = household.invitations.create!(email: "new@example.test", invited_by: owner_of(household))
+    with_visa do
+      get invitation_path(invitation.token)
+      visa_round_trip({ sub: "sub-invited", email: "new@example.test", email_verified: true }, params: { return_to: invitation_path(invitation.token) })
+      assert_redirected_to visa_welcome_path
+      post visa_welcome_path
+      assert_redirected_to invitation_path(invitation.token)
+      assert_not User.find_by!(visa_sub: "sub-invited").households.include?(household)
+    end
+  end
+
   test "a new Visa user with an unverified email gets a placeholder address, not theirs" do
     with_visa do
       visa_round_trip(sub: "sub-unverified", email: "victim@example.test", email_verified: false, username: "tendai")
+      assert_redirected_to visa_welcome_path
+      post visa_welcome_path
       user = User.find_by!(visa_sub: "sub-unverified")
       assert_equal User.visa_placeholder_email("sub-unverified"), user.email_address
       assert_not user.reachable_by_email?
@@ -214,16 +365,79 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       get settings_path
       assert_select "#visa-link"
 
-      assert_enqueued_email_with VisaMailer, :linked, args: [ user ] do
+      assert_no_enqueued_emails do
         visa_round_trip({ sub: "sub-from-settings", email: "unrelated@example.test", email_verified: false }, start: visa_link_path)
       end
-      assert_redirected_to settings_path
-      assert_equal "sub-from-settings", user.reload.visa_sub
-      assert_equal user, signed_in_user
+      assert_redirected_to visa_confirm_path
+      assert_nil user.reload.visa_sub
+
+      follow_redirect!
+      assert_select ".hint", text: "One account for every Muchiround app"
+      assert_select ".visa-notice"
+
+      freeze_time do
+        assert_enqueued_email_with VisaMailer, :linked, args: [ user ] do
+          post visa_confirm_path
+        end
+        assert_redirected_to settings_path
+        user.reload
+        assert_equal "sub-from-settings", user.visa_sub
+        assert_equal Time.current, user.visa_linked_at
+        assert_equal Visa::LINK_NOTICE_VERSION, user.visa_link_notice_version
+        assert_equal user, signed_in_user
+      end
 
       follow_redirect!
       assert_select "#visa-link", 0
       assert_select "#visa-status", text: /Linked to Muchiround Visa/
+    end
+  end
+
+  test "Not now on a Settings link offer leaves the account unlinked and signed in" do
+    user = owner_of(create_household)
+    sign_in_as user
+
+    with_visa do
+      visa_round_trip({ sub: "sub-from-settings" }, start: visa_link_path)
+      assert_redirected_to visa_confirm_path
+      delete visa_confirm_path
+      assert_redirected_to settings_path
+      assert_nil user.reload.visa_sub
+      assert_equal user, signed_in_user
+    end
+  end
+
+  test "a Settings link offer can't be accepted from another Dura session" do
+    asker = owner_of(create_household)
+    other = owner_of(create_household)
+    sign_in_as asker
+
+    with_visa do
+      visa_round_trip({ sub: "sub-from-settings" }, start: visa_link_path)
+      assert_redirected_to visa_confirm_path
+
+      sign_in_as other
+      get visa_confirm_path
+      assert_redirected_to new_session_path
+      post visa_confirm_path
+      assert_redirected_to new_session_path
+      assert_nil asker.reload.visa_sub
+      assert_nil other.reload.visa_sub
+    end
+  end
+
+  test "Visa is asked for exactly openid profile email, on sign-in and on link" do
+    expected = { "scope" => "openid profile email" }
+    assert_equal %w[openid profile email], Visa.client_config.scopes
+    with_visa do
+      post visa_sign_in_path
+      assert_equal expected, FakeVisaClient.last_extra_params
+      assert_equal "openid profile email", Rack::Utils.parse_query(URI(response.location).query)["scope"]
+
+      FakeVisaClient.last_extra_params = nil
+      sign_in_as owner_of(create_household)
+      post visa_link_path
+      assert_equal expected, FakeVisaClient.last_extra_params
     end
   end
 

@@ -12,7 +12,14 @@
 # send people back to the password sign-in.
 module Visa
   DEFAULT_URL = "https://visa.muchiround.com".freeze
+  # Exactly these scopes (Legal L4): no offline_access, nothing else.
   SCOPES = %w[openid profile email].freeze
+  # The link notice a person agreed to (Legal L2). Bump it when the notice copy changes.
+  LINK_NOTICE_VERSION = "2026-10-16".freeze
+  # Who runs what, as the link notice says it. Pending Legal D-V1: confirm both before Visa goes live.
+  DURA_OPERATOR = "Muchiround LLC".freeze
+  VISA_OPERATOR = "Muchiround LLC".freeze
+  VISA_PRIVACY_URL = "https://muchiround.com/privacy".freeze
 
   # Swappable in tests: ->(session:, navigate:) { client }
   mattr_accessor :client_factory, default: lambda { |session:, navigate:|
@@ -28,8 +35,13 @@ module Visa
   def configured? = client_id.present? && client_secret.present?
 
   def client_config
-    LogtoClient::Config.new(endpoint: url, app_id: client_id, app_secret: client_secret, scopes: SCOPES)
+    LogtoClient::Config.new(endpoint: url, app_id: client_id, app_secret: client_secret, scopes: SCOPES,
+      include_reserved_scopes: false)
   end
+
+  # logto 0.2.0 adds offline_access to the authorize URL whatever the config
+  # says; passing this as extra_params on every sign_in pins the exact scopes.
+  def sign_in_params = { "scope" => SCOPES.join(" ") }
 
   def client(session:, navigate:) = client_factory.call(session: session, navigate: navigate)
 

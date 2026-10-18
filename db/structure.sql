@@ -908,7 +908,9 @@ CREATE TABLE public.users (
     tour_dismissed_at timestamp(6) without time zone,
     tour_completed_at timestamp(6) without time zone,
     visa_sub character varying,
-    disabled_at timestamp(6) without time zone
+    disabled_at timestamp(6) without time zone,
+    visa_linked_at timestamp(6) without time zone,
+    visa_link_notice_version character varying
 );
 
 
@@ -2144,6 +2146,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261018120000'),
 ('20261014090000'),
 ('20261011190000'),
 ('20261010090000'),

@@ -1,0 +1,8 @@
+<%# Legal L2 link notice. Copy from muchiround-llc PR #73 §2; operators pending
+    Legal D-V1 (Visa::DURA_OPERATOR / VISA_OPERATOR). Bump
+    Visa::LINK_NOTICE_VERSION when this copy changes. %>
+<ul class="visa-notice">
+  <li>Your Visa shares only your Visa ID, email address and name with Dura. Dura never sees your Visa password.</li>
+  <li>Your Dura data (household budgets and entries) stays in Dura. It is not sent to Visa or to any other Muchiround app.</li>
+</ul>
+<p class="small" id="visa-operators">Dura is run by <%= Visa::DURA_OPERATOR %>. Muchiround Visa is run by <%= Visa::VISA_OPERATOR %>. Read the <%= link_to "Visa Privacy Notice", Visa::VISA_PRIVACY_URL, target: "_blank", rel: "noopener" %>.</p>
