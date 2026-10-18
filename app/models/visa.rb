@@ -15,10 +15,10 @@ module Visa
   # Exactly these scopes (Legal L4): no offline_access, nothing else.
   SCOPES = %w[openid profile email].freeze
   # The link notice a person agreed to (Legal L2). Bump it when the notice copy changes.
-  LINK_NOTICE_VERSION = "2026-10-16".freeze
-  # Who runs what, as the link notice says it. Pending Legal D-V1: confirm both before Visa goes live.
-  DURA_OPERATOR = "Muchiround LLC".freeze
-  VISA_OPERATOR = "Muchiround LLC".freeze
+  LINK_NOTICE_VERSION = "2026-10-18".freeze
+  # Who runs what, as the link notice says it (CEO decision T-D1 2026-10-16: Kudapara Pty Ltd, reg. 2021/1861529/07).
+  DURA_OPERATOR = "Kudapara Pty Ltd".freeze
+  VISA_OPERATOR = "Kudapara Pty Ltd".freeze
   VISA_PRIVACY_URL = "https://muchiround.com/privacy".freeze
 
   # Swappable in tests: ->(session:, navigate:) { client }
