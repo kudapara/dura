@@ -1,4 +1,5 @@
 class JoinCodesController < ApplicationController
+  before_action :forbid_in_pocket!
   before_action :require_owner!
 
   def create

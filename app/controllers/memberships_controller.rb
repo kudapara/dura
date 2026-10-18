@@ -1,4 +1,5 @@
 class MembershipsController < ApplicationController
+  before_action :forbid_in_pocket!
   before_action :set_membership, only: %i[destroy transfer]
 
   def index

@@ -52,7 +52,7 @@ class HouseholdsController < ApplicationController
     Households::DestroyJob.perform_later(@household.id)
     session.delete(:household_id)
     redirect_to root_path, status: :see_other,
-      notice: "#{@household.demo? ? "Sample household" : @household.name} deleted."
+      notice: "#{@household.demo? ? "Sample household" : @household.pocket? ? "Private pocket" : @household.name} deleted."
   end
 
   private

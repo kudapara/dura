@@ -49,6 +49,16 @@ Users can belong to more than one household (and a sample one). Everything
 else lives under `/households/:household_id/...`. A household you're not a
 member of, or any record outside your household, is a `404`, never a `403`.
 
+### Private pockets
+
+Each user can have one **private pocket**: a solo book only they can see (an
+allowance, say). It is a household like any other in the API, marked
+`"private": true` in `GET /households`, `GET /households/:id` and `GET /me`.
+Because a token acts as its owner, only the owner's tokens ever see it;
+for anyone else it's a `404`, like any household they're not in. A pocket has
+no members to manage (`GET .../members` is a `404`) and can't pay allowances.
+Clients should not pick a private pocket as a default household.
+
 ## Money
 
 - Every amount comes back as a pair: integer cents and a display string in the
@@ -114,7 +124,7 @@ it on its own retries.
 
 | Method | Path | |
 |---|---|---|
-| GET | `/households` | Households you belong to, with your role |
+| GET | `/households` | Households you belong to, with your role and `private` (your private pocket) |
 | GET | `/households/:id` | **The table**: totals, every envelope (balance, budget, spent, needs), IOUs, receipts to check, streak |
 | GET | `/households/:hid/members` | People in the household (first name, role) |
 | GET | `/households/:hid/month_summary?month=YYYY-MM` | Budget vs spent per envelope, exchange cost, saved |
@@ -139,9 +149,20 @@ it on its own retries.
 | POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`. Feed the piggy by moving to it |
 | POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU) |
 | POST | `/households/:hid/cash_counts` | `envelope_id`, `counted`, `reason` (needed if it doesn't match: `forgot_spend`, `change_not_recorded`, `lost`, `found_extra`, `other`) |
+| POST | `/households/:hid/allowances` | `member_id` (who gets it; must be in the household), `amount`, `envelope_id` (budget it counts against), `paid_from_envelope_id` (whose cash; defaults to `envelope_id`), `note`, `occurred_at` |
 
 `splits` is a list, `[{ "envelope_id": 1, "amount": "60" }, { "envelope_id": 6, "amount_cents": 4000 }]`,
 or an object keyed by envelope id, `{ "1": "60", "6": "40" }`. Splits must add up to `cash`.
+
+An **allowance** records a spend in the household (`category: "allowance"`,
+note `Allowance → Kuda`) and, in the same transaction, puts the same amount
+into the member's private pocket as a cash-in (creating the pocket the first
+time). The answer shows the household side only, plus
+`allowance: { member_id, first_name, amount(_cents) }`. Undoing the spend
+(`POST .../entries/:id/reverse`) also takes the cash back out of the pocket;
+the pocket can't undo its half on its own, and an allowance can't be edited
+(`PATCH` is a `422`): undo it and pay it again. Allowances are `404` from a
+private pocket or the sample household (sample money never reaches a real book).
 
 Writes answer `201` with the entry and the envelopes it touched, with their new balances:
 

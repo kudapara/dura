@@ -61,7 +61,8 @@ class Tour
       @done_keys ||= begin
         # Real households only: the sample household is pre-filled in the
         # person's name, so its entries would tick everything off.
-        real = Household.where(demo: false).where(id: user.memberships.select(:household_id))
+        # Shared only: an allowance cash-in lands in the pocket automatically.
+        real = Household.real.shared.where(id: user.memberships.select(:household_id))
         kinds = Entry.where(household: real, created_by_id: user.id).distinct.pluck(:kind)
         keys = []
         keys << "cash_in" if kinds.include?("cash_in")

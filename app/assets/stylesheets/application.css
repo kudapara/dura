@@ -292,6 +292,13 @@ select.inp{appearance:auto}
 .demo-banner{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--kraft-l);color:var(--marker);border-radius:var(--r-md);padding:6px 6px 6px 12px;margin:6px 0;font-size:.88rem;font-weight:600}
 .demo-banner > span{display:inline-flex;align-items:center;gap:8px}
 .demo-banner button{border:0;background:var(--marker);color:#fff;border-radius:var(--r-sm);min-height:40px;padding:0 12px;font-weight:700}
+/* Private pocket: a quiet but constant "this is your own book" marker. */
+.pocket-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1.5px dashed var(--line-strong);color:var(--ink-soft);border-radius:var(--r-md);padding:4px 4px 4px 12px;margin:6px 0;font-size:.85rem;font-weight:600}
+.pocket-bar > span{display:inline-flex;align-items:center;gap:8px}
+.pocket-bar form{margin:0}
+.pocket-back{border:1.5px solid var(--line-strong);background:var(--sheet);color:var(--ink);border-radius:var(--r-sm);min-height:40px;padding:0 12px;font-weight:700}
+.pocket-mark{display:inline-flex;align-items:center;gap:6px}
+.inline-link{color:var(--ink);font-weight:700;text-underline-offset:3px}
 .switcher{display:flex;gap:6px;align-items:center;font-size:.85rem;color:var(--ink-soft)}
 .switcher select{border:1px solid var(--line);border-radius:8px;background:transparent;padding:4px 6px}
 .list li > a.bd{color:inherit;text-decoration:none}

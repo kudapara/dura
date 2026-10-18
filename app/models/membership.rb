@@ -6,6 +6,14 @@ class Membership < ApplicationRecord
 
   validates :role, inclusion: { in: ROLES }
   validates :user_id, uniqueness: { scope: :household_id }
+  validate :pocket_stays_private
+
+  # A private pocket has exactly one member: its owner. This is the last line
+  # behind every path that adds people (invitations, join codes, transfers).
+  private def pocket_stays_private
+    return unless household&.pocket?
+    errors.add(:household, "is private") if user_id != household.pocket_owner_id || role != "owner"
+  end
 
   scope :owners, -> { where(role: "owner") }
 

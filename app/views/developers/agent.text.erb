@@ -16,7 +16,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
        export DURA_TOKEN=...   # or: dura login --token -   (reads the token from stdin)
 
    Otherwise call the API directly: base URL `<%= base %>/api/v1`, header `Authorization: Bearer $DURA_TOKEN`.
-3. Check it works: `dura --json whoami` (API: `GET /me`). If the person is in more than one household, ask which one and run `dura use "<name>"`.
+3. Check it works: `dura --json whoami` (API: `GET /me`). If the person is in more than one household, ask which one and run `dura use "<name>"`. A household marked `"private": true` is the person's own private pocket: only use it when they ask for it, and never mention it to anyone else.
 
 ## Before you write anything
 
@@ -37,6 +37,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | Square up an IOU | `dura settle airtime transport` | `POST /households/:id/settlements` |
 | Count the real cash | `dura count gas 10 --reason lost` | `POST /households/:id/cash_counts` |
 | Fix a spend's amount or note | `dura edit 18 --amount 70.50` | `PATCH /households/:id/entries/18` (the id changes) |
+| Pay a member their allowance (cash lands in their private pocket) | `dura allowance kuda 25 --from fun` | `POST /households/:id/allowances {member_id, amount, envelope_id}` |
 | Undo anything | `dura undo 22` | `POST /households/:id/entries/22/reverse` |
 | A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
 

@@ -10,6 +10,9 @@ module Ledger
       def perform
         original = household.entries.live.where(kind: "spend").find(@entry_id)
         spend = original.spend
+        if AllowanceTransfer.exists?(spend_entry_id: original.id)
+          raise Ledger::Error, "An allowance can't be edited. Undo it and pay it again."
+        end
         positive_amount!(@amount_cents)
         Ledger::Reverse.new(household:, user:, entry_id: original.id).send(:silently).call
         Ledger::RecordSpend.new(
