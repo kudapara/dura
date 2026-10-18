@@ -2,6 +2,7 @@
 <div class="wrap auth">
   <p class="brand">Dura</p>
   <p class="hint">One account each. You'll share a household with your partner.</p>
+  <%= render "shared/visa_button" %>
   <%= form_with model: @user, url: registration_path do |f| %>
     <% if @user.errors.any? %><%= form_error @user.errors.full_messages.to_sentence %><% end %>
     <%= f.label :first_name, class: "f" %><%= f.text_field :first_name, class: "inp", required: true, autofocus: true, autocomplete: "given-name" %>

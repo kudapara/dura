@@ -18,6 +18,19 @@ class BrandedEmailsTest < ActionMailer::TestCase
     assert_includes html_of(mail), "15 minutes"
   end
 
+  test "Visa linked email is branded and tells them how to sign in" do
+    mail = VisaMailer.linked(@user)
+    assert_branded mail
+    assert_equal [ @user.email_address ], mail.to
+    assert_includes html_of(mail), "your Visa is linked"
+    assert_includes mail.text_part.decoded, "Continue with Muchiround Visa"
+  end
+
+  test "Visa linked email is not sent to a placeholder address" do
+    @user.update!(email_address: User.visa_placeholder_email("sub"))
+    assert_nil VisaMailer.linked(@user).message.to
+  end
+
   test "password reset email is branded with the expiry" do
     mail = PasswordsMailer.reset(@user)
     assert_branded mail

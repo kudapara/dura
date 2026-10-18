@@ -3,6 +3,18 @@ Rails.application.routes.draw do
   resource :registration, only: %i[new create]
   resources :passwords, param: :token, only: %i[new create edit update]
   resource :magic_link, only: %i[create show]
+  # Muchiround Visa (shared Muchiround account, Logto OIDC). See VisaAuthController.
+  post "auth/visa" => "visa_auth#start", as: :visa_sign_in
+  post "auth/visa/link" => "visa_auth#link", as: :visa_link
+  get "auth/visa/callback" => "visa_auth#callback", as: :visa_callback
+  # Legal L2 link notices: nothing links until "Link my account" (POST).
+  get "auth/visa/confirm" => "visa_auth#confirm", as: :visa_confirm
+  post "auth/visa/confirm" => "visa_auth#accept_link"
+  delete "auth/visa/confirm" => "visa_auth#decline_link"
+  get "auth/visa/welcome" => "visa_auth#welcome", as: :visa_welcome
+  post "auth/visa/welcome" => "visa_auth#accept_welcome"
+  delete "auth/visa/welcome" => "visa_auth#decline_welcome"
+  delete "auth/visa/session" => "visa_auth#destroy", as: :visa_sign_out
   resources :invitations, only: %i[create show], param: :token do
     post :accept, on: :member
   end

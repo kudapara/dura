@@ -12,7 +12,7 @@ class MagicLinksController < ApplicationController
   end
 
   def show
-    if user = User.find_by_token_for(:magic_login, params[:token].to_s)
+    if (user = User.find_by_token_for(:magic_login, params[:token].to_s)) && !user.disabled?
       user.consume_magic_login!
       start_new_session_for user
       redirect_to after_authentication_url
