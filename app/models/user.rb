@@ -17,6 +17,23 @@ class User < ApplicationRecord
     update_column(:magic_login_used_at, Time.current)
   end
 
+  # Weekly digest email: on by default, one switch for all of a user's
+  # households. The unsubscribe link in each email carries this token; it never
+  # expires, so old emails keep working, and it only ever names its own user.
+  generates_token_for :digest_unsubscribe
+
+  scope :digest_subscribed, -> { where(weekly_digest_opted_out_at: nil) }
+
+  def digest_subscribed? = weekly_digest_opted_out_at.nil?
+
+  def unsubscribe_from_digest!
+    update_column(:weekly_digest_opted_out_at, Time.current) if digest_subscribed?
+  end
+
+  def subscribe_to_digest!
+    update_column(:weekly_digest_opted_out_at, nil)
+  end
+
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :first_name, with: ->(n) { n.to_s.strip }
 

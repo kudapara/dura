@@ -1,6 +1,7 @@
 module Coach
-  # Runs hourly; enqueues WeeklyInsightJob for households where it is Monday
-  # 07:00–07:59 local time (each household has its own time zone).
+  # Runs hourly; for households where it is Monday 07:00–07:59 local time (each
+  # household has its own time zone) enqueues Households::WeeklyDigestJob, which
+  # writes the week's insight and then emails the digest.
   class WeeklyInsightSchedulerJob < ApplicationJob
     queue_as :default
 
@@ -8,7 +9,7 @@ module Coach
       Household.real.find_each do |household|
         local = now.in_time_zone(household.zone)
         next unless local.monday? && local.hour == 7
-        WeeklyInsightJob.perform_later(household.id)
+        Households::WeeklyDigestJob.perform_later(household.id)
       end
     end
   end

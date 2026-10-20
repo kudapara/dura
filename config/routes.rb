@@ -24,6 +24,11 @@ Rails.application.routes.draw do
     post :demo, on: :collection
   end
   resource :account, only: %i[show update]
+  # Weekly digest email: one-click unsubscribe (signed token, no sign-in; POST
+  # also takes RFC 8058 one-click) and the Settings on/off toggle.
+  get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe
+  post "digest/unsubscribe" => "digest_unsubscribes#create"
+  resource :digest_subscription, only: :update
   resources :devices, only: :destroy
 
   # Household-scoped (Current.household). Every controller below loads records
