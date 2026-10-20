@@ -1,0 +1,16 @@
+<% content_for :title, "Weekly email" %>
+<div class="wrap auth">
+  <p class="brand">Dura</p>
+  <% if @user %>
+    <h1 class="h-sm">Stop the weekly email?</h1>
+    <p class="hint">You'll stop getting the Monday summary for every household you're in. You can turn it back on in Settings.</p>
+    <%= form_with url: digest_unsubscribe_path, method: :post, data: { turbo: false } do %>
+      <%= hidden_field_tag :token, @token %>
+      <button type="submit" class="btn pri full">Unsubscribe</button>
+    <% end %>
+  <% else %>
+    <h1 class="h-sm">That link doesn't work</h1>
+    <p class="hint">It may have been copied wrongly. You can turn the weekly email off in Settings once you sign in.</p>
+    <%= link_to "Sign in", new_session_path, class: "btn full" %>
+  <% end %>
+</div>

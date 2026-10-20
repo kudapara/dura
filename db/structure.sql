@@ -910,7 +910,8 @@ CREATE TABLE public.users (
     visa_sub character varying,
     disabled_at timestamp(6) without time zone,
     visa_linked_at timestamp(6) without time zone,
-    visa_link_notice_version character varying
+    visa_link_notice_version character varying,
+    weekly_digest_opted_out_at timestamp(6) without time zone
 );
 
 
@@ -931,6 +932,40 @@ CREATE SEQUENCE public.users_id_seq
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
+-- Name: weekly_digests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.weekly_digests (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    period_start date NOT NULL,
+    sent_at timestamp(6) without time zone NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: weekly_digests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.weekly_digests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: weekly_digests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.weekly_digests_id_seq OWNED BY public.weekly_digests.id;
 
 
 --
@@ -1099,6 +1134,13 @@ ALTER TABLE ONLY public.stamps ALTER COLUMN id SET DEFAULT nextval('public.stamp
 --
 
 ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_id_seq'::regclass);
+
+
+--
+-- Name: weekly_digests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekly_digests ALTER COLUMN id SET DEFAULT nextval('public.weekly_digests_id_seq'::regclass);
 
 
 --
@@ -1307,6 +1349,14 @@ ALTER TABLE ONLY public.stamps
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: weekly_digests weekly_digests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekly_digests
+    ADD CONSTRAINT weekly_digests_pkey PRIMARY KEY (id);
 
 
 --
@@ -1765,6 +1815,20 @@ CREATE UNIQUE INDEX index_users_on_visa_sub ON public.users USING btree (visa_su
 
 
 --
+-- Name: index_weekly_digests_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_weekly_digests_on_user_id ON public.weekly_digests USING btree (user_id);
+
+
+--
+-- Name: index_weekly_digests_once_per_week; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_weekly_digests_once_per_week ON public.weekly_digests USING btree (household_id, user_id, period_start);
+
+
+--
 -- Name: postings postings_balanced; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2060,6 +2124,14 @@ ALTER TABLE ONLY public.coach_messages
 
 
 --
+-- Name: weekly_digests fk_rails_b81375ba67; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekly_digests
+    ADD CONSTRAINT fk_rails_b81375ba67 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: households fk_rails_bce0fdc98b; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2116,6 +2188,14 @@ ALTER TABLE ONLY public.invitations
 
 
 --
+-- Name: weekly_digests fk_rails_e0899d428e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.weekly_digests
+    ADD CONSTRAINT fk_rails_e0899d428e FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: funding_sources fk_rails_ecc83ca75a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2146,6 +2226,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261020090000'),
 ('20261018120000'),
 ('20261014090000'),
 ('20261011190000'),

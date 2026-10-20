@@ -18,6 +18,7 @@ class Household < ApplicationRecord
   has_many :coach_messages
   has_many :insights
   has_many :receipt_scans
+  has_many :weekly_digests
 
   # A private pocket is a solo household owned by one user (an allowance book,
   # say). Same tenancy as any household, but nobody else can join it and it

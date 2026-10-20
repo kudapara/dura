@@ -1,0 +1,44 @@
+Hi <%= @user.display_name %>, here's your week at <%= @household.name %>.
+
+<% if @insight -%>
+This week's check-in:
+<%= @insight.content %>
+
+<% end -%>
+Cash in envelopes: <%= @household.format_money(@snapshot.cash_in_envelopes_cents) %>
+<% if @snapshot.piggy -%>
+In the piggy: <%= @household.format_money(@snapshot.piggy_cents) %><% if @snapshot.piggy.goal_cents.positive? %> (<%= (@snapshot.piggy_pct * 100).round %>% of <%= @household.format_money(@snapshot.piggy.goal_cents) %>)<% end %>
+<% end -%>
+
+<% if @envelopes.any? -%>
+Envelopes this month:
+<% @envelopes.first(DigestsMailer::ENVELOPE_ROWS).each do |e| -%>
+<% state = @snapshot.budget_state(e) -%>
+- <%= e.name %>: <%= @household.format_money(e.balance_cents) %> left<% if e.budget? %>, <%= @household.format_money(@snapshot.spent_cents(e)) %> of <%= @household.format_money(e.monthly_budget_cents) %> spent<% end %><%= " (over budget)" if state == "over" %><%= " (nearly spent)" if state == "warn" %>
+<% end -%>
+<% if @envelopes.size > DigestsMailer::ENVELOPE_ROWS -%>
+and <%= @envelopes.size - DigestsMailer::ENVELOPE_ROWS %> more
+<% end -%>
+
+<% end -%>
+<% if @needs.any? -%>
+Needs topping up:
+<% @needs.first(DigestsMailer::ENVELOPE_ROWS).each do |e, cents| -%>
+- <%= e.name %>: <%= @household.format_money(cents) %>
+<% end -%>
+
+<% end -%>
+Last week (<%= @last_week[:from].strftime("%-d %b") %> to <%= @last_week[:to].strftime("%-d %b") %>): <%= @household.format_money(@last_week[:total_cents]) %> spent in <%= pluralize(@last_week[:count], "spend") %>.
+<% if @snapshot.ious.any? -%>
+
+Still owed between envelopes:
+<% @snapshot.ious.each do |iou| -%>
+- <%= @snapshot.envelope(iou.debtor_id).name %> owes <%= @snapshot.envelope(iou.creditor_id).name %> <%= @household.format_money(iou.amount_cents) %>
+<% end -%>
+<% end -%>
+
+Open Dura:
+<%= @url %>
+
+You're a member of <%= @household.name %>. Weekly summaries go out on Monday mornings.
+Unsubscribe: <%= @unsubscribe_url %>

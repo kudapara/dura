@@ -75,6 +75,17 @@
     <% end %>
   </div>
 
+  <div class="card" id="weekly-email">
+    <h2>Weekly email</h2>
+    <% subscribed = Current.user.digest_subscribed? %>
+    <p class="note">
+      <%= subscribed ? "On." : "Off." %>
+      A short summary of each household you share, every Monday morning: the coach's check-in, what's left in each envelope and last week's spending. Your private pocket is never included.
+    </p>
+    <%= button_to subscribed ? "Turn off weekly email" : "Turn on weekly email", digest_subscription_path,
+      method: :patch, params: { subscribed: !subscribed }, class: "btn full#{" ghost" if subscribed}", id: "weekly-email-toggle" %>
+  </div>
+
   <div class="card" id="tour-settings">
     <h2>Getting started</h2>
     <% tour = Tour.new(Current.user) %>
