@@ -2,7 +2,7 @@ require "test_helper"
 require "turbo/broadcastable/test_helper"
 
 # Saving the envelope order from the web (BRIEF R10/R11): PATCH /arrange with
-# the whole list, and the Settings up/down arrows, which use the same service.
+# the whole list, the /arrange page and its no-JavaScript arrows.
 class ArrangementsTest < ActionDispatch::IntegrationTest
   include Turbo::Broadcastable::TestHelper # Turbo only adds it once Action Cable loads
 
@@ -37,8 +37,10 @@ class ArrangementsTest < ActionDispatch::IntegrationTest
     before = order
     @household.envelopes.create!(name: "Pharmacy", color: Envelope::COLORS.first)
     patch arrangement_path, params: { envelope_ids: [ @gas, @airtime, @groceries, @transport ].map(&:id) }
-    assert_redirected_to settings_path(anchor: "envelopes")
-    assert_equal "The envelopes changed. Here's the latest.", flash[:alert]
+    # R10: the Arrange page comes back with the latest order and the message.
+    assert_response :conflict
+    assert_select "[role=alert]", text: "The envelopes changed. Here's the latest."
+    assert_equal before + [ "Pharmacy" ], css_select(".arow .aname").map { it.children.first.text.strip }
     assert_equal before + [ "Pharmacy" ], order
   end
 
@@ -72,19 +74,53 @@ class ArrangementsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Groceries", "Transport", "Gas", "Airtime & data" ], order
   end
 
-  test "Settings up/down arrows move one step through the same save, with a page refresh" do
+  test "the Arrange page lists the envelopes in order with arrows, the style picker and Done" do
+    sign_in_with_household(@rudo, @household)
+    get arrangement_path
+    assert_response :success
+    assert_equal [ "Groceries", "Transport", "Gas", "Airtime & data" ], css_select(".arow .aname").map { it.children.first.text.strip }
+    assert_equal [ @groceries, @transport, @gas, @airtime ].map { it.id.to_s }, css_select("input[name='envelope_ids[]']").map { it["value"] }
+    assert_select "#table-style .just-you", text: "Just for you"
+    assert_select "button[name=nudge][value='#{@groceries.id}:up'][disabled]"
+    assert_select "button[name=nudge][value='#{@airtime.id}:down'][disabled]"
+    assert_select "button[name=nudge][value='#{@gas.id}:up']:not([disabled])"
+    assert_select "button.btn.pri", text: "Done"
+    assert_select ".arow", text: /Piggy/, count: 0
+  end
+
+  test "without JavaScript an arrow saves the list with that one step, with a page refresh" do
     sign_in_with_household(@kuda, @household)
+    ids = [ @groceries, @transport, @gas, @airtime ].map(&:id)
     assert_turbo_stream_broadcasts([ @household, :ledger ], count: 1) do
-      patch envelope_path(@gas, move: "up")
+      patch arrangement_path, params: { envelope_ids: ids, nudge: "#{@gas.id}:up" }
     end
-    assert_redirected_to settings_path(anchor: "envelopes")
+    assert_redirected_to arrangement_path(anchor: "arrange-#{@gas.id}")
     assert_equal [ "Groceries", "Gas", "Transport", "Airtime & data" ], order
 
-    patch envelope_path(@groceries, move: "up") # already first: no-op
-    patch envelope_path(@airtime, move: "down") # already last: no-op
+    ids = @household.envelopes.spendable.ordered.ids
+    patch arrangement_path, params: { envelope_ids: ids, nudge: "#{@groceries.id}:up" } # already first: same order
+    patch arrangement_path, params: { envelope_ids: ids, nudge: "#{@airtime.id}:down" } # already last
     assert_equal [ "Groceries", "Gas", "Transport", "Airtime & data" ], order
-    patch envelope_path(@groceries, move: "down")
+    patch arrangement_path, params: { envelope_ids: ids, nudge: "#{@groceries.id}:down" }
     assert_equal [ "Gas", "Groceries", "Transport", "Airtime & data" ], order
     assert_equal [ 1, 2, 3, 4 ], @household.envelopes.spendable.ordered.map(&:position)
+  end
+
+  test "the table header has an Arrange button and Settings links to it instead of arrows" do
+    sign_in_with_household(@kuda, @household)
+    get root_path
+    assert_select "#table_header a.arrange-btn[href='#{arrangement_path}']", text: "Arrange"
+
+    get settings_path
+    assert_select "#envelopes a[href='#{arrangement_path}']", text: "Arrange envelopes"
+    assert_select "#envelopes button[aria-label^='Move']", count: 0
+    assert_select "#table-style .just-you", text: "Just for you"
+  end
+
+  test "one envelope: nothing to arrange, so no Arrange button" do
+    solo = create_household(name: "Solo", envelopes: [ "Groceries" ])
+    sign_in_with_household(owner_of(solo), solo)
+    get root_path
+    assert_select "a.arrange-btn", count: 0
   end
 end

@@ -37,7 +37,7 @@ Rails.application.routes.draw do
   # through Current.household associations.
   root "tables#show"
   # Envelope order, saved as one list (the /arrange page, BRIEF R9-R11).
-  resource :arrangement, path: "arrange", only: :update
+  resource :arrangement, path: "arrange", only: %i[show update]
   resources :envelopes, except: :index do
     resources :spends, only: %i[new create]
     resources :moves, only: %i[new create]

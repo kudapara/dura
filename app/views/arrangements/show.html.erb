@@ -1,0 +1,39 @@
+<% content_for :title, "Arrange" %>
+<div class="wrap page arrange-page">
+  <%= back_link "Back to the table", root_path %>
+  <h1><%= icon "arrows-down-up" %>Arrange</h1>
+  <%= render "shared/pocket_bar" %>
+  <%= flash_messages %>
+
+  <%= render "settings/table_style", user: Current.user %>
+
+  <%# One form, one request: the whole list in its new order (BRIEF R10). Without
+      JavaScript the arrows submit it with a `nudge`; with it they move rows in place. %>
+  <%= form_with url: arrangement_path, method: :patch, class: "card arrange", id: "arrange-order",
+        data: { controller: "arrange" } do %>
+    <h2>Envelope order<% unless Current.household.pocket? %> <span class="just-you">Same for everyone</span><% end %></h2>
+    <p class="note">Drag a handle, or use the arrows. Tap Done to save.<% unless Current.household.pocket? %> Everyone at <%= Current.household.name %>'s table sees this order.<% end %></p>
+    <% if @envelopes.empty? %>
+      <p class="note">No envelopes yet. <%= link_to "Make one", new_envelope_path %>.</p>
+    <% else %>
+      <ol class="arrange-list" data-arrange-target="list">
+        <% @envelopes.each_with_index do |e, i| %>
+          <li class="arow" id="arrange-<%= e.id %>" data-name="<%= e.name %>" style="--c:<%= e.color %>">
+            <span class="grip" aria-hidden="true" title="Drag to move"><%= icon "dots-six-vertical" %></span>
+            <span class="aemo" aria-hidden="true"><%= e.emoji.presence || e.name.first %></span>
+            <span class="aname"><%= e.name %><small><%= money(e.balance_cents) %> inside</small></span>
+            <%= hidden_field_tag "envelope_ids[]", e.id, id: nil %>
+            <button type="submit" name="nudge" value="<%= e.id %>:up" class="del" data-dir="up" data-action="arrange#up"
+                    aria-label="Move <%= e.name %> up" <%= "disabled" if i.zero? %>><%= icon "caret-up" %></button>
+            <button type="submit" name="nudge" value="<%= e.id %>:down" class="del" data-dir="down" data-action="arrange#down"
+                    aria-label="Move <%= e.name %> down" <%= "disabled" if i == @envelopes.size - 1 %>><%= icon "caret-down" %></button>
+          </li>
+        <% end %>
+      </ol>
+      <p class="sr-only" aria-live="polite" data-arrange-target="status"></p>
+    <% end %>
+    <div class="arrange-done">
+      <button type="submit" class="btn pri full">Done</button>
+    </div>
+  <% end %>
+</div>
