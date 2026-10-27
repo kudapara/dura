@@ -26,7 +26,7 @@ require "time"
 require "socket"
 
 module Dura
-  VERSION = "1.0.0"
+  VERSION = "1.1.0"
   CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
   DEFAULT_URL = "https://dura.muchiround.com"
 
@@ -83,6 +83,7 @@ module Dura
     def get(path, query = {}) = request("GET", path, query: query)
     def post(path, body = {}, files: nil) = request("POST", path, body: body, files: files)
     def patch(path, body = {}) = request("PATCH", path, body: body)
+    def put(path, body = {}) = request("PUT", path, body: body)
     def delete(path) = request("DELETE", path)
 
     # Writes carry an Idempotency-Key so a retry after a dropped connection
@@ -158,7 +159,7 @@ module Dura
       "households" => "List households",
       "use" => "use <household>  Set the default household (id or name)",
       "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
-      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E] | envelopes edit REF [...] | envelopes archive REF",
+      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E] | envelopes edit REF [...] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
       "envelope" => "envelope REF  One envelope with its recent activity",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--electronic N] [--source S] [--note N] [--date D]",
@@ -501,6 +502,7 @@ module Dura
         when "add", "create" then @argv.shift; envelope_write(:create)
         when "edit", "update" then @argv.shift; envelope_write(:update)
         when "archive" then @argv.shift; envelope_archive
+        when "order", "arrange" then @argv.shift; envelope_order
         else
           all = @argv.delete("--all")
           emit(client.get(hh("/envelopes"), include_archived: all ? "true" : nil)) { |list| print_envelopes(list) }
@@ -529,6 +531,18 @@ module Dura
       def envelope_archive
         id = envelope_id(arg!("envelope"))
         emit(client.delete(hh("/envelopes/#{id}"))) { |e| say "✓ Archived #{env_label(e)}. Its history stays." }
+      end
+
+      # The household's order, same for everyone: every active envelope (not
+      # the piggy, which stays pinned), top to bottom.
+      def envelope_order
+        refs = @argv.dup.tap { @argv.clear }
+        raise UsageError, "List every envelope, top to bottom: dura envelopes order REF REF ..." if refs.empty?
+        ids = refs.map { |ref| envelope_id(ref) }
+        emit(client.put(hh("/envelopes/order"), { envelope_ids: ids })) do |list|
+          say "✓ New order:"
+          print_envelopes(list)
+        end
       end
 
       def cmd_envelope
