@@ -104,11 +104,11 @@ it on its own retries.
 | 403 | `owner_only` | Owner-only action |
 | 404 | `not_found`, `route_not_found` | Not in your household, or no such endpoint |
 | 409 | `idempotency_key_in_progress` | See above |
-| 409 | `arrangement_stale` | Envelope order: the envelopes changed since you read them |
+| 409 | `arrangement_stale` | Envelope or group order: the envelopes (or groups) changed since you read them |
 | 422 | `ledger_error` | The ledger refused it ("Splits add up to $90 but you have $100 in cash.") |
 | 422 | `invalid` | Validation failed (`details` per field) |
 | 422 | `idempotency_key_reused`, `not_editable` | See above / not a live spend |
-| 422 | `invalid_envelope_ids` | Envelope order: an id that isn't one of this household's active envelopes |
+| 422 | `invalid_envelope_ids` | Envelope or group order: an id that isn't one of this household's active envelopes or groups |
 | 429 | `rate_limited`, `daily_limit` | Too many requests (600 per 5 minutes per token) / receipt scans per day |
 
 ## Endpoints
@@ -139,8 +139,8 @@ it on its own retries.
 |---|---|---|
 | GET | `/households/:hid/envelopes?include_archived=true` | |
 | GET | `/households/:hid/envelopes/:id` | Envelope + its 10 most recent entries |
-| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget` |
-| PATCH | `/households/:hid/envelopes/:id` | same fields; piggy also `goal`, `goal_name` |
+| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id` |
+| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); piggy also `goal`, `goal_name` (never a group) |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
 | PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
 
@@ -152,8 +152,43 @@ everyone's open table refreshes. If an envelope was added or archived since
 you read the list, it's `409 arrangement_stale` and nothing is written;
 `details.envelope_ids` has the current order to start again from. Ids from
 another household, the piggy, repeats or non-ids are `422 invalid_envelope_ids`.
-How the table looks (scattered, neat, list) is a per-person setting in the web
-app and isn't part of the API.
+How the table looks (scattered, neat, list, groups) is a per-person setting in
+the web app and isn't part of the API.
+
+### Envelope groups
+
+Named sections of the table (Bills, Kids, Fun), the same for everyone in the
+household. An envelope is in at most one group; the piggy bank never is.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/envelope_groups` | Groups in order, each with `envelope_ids` |
+| GET | `/households/:hid/envelope_groups/:id` | |
+| POST | `/households/:hid/envelope_groups` | `name` (1-30 characters, unique in the household, any case). New groups go last, empty |
+| PATCH | `/households/:hid/envelope_groups/:id` | `name` |
+| DELETE | `/households/:hid/envelope_groups/:id` | Delete the group. Its envelopes become ungrouped; none are deleted or archived. The answer lists them in `ungrouped_envelope_ids` |
+| PUT | `/households/:hid/envelope_groups/order` | The whole arrangement. See below |
+
+Put an envelope in a group with `PATCH /households/:hid/envelopes/:id
+{"group_id": 3}` (`null` takes it out). To reorder groups, or move several
+envelopes at once, send the whole arrangement in one request:
+
+```json
+PUT /households/:hid/envelope_groups/order
+{"groups": [{"id": 3, "envelope_ids": [7, 2]}, {"id": 5, "envelope_ids": []}],
+ "ungrouped_envelope_ids": [4, 1]}
+```
+
+Every group and every active envelope (not the piggy) must appear exactly once.
+Groups take the order given; envelopes are numbered top to bottom through the
+groups and then the ungrouped ones, so `position` (the order the other table
+styles show) follows the groups. The answer is `200` with `groups` and
+`ungrouped_envelope_ids`, and everyone's open table refreshes. If an envelope
+or group was added, archived or deleted since you read them, it's
+`409 arrangement_stale` and nothing is written; `details` has the current
+`envelope_ids` and `group_ids`. Ids from another household, the piggy, repeats
+or non-ids are `422 invalid_envelope_ids`. Another household's group in
+`group_id` or in a group path is a `404`.
 
 ### Recording money
 
@@ -221,7 +256,7 @@ line, you check and confirm. Nothing is deducted until you confirm.
 
 ## Objects
 
-**Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, archived,
+**Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, archived,
 balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
 needs(_cents), budget_state (null | "warn" | "over")`; the piggy adds `goal(_cents), goal_name`.
 
@@ -231,6 +266,10 @@ envelope_id | external, amount(_cents)}]`, plus `spend {budget_envelope_id,
 paid_from_envelope_id, borrowed, category, receipt_scan_id, amount(_cents)}` or
 `cash_in {funding_source_id, funding_source_name, electronic, cash, exchange_cost}`.
 `summary` is one plain-English line, ready for a chat message.
+
+**Envelope group**: `id, name, position, envelope_ids, envelope_count, cash(_cents)`
+(the active envelopes in it, in table order, and the cash they hold). The table
+(`GET /households/:id`) includes `groups` too.
 
 **IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
 

@@ -161,6 +161,70 @@ class DuraCliTest < ActiveSupport::TestCase
     assert_equal "arrangement_stale", JSON.parse(out).dig("error", "code")
   end
 
+  GROUPS = [
+    { "id" => 7, "name" => "Bills", "position" => 1, "envelope_ids" => [ 4, 2 ], "envelope_count" => 2, "cash" => "$35.00" },
+    { "id" => 8, "name" => "Kids", "position" => 2, "envelope_ids" => [], "envelope_count" => 0, "cash" => "$0.00" }
+  ].freeze
+
+  test "groups: list, add, rename, delete" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new(
+      "GET /households/9/envelope_groups" => { "data" => GROUPS },
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "POST /households/9/envelope_groups" => { "data" => { "id" => 9, "name" => "Fun" } },
+      "PATCH /households/9/envelope_groups/7" => { "data" => { "id" => 7, "name" => "Monthly bills" } },
+      "DELETE /households/9/envelope_groups/7" => { "data" => GROUPS.first.merge("deleted" => true, "ungrouped_envelope_ids" => [ 2, 4 ]) }
+    )
+    code, out, _err = run_cli("--human", "groups", client: client)
+    assert_equal 0, code
+    assert_includes out, "#7 Bills: 2 envelope(s), $35.00 — Gas, Transport"
+
+    _code, out, _err = run_cli("--human", "groups", "add", "Fun", client: client)
+    assert_equal [ "POST", "/households/9/envelope_groups", { name: "Fun" } ], client.requests.last
+    assert_includes out, "✓ Added group Fun (#9)"
+
+    run_cli("--human", "groups", "rename", "bills", "Monthly bills", client: client)
+    assert_equal [ "PATCH", "/households/9/envelope_groups/7", { name: "Monthly bills" } ], client.requests.last
+
+    _code, out, _err = run_cli("--human", "group", "delete", "bills", client: client)
+    assert_equal [ "DELETE", "/households/9/envelope_groups/7", nil ], client.requests.last
+    assert_includes out, "2 envelope(s) are ungrouped now; none were archived"
+  end
+
+  test "groups order sends the whole arrangement: groups in the new order, each keeping its envelopes" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new(
+      "GET /households/9/envelope_groups" => { "data" => GROUPS },
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "PUT /households/9/envelope_groups/order" => { "data" => { "groups" => GROUPS.reverse, "ungrouped_envelope_ids" => [ 1, 3 ] } }
+    )
+    code, out, _err = run_cli("--human", "groups", "order", "kids", "bills", client: client)
+    assert_equal 0, code
+    body = { groups: [ { id: 8, envelope_ids: [] }, { id: 7, envelope_ids: [ 4, 2 ] } ], ungrouped_envelope_ids: [ 1, 3 ] }
+    assert_equal [ "PUT", "/households/9/envelope_groups/order", body ], client.requests.last
+    assert_operator out.index("Kids"), :<, out.index("Bills")
+
+    code, _out, err = run_cli("groups", "order", client: client)
+    assert_equal 2, code
+    assert_match(/every group/, err)
+  end
+
+  test "envelopes add/edit take --group and --no-group" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new(
+      "GET /households/9/envelope_groups" => { "data" => GROUPS },
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "POST /households/9/envelopes" => { "data" => { "id" => 10, "name" => "Rent", "kind" => "envelope" } },
+      "PATCH /households/9/envelopes/4" => { "data" => ENVELOPES[3] }
+    )
+    run_cli("--human", "envelopes", "add", "Rent", "--group", "bills", client: client)
+    assert_equal [ "POST", "/households/9/envelopes", { name: "Rent", group_id: 7 } ], client.requests.last
+    run_cli("--human", "envelopes", "edit", "gas", "--no-group", client: client)
+    assert_equal [ "PATCH", "/households/9/envelopes/4", { group_id: nil } ], client.requests.last
+    run_cli("--human", "envelopes", "edit", "gas", "--group", "kids", client: client)
+    assert_equal [ "PATCH", "/households/9/envelopes/4", { group_id: 8 } ], client.requests.last
+  end
+
   test "the default household skips the private pocket" do
     @config.save(token: "dura_x")
     client = FakeClient.new(
