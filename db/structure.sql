@@ -911,7 +911,9 @@ CREATE TABLE public.users (
     disabled_at timestamp(6) without time zone,
     visa_linked_at timestamp(6) without time zone,
     visa_link_notice_version character varying,
-    weekly_digest_opted_out_at timestamp(6) without time zone
+    weekly_digest_opted_out_at timestamp(6) without time zone,
+    table_style character varying DEFAULT 'scattered'::character varying NOT NULL,
+    CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
 
@@ -2226,6 +2228,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261027120000'),
 ('20261020090000'),
 ('20261018120000'),
 ('20261014090000'),
