@@ -23,7 +23,7 @@
 </ul>
 
 <h2 id="idempotency">Safe retries</h2>
-<p>Add <code>Idempotency-Key: any-unique-string</code> to a POST, PATCH or DELETE. A retry with the same key returns the first answer with <code>Idempotent-Replayed: true</code> and records nothing new. Keys belong to your account and last 24 hours. The same key with a different request gets <code>422 idempotency_key_reused</code>, and a key whose first request is still running gets <code>409</code>. Requests the ledger refuses release the key, so you can fix them and retry.</p>
+<p>Add <code>Idempotency-Key: any-unique-string</code> to a POST, PATCH, PUT or DELETE. A retry with the same key returns the first answer with <code>Idempotent-Replayed: true</code> and records nothing new. Keys belong to your account and last 24 hours. The same key with a different request gets <code>422 idempotency_key_reused</code>, and a key whose first request is still running gets <code>409</code>. Requests the ledger refuses release the key, so you can fix them and retry.</p>
 
 <h2 id="reading">Reading</h2>
 <table>
@@ -70,6 +70,7 @@
 
 <h2 id="envelopes-and-sources">Envelopes and funding sources</h2>
 <p><code>POST /households/:hid/envelopes</code> takes <code>name</code>, <code>emoji</code>, <code>color</code> and <code>monthly_budget</code>; <code>PATCH</code> changes them (the piggy bank also takes <code>goal</code> and <code>goal_name</code>); <code>DELETE</code> archives an empty envelope and keeps its history. Funding sources have <code>POST</code> (<code>name</code>), <code>PATCH</code> and <code>DELETE</code> (archive) too.</p>
+<p>The envelope order is the same for everyone in the household. <code>PUT /households/:hid/envelopes/order</code> takes <code>envelope_ids</code>, every active envelope from top to bottom (leave out the piggy bank; it stays at the end), and answers with the envelopes in their new order. If someone added or archived an envelope since you read the list, you get <code>409 arrangement_stale</code> with the current order in <code>details.envelope_ids</code>, and nothing changes. How the table looks (scattered, neat or list) is each person's own setting in the app, not part of the API.</p>
 
 <h2 id="errors">Errors</h2>
 <table>
@@ -78,9 +79,9 @@
 <tr><td>400</td><td><code>parameter_missing</code>, <code>bad_request</code></td><td>A field is missing, or an amount or date can't be read.</td></tr>
 <tr><td>401</td><td><code>unauthorized</code>, <code>invalid_credentials</code></td><td>No token, a revoked token, or a wrong password.</td></tr>
 <tr><td>404</td><td><code>not_found</code>, <code>route_not_found</code></td><td>Not in your household, or no such endpoint.</td></tr>
-<tr><td>409</td><td><code>idempotency_key_in_progress</code></td><td>The first request with that key is still running.</td></tr>
+<tr><td>409</td><td><code>idempotency_key_in_progress</code>, <code>arrangement_stale</code></td><td>The first request with that key is still running, or the envelopes changed since you read their order.</td></tr>
 <tr><td>422</td><td><code>ledger_error</code></td><td>The ledger refused it, for example "Splits add up to $90 but you have $100 in cash." Nothing was written.</td></tr>
-<tr><td>422</td><td><code>invalid</code>, <code>not_editable</code>, <code>idempotency_key_reused</code></td><td>A field failed validation (see <code>details</code>), the entry can't be edited, or a key was reused.</td></tr>
+<tr><td>422</td><td><code>invalid</code>, <code>not_editable</code>, <code>idempotency_key_reused</code>, <code>invalid_envelope_ids</code></td><td>A field failed validation (see <code>details</code>), the entry can't be edited, a key was reused, or an envelope order names an envelope that isn't one of this household's.</td></tr>
 <tr><td>429</td><td><code>rate_limited</code>, <code>daily_limit</code></td><td>More than 600 requests in 5 minutes on one token, or too many receipts today.</td></tr>
 </tbody>
 </table>

@@ -78,14 +78,15 @@ future isn't. Months (`month=2026-10`) start on the household's
 
 ## Safe retries: Idempotency-Key
 
-Send `Idempotency-Key: <unique string>` with any POST/PATCH/DELETE. If the
+Send `Idempotency-Key: <unique string>` with any POST/PATCH/PUT/DELETE. If the
 connection drops and you retry with the same key, Dura replays the first answer
 (header `Idempotent-Replayed: true`) instead of recording the spend twice.
 
 - Keys are per user and last 24 hours.
 - Same key, different request: `422 idempotency_key_reused`.
 - Same key while the first request is still running: `409 idempotency_key_in_progress`.
-- Writes the ledger refuses (`ledger_error`, `invalid`, `not_found`) and server
+- Writes the ledger refuses (`ledger_error`, `invalid`, `not_found`,
+  `arrangement_stale`, `invalid_envelope_ids`) and server
   errors release the key, so you can fix the request and retry with it.
 
 Agents should derive the key from what they're recording, e.g.
@@ -103,9 +104,11 @@ it on its own retries.
 | 403 | `owner_only` | Owner-only action |
 | 404 | `not_found`, `route_not_found` | Not in your household, or no such endpoint |
 | 409 | `idempotency_key_in_progress` | See above |
+| 409 | `arrangement_stale` | Envelope order: the envelopes changed since you read them |
 | 422 | `ledger_error` | The ledger refused it ("Splits add up to $90 but you have $100 in cash.") |
 | 422 | `invalid` | Validation failed (`details` per field) |
 | 422 | `idempotency_key_reused`, `not_editable` | See above / not a live spend |
+| 422 | `invalid_envelope_ids` | Envelope order: an id that isn't one of this household's active envelopes |
 | 429 | `rate_limited`, `daily_limit` | Too many requests (600 per 5 minutes per token) / receipt scans per day |
 
 ## Endpoints
@@ -139,6 +142,18 @@ it on its own retries.
 | POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget` |
 | PATCH | `/households/:hid/envelopes/:id` | same fields; piggy also `goal`, `goal_name` |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
+| PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
+
+**Envelope order** is the same for everyone in the household. Send the whole
+list of active envelopes (not the piggy bank, which stays pinned at the end):
+`PUT /households/:hid/envelopes/order {"envelope_ids": [4, 1, 3, 2]}`. The
+answer is `200` with the envelopes in their new order (`position` 1..n), and
+everyone's open table refreshes. If an envelope was added or archived since
+you read the list, it's `409 arrangement_stale` and nothing is written;
+`details.envelope_ids` has the current order to start again from. Ids from
+another household, the piggy, repeats or non-ids are `422 invalid_envelope_ids`.
+How the table looks (scattered, neat, list) is a per-person setting in the web
+app and isn't part of the API.
 
 ### Recording money
 

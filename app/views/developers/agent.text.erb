@@ -38,6 +38,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | Count the real cash | `dura count gas 10 --reason lost` | `POST /households/:id/cash_counts` |
 | Fix a spend's amount or note | `dura edit 18 --amount 70.50` | `PATCH /households/:id/entries/18` (the id changes) |
 | Pay a member their allowance (cash lands in their private pocket) | `dura allowance kuda 25 --from fun` | `POST /households/:id/allowances {member_id, amount, envelope_id}` |
+| Put the envelopes in a new order (same for everyone; list them all, not the piggy) | `dura envelopes order gas groceries transport airtime` | `PUT /households/:id/envelopes/order {envelope_ids}` (`409 arrangement_stale`: re-read and retry) |
 | Undo anything | `dura undo 22` | `POST /households/:id/entries/22/reverse` |
 | A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
 

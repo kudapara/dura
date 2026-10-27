@@ -58,6 +58,8 @@ dura discard 12
 
 Also: `envelopes [--all]`, `envelopes add NAME --budget 40 --emoji 💊`,
 `envelopes edit REF --budget 45`, `envelopes archive REF`, `envelope REF`,
+`envelopes order gas groceries transport airtime` (every envelope, top to
+bottom; the order is the same for everyone in the household),
 `sources`, `sources add NAME`, `members`, `ious`, `tokens`, `tokens revoke ID`,
 `whoami`, `logout [--revoke]`, and `dura api METHOD PATH [JSON]` for anything else.
 `dura help COMMAND` shows the options.
