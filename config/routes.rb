@@ -29,6 +29,8 @@ Rails.application.routes.draw do
   get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe
   post "digest/unsubscribe" => "digest_unsubscribes#create"
   resource :digest_subscription, only: :update
+  # How the table looks to the signed-in user (Settings). Per user, web only.
+  resource :table_style, only: :update
   resources :devices, only: :destroy
 
   # Household-scoped (Current.household). Every controller below loads records

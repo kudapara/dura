@@ -27,7 +27,8 @@
   <% end %>
   <%= render "tables/ious", household: Current.household, snapshot: @snapshot %>
 
-  <section class="tbl" aria-label="Envelopes">
+  <%# Per-user style on the container only: the cards are the same HTML for every member (Ledger::Broadcaster). %>
+  <section class="tbl" aria-label="Envelopes" data-table-style="<%= Current.user.table_layout %>">
     <% @snapshot.spendable.each do |envelope| %>
       <%= render "tables/envelope_card", envelope: envelope, household: Current.household, snapshot: @snapshot %>
     <% end %>

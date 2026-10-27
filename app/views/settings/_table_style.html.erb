@@ -1,0 +1,25 @@
+<%# Per-user table style picker (User#table_style). Saves on change without leaving Settings. %>
+<% status = local_assigns[:status] %>
+<div class="card" id="table-style">
+  <h2>Table style <span class="just-you">Just for you</span></h2>
+  <p class="note">How your envelopes sit on the table, in every household you open. Others at the table keep their own style.</p>
+  <%= form_with url: table_style_path, method: :patch, class: "styles-form", data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+    <fieldset class="styles">
+      <legend class="sr-only">Table style</legend>
+      <% User::PICKABLE_TABLE_STYLES.each do |style| %>
+        <label class="style-opt" id="table-style-<%= style %>">
+          <%= radio_button_tag :table_style, style, user.table_layout == style %>
+          <span class="tsp tsp-<%= style %>" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="style-name"><%= style.capitalize %></span>
+          <span class="style-hint"><%= { "scattered" => "Tossed on the table", "neat" => "Lined up straight", "list" => "One row each" }.fetch(style) %></span>
+        </label>
+      <% end %>
+    </fieldset>
+    <noscript><button type="submit" class="btn full">Save table style</button></noscript>
+  <% end %>
+  <% if status == :saved %>
+    <p class="note saved" role="status"><%= icon "check-circle" %>Saved. Your table is <%= user.table_layout.capitalize %>.</p>
+  <% elsif status == :invalid %>
+    <p class="err" role="alert">Pick one of the table styles.</p>
+  <% end %>
+</div>
