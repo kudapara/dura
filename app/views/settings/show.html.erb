@@ -35,7 +35,7 @@
       <p class="small">Archived: <%= @archived.map(&:name).to_sentence %></p>
     <% end %>
     <%= link_to "+ New envelope", new_envelope_path, class: "btn full" %>
-    <% if @envelopes.size > 1 %><%= link_to safe_join([ icon("arrows-down-up"), "Arrange envelopes" ]), arrangement_path, class: "btn full" %><% end %>
+    <% if @envelopes.size > 1 %><%= link_to safe_join([ icon("arrows-down-up"), "Arrange envelopes and groups" ]), arrangement_path, class: "btn full" %><% end %>
   </div>
 
   <%= render "settings/table_style", user: Current.user %>

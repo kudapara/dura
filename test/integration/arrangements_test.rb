@@ -112,7 +112,7 @@ class ArrangementsTest < ActionDispatch::IntegrationTest
     assert_select "#table_header a.arrange-btn[href='#{arrangement_path}']", text: "Arrange"
 
     get settings_path
-    assert_select "#envelopes a[href='#{arrangement_path}']", text: "Arrange envelopes"
+    assert_select "#envelopes a[href='#{arrangement_path}']", text: "Arrange envelopes and groups"
     assert_select "#envelopes button[aria-label^='Move']", count: 0
     assert_select "#table-style .just-you", text: "Just for you"
   end
