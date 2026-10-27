@@ -648,9 +648,11 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 /* Scattered is exaggerated (steep tilts, overlapping) so it reads apart from Neat at a glance. */
 .tsp-scattered i:nth-child(1){transform:translate(2px,3px) rotate(-14deg)}.tsp-scattered i:nth-child(2){transform:translate(-5px,-1px) rotate(11deg)}
 .tsp-scattered i:nth-child(3){transform:translate(6px,-5px) rotate(9deg)}.tsp-scattered i:nth-child(4){transform:translate(-4px,-7px) rotate(-12deg)}
-.tsp-groups{gap:3px 6px}
+/* Groups: two mini-sections, each a header bar over two envelopes. */
+.tsp-groups{gap:3px 6px;padding:2px 3px}
 .tsp-groups i{height:10px}
-.tsp-groups i:nth-child(1),.tsp-groups i:nth-child(4){grid-column:1/-1;height:3px;width:60%;background:var(--ink-soft);box-shadow:none;border-radius:2px}
+.tsp-groups i:nth-child(3n+1){grid-column:1/-1;height:4px;width:62%;background:var(--ink);box-shadow:none;border-radius:2px}
+.tsp-groups i:nth-child(4){margin-top:3px}
 .tsp-list{grid-template-columns:1fr;gap:4px}
 .tsp-list i{height:7px;background:var(--paper);border-left:4px solid var(--kraft-d)}
 .saved{display:flex;align-items:center;gap:6px;color:var(--pos);font-weight:600}
@@ -690,9 +692,13 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .agroup .ahead h3:focus{outline:none}
 .agroup .ahint{margin-left:auto;font-size:.78rem;color:var(--ink-soft)}
 .agroup .ggrip{display:grid;place-items:center;width:40px;min-height:48px;margin-left:-6px;color:var(--ink-soft);font-size:1.3rem;cursor:grab;touch-action:none;flex:none}
-.agroup .gname{flex:1;min-width:0;min-height:44px;padding:6px 8px;font-family:var(--hand);font-weight:700;font-size:1.2rem;border-color:transparent;background:transparent}
-@media (hover:hover){.agroup .gname:hover{border-color:var(--line-strong)}}
-.agroup .gname:focus{background:var(--sheet)}
+.agroup .gfield{position:relative;flex:1;min-width:0;display:flex}
+.agroup .gname{flex:1;min-width:0;min-height:44px;padding:6px 30px 6px 8px;font-family:var(--hand);font-weight:700;font-size:1.2rem;
+  border-color:transparent;border-bottom:1.5px dashed var(--line-strong);border-radius:var(--r-md) var(--r-md) 0 0;background:transparent}
+@media (hover:hover){.agroup .gname:hover{border-color:var(--line-strong);border-bottom-style:solid;border-radius:var(--r-md)}}
+.agroup .gname:focus{background:var(--sheet);border-color:var(--ink-soft);border-bottom-style:solid;border-radius:var(--r-md)}
+.agroup .gpen{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--ink-soft);font-size:1rem;pointer-events:none}
+.agroup .gdel{margin-left:6px}
 .agroup .del{min-width:44px;min-height:44px;padding:0}
 .agroup .gdel{color:var(--neg)}
 .agroup .gerr{margin:0 0 6px 40px}

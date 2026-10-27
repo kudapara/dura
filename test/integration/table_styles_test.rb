@@ -77,6 +77,9 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_select "#table-style input[type=radio]", 4
     assert_select "#table-style h2", /Just for you/
+    # The Groups preview draws two sections (header + two envelopes, twice).
+    assert_select "#table-style .tsp-groups i", 6
+    assert_select "#table-style .tsp-neat i", 4
 
     patch table_style_path, params: { table_style: "groups" }
     assert_equal "groups", @kuda.reload.table_style

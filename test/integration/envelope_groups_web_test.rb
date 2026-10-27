@@ -102,6 +102,8 @@ class EnvelopeGroupsWebTest < ActionDispatch::IntegrationTest
     get arrangement_path
     assert_select ".arrange-page.has-groups"
     assert_select "#arrange-group-#{bills.id} input.gname[value=Bills][form=rename-group-#{bills.id}]"
+    # Editable at rest on every device: a decorative pencil sits right after the field.
+    assert_select "#arrange-group-#{bills.id} .gfield input.gname + svg.ico.gpen[aria-hidden=true]"
     assert_select "#arrange-group-#{bills.id} input[name='groups[0][id]'][value='#{bills.id}']"
     assert_select "#arrange-group-#{bills.id} input[name='groups[0][envelope_ids][]'][value='#{@gas.id}']"
     assert_equal [ @groceries, @transport, @airtime ].map { it.id.to_s }, css_select("input[name='ungrouped_envelope_ids[]']").map { it["value"] }

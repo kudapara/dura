@@ -7,9 +7,13 @@
     <span class="grip ggrip" aria-hidden="true" title="Drag to move the group"><%= icon "dots-six-vertical" %></span>
     <%= hidden_field_tag "groups[#{index}][id]", group.id, id: nil, data: { role: "group-id" } %>
     <label class="sr-only" id="arrange-group-<%= group.id %>-label" for="group-<%= group.id %>-name">Group name</label>
-    <input class="inp gname" type="text" id="group-<%= group.id %>-name" name="envelope_group[name]" form="rename-group-<%= group.id %>"
-           value="<%= group.name %>" maxlength="<%= EnvelopeGroup::NAME_LENGTH %>" required autocomplete="off"
-           aria-describedby="group-<%= group.id %>-error" data-action="change->arrange#rename">
+    <%# Visibly editable at rest (phones have no hover): dashed underline + pencil. %>
+    <span class="gfield">
+      <input class="inp gname" type="text" id="group-<%= group.id %>-name" name="envelope_group[name]" form="rename-group-<%= group.id %>"
+             value="<%= group.name %>" maxlength="<%= EnvelopeGroup::NAME_LENGTH %>" required autocomplete="off"
+             aria-describedby="group-<%= group.id %>-error" data-action="change->arrange#rename">
+      <%= icon "pencil-simple", css: "gpen" %>
+    </span>
     <button type="submit" name="nudge" value="g<%= group.id %>:up" class="del" data-gdir="up" data-action="arrange#groupUp"
             aria-label="Move the <%= group.name %> group up" <%= "disabled" if first %>><%= icon "caret-up" %></button>
     <button type="submit" name="nudge" value="g<%= group.id %>:down" class="del" data-gdir="down" data-action="arrange#groupDown"
