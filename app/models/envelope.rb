@@ -10,6 +10,9 @@ class Envelope < ApplicationRecord
   ].freeze
 
   belongs_to :household
+  # At most one group, always one of this household's (BRIEF R5/R8; the DB
+  # enforces the household match too). Archiving keeps the group.
+  belongs_to :envelope_group, optional: true
 
   normalizes :name, with: ->(n) { n.to_s.strip }
   normalizes :emoji, with: ->(e) { e.to_s.strip }
@@ -19,6 +22,9 @@ class Envelope < ApplicationRecord
   validates :kind, inclusion: { in: KINDS }
   validates :color, format: { with: /\A#\h{6}\z/ }
   validates :monthly_budget_cents, :goal_cents, numericality: { greater_than_or_equal_to: 0, only_integer: true }
+  validate :group_in_household
+
+  after_update_commit -> { household.broadcast_table_refresh }, if: :saved_change_to_envelope_group_id?
 
   scope :active, -> { where(archived_at: nil) }
   scope :ordered, -> { order(:position, :id) }
@@ -43,6 +49,15 @@ class Envelope < ApplicationRecord
   def account_key = id.to_s
 
   private
+    def group_in_household
+      return if envelope_group_id.nil?
+      if piggy?
+        errors.add(:envelope_group, "can't hold the piggy bank")
+      elsif envelope_group.nil? || envelope_group.household_id != household_id
+        errors.add(:envelope_group, "must be one of this household's groups")
+      end
+    end
+
     def assign_position
       self.position = (household.envelopes.maximum(:position) || -1) + 1 if position.to_i.zero?
     end
