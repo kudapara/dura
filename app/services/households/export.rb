@@ -30,7 +30,8 @@ module Households
         household: @household.slice(:name, :currency_code, :currency_symbol, :time_zone, :month_start_day),
         exported_at: Time.current.iso8601,
         members: @household.memberships.includes(:user).map { |m| { first_name: m.user.display_name, role: m.role } },
-        envelopes: @household.envelopes.ordered.map { |e| e.slice(:id, :name, :emoji, :color, :kind, :monthly_budget_cents, :goal_cents, :goal_name, :position, :archived_at, :balance_cents) },
+        envelopes: @household.envelopes.ordered.map { |e| e.slice(:id, :name, :emoji, :color, :kind, :monthly_budget_cents, :goal_cents, :goal_name, :position, :envelope_group_id, :archived_at, :balance_cents) },
+        envelope_groups: @household.envelope_groups.ordered.map { |g| g.slice(:id, :name, :position) },
         funding_sources: @household.funding_sources.map { |f| f.slice(:id, :name, :archived_at) },
         entries: entries.map do |e|
           {

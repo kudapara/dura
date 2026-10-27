@@ -55,6 +55,11 @@ module Api
           attrs = params.permit(:name, :emoji, :color).to_h.symbolize_keys
           budget = cents_param(:monthly_budget)
           attrs[:monthly_budget_cents] = budget unless budget.nil?
+          # group_id: one of this household's groups (another's is a 404), or
+          # null / "" for no group.
+          if params.key?(:group_id)
+            attrs[:envelope_group_id] = params[:group_id].presence && household.envelope_groups.find(params[:group_id]).id
+          end
           if @envelope&.piggy?
             goal = cents_param(:goal)
             attrs[:goal_cents] = goal unless goal.nil?

@@ -53,6 +53,7 @@ module Api
           **amount(:saved_this_month, snapshot.saved_cents)
         },
         envelopes: snapshot.envelopes.map { |e| envelope(e) },
+        groups: envelope_groups,
         ious: ious,
         receipts_to_check: household.receipt_scans.to_check.count,
         streak_days: snapshot.streak_days
@@ -66,7 +67,7 @@ module Api
     def envelope(e)
       data = {
         id: e.id, name: e.name, emoji: e.emoji.presence, kind: e.kind, color: e.color, position: e.position,
-        archived: e.archived?, **amount(:balance, e.balance_cents)
+        group_id: e.envelope_group_id, archived: e.archived?, **amount(:balance, e.balance_cents)
       }
       if e.piggy?
         data.merge!(goal_name: e.goal_name, **amount(:goal, e.goal_cents))
@@ -93,6 +94,23 @@ module Api
         **amount(:amount, i.amount_cents),
         summary: "#{debtor&.name} owes #{creditor&.name} #{money(i.amount_cents)}"
       }
+    end
+
+    # A named section of the table (BRIEF R5). envelope_ids are its active
+    # envelopes in table order; cash is what they hold between them.
+    def envelope_group(g)
+      inside = snapshot.spendable.select { |e| e.envelope_group_id == g.id }
+      { id: g.id, name: g.name, position: g.position, envelope_ids: inside.map(&:id), envelope_count: inside.size,
+        **amount(:cash, inside.sum(&:balance_cents)) }
+    end
+
+    def envelope_groups
+      household.envelope_groups.ordered.map { |g| envelope_group(g) }
+    end
+
+    # The whole arrangement: groups in order, then the envelopes in no group.
+    def arrangement
+      { groups: envelope_groups, ungrouped_envelope_ids: snapshot.spendable.reject(&:envelope_group_id).map(&:id) }
     end
 
     def funding_source(f)

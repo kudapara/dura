@@ -119,6 +119,9 @@ Rails.application.routes.draw do
         resources :envelopes, only: %i[index show create update destroy] do
           put :order, on: :collection, action: :arrange
         end
+        resources :envelope_groups, only: %i[index show create update destroy] do
+          put :order, on: :collection, action: :arrange
+        end
         resources :funding_sources, only: %i[index create update destroy]
         resources :spends, only: :create
         resources :cash_ins, only: :create
