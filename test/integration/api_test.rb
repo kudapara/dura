@@ -144,6 +144,63 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal "ledger_error", response.parsed_body.dig("error", "code")
   end
 
+  test "envelope order: PUT the whole list, get the envelopes back in order" do
+    gas, airtime = env(@household, "Gas"), env(@household, "Airtime & data")
+    ids = [ airtime.id, @transport.id, gas.id, @groceries.id ]
+    assert_turbo_stream_broadcasts([ @household, :ledger ], count: 1) do
+      api(:put, hh("/envelopes/order"), params: { envelope_ids: ids })
+    end
+    assert_response :ok
+    data = response.parsed_body["data"]
+    assert_equal ids, data.map { |e| e["id"] }
+    assert_equal [ 1, 2, 3, 4 ], data.map { |e| e["position"] }
+    assert_equal ids, api(:get, hh("/envelopes"))["data"].reject { |e| e["kind"] == "piggy" }.map { |e| e["id"] }
+    assert_equal 1000, @household.envelopes.find_by!(kind: "piggy").position
+  end
+
+  test "envelope order: a stale list is a 409 with the current ids; nothing is written" do
+    before = @household.envelopes.spendable.ordered.ids
+    pharmacy = api(:post, hh("/envelopes"), params: { name: "Pharmacy" }).dig("data", "id")
+    api(:put, hh("/envelopes/order"), params: { envelope_ids: before.reverse }, headers: { "Idempotency-Key" => "order-1" })
+    assert_response :conflict
+    error = response.parsed_body["error"]
+    assert_equal "arrangement_stale", error["code"]
+    assert_equal before + [ pharmacy ], error.dig("details", "envelope_ids")
+    assert_equal before + [ pharmacy ], @household.envelopes.spendable.ordered.ids
+    # Nothing was written, so the key is free for the retry with the fresh list.
+    assert_not IdempotencyKey.exists?(key: "order-1")
+  end
+
+  test "envelope order: unknown, foreign, piggy or duplicate ids are 422s; another household is a 404" do
+    theirs = create_household(name: "Theirs")
+    mine = @household.envelopes.spendable.ordered.ids
+    piggy = @household.envelopes.find_by!(kind: "piggy").id
+    [ mine + [ env(theirs, "Gas").id ], mine + [ 999_999 ], mine + [ piggy ], mine + [ mine.first ], [ "groceries" ] ].each do |list|
+      api(:put, hh("/envelopes/order"), params: { envelope_ids: list })
+      assert_response :unprocessable_entity
+      assert_equal "invalid_envelope_ids", response.parsed_body.dig("error", "code")
+    end
+    api(:put, hh("/envelopes/order"), params: {})
+    assert_response :bad_request
+
+    their_ids = theirs.envelopes.spendable.ordered.ids
+    api(:put, "/households/#{theirs.id}/envelopes/order", params: { envelope_ids: their_ids.reverse })
+    assert_response :not_found
+    assert_equal mine, @household.envelopes.spendable.ordered.ids
+    assert_equal their_ids, theirs.envelopes.spendable.ordered.ids
+  end
+
+  test "envelope order: a retried PUT with the same Idempotency-Key is replayed" do
+    ids = @household.envelopes.spendable.ordered.ids.reverse
+    headers = { "Idempotency-Key" => "arrange-1" }
+    first = api(:put, hh("/envelopes/order"), params: { envelope_ids: ids }, headers: headers)
+    assert_response :ok
+    second = api(:put, hh("/envelopes/order"), params: { envelope_ids: ids }, headers: headers)
+    assert_response :ok
+    assert_equal "true", response.headers["Idempotent-Replayed"]
+    assert_equal first, second
+  end
+
   test "cash in with splits as a list or an object, units or cents" do
     source = @household.funding_sources.first
     body = api(:post, hh("/cash_ins"), params: {

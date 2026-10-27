@@ -3,6 +3,13 @@ module Api
     class EnvelopesController < HouseholdController
       before_action :set_envelope, only: %i[show update destroy]
 
+      # Raised (not rendered in the action) so Idempotent releases the key:
+      # a stale or bad list wrote nothing and may be retried with the same key.
+      rescue_from Envelopes::Arrange::Stale do |e|
+        render_error(:conflict, "arrangement_stale", e.message, details: { envelope_ids: e.current_ids })
+      end
+      rescue_from Envelopes::Arrange::Invalid, with: ->(e) { render_error(:unprocessable_entity, "invalid_envelope_ids", e.message) }
+
       def index
         scope = params[:include_archived].to_s == "true" ? household.envelopes.ordered : household.envelopes.active.ordered
         render_data(scope.map { |e| serializer.envelope(e) })
@@ -29,6 +36,14 @@ module Api
       def destroy
         @envelope.archive!
         render_data(fresh_serializer.envelope(@envelope))
+      end
+
+      # PUT /envelopes/order {"envelope_ids": [...]}: the full list of active
+      # spendable envelopes, top to bottom. Same for everyone in the household.
+      def arrange
+        envelopes = Envelopes::Arrange.call(household: household, envelope_ids: params.fetch(:envelope_ids))
+        s = fresh_serializer
+        render_data(envelopes.map { |e| s.envelope(e) })
       end
 
       private
