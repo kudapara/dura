@@ -57,12 +57,13 @@ class EnvelopesController < ApplicationController
       permitted
     end
 
+    # One step up or down in Settings: the same save as /arrange (one code path).
     def reorder(direction)
       list = Current.household.envelopes.spendable.ordered.to_a
       index = list.index(@envelope) or return
-      other = list[direction == "up" ? index - 1 : index + 1]
-      return if other.nil? || (direction == "up" && index.zero?)
-      list[index], list[list.index(other)] = other, @envelope
-      Envelope.transaction { list.each_with_index { |e, i| e.update_columns(position: i + 1) } }
+      other = direction == "up" ? index - 1 : index + 1
+      return if other.negative? || other >= list.size
+      list[index], list[other] = list[other], list[index]
+      Envelopes::Arrange.call(household: Current.household, envelope_ids: list.map(&:id))
     end
 end
