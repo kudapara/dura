@@ -19,6 +19,8 @@ class ArrangeSystemTest < ApplicationSystemTestCase
   # Sortable runs in fallback (pointer) mode, so drive the real mouse in steps.
   def drag(from, to)
     mouse = page.driver.browser.mouse
+    # Clear of the sticky Done bar, like a person would scroll first.
+    execute_script("document.querySelector(#{from.to_json}).scrollIntoView({block: 'center'})")
     a = center(from)
     b = center(to)
     mouse.move(x: a[0], y: a[1])
