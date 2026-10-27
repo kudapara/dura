@@ -576,3 +576,56 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 @media (display-mode:standalone){.install-card{display:none}}
 /* The install UI toggles parts with the hidden attribute; keep display rules above from overriding it. */
 .install-card [hidden],#install [hidden],.install-card[hidden]{display:none!important}
+
+/* ---------- table styles (User#table_style, per user) ----------
+   section.tbl[data-table-style] switches the look; the card markup is the same
+   for everyone (Ledger::Broadcaster), so every style is CSS only.
+   scattered = the tilted cards above, unchanged. neat = the same cards, straight.
+   list = one compact row per envelope (.lrow + .cap). */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.slot .lrow,.slot .lover{display:none}
+
+/* neat: every tilt 0, tag and its tape included. !important beats the inline --tilt. */
+.tbl[data-table-style="neat"] .slot{--tilt:0deg!important}
+.tbl[data-table-style="neat"] .tag{transform:none}
+.tbl[data-table-style="neat"] .tag::before{transform:translateX(-50%)}
+.tbl[data-table-style="neat"] .overstamp{transform:none}
+
+/* list: one paper row per envelope; the whole row is the link to the sheet */
+.tbl[data-table-style="list"]{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:18px;perspective:none}
+.tbl[data-table-style="list"] .slot{--tilt:0deg!important;display:grid;grid-template-columns:40px minmax(0,1fr) auto;column-gap:12px;row-gap:4px;align-items:center;
+  min-height:60px;padding:10px 14px 10px 10px;border-radius:var(--r-md);background:var(--paper);color:#2A2118;box-shadow:var(--shadow-sm);
+  border-left:6px solid var(--c,var(--kraft))}
+@media (hover:hover){.tbl[data-table-style="list"] .slot:hover{transform:translateY(-1px)}}
+.tbl[data-table-style="list"] .slot:active{transform:scale(.99)}
+.tbl[data-table-style="list"] .env{display:none}
+.tbl[data-table-style="list"] .lrow{display:contents}
+.tbl[data-table-style="list"] .lemo{grid-row:1/span 3;align-self:center;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;font-size:1.3rem;
+  background:color-mix(in srgb,var(--c,var(--kraft)) 35%,#fff)}
+.tbl[data-table-style="list"] .lname{grid-column:2;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--hand);font-weight:700;font-size:1.15rem;line-height:1.15;color:var(--marker)}
+.tbl[data-table-style="list"] .lbal{grid-column:3;grid-row:1;font-weight:800;font-size:1.15rem;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#2A2118}
+.tbl[data-table-style="list"] .lbar{grid-column:2/4;grid-row:2;margin:0;height:4px}
+.tbl[data-table-style="list"] .cap{grid-column:2/4;margin:0;font-size:.78rem;color:#5A4632;line-height:1.2}
+.tbl[data-table-style="list"] .lover{display:inline;color:var(--stamp);font-weight:800}
+.tbl[data-table-style="list"] .addenv{aspect-ratio:auto;min-height:52px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:1.05rem}
+:root[data-theme="dark"] .tbl[data-table-style="list"] .slot{filter:brightness(.9) saturate(.95)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tbl[data-table-style="list"] .slot{filter:brightness(.9) saturate(.95)}}
+
+/* Settings picker: three options with a tiny drawing of each style */
+.card h2 .just-you{font-size:.72rem;font-weight:700;color:var(--ink-soft);background:color-mix(in srgb,var(--kraft) 28%,transparent);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.styles{border:0;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.style-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:10px 6px 9px;border:1.5px solid var(--line-strong);border-radius:var(--r-md);
+  background:var(--sheet);cursor:pointer;text-align:center;transition:border-color .2s var(--ease),background-color .2s var(--ease)}
+.style-opt input{position:absolute;opacity:0;pointer-events:none}
+@media (hover:hover){.style-opt:hover{border-color:var(--ink-soft)}}
+.style-opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);background:color-mix(in srgb,var(--kraft) 14%,var(--sheet))}
+.style-opt:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.style-name{font-weight:700;font-size:.92rem}
+.style-hint{font-size:.72rem;color:var(--ink-soft);line-height:1.2}
+.tsp{width:64px;height:44px;display:grid;grid-template-columns:1fr 1fr;gap:5px 6px;padding:3px;align-content:center}
+.tsp i{display:block;height:15px;border-radius:2px;background:var(--kraft);box-shadow:0 2px 3px -1px rgba(60,30,5,.45)}
+.tsp-scattered i:nth-child(1){transform:rotate(-7deg)}.tsp-scattered i:nth-child(2){transform:rotate(5deg)}
+.tsp-scattered i:nth-child(3){transform:rotate(4deg)}.tsp-scattered i:nth-child(4){transform:rotate(-6deg)}
+.tsp-list{grid-template-columns:1fr;gap:4px}
+.tsp-list i{height:7px;background:var(--paper);border-left:4px solid var(--kraft-d)}
+.saved{display:flex;align-items:center;gap:6px;color:var(--pos);font-weight:600}

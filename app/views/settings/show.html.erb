@@ -39,6 +39,8 @@
     <%= link_to "+ New envelope", new_envelope_path, class: "btn full" %>
   </div>
 
+  <%= render "settings/table_style", user: Current.user %>
+
   <% if Receipts::Inbox.enabled? %>
     <div class="card" id="receipts">
       <h2>Email receipts</h2>

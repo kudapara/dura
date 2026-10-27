@@ -34,6 +34,23 @@ class User < ApplicationRecord
     update_column(:weekly_digest_opted_out_at, nil)
   end
 
+  # How the table looks to this person, in every household they open (pockets
+  # included). Display only and per user: in a shared household one member's
+  # choice never changes another's table. The cards themselves are the same
+  # HTML for everyone (Ledger::Broadcaster pushes one render to all members);
+  # the style is a data attribute on the table container, switched by CSS.
+  TABLE_STYLES = %w[scattered neat list groups].freeze
+  # Offered in Settings. "groups" is stored but not offered until the Groups
+  # style ships; until then it renders as Neat.
+  PICKABLE_TABLE_STYLES = %w[scattered neat list].freeze
+
+  validates :table_style, inclusion: { in: TABLE_STYLES }
+
+  # The style the table is drawn in (data-table-style on section.tbl).
+  def table_layout
+    table_style == "groups" ? "neat" : table_style
+  end
+
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :first_name, with: ->(n) { n.to_s.strip }
 
