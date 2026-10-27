@@ -6,6 +6,11 @@
   </div>
   <label class="f" for="envelope_monthly_budget">Monthly budget</label>
   <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{Current.household.currency_symbol}0" %>
+  <% groups = Current.household.envelope_groups.ordered %>
+  <% if groups.any? && !envelope.piggy? %>
+    <%= f.label :envelope_group_id, "Group", class: "f" %>
+    <%= f.select :envelope_group_id, groups.map { [ it.name, it.id ] }, { include_blank: "No group (Other)" }, class: "inp" %>
+  <% end %>
   <fieldset class="bare">
     <legend class="f">Paper colour</legend>
     <div class="swatches">

@@ -1,0 +1,26 @@
+<%# One group on /arrange: its name (renames on change, through its own form,
+    see _group_forms), up/down and delete, then its envelopes. Envelopes can be
+    dragged in and out; the group by its handle. %>
+<section class="agroup" id="arrange-group-<%= group.id %>" data-group-id="<%= group.id %>" data-name="<%= group.name %>"
+         data-arrange-target="section" aria-labelledby="arrange-group-<%= group.id %>-label">
+  <div class="ahead">
+    <span class="grip ggrip" aria-hidden="true" title="Drag to move the group"><%= icon "dots-six-vertical" %></span>
+    <%= hidden_field_tag "groups[#{index}][id]", group.id, id: nil, data: { role: "group-id" } %>
+    <label class="sr-only" id="arrange-group-<%= group.id %>-label" for="group-<%= group.id %>-name">Group name</label>
+    <input class="inp gname" type="text" id="group-<%= group.id %>-name" name="envelope_group[name]" form="rename-group-<%= group.id %>"
+           value="<%= group.name %>" maxlength="<%= EnvelopeGroup::NAME_LENGTH %>" required autocomplete="off"
+           aria-describedby="group-<%= group.id %>-error" data-action="change->arrange#rename">
+    <button type="submit" name="nudge" value="g<%= group.id %>:up" class="del" data-gdir="up" data-action="arrange#groupUp"
+            aria-label="Move the <%= group.name %> group up" <%= "disabled" if first %>><%= icon "caret-up" %></button>
+    <button type="submit" name="nudge" value="g<%= group.id %>:down" class="del" data-gdir="down" data-action="arrange#groupDown"
+            aria-label="Move the <%= group.name %> group down" <%= "disabled" if last %>><%= icon "caret-down" %></button>
+    <button type="submit" form="delete-group-<%= group.id %>" class="del gdel" aria-label="Delete the <%= group.name %> group"><%= icon "trash" %></button>
+  </div>
+  <%= render "envelope_groups/error", group: group %>
+  <ol class="arrange-list" data-arrange-target="list" data-empty="Drag envelopes here">
+    <% envelopes.each_with_index do |e, i| %>
+      <%= render "arrangements/row", envelope: e, field: "groups[#{index}][envelope_ids][]",
+            first: local_assigns[:first] && i.zero?, last: false %>
+    <% end %>
+  </ol>
+</section>

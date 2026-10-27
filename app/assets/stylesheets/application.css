@@ -586,10 +586,30 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 .slot .lrow,.slot .lover{display:none}
 
 /* neat: every tilt 0, tag and its tape included. !important beats the inline --tilt. */
-.tbl[data-table-style="neat"] .slot{--tilt:0deg!important}
-.tbl[data-table-style="neat"] .tag{transform:none}
-.tbl[data-table-style="neat"] .tag::before{transform:translateX(-50%)}
-.tbl[data-table-style="neat"] .overstamp{transform:none}
+/* groups uses the neat cards inside its sections. */
+.tbl:is([data-table-style="neat"],[data-table-style="groups"]) .slot{--tilt:0deg!important}
+.tbl:is([data-table-style="neat"],[data-table-style="groups"]) .tag{transform:none}
+.tbl:is([data-table-style="neat"],[data-table-style="groups"]) .tag::before{transform:translateX(-50%)}
+.tbl:is([data-table-style="neat"],[data-table-style="groups"]) .overstamp{transform:none}
+
+/* groups: one collapsible section per group, "Other" last. The section is a
+   container concern; the cards inside are the same markup as every style. */
+.tbl[data-table-style="groups"]{display:block;perspective:none}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px;perspective:900px;align-items:start}
+.tsec{margin-top:14px;border-top:1.5px solid var(--line-strong)}
+.tsec:first-of-type{margin-top:0}
+.tsec > .tgrid{padding:14px 0 10px}
+.tsec-head{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 2px;cursor:pointer;list-style:none;border-radius:var(--r-sm);-webkit-tap-highlight-color:transparent}
+.tsec-head::-webkit-details-marker{display:none}
+.tsec-head:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tsec-name{font-family:var(--hand);font-weight:700;font-size:1.35rem;line-height:1.1;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsec-meta{margin-left:auto;flex:none;font-size:.82rem;font-weight:600;color:var(--ink-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tsec-caret{flex:none;font-size:1.1rem;color:var(--ink-soft);transition:transform .2s var(--ease)}
+.tsec:not([open]) .tsec-caret{transform:rotate(-90deg)}
+.tsec-none{grid-column:1/-1;margin:0;font-size:.9rem;color:var(--ink-soft)}
+.tadd{margin-top:18px}
+.tgroups-empty{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 18px;font-size:.92rem;color:var(--ink-soft);line-height:1.4}
+.tgroups-empty .arrange-btn{margin-top:0}
 
 /* list: one paper row per envelope; the whole row is the link to the sheet */
 .tbl[data-table-style="list"]{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:18px;perspective:none}
@@ -613,7 +633,8 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 
 /* Settings picker: three options with a tiny drawing of each style */
 .card h2 .just-you{font-size:.72rem;font-weight:700;color:var(--ink-soft);background:color-mix(in srgb,var(--kraft) 28%,transparent);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
-.styles{border:0;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.styles{border:0;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:560px){.styles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .style-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;padding:10px 6px 9px;border:1.5px solid var(--line-strong);border-radius:var(--r-md);
   background:var(--sheet);cursor:pointer;text-align:center;transition:border-color .2s var(--ease),background-color .2s var(--ease)}
 .style-opt input{position:absolute;opacity:0;pointer-events:none}
@@ -621,11 +642,15 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 .style-opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);background:color-mix(in srgb,var(--kraft) 14%,var(--sheet))}
 .style-opt:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
 .style-name{font-weight:700;font-size:.92rem}
-.style-hint{font-size:.72rem;color:var(--ink-soft);line-height:1.2}
+.style-hint{font-size:.72rem;color:var(--ink-soft);line-height:1.2;white-space:nowrap}
 .tsp{width:64px;height:44px;display:grid;grid-template-columns:1fr 1fr;gap:5px 6px;padding:3px;align-content:center}
 .tsp i{display:block;height:15px;border-radius:2px;background:var(--kraft);box-shadow:0 2px 3px -1px rgba(60,30,5,.45)}
-.tsp-scattered i:nth-child(1){transform:rotate(-7deg)}.tsp-scattered i:nth-child(2){transform:rotate(5deg)}
-.tsp-scattered i:nth-child(3){transform:rotate(4deg)}.tsp-scattered i:nth-child(4){transform:rotate(-6deg)}
+/* Scattered is exaggerated (steep tilts, overlapping) so it reads apart from Neat at a glance. */
+.tsp-scattered i:nth-child(1){transform:translate(2px,3px) rotate(-14deg)}.tsp-scattered i:nth-child(2){transform:translate(-5px,-1px) rotate(11deg)}
+.tsp-scattered i:nth-child(3){transform:translate(6px,-5px) rotate(9deg)}.tsp-scattered i:nth-child(4){transform:translate(-4px,-7px) rotate(-12deg)}
+.tsp-groups{gap:3px 6px}
+.tsp-groups i{height:10px}
+.tsp-groups i:nth-child(1),.tsp-groups i:nth-child(4){grid-column:1/-1;height:3px;width:60%;background:var(--ink-soft);box-shadow:none;border-radius:2px}
 .tsp-list{grid-template-columns:1fr;gap:4px}
 .tsp-list i{height:7px;background:var(--paper);border-left:4px solid var(--kraft-d)}
 .saved{display:flex;align-items:center;gap:6px;color:var(--pos);font-weight:600}
@@ -645,6 +670,41 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 .arow .aname{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
 .arow .aname small{display:block;font-weight:500;font-size:.78rem;color:var(--ink-soft)}
 .arow .del{min-width:44px;min-height:44px;padding:0}
-.arow.is-chosen{box-shadow:var(--shadow-sm);border-radius:var(--r-md)}
-.arow.is-ghost{opacity:.4;background:color-mix(in srgb,var(--kraft) 18%,var(--sheet))}
-.arrange-done{position:sticky;bottom:0;margin:6px -16px -16px;padding:0 16px 16px;background:linear-gradient(to bottom,transparent,var(--sheet) 14px);border-radius:0 0 var(--r-lg) var(--r-lg)}
+/* Drag: the gap where the row will land keeps the full row height, as a dashed
+   outline; only the copy under the finger looks lifted; every other row stays opaque. */
+.arow.is-ghost,.agroup.is-ghost{opacity:1;background:color-mix(in srgb,var(--kraft) 12%,var(--sheet));outline:2px dashed var(--ink-soft);outline-offset:-2px;border-radius:var(--r-md);border-bottom-color:transparent}
+.arow.is-ghost > *,.agroup.is-ghost > *{visibility:hidden}
+.is-dragging{opacity:1!important;background:var(--sheet);border-radius:var(--r-md);border-bottom:0;
+  box-shadow:0 1px 0 rgba(70,40,15,.08),0 14px 28px -10px rgba(70,40,15,.55);z-index:1000}
+/* Done stays in reach while the list scrolls; the page leaves the bar's height
+   below it so the last row always scrolls clear of the bar. */
+.arrange{--done-h:78px}
+.arrange-done{position:sticky;bottom:0;margin:6px -16px -16px;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--sheet) 14px);border-radius:0 0 var(--r-lg) var(--r-lg)}
+html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
+
+/* Arrange in groups */
+.agroups{margin-top:12px}
+.agroup{margin-top:10px;padding:2px 0 4px;border-top:1.5px solid var(--line-strong);background:var(--sheet)}
+.agroup .ahead{display:flex;align-items:center;gap:6px;min-height:56px}
+.agroup .ahead h3{margin:0;font-family:var(--hand);font-size:1.25rem;line-height:1.1}
+.agroup .ahead h3:focus{outline:none}
+.agroup .ahint{margin-left:auto;font-size:.78rem;color:var(--ink-soft)}
+.agroup .ggrip{display:grid;place-items:center;width:40px;min-height:48px;margin-left:-6px;color:var(--ink-soft);font-size:1.3rem;cursor:grab;touch-action:none;flex:none}
+.agroup .gname{flex:1;min-width:0;min-height:44px;padding:6px 8px;font-family:var(--hand);font-weight:700;font-size:1.2rem;border-color:transparent;background:transparent}
+@media (hover:hover){.agroup .gname:hover{border-color:var(--line-strong)}}
+.agroup .gname:focus{background:var(--sheet)}
+.agroup .del{min-width:44px;min-height:44px;padding:0}
+.agroup .gdel{color:var(--neg)}
+.agroup .gerr{margin:0 0 6px 40px}
+.agroup .arrange-list{margin:0;min-height:56px;padding-left:12px;border-left:3px solid color-mix(in srgb,var(--kraft) 55%,transparent)}
+/* An empty group still takes a drop. */
+.arrange-list:not(:has(.arow))::before{content:attr(data-empty);display:flex;align-items:center;justify-content:center;min-height:52px;margin:2px 0;
+  border:1.5px dashed var(--line-strong);border-radius:var(--r-md);font-size:.85rem;color:var(--ink-soft)}
+.aother .arrange-list{padding-left:0;border-left:0}
+/* With no groups there is nothing to be "other" than. */
+.arrange-page:not(.has-groups) .aother{border-top:0;margin-top:0}
+.arrange-page:not(.has-groups) .aother .ahead{display:none}
+.anew{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.anew .inp{flex:1;min-width:0}
+.anew .btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px}
+.anew .err{flex-basis:100%;margin:0}
