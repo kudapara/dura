@@ -60,7 +60,7 @@ class DeveloperPagesTest < ActionDispatch::IntegrationTest
 
     routes = Rails.application.routes.routes.map { |r| r.path.spec.to_s.delete_suffix("(.:format)") }
       .select { |p| p.start_with?("/api/v1/") }.map { |p| Regexp.new("\\A#{p.gsub(/:[a-z_]+/, "[^/]+")}\\z") }
-    sources.scan(%r{(?:GET|POST|PATCH|DELETE) (/[a-z0-9_/:]+)}).flatten.uniq.each do |path|
+    sources.scan(%r{(?:GET|POST|PATCH|PUT|DELETE) (/[a-z0-9_/:]+)}).flatten.uniq.each do |path|
       full = "/api/v1#{path.delete_suffix("/")}"
       assert routes.any? { |r| r.match?(full) }, "docs mention #{path}, which isn't a route"
     end

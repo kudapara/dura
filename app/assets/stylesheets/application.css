@@ -629,3 +629,22 @@ form[aria-busy=true] button.btn:not([type=button])::after{content:"";width:1em;h
 .tsp-list{grid-template-columns:1fr;gap:4px}
 .tsp-list i{height:7px;background:var(--paper);border-left:4px solid var(--kraft-d)}
 .saved{display:flex;align-items:center;gap:6px;color:var(--pos);font-weight:600}
+
+/* Arrange: a labelled button in the table header and the /arrange page */
+.arrange-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:6px;padding:0 14px 0 12px;border:1.5px solid var(--line-strong);border-radius:999px;
+  color:var(--ink);font-weight:700;font-size:.9rem;text-decoration:none;-webkit-touch-callout:none;transition:background-color .2s var(--ease),border-color .2s var(--ease)}
+.arrange-btn .ico{font-size:1.05rem}
+@media (hover:hover){.arrange-btn:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:var(--ink-soft)}}
+.streak + .arrange-btn{margin-left:8px}
+.arrange-list{list-style:none;margin:12px 0 0;padding:0}
+.arow{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 0;border-bottom:1px solid var(--line);background:var(--sheet)}
+.arow:last-child{border-bottom:0}
+.arow .grip{display:grid;place-items:center;width:40px;min-height:48px;margin-left:-6px;color:var(--ink-soft);font-size:1.3rem;cursor:grab;touch-action:none;flex:none}
+.arow .aemo{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;flex:none;font-size:1.15rem;font-weight:700;
+  background:color-mix(in srgb,var(--c,var(--kraft)) 35%,#fff);color:#2A2118}
+.arow .aname{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.arow .aname small{display:block;font-weight:500;font-size:.78rem;color:var(--ink-soft)}
+.arow .del{min-width:44px;min-height:44px;padding:0}
+.arow.is-chosen{box-shadow:var(--shadow-sm);border-radius:var(--r-md)}
+.arow.is-ghost{opacity:.4;background:color-mix(in srgb,var(--kraft) 18%,var(--sheet))}
+.arrange-done{position:sticky;bottom:0;margin:6px -16px -16px;padding:0 16px 16px;background:linear-gradient(to bottom,transparent,var(--sheet) 14px);border-radius:0 0 var(--r-lg) var(--r-lg)}

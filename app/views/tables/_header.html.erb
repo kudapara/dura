@@ -12,6 +12,10 @@
     <% if snapshot.streak_days > 1 %>
       <span class="streak"><%= icon "flame" %><%= snapshot.streak_days %>-day streak</span>
     <% end %>
+    <%# A plain link: no long-press on the table (iOS opens a link preview). %>
+    <% if snapshot.spendable.size > 1 %>
+      <a class="arrange-btn" href="<%= arrangement_path %>"><%= icon "arrows-down-up" %>Arrange</a>
+    <% end %>
   </div>
   <div class="icons">
     <span class="scan-pick" data-controller="scan" data-scan-url-value="<%= receipt_scans_path %>">

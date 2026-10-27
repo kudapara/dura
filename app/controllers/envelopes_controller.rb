@@ -26,10 +26,6 @@ class EnvelopesController < ApplicationController
   end
 
   def update
-    if params[:move].in?(%w[up down])
-      reorder(params[:move])
-      return redirect_to settings_path(anchor: "envelopes")
-    end
     if @envelope.update(envelope_params)
       redirect_to root_path, notice: "#{@envelope.name} saved."
     else
@@ -55,14 +51,5 @@ class EnvelopesController < ApplicationController
       budget = permitted.delete(:monthly_budget)
       permitted[:monthly_budget_cents] = Money.parse(budget) || 0 unless budget.nil?
       permitted
-    end
-
-    def reorder(direction)
-      list = Current.household.envelopes.spendable.ordered.to_a
-      index = list.index(@envelope) or return
-      other = list[direction == "up" ? index - 1 : index + 1]
-      return if other.nil? || (direction == "up" && index.zero?)
-      list[index], list[list.index(other)] = other, @envelope
-      Envelope.transaction { list.each_with_index { |e, i| e.update_columns(position: i + 1) } }
     end
 end

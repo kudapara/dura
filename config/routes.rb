@@ -36,6 +36,8 @@ Rails.application.routes.draw do
   # Household-scoped (Current.household). Every controller below loads records
   # through Current.household associations.
   root "tables#show"
+  # Envelope order, saved as one list (the /arrange page, BRIEF R9-R11).
+  resource :arrangement, path: "arrange", only: %i[show update]
   resources :envelopes, except: :index do
     resources :spends, only: %i[new create]
     resources :moves, only: %i[new create]
@@ -114,7 +116,9 @@ Rails.application.routes.draw do
       resources :tokens, only: %i[index create destroy]
       resource :me, only: :show, controller: "me"
       resources :households, only: %i[index show] do
-        resources :envelopes, only: %i[index show create update destroy]
+        resources :envelopes, only: %i[index show create update destroy] do
+          put :order, on: :collection, action: :arrange
+        end
         resources :funding_sources, only: %i[index create update destroy]
         resources :spends, only: :create
         resources :cash_ins, only: :create

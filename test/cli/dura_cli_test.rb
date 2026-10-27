@@ -22,6 +22,7 @@ class DuraCliTest < ActiveSupport::TestCase
     def get(path, query = {}) = respond("GET", path, query)
     def post(path, body = {}, files: nil) = respond("POST", path, body.merge(files ? { files: files } : {}))
     def patch(path, body = {}) = respond("PATCH", path, body)
+    def put(path, body = {}) = respond("PUT", path, body)
     def delete(path) = respond("DELETE", path, nil)
 
     def respond(method, path, payload)
@@ -131,6 +132,33 @@ class DuraCliTest < ActiveSupport::TestCase
     code, _out, err = run_cli("allowance", "kuda", "25", client: client)
     assert_equal 2, code
     assert_match "--from ENVELOPE", err
+  end
+
+  test "envelopes order resolves names and PUTs the whole list" do
+    @config.save(token: "dura_x", household_id: 9)
+    ordered = [ 4, 3, 1, 2 ].map { |id| ENVELOPES.find { |e| e["id"] == id }.merge("balance" => "$0") }
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "PUT /households/9/envelopes/order" => { "data" => ordered }
+    )
+    code, out, _err = run_cli("--human", "envelopes", "order", "gas", "airtime", "groceries", "2", client: client)
+    assert_equal 0, code
+    assert_equal [ "PUT", "/households/9/envelopes/order", { envelope_ids: [ 4, 3, 1, 2 ] } ], client.requests.last
+    assert_includes out, "✓ New order:"
+    assert_operator out.index("Gas"), :<, out.index("Groceries")
+
+    code, _out, err = run_cli("envelopes", "order", client: client)
+    assert_equal 2, code
+    assert_match(/top to bottom/, err)
+  end
+
+  test "envelopes order: a stale list exits 1 with the server's message" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new("GET /households/9/envelopes" => { "data" => ENVELOPES })
+    def client.put(*) = raise(Dura::ApiError.new(409, { "error" => { "code" => "arrangement_stale", "message" => "The envelopes changed. Here's the latest." } }))
+    code, out, _err = run_cli("--json", "envelopes", "order", "gas", "airtime", client: client)
+    assert_equal 1, code
+    assert_equal "arrangement_stale", JSON.parse(out).dig("error", "code")
   end
 
   test "the default household skips the private pocket" do
