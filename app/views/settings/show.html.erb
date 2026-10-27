@@ -23,12 +23,10 @@
 
   <div class="card" id="envelopes">
     <h2>Envelopes</h2>
-    <% @envelopes.each_with_index do |e, i| %>
+    <% @envelopes.each do |e| %>
       <div class="member">
         <span class="bd"><%= e.label %><br><span class="role"><%= e.budget? ? "#{money(e.monthly_budget_cents)} a month" : "No budget" %> · <%= money(e.balance_cents) %> inside</span></span>
         <span class="tools">
-          <%= button_to icon("caret-up"), envelope_path(e, move: "up"), method: :patch, class: "del", disabled: i.zero?, aria: { label: "Move #{e.name} up" } %>
-          <%= button_to icon("caret-down"), envelope_path(e, move: "down"), method: :patch, class: "del", disabled: i == @envelopes.size - 1, aria: { label: "Move #{e.name} down" } %>
           <%= link_to "Edit", edit_envelope_path(e), class: "del" %>
         </span>
       </div>
@@ -37,6 +35,7 @@
       <p class="small">Archived: <%= @archived.map(&:name).to_sentence %></p>
     <% end %>
     <%= link_to "+ New envelope", new_envelope_path, class: "btn full" %>
+    <% if @envelopes.size > 1 %><%= link_to safe_join([ icon("arrows-down-up"), "Arrange envelopes" ]), arrangement_path, class: "btn full" %><% end %>
   </div>
 
   <%= render "settings/table_style", user: Current.user %>

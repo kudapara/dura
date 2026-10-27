@@ -1,6 +1,6 @@
 module Envelopes
   # Saves the household's envelope order (BRIEF R10/R11). The one write path for
-  # order: the /arrange page, the Settings up/down arrows and
+  # order: the /arrange page (Done and its no-JS arrows) and
   # PUT /api/v1/households/:hid/envelopes/order all call it.
   #
   # Takes the FULL list of active spendable envelope ids, top to bottom. The
