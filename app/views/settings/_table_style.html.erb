@@ -11,7 +11,7 @@
           <%= radio_button_tag :table_style, style, user.table_layout == style %>
           <span class="tsp tsp-<%= style %>" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span class="style-name"><%= style.capitalize %></span>
-          <span class="style-hint"><%= { "scattered" => "Tossed on the table", "neat" => "Lined up straight", "list" => "One row each" }.fetch(style) %></span>
+          <span class="style-hint"><%= { "scattered" => "Tossed about", "neat" => "Lined up", "list" => "One row each", "groups" => "In sections" }.fetch(style) %></span>
         </label>
       <% end %>
     </fieldset>

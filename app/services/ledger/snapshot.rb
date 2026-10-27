@@ -14,6 +14,15 @@ module Ledger
     end
 
     def spendable = envelopes.reject(&:piggy?)
+
+    # Envelope groups (the Groups table style): the household's groups in
+    # order, the spendable envelopes in each (in table order), and the rest.
+    def groups
+      @groups ||= household.envelope_groups.ordered.to_a
+    end
+
+    def in_group(group) = spendable.select { it.envelope_group_id == group.id }
+    def ungrouped = spendable.select { it.envelope_group_id.nil? }
     def piggy = envelopes.find(&:piggy?)
 
     def envelope(id) = by_id[id.to_i]

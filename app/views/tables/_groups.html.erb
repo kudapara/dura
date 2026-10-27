@@ -1,0 +1,40 @@
+<%# The Groups table style (BRIEF R6): one section per group in group order, then
+    "Other". Each section is a <details> (collapsible without JavaScript); the
+    tgroups controller remembers collapsed ones in localStorage, per device.
+    The cards inside are the same style-agnostic partial as every other style,
+    so Ledger::Broadcaster's card replacements land inside the sections. %>
+<% card = ->(envelope) { render "tables/envelope_card", envelope: envelope, household: household, snapshot: snapshot } %>
+<% if snapshot.groups.empty? %>
+  <p class="tgroups-empty">
+    <span>No groups yet. Sort envelopes into sections like Bills, Kids or Fun.</span>
+    <a class="arrange-btn" href="<%= arrangement_path(anchor: "groups") %>"><%= icon "plus" %>Make a group</a>
+  </p>
+  <div class="tgrid">
+    <% snapshot.spendable.each { |envelope| %><%= card.(envelope) %><% } %>
+    <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
+  </div>
+<% else %>
+  <%# [storage key, section id, totals id (Ledger::Broadcaster targets it), name, envelopes] %>
+  <% sections = snapshot.groups.map { |g| [ "g#{g.id}", dom_id(g, :section), dom_id(g, :totals), g.name, snapshot.in_group(g) ] } %>
+  <% other = snapshot.ungrouped %>
+  <% sections << [ "other", "envelope_group_other_section", "envelope_group_other_totals", "Other", other ] if other.any? %>
+  <% sections.each do |key, section_id, totals_id, name, envelopes| %>
+    <details class="tsec" id="<%= section_id %>" data-key="<%= key %>" data-action="toggle->tgroups#save" open>
+      <summary class="tsec-head">
+        <span class="tsec-name"><%= name %></span>
+        <%= render "tables/group_totals", id: totals_id, envelopes: envelopes, household: household %>
+        <%= icon "caret-down", css: "tsec-caret" %>
+      </summary>
+      <div class="tgrid">
+        <% if envelopes.empty? %>
+          <p class="tsec-none">Nothing in <%= name %> yet. <%= link_to "Arrange", arrangement_path %> to put envelopes in it.</p>
+        <% else %>
+          <% envelopes.each { |envelope| %><%= card.(envelope) %><% } %>
+        <% end %>
+      </div>
+    </details>
+  <% end %>
+  <div class="tgrid tadd">
+    <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
+  </div>
+<% end %>

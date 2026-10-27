@@ -1,0 +1,2 @@
+<%# A Groups-style section header's numbers. Rendered outside a request by Ledger::Broadcaster too. %>
+<span class="tsec-meta" id="<%= id %>"><%= pluralize(envelopes.size, "envelope") %> · <%= household.format_money(envelopes.sum(&:balance_cents)) %> inside</span>

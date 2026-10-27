@@ -28,11 +28,18 @@
   <%= render "tables/ious", household: Current.household, snapshot: @snapshot %>
 
   <%# Per-user style on the container only: the cards are the same HTML for every member (Ledger::Broadcaster). %>
-  <section class="tbl" aria-label="Envelopes" data-table-style="<%= Current.user.table_layout %>">
-    <% @snapshot.spendable.each do |envelope| %>
-      <%= render "tables/envelope_card", envelope: envelope, household: Current.household, snapshot: @snapshot %>
+  <%# Groups adds sections around the same cards; collapsed sections are remembered per device. %>
+  <% style = Current.user.table_layout %>
+  <section class="tbl" aria-label="Envelopes" data-table-style="<%= style %>"
+    <%= tag.attributes(data: { controller: "tgroups", tgroups_household_value: Current.household.id, action: "turbo:before-morph-attribute->tgroups#keep" }) if style == "groups" %>>
+    <% if style == "groups" %>
+      <%= render "tables/groups", household: Current.household, snapshot: @snapshot %>
+    <% else %>
+      <% @snapshot.spendable.each do |envelope| %>
+        <%= render "tables/envelope_card", envelope: envelope, household: Current.household, snapshot: @snapshot %>
+      <% end %>
+      <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
     <% end %>
-    <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
   </section>
 
   <%= render "tables/piggy", household: Current.household, snapshot: @snapshot %>
