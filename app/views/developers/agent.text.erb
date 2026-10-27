@@ -39,6 +39,8 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | Fix a spend's amount or note | `dura edit 18 --amount 70.50` | `PATCH /households/:id/entries/18` (the id changes) |
 | Pay a member their allowance (cash lands in their private pocket) | `dura allowance kuda 25 --from fun` | `POST /households/:id/allowances {member_id, amount, envelope_id}` |
 | Put the envelopes in a new order (same for everyone; list them all, not the piggy) | `dura envelopes order gas groceries transport airtime` | `PUT /households/:id/envelopes/order {envelope_ids}` (`409 arrangement_stale`: re-read and retry) |
+| Group envelopes into named sections (same for everyone) | `dura groups add Bills`, then `dura envelopes edit rent --group bills` | `POST /households/:id/envelope_groups {name}`, then `PATCH /households/:id/envelopes/:eid {group_id}` |
+| Reorder groups, or delete one (its envelopes stay, ungrouped) | `dura groups order bills kids fun`, `dura groups delete bills` | `PUT /households/:id/envelope_groups/order {groups, ungrouped_envelope_ids}`, `DELETE /households/:id/envelope_groups/:gid` |
 | Undo anything | `dura undo 22` | `POST /households/:id/entries/22/reverse` |
 | A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
 

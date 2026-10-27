@@ -26,6 +26,10 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # earlier test (or by `db:seed:replant` in bin/ci) can't break fixture FKs.
   def before_setup
     truncate_all_tables
+    # Sign-in is rate limited (10 per 3 minutes, counted in Rails.cache, a
+    # memory store shared with the in-process server). The whole system suite
+    # signs in more often than that; each test starts with a fresh count.
+    Rails.cache.clear
     super
   end
 

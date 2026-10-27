@@ -1,0 +1,9 @@
+<%# Forms for one group's name field and delete button (they sit inside the Done
+    form on the page, so they point here with form="..."). %>
+<div id="group-forms-<%= group.id %>">
+  <%= form_with url: envelope_group_path(group), method: :patch, id: "rename-group-#{group.id}",
+        data: { group_id: group.id, action: "turbo:submit-end->arrange#groupRenamed" } do %><% end %>
+  <%= form_with url: envelope_group_path(group), method: :delete, id: "delete-group-#{group.id}",
+        data: { group_id: group.id, turbo_confirm: "Delete the #{group.name} group? Envelopes in it move to Other. None are deleted.",
+                action: "turbo:submit-end->arrange#groupDeleted" } do %><% end %>
+</div>

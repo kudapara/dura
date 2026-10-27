@@ -38,6 +38,8 @@ Rails.application.routes.draw do
   root "tables#show"
   # Envelope order, saved as one list (the /arrange page, BRIEF R9-R11).
   resource :arrangement, path: "arrange", only: %i[show update]
+  # Named sections of the table; order and membership are saved by the arrangement.
+  resources :envelope_groups, only: %i[create update destroy]
   resources :envelopes, except: :index do
     resources :spends, only: %i[new create]
     resources :moves, only: %i[new create]
@@ -117,6 +119,9 @@ Rails.application.routes.draw do
       resource :me, only: :show, controller: "me"
       resources :households, only: %i[index show] do
         resources :envelopes, only: %i[index show create update destroy] do
+          put :order, on: :collection, action: :arrange
+        end
+        resources :envelope_groups, only: %i[index show create update destroy] do
           put :order, on: :collection, action: :arrange
         end
         resources :funding_sources, only: %i[index create update destroy]

@@ -1,0 +1,11 @@
+<% if @group.persisted? %>
+  <%# The new group goes last, empty; the arrange controller wires it up (drag, names). %>
+  <% count = Current.household.envelope_groups.count %>
+  <%= turbo_stream.append "groups", partial: "arrangements/group",
+        locals: { group: @group, envelopes: [], index: count - 1, first: count == 1, last: true } %>
+  <%= turbo_stream.append "group-forms", partial: "arrangements/group_forms", locals: { group: @group } %>
+  <%= turbo_stream.replace "new-group-row", partial: "arrangements/new_group" %>
+  <%= turbo_stream.update "arrange-status", "Made the #{@group.name} group. Drag envelopes into it." %>
+<% else %>
+  <%= turbo_stream.replace "new-group-row", partial: "arrangements/new_group", locals: { group: @group } %>
+<% end %>

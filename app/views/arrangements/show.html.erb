@@ -1,39 +1,48 @@
 <% content_for :title, "Arrange" %>
-<div class="wrap page arrange-page">
-  <%= back_link "Back to the table", root_path %>
+<div class="wrap page arrange-page<%= " has-groups" if @groups.any? %>" data-controller="arrange">
+  <%= link_to safe_join([ icon("arrow-left"), "Back to the table" ]), root_path, class: "back", data: { action: "arrange#leave" } %>
   <h1><%= icon "arrows-down-up" %>Arrange</h1>
   <%= render "shared/pocket_bar" %>
   <%= flash_messages %>
 
   <%= render "settings/table_style", user: Current.user %>
 
-  <%# One form, one request: the whole list in its new order (BRIEF R10). Without
-      JavaScript the arrows submit it with a `nudge`; with it they move rows in place. %>
+  <%# One form, one request: every group and envelope in its new place (BRIEF R10).
+      Without JavaScript the arrows submit it with a `nudge`; with it they move rows
+      in place. Groups are made, renamed and deleted by their own forms (#group-forms). %>
   <%= form_with url: arrangement_path, method: :patch, class: "card arrange", id: "arrange-order",
-        data: { controller: "arrange" } do %>
-    <h2>Envelope order<% unless Current.household.pocket? %> <span class="just-you">Same for everyone</span><% end %></h2>
-    <p class="note">Drag a handle, or use the arrows. Tap Done to save.<% unless Current.household.pocket? %> Everyone at <%= Current.household.name %>'s table sees this order.<% end %></p>
-    <% if @envelopes.empty? %>
+        data: { arrange_target: "form", action: "submit->arrange#submitting" } do %>
+    <h2>Envelopes and groups<% unless Current.household.pocket? %> <span class="just-you">Same for everyone</span><% end %></h2>
+    <p class="note">Drag a handle, or use the arrows. Tap Done to save.<% unless Current.household.pocket? %> Everyone at <%= Current.household.name %>'s table sees this order and these groups.<% end %></p>
+    <% if @buckets.all? { |_, envelopes| envelopes.empty? } && @other.empty? %>
       <p class="note">No envelopes yet. <%= link_to "Make one", new_envelope_path %>.</p>
-    <% else %>
-      <ol class="arrange-list" data-arrange-target="list">
-        <% @envelopes.each_with_index do |e, i| %>
-          <li class="arow" id="arrange-<%= e.id %>" data-name="<%= e.name %>" style="--c:<%= e.color %>">
-            <span class="grip" aria-hidden="true" title="Drag to move"><%= icon "dots-six-vertical" %></span>
-            <span class="aemo" aria-hidden="true"><%= e.emoji.presence || e.name.first %></span>
-            <span class="aname"><%= e.name %><small><%= money(e.balance_cents) %> inside</small></span>
-            <%= hidden_field_tag "envelope_ids[]", e.id, id: nil %>
-            <button type="submit" name="nudge" value="<%= e.id %>:up" class="del" data-dir="up" data-action="arrange#up"
-                    aria-label="Move <%= e.name %> up" <%= "disabled" if i.zero? %>><%= icon "caret-up" %></button>
-            <button type="submit" name="nudge" value="<%= e.id %>:down" class="del" data-dir="down" data-action="arrange#down"
-                    aria-label="Move <%= e.name %> down" <%= "disabled" if i == @envelopes.size - 1 %>><%= icon "caret-down" %></button>
-          </li>
+    <% end %>
+
+    <div class="agroups" id="groups" data-arrange-target="groups">
+      <% @buckets.each_with_index do |(group, envelopes), index| %>
+        <%= render "arrangements/group", group: group, envelopes: envelopes, index: index,
+              first: index.zero?, last: index == @buckets.size - 1 %>
+      <% end %>
+    </div>
+    <%= render "arrangements/new_group" %>
+
+    <section class="agroup aother" data-arrange-target="other" aria-labelledby="arrange-other-label">
+      <div class="ahead"><h3 id="arrange-other-label" tabindex="-1">Other</h3><span class="ahint">In no group</span></div>
+      <ol class="arrange-list" data-arrange-target="list" data-empty="Drag envelopes here">
+        <% @other.each_with_index do |e, i| %>
+          <%= render "arrangements/row", envelope: e, field: @groups.any? ? "ungrouped_envelope_ids[]" : "envelope_ids[]",
+                first: @buckets.empty? && i.zero?, last: i == @other.size - 1 %>
         <% end %>
       </ol>
-      <p class="sr-only" aria-live="polite" data-arrange-target="status"></p>
-    <% end %>
+    </section>
+    <p class="sr-only" aria-live="polite" id="arrange-status" data-arrange-target="status"></p>
     <div class="arrange-done">
       <button type="submit" class="btn pri full">Done</button>
     </div>
   <% end %>
+
+  <div id="group-forms" hidden>
+    <%= form_with url: envelope_groups_path, id: "new-group", data: { action: "turbo:submit-end->arrange#groupCreated" } do %><% end %>
+    <% @groups.each do |group| %><%= render "arrangements/group_forms", group: group %><% end %>
+  </div>
 </div>

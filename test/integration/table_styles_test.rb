@@ -72,20 +72,20 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     assert_equal "scattered", @kuda.reload.table_style
   end
 
-  test "groups is not offered yet and renders as neat when stored" do
+  test "groups is offered with the other three and draws the table in sections" do
     sign_in_with_household(@kuda, @household)
     get settings_path
-    assert_select "#table-style input[type=radio]", 3
-    assert_select "#table-style input[value=groups]", 0
+    assert_select "#table-style input[type=radio]", 4
     assert_select "#table-style h2", /Just for you/
+    # The Groups preview draws two sections (header + two envelopes, twice).
+    assert_select "#table-style .tsp-groups i", 6
+    assert_select "#table-style .tsp-neat i", 4
 
     patch table_style_path, params: { table_style: "groups" }
-    assert_equal "scattered", @kuda.reload.table_style
-
-    @kuda.update!(table_style: "groups")
-    assert_equal "neat", table_style_on_table
+    assert_equal "groups", @kuda.reload.table_style
+    assert_equal "groups", table_style_on_table
     get settings_path
-    assert_select "#table-style input[value=neat][checked]"
+    assert_select "#table-style input[value=groups][checked]"
   end
 
   test "signed out, the style can't be changed" do

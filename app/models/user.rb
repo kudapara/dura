@@ -40,16 +40,13 @@ class User < ApplicationRecord
   # HTML for everyone (Ledger::Broadcaster pushes one render to all members);
   # the style is a data attribute on the table container, switched by CSS.
   TABLE_STYLES = %w[scattered neat list groups].freeze
-  # Offered in Settings. "groups" is stored but not offered until the Groups
-  # style ships; until then it renders as Neat.
-  PICKABLE_TABLE_STYLES = %w[scattered neat list].freeze
+  # Offered in Settings and on /arrange, in this order.
+  PICKABLE_TABLE_STYLES = TABLE_STYLES
 
   validates :table_style, inclusion: { in: TABLE_STYLES }
 
   # The style the table is drawn in (data-table-style on section.tbl).
-  def table_layout
-    table_style == "groups" ? "neat" : table_style
-  end
+  def table_layout = table_style
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :first_name, with: ->(n) { n.to_s.strip }

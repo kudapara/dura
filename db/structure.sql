@@ -368,6 +368,40 @@ ALTER SEQUENCE public.entries_id_seq OWNED BY public.entries.id;
 
 
 --
+-- Name: envelope_groups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.envelope_groups (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    name character varying NOT NULL,
+    "position" integer DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT envelope_groups_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 30)))
+);
+
+
+--
+-- Name: envelope_groups_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.envelope_groups_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: envelope_groups_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.envelope_groups_id_seq OWNED BY public.envelope_groups.id;
+
+
+--
 -- Name: envelopes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -386,6 +420,7 @@ CREATE TABLE public.envelopes (
     balance_cents bigint DEFAULT 0 NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    envelope_group_id bigint,
     CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
@@ -1034,6 +1069,13 @@ ALTER TABLE ONLY public.entries ALTER COLUMN id SET DEFAULT nextval('public.entr
 
 
 --
+-- Name: envelope_groups id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.envelope_groups ALTER COLUMN id SET DEFAULT nextval('public.envelope_groups_id_seq'::regclass);
+
+
+--
 -- Name: envelopes id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1223,6 +1265,14 @@ ALTER TABLE ONLY public.coach_messages
 
 ALTER TABLE ONLY public.entries
     ADD CONSTRAINT entries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: envelope_groups envelope_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.envelope_groups
+    ADD CONSTRAINT envelope_groups_pkey PRIMARY KEY (id);
 
 
 --
@@ -1551,6 +1601,27 @@ CREATE INDEX index_entries_on_reversed_entry_id ON public.entries USING btree (r
 
 
 --
+-- Name: index_envelope_groups_household_id_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_envelope_groups_household_id_id ON public.envelope_groups USING btree (household_id, id);
+
+
+--
+-- Name: index_envelope_groups_unique_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_envelope_groups_unique_name ON public.envelope_groups USING btree (household_id, lower((name)::text));
+
+
+--
+-- Name: index_envelopes_on_envelope_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_envelopes_on_envelope_group_id ON public.envelopes USING btree (envelope_group_id);
+
+
+--
 -- Name: index_envelopes_on_household_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1835,6 +1906,14 @@ CREATE UNIQUE INDEX index_weekly_digests_once_per_week ON public.weekly_digests 
 --
 
 CREATE CONSTRAINT TRIGGER postings_balanced AFTER INSERT OR DELETE OR UPDATE ON public.postings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_entry_balanced();
+
+
+--
+-- Name: envelopes envelopes_envelope_group_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.envelopes
+    ADD CONSTRAINT envelopes_envelope_group_fk FOREIGN KEY (household_id, envelope_group_id) REFERENCES public.envelope_groups(household_id, id) ON DELETE SET NULL (envelope_group_id);
 
 
 --
@@ -2126,6 +2205,14 @@ ALTER TABLE ONLY public.coach_messages
 
 
 --
+-- Name: envelope_groups fk_rails_abbeacd44c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.envelope_groups
+    ADD CONSTRAINT fk_rails_abbeacd44c FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: weekly_digests fk_rails_b81375ba67; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2228,6 +2315,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261027200000'),
 ('20261027120000'),
 ('20261020090000'),
 ('20261018120000'),

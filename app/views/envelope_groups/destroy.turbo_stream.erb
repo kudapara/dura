@@ -1,0 +1,2 @@
+<%# The arrange controller moves the rows to Other in place (unsaved moves survive). %>
+<%= turbo_stream.update "arrange-status", "Deleted the #{@group.name} group. Its envelopes are under Other." %>

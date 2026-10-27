@@ -1,0 +1,4 @@
+<%= turbo_stream.replace "group-#{@group.id}-error", partial: "envelope_groups/error", locals: { group: @group } %>
+<% if @group.errors.empty? %>
+  <%= turbo_stream.update "arrange-status", "Renamed to #{@group.name}." %>
+<% end %>

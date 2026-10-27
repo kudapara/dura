@@ -7,6 +7,7 @@ class Household < ApplicationRecord
   has_many :users, through: :memberships
   has_many :invitations
   has_many :envelopes
+  has_many :envelope_groups
   has_many :funding_sources
   has_many :entries
   has_many :postings
@@ -53,6 +54,16 @@ class Household < ApplicationRecord
 
   def piggy
     envelopes.find_by(kind: "piggy")
+  end
+
+  # Order and grouping changes (BRIEF R11): every open table re-renders itself
+  # in its viewer's own style via a Turbo page refresh, never pushed table HTML.
+  # Sent once the outermost transaction commits; nothing is sent on rollback.
+  def broadcast_table_refresh
+    household = self
+    ActiveRecord.after_all_transactions_commit do
+      Turbo::StreamsChannel.broadcast_refresh_to(household, :ledger)
+    end
   end
 
   def zone

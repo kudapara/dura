@@ -47,9 +47,14 @@ class EnvelopesController < ApplicationController
     end
 
     def envelope_params
-      permitted = params.expect(envelope: %i[name emoji color monthly_budget])
+      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id])
       budget = permitted.delete(:monthly_budget)
       permitted[:monthly_budget_cents] = Money.parse(budget) || 0 unless budget.nil?
+      # Optional group: one of this household's (another's id is a 404), or none.
+      if permitted.key?(:envelope_group_id)
+        group_id = permitted.delete(:envelope_group_id).presence
+        permitted[:envelope_group_id] = group_id && Current.household.envelope_groups.find(group_id).id
+      end
       permitted
     end
 end

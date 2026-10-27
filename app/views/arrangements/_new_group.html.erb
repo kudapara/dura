@@ -1,0 +1,12 @@
+<%# "+ New group": its own form (new-group, outside the Done form), saved at once. %>
+<% group = local_assigns[:group] %>
+<div class="anew" id="new-group-row">
+  <label class="sr-only" for="new-group-name">New group name</label>
+  <input class="inp" type="text" id="new-group-name" name="envelope_group[name]" form="new-group" placeholder="New group, e.g. Bills"
+         maxlength="<%= EnvelopeGroup::NAME_LENGTH %>" required autocomplete="off" value="<%= group&.name if group&.errors&.any? %>"
+         <%= "aria-invalid=true aria-describedby=new-group-error" if group&.errors&.any? %>>
+  <button type="submit" form="new-group" class="btn"><%= icon "plus" %>New group</button>
+  <% if group&.errors&.any? %>
+    <p class="err" id="new-group-error" role="alert">Group name <%= group.errors[:name].to_sentence %>.</p>
+  <% end %>
+</div>

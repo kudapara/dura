@@ -22,6 +22,7 @@ module Ledger
       affected_envelopes(snapshot).each do |envelope|
         replace(stream, dom_id(envelope, :card), "tables/envelope_card", locals.merge(envelope: envelope))
       end
+      group_totals(stream, snapshot)
       replace(stream, "stamps", "tables/stamps", locals)
 
       if @entry
@@ -51,6 +52,20 @@ module Ledger
           snapshot.spendable.map(&:id)
         end
         snapshot.spendable.select { |e| ids.include?(e.id) }
+      end
+
+      # Groups-style section headers show the cash inside, so they follow the
+      # cards. Same HTML for everyone; tables in other styles have no such
+      # targets and ignore it.
+      def group_totals(stream, snapshot)
+        return if snapshot.groups.empty?
+        locals = { household: @household }
+        snapshot.groups.each do |group|
+          replace(stream, dom_id(group, :totals), "tables/group_totals",
+            locals.merge(id: dom_id(group, :totals), envelopes: snapshot.in_group(group)))
+        end
+        replace(stream, "envelope_group_other_totals", "tables/group_totals",
+          locals.merge(id: "envelope_group_other_totals", envelopes: snapshot.ungrouped))
       end
 
       def partner_toast(stream)

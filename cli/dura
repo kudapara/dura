@@ -159,8 +159,9 @@ module Dura
       "households" => "List households",
       "use" => "use <household>  Set the default household (id or name)",
       "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
-      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E] | envelopes edit REF [...] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
+      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
       "envelope" => "envelope REF  One envelope with its recent activity",
+      "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--electronic N] [--source S] [--note N] [--date D]",
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
@@ -187,7 +188,7 @@ module Dura
     }.freeze
 
     ALIASES = { "status" => "table", "cashin" => "cash-in", "cash_in" => "cash-in", "reverse" => "undo",
-                "household" => "use", "source" => "sources" }.freeze
+                "household" => "use", "source" => "sources", "group" => "groups" }.freeze
 
     def self.start(argv, out: $stdout, err: $stderr)
       new(argv, out: out, err: err).run
@@ -341,6 +342,12 @@ module Dura
         return piggy["id"] if piggy && %w[piggy pig savings].include?(normalize(ref))
         match(list, ref, "envelope")["id"]
       end
+
+      def envelope_groups
+        @envelope_groups ||= client.get(hh("/envelope_groups"))["data"]
+      end
+
+      def group_id(ref) = match(envelope_groups, ref, "group")["id"]
 
       def member_id(ref)
         match(client.get(hh("/members"))["data"], ref, "member", name_key: "first_name")["id"]
@@ -517,6 +524,8 @@ module Dura
           o.on("--budget AMOUNT") { |v| body[:monthly_budget] = v }
           o.on("--emoji EMOJI") { |v| body[:emoji] = v }
           o.on("--color HEX") { |v| body[:color] = v }
+          o.on("--group GROUP", "put it in this group") { |v| body[:group_id] = group_id(v) }
+          o.on("--no-group", "take it out of its group") { body[:group_id] = nil }
           o.on("--goal AMOUNT", "piggy only") { |v| body[:goal] = v }
           o.on("--goal-name NAME", "piggy only") { |v| body[:goal_name] = v }
         end
@@ -542,6 +551,55 @@ module Dura
         emit(client.put(hh("/envelopes/order"), { envelope_ids: ids })) do |list|
           say "✓ New order:"
           print_envelopes(list)
+        end
+      end
+
+      # Groups: named sections of the table, the same for everyone in the
+      # household. Put envelopes in with `envelopes edit REF --group GROUP`.
+      def cmd_groups
+        case @argv.first
+        when "add", "create"
+          @argv.shift
+          emit(client.post(hh("/envelope_groups"), { name: arg!("name") })) { |g| say "✓ Added group #{g["name"]} (##{g["id"]})" }
+        when "rename", "edit"
+          @argv.shift
+          id = group_id(arg!("group"))
+          emit(client.patch(hh("/envelope_groups/#{id}"), { name: arg!("new name") })) { |g| say "✓ Renamed to #{g["name"]} (##{g["id"]})" }
+        when "delete", "remove"
+          @argv.shift
+          id = group_id(arg!("group"))
+          emit(client.delete(hh("/envelope_groups/#{id}"))) do |g|
+            say "✓ Deleted group #{g["name"]}. Its #{g["ungrouped_envelope_ids"].size} envelope(s) are ungrouped now; none were archived."
+          end
+        when "order", "arrange"
+          @argv.shift
+          group_order
+        else
+          emit(client.get(hh("/envelope_groups"))) do |list|
+            next say("No groups yet. Add one: dura groups add Bills") if list.empty?
+            names = envelopes.to_h { |e| [ e["id"], env_label(e) ] }
+            list.each do |g|
+              inside = g["envelope_ids"].map { |id| names[id] }.compact
+              say "##{g["id"]} #{g["name"]}: #{g["envelope_count"]} envelope(s), #{g["cash"]}#{inside.any? ? " — #{inside.join(", ")}" : ""}"
+            end
+          end
+        end
+      end
+
+      # New group order, every group top to bottom. Each group keeps its
+      # envelopes; the whole arrangement goes up in one request, so a change
+      # someone made meanwhile is refused (409) rather than overwritten.
+      def group_order
+        refs = @argv.dup.tap { @argv.clear }
+        raise UsageError, "List every group, top to bottom: dura groups order GROUP GROUP ..." if refs.empty?
+        by_id = envelope_groups.to_h { |g| [ g["id"], g ] }
+        ids = refs.map { |ref| group_id(ref) }
+        grouped = envelope_groups.flat_map { |g| g["envelope_ids"] }
+        ungrouped = envelopes.reject { |e| e["kind"] == "piggy" || grouped.include?(e["id"]) }.map { |e| e["id"] }
+        body = { groups: ids.map { |id| { id: id, envelope_ids: by_id[id]["envelope_ids"] } }, ungrouped_envelope_ids: ungrouped }
+        emit(client.put(hh("/envelope_groups/order"), body)) do |d|
+          say "✓ New group order:"
+          d["groups"].each { |g| say "  #{g["name"]} (#{g["envelope_count"]})" }
         end
       end
 
