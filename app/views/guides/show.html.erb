@@ -20,8 +20,10 @@
        "author" => { "@type" => "Organization", "name" => "The Dura team", "url" => root_url },
        "publisher" => { "@id" => "#{root_url}#org" },
        "isPartOf" => { "@id" => "#{root_url}#website" }, "about" => { "@id" => "#{root_url}#app" } },
-     { "@type" => "FAQPage", "@id" => "#{guide_url(guide)}#faq",
-       "mainEntity" => guide.faq.map { |f| { "@type" => "Question", "name" => f.q, "acceptedAnswer" => { "@type" => "Answer", "text" => f.a } } } }) %>
+     *(if guide.faq.any?
+         [ { "@type" => "FAQPage", "@id" => "#{guide_url(guide)}#faq",
+             "mainEntity" => guide.faq.map { |f| { "@type" => "Question", "name" => f.q, "acceptedAnswer" => { "@type" => "Answer", "text" => f.a } } } } ]
+       end)) %>
 
 <%= render "landing/nav" %>
 
@@ -34,8 +36,13 @@
       <h1 id="guide-title"><%= guide.title %></h1>
       <p class="guide-meta">
         <span><%= guide.category %></span>
-        <span><%= guide.reading_minutes %> min read</span>
-        <span>Updated <time datetime="<%= guide.updated.iso8601 %>"><%= guide.updated.strftime("%-d %B %Y") %></time></span>
+        <% if guide.release? %>
+          <span class="released">Released <time datetime="<%= guide.published.iso8601 %>"><%= guide.published.strftime("%-d %B %Y") %></time></span>
+          <span><%= guide.reading_minutes %> min read</span>
+        <% else %>
+          <span><%= guide.reading_minutes %> min read</span>
+          <span>Updated <time datetime="<%= guide.updated.iso8601 %>"><%= guide.updated.strftime("%-d %B %Y") %></time></span>
+        <% end %>
       </p>
     </header>
 
@@ -54,6 +61,10 @@
       <%= render guide.partial %>
     </div>
   </article>
+
+  <% if guide.release? %>
+    <%= render "guides/release_nav", guide: guide %>
+  <% end %>
 
   <%= render "guides/cta" %>
 

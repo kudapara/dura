@@ -322,6 +322,19 @@ p{margin:0;text-wrap:pretty}
 .guide-cta .btn{background:var(--accent-ink);color:var(--accent);box-shadow:none}
 @media (hover:hover){.guide-cta .btn:hover{background:color-mix(in srgb,var(--accent-ink) 90%,var(--accent))}}
 .more{padding-bottom:clamp(24px,4vw,40px)}
+.guides-lede a{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.shelf-releases{border-top:1px solid var(--line);margin-top:clamp(12px,2vw,20px)}
+.shelf-lede{margin:-4px 0 14px;color:var(--ink-2);max-width:56ch}
+.release-nav{padding:clamp(8px,2vw,16px) 0 clamp(20px,3vw,28px)}
+.release-nav .shelf-cat{display:inline-flex;align-items:center;gap:6px}
+.release-next{grid-column:-2}
+.release-next .shelf-item{align-items:flex-end;text-align:right}
+.release-all{margin-top:10px}
+.release-all a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--accent)}
+@media (max-width:719px){.release-next{grid-column:auto}.release-next .shelf-item{align-items:stretch;text-align:left}}
+.prose figure{margin-inline:0}
+.prose figure img{display:block;width:100%;max-width:420px;height:auto;border-radius:18px;box-shadow:0 0 0 1px var(--line)}
+.prose figcaption{margin-top:8px;color:var(--ink-2);font-size:.92em}
 .guides .guide-cta{padding-top:clamp(28px,4vw,48px)}
 
 @media (prefers-reduced-motion:no-preference){

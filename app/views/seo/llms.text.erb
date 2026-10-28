@@ -15,8 +15,16 @@ Key facts:
 
 ## Guides
 
-<% @guides.each do |guide| %>
+<% @guides.reject(&:release?).each do |guide| %>
 - [<%= guide.title %>](<%= guide_url(guide) %>): <%= guide.summary %>
+<% end %>
+
+## Releases
+
+What shipped in Dura and when, newest first.
+
+<% @guides.select(&:release?).each do |guide| %>
+- [<%= guide.title %>](<%= guide_url(guide) %>) (<%= guide.published.iso8601 %>): <%= guide.summary %>
 <% end %>
 
 ## For developers and AI agents

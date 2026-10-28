@@ -1,5 +1,7 @@
 # Public guides, in reading order. Bodies: app/views/guides/articles/_<slug>.html.erb.
 # Every fact in the guides was checked against the code; keep them true when features change.
+# Releases (category: Releases) are listed newest first wherever they sit here; faq is optional.
+# Every user-facing feature PR adds or updates a release article in the same PR.
 - slug: cash-envelope-budget-for-couples
   title: 'Cash envelope budget for couples: how to run one together'
   seo_title: Cash envelope budget for couples | Dura
@@ -80,3 +82,72 @@
     a: The milestones at 25%, 50%, 75% and 100% reset when the goal changes, so agree the target together before you start saving.
   - q: Can I turn off the sounds?
     a: Yes. Untick Sounds on in the account screen to turn off the cha-ching and the over-budget thud.
+# Releases: newest first on the site whatever the order here. Kept oldest first in this file.
+- slug: dura-1-0-your-households-cash-table
+  title: "Dura 1.0: your household's cash table"
+  seo_title: "Dura 1.0: your household's cash table | Dura"
+  description: 'Dura 1.0: shared cash envelopes, cash in with the exchange cost, spends, moves, IOUs, the piggy bank, cash counts, stamps, the coach and live sync.'
+  category: Releases
+  summary: 'The first release: envelopes, cash in, spends, IOUs, the piggy bank, counts, stamps, the coach and live sync between phones.'
+  published: 2026-10-05
+  faq: []
+- slug: receipts-welcome-tour-and-guides
+  title: Receipts, the welcome tour and guides
+  seo_title: Receipts, the welcome tour and guides | Dura
+  description: 'Scan receipts by photo, coach or email and confirm before anything is deducted. Plus a welcome tour, an installable app, public guides and branded emails.'
+  category: Releases
+  summary: 'Receipt scanning and the To check inbox, the welcome tour and Table ready sticker, the installable app, guides and new emails.'
+  published: 2026-10-06
+  faq: []
+- slug: dura-for-developers-and-ai-agents
+  title: Dura for developers and AI agents
+  seo_title: Dura for developers and AI agents | Dura
+  description: 'Let an AI agent or your own app run your household money in Dura: personal tokens, a JSON API, the dura command line and ready-to-follow agent instructions.'
+  category: Releases
+  summary: 'Tokens, the JSON API, the dura command line, agent instructions and the developer pages.'
+  published: 2026-10-10
+  faq: []
+- slug: private-pockets-and-allowances
+  title: Private pockets and allowances
+  seo_title: Private pockets and allowances | Dura
+  description: 'Each person now gets a private pocket, a solo book nobody else can see. Pay an allowance from a household envelope and it lands straight in their pocket.'
+  category: Releases
+  summary: 'A private book for each person, and Pay allowance to move household cash into it.'
+  published: 2026-10-14
+  faq: []
+- slug: sign-in-with-muchiround-visa
+  title: Sign in with Muchiround Visa
+  seo_title: Sign in with Muchiround Visa | Dura
+  description: 'Sign in to Dura with your Muchiround Visa, or link it to the account you already have from Settings. Email, password and magic link sign-in still work.'
+  category: Releases
+  summary: 'Continue with Muchiround Visa on the sign-in screen, and Link your Visa in Settings.'
+  published: 2026-10-18
+  faq: []
+- slug: weekly-email-and-weekly-check-in
+  title: The weekly email and weekly check-in
+  seo_title: The weekly email and weekly check-in | Dura
+  description: "Every Monday morning Dura emails each member a summary of the household's week: the coach's check-in, what is left in each envelope and last week's spending."
+  category: Releases
+  summary: "A Monday email with the week's check-in, every envelope, what needs topping up and last week's spending."
+  published: 2026-10-20
+  faq: []
+- slug: arrange-your-table-styles-order-and-groups
+  title: 'Arrange your table: styles, order and groups'
+  seo_title: 'Arrange your table: styles, order and groups | Dura'
+  description: 'Pick a table style just for you, drag your envelopes into the order your household wants, and sort them into groups like Bills, Kids or Fun.'
+  category: Releases
+  summary: 'Four table styles, the Arrange screen for envelope order, and envelope groups.'
+  published: 2026-10-27
+  faq: []
+- slug: your-privacy-consent-ai-controls-terms-and-privacy
+  title: 'Your privacy: consent, AI controls, Terms and Privacy'
+  seo_title: 'Your privacy: consent, AI controls and Terms | Dura'
+  description: 'Dura now asks for your written agreement, lets you switch AI on or off, keeps notes and amounts out of its logs, and publishes its Terms and Privacy Notice.'
+  category: Releases
+  summary: 'The agreement screen, your own AI switch, tighter data handling, and the Terms of Use and Privacy Notice.'
+  published: 2026-10-28
+  faq:
+  - q: Do I have to turn on AI to use Dura?
+    a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, settle IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
+  - q: Why does the weekly check-in run when I said no to AI?
+    a: The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings shows who turned it on. Your own coach chats and receipts you upload still need your own yes.

@@ -226,14 +226,15 @@
     </div>
   </section>
 
-  <%# GUIDES: three of the public guides, one per category. %>
+  <%# GUIDES: the first guide of each category; for Releases that is the newest release. %>
   <section class="read shell" aria-labelledby="read-title">
     <div class="read-head">
       <h2 id="read-title">New to envelopes? Start here.</h2>
       <%= link_to guides_path, class: "link" do %>All guides<%= icon "arrow-right" %><% end %>
     </div>
     <ul class="shelf-list" role="list">
-      <% Guide.all.group_by(&:category).values.map(&:first).each do |guide| %>
+      <%# "Start here" is for learning the method; release notes live under /guides#whats-new. %>
+      <% Guide.all.reject(&:release?).group_by(&:category).values.map(&:first).each do |guide| %>
         <li>
           <%= link_to guide_path(guide), class: "shelf-item" do %>
             <span class="shelf-cat"><%= guide.category %></span>

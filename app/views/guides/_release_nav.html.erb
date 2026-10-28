@@ -1,0 +1,25 @@
+<%# Previous (older) and next (newer) release, under a release article. %>
+<% older, newer = guide.previous_release, guide.next_release %>
+<nav class="shell release-nav" aria-label="Other releases">
+  <ul class="shelf-list" role="list">
+    <% if older %>
+      <li>
+        <%= link_to guide_path(older), class: "shelf-item", rel: "prev" do %>
+          <span class="shelf-cat"><%= icon "arrow-left" %>Previous release</span>
+          <span class="shelf-title"><%= older.title %></span>
+          <span class="shelf-meta">Released <%= older.published.strftime("%-d %B %Y") %></span>
+        <% end %>
+      </li>
+    <% end %>
+    <% if newer %>
+      <li class="release-next">
+        <%= link_to guide_path(newer), class: "shelf-item", rel: "next" do %>
+          <span class="shelf-cat">Next release<%= icon "arrow-right" %></span>
+          <span class="shelf-title"><%= newer.title %></span>
+          <span class="shelf-meta">Released <%= newer.published.strftime("%-d %B %Y") %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <p class="release-all"><%= link_to "Every release", guides_path(anchor: "whats-new") %></p>
+</nav>

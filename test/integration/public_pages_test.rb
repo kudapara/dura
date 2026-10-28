@@ -21,10 +21,67 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
       assert_select "meta[property='og:type'][content=article]"
       assert_select "h1", { count: 1, text: guide.title }
       assert_select ".toc a", guide.headings.size
-      assert_equal %w[Organization WebSite BreadcrumbList Article FAQPage].sort, ld_types.sort, guide.slug
-      faq = ld_graph.find { |node| node["@type"] == "FAQPage" }
-      assert_equal guide.faq.map(&:q), faq["mainEntity"].map { |q| q["name"] }
+      if guide.faq.any?
+        assert_equal %w[Organization WebSite BreadcrumbList Article FAQPage].sort, ld_types.sort, guide.slug
+        faq = ld_graph.find { |node| node["@type"] == "FAQPage" }
+        assert_equal guide.faq.map(&:q), faq["mainEntity"].map { |q| q["name"] }
+      else
+        # An empty FAQPage is invalid structured data: leave it out.
+        assert_equal %w[Organization WebSite BreadcrumbList Article].sort, ld_types.sort, guide.slug
+      end
+      article = ld_graph.find { |node| node["@type"] == "Article" }
+      assert_equal guide.published.iso8601, article["datePublished"]
     end
+  end
+
+  test "guides index lists the releases newest first under What's new, after the guides" do
+    get guides_path
+    assert_response :success
+    assert_select "section.shelf-releases h2#whats-new", "What's new"
+    hrefs = css_select("section.shelf-releases a.shelf-item").map { |a| a["href"] }
+    assert_equal Guide.releases.sort_by(&:published).reverse.map { |g| guide_path(g) }, hrefs
+    assert_select "section.shelf-releases .shelf-meta time[datetime=?]", "2026-10-28", text: "28 October 2026"
+    assert_equal [ "Money basics", "Using Dura", "Make it fun", "What's new" ], css_select("section.shelf h2").map(&:text)
+    ordinary = css_select("section.shelf:not(.shelf-releases) a.shelf-item").map { |a| a["href"] }
+    assert_equal Guide.all.reject(&:release?).map { |g| guide_path(g) }, ordinary
+  end
+
+  test "each release renders signed out with its date and links to the previous and next release" do
+    Guide.releases.each do |release|
+      get guide_path(release)
+      assert_response :success, release.slug
+      assert_select ".guide-meta .released time[datetime=?]", release.published.iso8601, text: release.published.strftime("%-d %B %Y")
+      assert_select ".guide-meta", text: /Released #{release.published.strftime("%-d %B %Y")}/
+      assert_select "nav.release-nav a[rel=prev][href=?]", guide_path(release.previous_release) if release.previous_release
+      assert_select "nav.release-nav a[rel=next][href=?]", guide_path(release.next_release) if release.next_release
+      assert_select "nav.release-nav a[rel=prev]", count: release.previous_release ? 1 : 0
+      assert_select "nav.release-nav a[rel=next]", count: release.next_release ? 1 : 0
+      assert_select ".more a.shelf-item", 3
+      assert_select ".more .shelf-cat", text: "Releases", count: 0
+    end
+    newest, oldest = Guide.releases.first, Guide.releases.last
+    get guide_path(newest)
+    assert_select "nav.release-nav a[rel=prev]", text: /#{Regexp.escape(Guide.releases[1].title)}/
+    get guide_path(oldest)
+    assert_select "nav.release-nav a[rel=next]", text: /#{Regexp.escape(Guide.releases[-2].title)}/
+  end
+
+  test "a release with an empty FAQ renders cleanly" do
+    release = Guide.releases.find { |g| g.faq.empty? }
+    get guide_path(release)
+    assert_response :success
+    assert_select "#faq", 0
+    assert_select ".toc a", release.headings.size
+    assert_not_includes css_select(".toc a").map(&:text), "Frequently asked questions"
+    assert_not_includes response.body, "FAQPage"
+  end
+
+  test "ordinary guides keep Updated and no release links" do
+    guide = Guide.find("getting-started-with-dura")
+    get guide_path(guide)
+    assert_select ".guide-meta", text: /Updated/
+    assert_select ".guide-meta .released", 0
+    assert_select "nav.release-nav", 0
   end
 
   test "unknown guide is a 404" do
@@ -34,7 +91,10 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
 
   test "landing links to the guides and carries app structured data" do
     get root_path
-    assert_select ".read a[href^='/guides/']", 3
+    # "Start here": the first guide of each learning category. Release notes
+    # stay on /guides#whats-new (a 4th card orphaned on the 3-column grid).
+    assert_select ".read a[href^='/guides/']", Guide::CATEGORIES.size - 1
+    assert_select ".read a[href=?]", guide_path(Guide.releases.first), count: 0
     assert_select "footer a[href=?]", guides_path
     assert_includes ld_types, "WebApplication"
     assert_select "link[rel=manifest]"
@@ -63,6 +123,9 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/plain", response.media_type
     Guide.all.each { |guide| assert_includes response.body, guide_url(guide) }
+    releases = response.body[response.body.index("## Releases")..response.body.index("## For developers")]
+    assert_equal Guide.releases.map { |g| guide_url(g) }, releases.scan(%r{\((http[^)]+)\)}).flatten
+    assert_not_includes response.body[0...response.body.index("## Releases")], guide_url(Guide.releases.first)
   end
 
   test "manifest is installable" do
