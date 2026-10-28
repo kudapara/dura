@@ -1,0 +1,132 @@
+# A loan from a shared household's piggy (tmp/BRIEF.md, tmp/BRIEF-ledger.md).
+#
+#   personal: one member borrows; the cash lands in their private pocket and is
+#             repaid from it (D1, R4, R8).
+#   joint:    the household borrows; the cash lands in a household envelope and
+#             is repaid from household envelopes (R4, R7).
+#
+# Every loan starts as a request (D2). The terms are fixed when it is written
+# and never recalculated (D3): total = principal + round(principal x rate),
+# flat. What is paid and forgiven is derived from loan_events, so undoing a
+# repayment reopens it.
+class Loan < ApplicationRecord
+  KINDS = %w[personal joint].freeze
+  STATUSES = %w[pending declined cancelled open closed].freeze
+  MAX_MONTHS = 60
+  MAX_RATE_BPS = 10_000 # 100% flat: total interest never exceeds the principal (L-2)
+  ANNUAL_WARNING_BPS = 6_000 # L-3: warn (never block) above 60% a year
+  PURPOSE_LIMIT = 60
+
+  belongs_to :household
+  belongs_to :requested_by, class_name: "User"
+  belongs_to :borrower, class_name: "User", optional: true
+  belongs_to :destination_envelope, class_name: "Envelope", optional: true
+  belongs_to :pocket, class_name: "Household", optional: true
+  belongs_to :decided_by, class_name: "User", optional: true
+  has_many :instalments, -> { order(:position) }, class_name: "LoanInstalment", inverse_of: :loan
+  has_many :events, -> { order(:created_at, :id) }, class_name: "LoanEvent", inverse_of: :loan
+
+  encrypts :purpose, :decision_note
+
+  normalizes :purpose, with: ->(p) { p.to_s.strip.presence }
+
+  validates :kind, inclusion: { in: KINDS }
+  validates :status, inclusion: { in: STATUSES }
+  validates :principal_cents, numericality: { only_integer: true, greater_than: 0 }
+  validates :rate_bps, numericality: { only_integer: true, in: 0..MAX_RATE_BPS }
+  validates :months, numericality: { only_integer: true, in: 1..MAX_MONTHS }
+  validates :purpose, length: { maximum: PURPOSE_LIMIT }
+  validates :decision_note, length: { maximum: 500 }
+
+  scope :pending, -> { where(status: "pending") }
+  scope :outstanding, -> { where(status: "open") }
+  scope :closed, -> { where(status: "closed") }
+  scope :newest_first, -> { order(created_at: :desc, id: :desc) }
+
+  # "10", "2.5", "12.75%" => basis points (1000, 250, 1275). nil if unreadable.
+  def self.parse_rate(input)
+    return 0 if input.blank?
+    return input * 100 if input.is_a?(Integer)
+    str = input.to_s.strip.delete_suffix("%").strip
+    return nil unless str.match?(/\A\d+(\.\d{1,2})?\z/)
+    (BigDecimal(str) * 100).to_i
+  end
+
+  # Flat interest, rounded half up to the cent (N4).
+  def self.interest_for(principal_cents, rate_bps)
+    (BigDecimal(principal_cents) * rate_bps / 10_000).round(0, half: :up).to_i
+  end
+
+  # L-3: the flat rate over the term, spread over a year (rate x 12 / months).
+  def self.annual_equivalent_bps(rate_bps, months)
+    (BigDecimal(rate_bps) * 12 / months).round(0, half: :up).to_i
+  end
+
+  # "10%", "2.5%", "12.75%".
+  def self.format_rate(bps)
+    "#{(BigDecimal(bps) / 100).to_s("F").sub(/\.0\z/, "")}%"
+  end
+
+  def personal? = kind == "personal"
+  def joint? = kind == "joint"
+  def pending? = status == "pending"
+  def open? = status == "open"
+  def closed? = status == "closed"
+  def active? = open? || closed?
+
+  def annual_equivalent_bps = self.class.annual_equivalent_bps(rate_bps, months)
+  def high_annual_rate? = annual_equivalent_bps > ANNUAL_WARNING_BPS
+
+  # Who asked for it can't approve it, cancel is theirs alone (D2).
+  def approver?(user)
+    pending? && user.id != requested_by_id && household.memberships.exists?(user_id: user.id)
+  end
+
+  # D4: only a member other than the borrower can forgive. A joint loan's
+  # borrower is the household, so the member who asked for it can't.
+  def forgiver?(user)
+    open? && user.id != (personal? ? borrower_id : requested_by_id) && household.memberships.exists?(user_id: user.id)
+  end
+
+  def borrower_name = personal? ? borrower.display_name : household.name
+
+  def label
+    purpose.presence || (personal? ? "Loan to #{borrower.display_name}" : "Household loan")
+  end
+
+  def schedule = @schedule ||= Loans::Schedule.new(self)
+
+  def reload(*)
+    @schedule = nil
+    super
+  end
+
+  delegate :paid_cents, :forgiven_cents, :remaining_cents, :next_due, :behind?, to: :schedule
+
+  # R17 / N10: what the household paid itself instead of a lender: whatever
+  # was repaid beyond the principal (forgiven money is never counted).
+  def interest_paid_cents = [ paid_cents - principal_cents, 0 ].max
+
+  # L-1 (N6): these three are always shown together, in every view and export.
+  # Dura charges nothing, so the amount paid to the borrower is the principal.
+  def disclosure
+    {
+      money_lent_cents: principal_cents,
+      amount_paid_to_borrower_cents: principal_cents,
+      interest_rate_flat_bps: rate_bps,
+      annual_equivalent_bps: annual_equivalent_bps,
+      high_annual_rate: high_annual_rate?,
+      interest_cents: interest_cents,
+      total_cents: total_cents,
+      months: months
+    }
+  end
+
+  def disclosure_lines
+    [
+      [ "Money lent", household.format_money(principal_cents) ],
+      [ "Amount paid to borrower", household.format_money(principal_cents) ],
+      [ "Interest rate (flat)", "#{self.class.format_rate(rate_bps)} (about #{self.class.format_rate(annual_equivalent_bps)} a year)" ]
+    ]
+  end
+end

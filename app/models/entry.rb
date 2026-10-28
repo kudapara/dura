@@ -1,6 +1,8 @@
 class Entry < ApplicationRecord
-  KINDS = %w[cash_in spend move settle adjustment].freeze
-  EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment].freeze
+  KINDS = %w[cash_in spend move settle adjustment loan].freeze
+  # "loans": the other side of a personal loan crossing between a household
+  # and a pocket (tmp/BRIEF-ledger.md). Neither income nor a spend.
+  EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment loans].freeze
 
   belongs_to :household
   belongs_to :created_by, class_name: "User"

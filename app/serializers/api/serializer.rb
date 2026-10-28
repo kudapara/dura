@@ -206,6 +206,8 @@ module Api
         when "adjustment"
           p = source.envelope_postings.first
           "Count adjustment on #{name.(p&.account_id)}: #{p && p.amount_cents.positive? ? "+" : "-"}#{money(p&.amount_cents.to_i.abs)}"
+        when "loan"
+          "#{source.note.presence || "Piggy loan"} (#{money(source.envelope_postings.map(&:amount_cents).max_by(&:abs).to_i.abs)})"
         else
           from = source.envelope_postings.find { |p| p.amount_cents.negative? }
           to = source.envelope_postings.find { |p| p.amount_cents.positive? }

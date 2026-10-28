@@ -397,7 +397,7 @@ CREATE TABLE public.entries (
     receipt_extraction jsonb,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying])::text[])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying])::text[])))
 );
 
 
@@ -679,6 +679,140 @@ ALTER SEQUENCE public.invitations_id_seq OWNED BY public.invitations.id;
 
 
 --
+-- Name: loan_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.loan_events (
+    id bigint NOT NULL,
+    loan_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    kind character varying NOT NULL,
+    actor_id bigint NOT NULL,
+    amount_cents bigint,
+    note text,
+    entry_id bigint,
+    pocket_entry_id bigint,
+    details jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT loan_events_kind CHECK (((kind)::text = ANY ((ARRAY['requested'::character varying, 'approved'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'disbursed'::character varying, 'disbursement_undone'::character varying, 'repaid'::character varying, 'repayment_undone'::character varying, 'skipped'::character varying, 'rescheduled'::character varying, 'forgiven'::character varying, 'closed'::character varying, 'reopened'::character varying])::text[])))
+);
+
+
+--
+-- Name: loan_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.loan_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: loan_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.loan_events_id_seq OWNED BY public.loan_events.id;
+
+
+--
+-- Name: loan_instalments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.loan_instalments (
+    id bigint NOT NULL,
+    loan_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    "position" integer NOT NULL,
+    due_on date NOT NULL,
+    amount_cents bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT loan_instalments_positive CHECK ((amount_cents > 0))
+);
+
+
+--
+-- Name: loan_instalments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.loan_instalments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: loan_instalments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.loan_instalments_id_seq OWNED BY public.loan_instalments.id;
+
+
+--
+-- Name: loans; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.loans (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    kind character varying NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    requested_by_id bigint NOT NULL,
+    borrower_id bigint,
+    destination_envelope_id bigint,
+    pocket_id bigint,
+    principal_cents bigint NOT NULL,
+    rate_bps integer DEFAULT 0 NOT NULL,
+    interest_cents bigint DEFAULT 0 NOT NULL,
+    total_cents bigint NOT NULL,
+    months integer NOT NULL,
+    start_on date NOT NULL,
+    purpose text,
+    decided_by_id bigint,
+    decided_at timestamp(6) without time zone,
+    decision_note text,
+    disbursed_at timestamp(6) without time zone,
+    closed_at timestamp(6) without time zone,
+    cancelled_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT loans_interest_capped CHECK ((((rate_bps >= 0) AND (rate_bps <= 10000)) AND ((interest_cents >= 0) AND (interest_cents <= principal_cents)))),
+    CONSTRAINT loans_joint_has_envelope CHECK ((((kind)::text = 'personal'::text) OR (destination_envelope_id IS NOT NULL))),
+    CONSTRAINT loans_kind CHECK (((kind)::text = ANY ((ARRAY['personal'::character varying, 'joint'::character varying])::text[]))),
+    CONSTRAINT loans_months_range CHECK (((months >= 1) AND (months <= 60))),
+    CONSTRAINT loans_personal_has_borrower CHECK ((((kind)::text = 'personal'::text) = (borrower_id IS NOT NULL))),
+    CONSTRAINT loans_principal_positive CHECK ((principal_cents > 0)),
+    CONSTRAINT loans_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'open'::character varying, 'closed'::character varying])::text[]))),
+    CONSTRAINT loans_total_fixed CHECK ((total_cents = (principal_cents + interest_cents)))
+);
+
+
+--
+-- Name: loans_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.loans_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: loans_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.loans_id_seq OWNED BY public.loans.id;
+
+
+--
 -- Name: memberships; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -763,7 +897,7 @@ CREATE TABLE public.postings (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
-    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying])::text[]))))
+    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying])::text[]))))
 );
 
 
@@ -1185,6 +1319,27 @@ ALTER TABLE ONLY public.invitations ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: loan_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_events ALTER COLUMN id SET DEFAULT nextval('public.loan_events_id_seq'::regclass);
+
+
+--
+-- Name: loan_instalments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_instalments ALTER COLUMN id SET DEFAULT nextval('public.loan_instalments_id_seq'::regclass);
+
+
+--
+-- Name: loans id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans ALTER COLUMN id SET DEFAULT nextval('public.loans_id_seq'::regclass);
+
+
+--
 -- Name: memberships id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1396,6 +1551,30 @@ ALTER TABLE ONLY public.insights
 
 ALTER TABLE ONLY public.invitations
     ADD CONSTRAINT invitations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: loan_events loan_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_events
+    ADD CONSTRAINT loan_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: loan_instalments loan_instalments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_instalments
+    ADD CONSTRAINT loan_instalments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: loans loans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans
+    ADD CONSTRAINT loans_pkey PRIMARY KEY (id);
 
 
 --
@@ -1802,6 +1981,104 @@ CREATE UNIQUE INDEX index_invitations_on_token ON public.invitations USING btree
 
 
 --
+-- Name: index_loan_events_on_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loan_events_on_actor_id ON public.loan_events USING btree (actor_id);
+
+
+--
+-- Name: index_loan_events_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_loan_events_on_entry_id ON public.loan_events USING btree (entry_id);
+
+
+--
+-- Name: index_loan_events_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loan_events_on_household_id ON public.loan_events USING btree (household_id);
+
+
+--
+-- Name: index_loan_events_on_loan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loan_events_on_loan_id ON public.loan_events USING btree (loan_id);
+
+
+--
+-- Name: index_loan_events_on_pocket_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_loan_events_on_pocket_entry_id ON public.loan_events USING btree (pocket_entry_id);
+
+
+--
+-- Name: index_loan_instalments_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loan_instalments_on_household_id ON public.loan_instalments USING btree (household_id);
+
+
+--
+-- Name: index_loan_instalments_on_loan_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_loan_instalments_on_loan_id_and_position ON public.loan_instalments USING btree (loan_id, "position");
+
+
+--
+-- Name: index_loans_on_borrower_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loans_on_borrower_id ON public.loans USING btree (borrower_id);
+
+
+--
+-- Name: index_loans_on_decided_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loans_on_decided_by_id ON public.loans USING btree (decided_by_id);
+
+
+--
+-- Name: index_loans_on_destination_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loans_on_destination_envelope_id ON public.loans USING btree (destination_envelope_id);
+
+
+--
+-- Name: index_loans_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loans_on_household_id ON public.loans USING btree (household_id);
+
+
+--
+-- Name: index_loans_on_household_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loans_on_household_id_and_status ON public.loans USING btree (household_id, status);
+
+
+--
+-- Name: index_loans_on_pocket_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loans_on_pocket_id ON public.loans USING btree (pocket_id);
+
+
+--
+-- Name: index_loans_on_requested_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_loans_on_requested_by_id ON public.loans USING btree (requested_by_id);
+
+
+--
 -- Name: index_memberships_on_household_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2044,6 +2321,14 @@ ALTER TABLE ONLY public.spends
 
 
 --
+-- Name: loan_events fk_rails_0a5e2a3824; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_events
+    ADD CONSTRAINT fk_rails_0a5e2a3824 FOREIGN KEY (pocket_entry_id) REFERENCES public.entries(id) ON DELETE SET NULL;
+
+
+--
 -- Name: entries fk_rails_0ca9798b6d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2140,6 +2425,22 @@ ALTER TABLE ONLY public.entries
 
 
 --
+-- Name: loans fk_rails_39af5cd4fe; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans
+    ADD CONSTRAINT fk_rails_39af5cd4fe FOREIGN KEY (pocket_id) REFERENCES public.households(id) ON DELETE SET NULL;
+
+
+--
+-- Name: loans fk_rails_3d4269c174; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans
+    ADD CONSTRAINT fk_rails_3d4269c174 FOREIGN KEY (borrower_id) REFERENCES public.users(id);
+
+
+--
 -- Name: entries fk_rails_43956d4d2a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2169,6 +2470,14 @@ ALTER TABLE ONLY public.postings
 
 ALTER TABLE ONLY public.memberships
     ADD CONSTRAINT fk_rails_496065fdb2 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: loan_events fk_rails_4aa3fafeaf; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_events
+    ADD CONSTRAINT fk_rails_4aa3fafeaf FOREIGN KEY (actor_id) REFERENCES public.users(id);
 
 
 --
@@ -2212,6 +2521,22 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: loans fk_rails_5d30e7aa4b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans
+    ADD CONSTRAINT fk_rails_5d30e7aa4b FOREIGN KEY (decided_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: loan_events fk_rails_5dd8f62a7f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_events
+    ADD CONSTRAINT fk_rails_5dd8f62a7f FOREIGN KEY (loan_id) REFERENCES public.loans(id) ON DELETE CASCADE;
+
+
+--
 -- Name: allowance_transfers fk_rails_622a40af98; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2225,6 +2550,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 ALTER TABLE ONLY public.allowance_transfers
     ADD CONSTRAINT fk_rails_6304da5a11 FOREIGN KEY (spend_entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: loans fk_rails_63cea70a30; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans
+    ADD CONSTRAINT fk_rails_63cea70a30 FOREIGN KEY (destination_envelope_id) REFERENCES public.envelopes(id);
 
 
 --
@@ -2244,11 +2577,27 @@ ALTER TABLE ONLY public.envelopes
 
 
 --
+-- Name: loan_events fk_rails_6a325b9914; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_events
+    ADD CONSTRAINT fk_rails_6a325b9914 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sessions fk_rails_758836b4f0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT fk_rails_758836b4f0 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: loans fk_rails_77a842a470; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans
+    ADD CONSTRAINT fk_rails_77a842a470 FOREIGN KEY (requested_by_id) REFERENCES public.users(id);
 
 
 --
@@ -2380,6 +2729,14 @@ ALTER TABLE ONLY public.cash_ins
 
 
 --
+-- Name: loan_instalments fk_rails_ced599be11; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_instalments
+    ADD CONSTRAINT fk_rails_ced599be11 FOREIGN KEY (loan_id) REFERENCES public.loans(id) ON DELETE CASCADE;
+
+
+--
 -- Name: spends fk_rails_d28fcc53ce; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2393,6 +2750,14 @@ ALTER TABLE ONLY public.spends
 
 ALTER TABLE ONLY public.invitations
     ADD CONSTRAINT fk_rails_d799c974a1 FOREIGN KEY (invited_by_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: loan_instalments fk_rails_deb78ddcc3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_instalments
+    ADD CONSTRAINT fk_rails_deb78ddcc3 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -2412,11 +2777,27 @@ ALTER TABLE ONLY public.funding_sources
 
 
 --
+-- Name: loans fk_rails_f19bc514ad; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loans
+    ADD CONSTRAINT fk_rails_f19bc514ad FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: cash_ins fk_rails_f7f0cd11b0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cash_ins
     ADD CONSTRAINT fk_rails_f7f0cd11b0 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: loan_events fk_rails_f99d1fb60f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.loan_events
+    ADD CONSTRAINT fk_rails_f99d1fb60f FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -2434,6 +2815,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261029090000'),
 ('20261028210000'),
 ('20261028200000'),
 ('20261028190000'),

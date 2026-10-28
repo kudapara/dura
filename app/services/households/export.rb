@@ -43,8 +43,29 @@ module Households
           }.compact
         end,
         cash_counts: @household.cash_counts.order(:id).map { |c| c.slice(:envelope_id, :counted_cents, :expected_cents, :reason, :entry_id, :created_at) },
-        stamps: @household.stamps.pluck(:key)
+        stamps: @household.stamps.pluck(:key),
+        loans: loans
       }.to_json
+    end
+
+    # L-1 (N6): money lent, amount paid to the borrower and the flat rate,
+    # together, with the annual equivalent (L-3). Members' first names only;
+    # nothing from anyone's pocket.
+    def loans
+      @household.loans.includes(:requested_by, :borrower, :events, :instalments).order(:id).map do |loan|
+        {
+          id: loan.id, kind: loan.kind, status: loan.status, purpose: loan.purpose,
+          borrower: loan.borrower_name, requested_by: loan.requested_by.display_name,
+          money_lent: format("%.2f", loan.principal_cents / 100.0),
+          amount_paid_to_borrower: format("%.2f", loan.principal_cents / 100.0),
+          interest_rate_flat_percent: format("%.2f", loan.rate_bps / 100.0),
+          annual_equivalent_percent: format("%.2f", loan.annual_equivalent_bps / 100.0),
+          total: format("%.2f", loan.total_cents / 100.0), months: loan.months,
+          paid: format("%.2f", loan.paid_cents / 100.0), forgiven: format("%.2f", loan.forgiven_cents / 100.0),
+          schedule: loan.schedule.rows.map { |r| { position: r.position, due_on: r.due_on.iso8601, amount: format("%.2f", r.amount_cents / 100.0) } },
+          history: loan.events.map { |e| { at: e.created_at.iso8601, kind: e.kind, by: e.actor.display_name, summary: e.summary, note: e.note }.compact }
+        }
+      end
     end
   end
 end
