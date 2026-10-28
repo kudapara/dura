@@ -758,3 +758,4 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .export-row span{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .export-row .btn{flex:none;min-width:72px}
 #agreement-withdraw .tick{background:transparent}
+.insight.ai-notice button{width:44px;height:44px}
