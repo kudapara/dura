@@ -1,6 +1,6 @@
 <% c = EmailHelper::C; font = EmailHelper::FONT %>
 <% content_for :preheader, "Arrange them, straighten them, group them. Three changes from one member's notes." %>
-<% content_for :footer_note, "You're getting this one-off update because you have a Dura account. Don't want news like this? Reply and say so." %>
+<% content_for :footer_note, "You're getting this one-off update because you have a Dura account." %>
 <% cap_style = "font-family:#{font};font-size:13px;line-height:18px;color:#{c[:ink2]};text-align:center;" %>
 <% subhead = ->(text) { tag.h2(text, class: "em-ink", style: "margin:10px 0 8px;font-family:#{font};font-size:19px;line-height:25px;font-weight:800;color:#{c[:ink]};") } %>
 
