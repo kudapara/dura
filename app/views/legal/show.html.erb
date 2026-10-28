@@ -17,15 +17,21 @@
       <%= doc.head_html %>
     </header>
 
-    <nav class="toc" aria-labelledby="toc-title">
-      <details open>
+    <%# The headings carry their own numbers ("1. What Dura is"), so the list
+        has no markers. Collapsed below 640px so it doesn't fill the first phone
+        screen; open (and fixed open from 1080px) on wider screens. %>
+    <nav class="toc toc-numbered" aria-labelledby="toc-title">
+      <details open id="legal-toc">
         <summary id="toc-title">On this page</summary>
-        <ol>
+        <ul>
           <% doc.headings.each do |h| %>
             <li><a href="#<%= h.id %>"><%= h.text %></a></li>
           <% end %>
-        </ol>
+        </ul>
       </details>
+      <%= javascript_tag nonce: true do %>
+        if (matchMedia("(max-width: 639px)").matches) document.getElementById("legal-toc").removeAttribute("open")
+      <% end %>
     </nav>
 
     <div class="prose legal-text">

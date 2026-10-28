@@ -15,6 +15,9 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "a[href='mailto:privacy@muchiround.com']"
     assert_select "link[rel=canonical][href=?]", terms_url
     assert_select ".toc a", 15
+    # Headings carry their own numbers: no second marker from an <ol>.
+    assert_select ".toc ol", 0
+    assert_select ".toc-numbered ul li a", text: /\A1\. /
   end
 
   test "privacy notice is public and shows the version, the date and the text" do

@@ -18,11 +18,14 @@ class ConsentSystemTest < ApplicationSystemTestCase
     assert_no_checked_field "core"
     assert_no_checked_field "ai"
     assert_button Consent.text[:core][:button], disabled: true
+    assert_selector ".consent-hint", text: "Tick the first box above to continue."
 
     check "core"
     assert_button Consent.text[:core][:button], disabled: false
+    assert_no_selector ".consent-hint"
     uncheck "core"
     assert_button Consent.text[:core][:button], disabled: true
+    assert_selector ".consent-hint"
 
     check "core"
     click_on Consent.text[:core][:button]

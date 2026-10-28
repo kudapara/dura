@@ -30,6 +30,28 @@ module ConsentsHelper
     consent.granted_at.utc.strftime("%-d %B %Y at %H:%M UTC")
   end
 
+  # "1.0" for the current text; an older row shows its raw id.
+  def consent_version_name(version)
+    version == Consent::VERSION ? Consent::VERSION_NAME : version
+  end
+
+  # "Read the text": looks like a link with a chevron, opens the agreed text.
+  def consent_read_summary
+    tag.summary(safe_join([ tag.span("Read the text"), icon("caret-down", css: "chev") ]))
+  end
+
+  # Under a disabled consent button; hidden once its box is ticked.
+  def consent_hint(text = "Tick the box above to continue.")
+    tag.p(text, class: "small consent-hint", data: { consent_target: "hint" })
+  end
+
+  # Your AI is off, but someone else's yes still sends this household's records
+  # (5.2: the weekly check-in and emailed receipts use AI for every household).
+  def ai_still_sent_line(household, names)
+    "Your entries in #{household.name} are still sent for the weekly check-in and emailed receipts, " \
+      "because #{names.to_sentence} turned AI on there."
+  end
+
   # First names of the CURRENT members whose consent has AI on for this
   # household (AiGate's rule, evaluated now; Q-5).
   def ai_first_names(household, except: nil)

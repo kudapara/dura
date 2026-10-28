@@ -16,6 +16,9 @@ class Consent < ApplicationRecord
   # The consent text version. Legal owns the wording; bump this (and add the
   # matching config/consent/<version>.yml) whenever 5.1 or 5.2 changes.
   VERSION = "dura-consent-2026-10-28b".freeze
+  # What people see ("Version 1.0"). The raw VERSION id stays in the records,
+  # the download and small reference text. Bump both together.
+  VERSION_NAME = "1.0".freeze
   # The Terms of Use and Privacy Notice accepted with the same button.
   TERMS_VERSION = "1.0".freeze
 

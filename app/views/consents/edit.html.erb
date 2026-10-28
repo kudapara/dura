@@ -9,10 +9,11 @@
 
   <div class="card" id="agreement-status">
     <h2>What you agreed to</h2>
-    <p class="note">Version <%= @core.version %>, agreed on <%= agreed_on(@core) %>.
+    <p class="note" id="agreement-version">Version <%= consent_version_name(@core.version) %>, agreed on <%= agreed_on(@core) %>.
       <%= Current.user.reachable_by_email? ? "We emailed a copy to #{Current.user.email_address}." : "We can't email you, so keep a copy." %></p>
+    <p class="small consent-ref">Reference: <%= @core.version %></p>
     <details class="consent-read">
-      <summary>Read the text</summary>
+      <%= consent_read_summary %>
       <h3><%= @text[:core][:heading] %></h3>
       <%= consent_body(@text[:core][:body]) %>
       <p><b><%= icon "check-circle" %> <%= @text[:core][:checkbox] %></b></p>
@@ -27,19 +28,32 @@
 
   <div class="card" id="agreement-ai">
     <h2>Your AI: <span class="pill <%= @ai_on ? "on" : "off" %>"><%= @ai_on ? "on" : "off" %></span></h2>
+    <%# One place for household AI status (Q-1): this card. With your AI off and
+        someone else's on, the household line says plainly what is still sent. %>
     <% if @ai_on %>
       <p class="note">You can use the coach and read receipts you upload. Turning it off stops, from the next request: your own coach chats and receipt reading in every household, AI for your private pocket, and the weekly check-in and emailed receipts in any household where no other current member still has AI on. Stored coach messages stay until they roll off or the household is deleted.</p>
     <% else %>
-      <p class="note">The coach and receipt reading are off for you. Turning AI on means agreeing to this:</p>
+      <p class="note">You don't use the coach or receipt reading.</p>
     <% end %>
-    <% @ai_households.each do |household, names| %>
-      <p class="ai-line on"><%= icon "sparkle" %><span>AI is still on in <%= household.name %> because <%= names.to_sentence %> turned it on.</span></p>
-    <% end %>
+    <h3 class="ai-hh-title">In your households</h3>
+    <p class="note">Any one member's yes switches on the weekly check-in and emailed receipts for the whole household. Everyone can see who did.</p>
+    <ul class="list ai-status" id="agreement-households">
+      <% @households.each do |household| %>
+        <% others = @ai_households.to_h[household] %>
+        <li><span class="bd"><span class="t"><%= household.pocket? ? "Private pocket" : household.name %></span>
+          <% if !@ai_on && others %>
+            <span class="d ai-still-sent"><%= ai_still_sent_line(household, others) %></span></span></li>
+          <% else %>
+            <span class="d"><%= household_ai_status(household) %></span></span></li>
+          <% end %>
+      <% end %>
+    </ul>
     <% if @ai_on %>
       <%= button_to "Turn AI off", ai_consent_path, method: :patch, params: { enabled: "0" }, class: "btn full", id: "ai-off" %>
     <% else %>
       <%= form_with url: ai_consent_path, method: :patch, class: "consent-ai flat", data: { controller: "consent" } do %>
         <%= hidden_field_tag :enabled, "1" %>
+        <p class="note consent-ai-lead">Turning AI on means agreeing to this:</p>
         <h3><%= @text[:ai][:heading] %></h3>
         <%= consent_body(@text[:ai][:body]) %>
         <label class="tick" for="ai">
@@ -47,19 +61,9 @@
           <span><%= @text[:ai][:checkbox] %></span>
         </label>
         <%= submit_tag "Turn AI on", class: "btn pri full", id: "ai-on", disabled: true, data: { consent_target: "submit" } %>
+        <%= consent_hint %>
       <% end %>
     <% end %>
-  </div>
-
-  <div class="card" id="agreement-households">
-    <h2>AI in your households</h2>
-    <p class="note">Any one member's yes switches on the weekly check-in and emailed receipts for the whole household. Everyone can see who did.</p>
-    <ul class="list ai-status">
-      <% @households.each do |household| %>
-        <li><span class="bd"><span class="t"><%= household.pocket? ? "Private pocket" : household.name %></span>
-          <span class="d"><%= household_ai_status(household) %></span></span></li>
-      <% end %>
-    </ul>
   </div>
 
   <div class="card danger-zone" id="agreement-withdraw">
@@ -79,6 +83,7 @@
         <span>I understand: I'll be signed out and my account will be closed within 30 days.</span>
       </label>
       <%= submit_tag "Withdraw my agreement", class: "btn full danger", id: "withdraw", disabled: true, data: { consent_target: "submit" } %>
+      <%= consent_hint %>
     <% end %>
   </div>
 </div>

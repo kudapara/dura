@@ -26,8 +26,24 @@ class AiStatusTest < ActionDispatch::IntegrationTest
 
     get agreement_path
     assert_select "#agreement-ai h2", text: /Your AI: off/
-    assert_select "#agreement-ai", text: /AI is still on in Moyo family because Rudo turned it on\./
-    assert_select "#agreement-households li", text: /Moyo family.*AI is on for this household\. Turned on by Rudo\./m
+    assert_select "#agreement-ai", text: /You don't use the coach or receipt reading\./
+    # Said once, in plain words, in the household list (no separate "still on" line).
+    assert_select "#agreement-ai", text: /AI is still on/, count: 0
+    assert_select "#agreement-households li", 1
+    assert_select "#agreement-households li .ai-still-sent", "Your entries in Moyo family are still sent for the weekly " \
+      "check-in and emailed receipts, because Rudo turned AI on there."
+    assert_select "#ai-on[disabled]"
+    assert_select "#ai-on + .consent-hint", "Tick the box above to continue."
+
+    # People see "Version 1.0"; the raw id is small reference text only.
+    assert_select "#agreement-version", text: /\AVersion 1\.0, agreed on /
+    assert_select ".consent-ref", "Reference: #{Consent::VERSION}"
+    assert_select "details.consent-read summary", text: "Read the text"
+
+    give_ai_consent!(@tendai)
+    get agreement_path
+    assert_select "#agreement-households li", text: /Moyo family.*AI is on for this household\. Turned on by Rudo and Tendai\./m
+    assert_select ".ai-still-sent", 0
   end
 
   test "Q-5 on screen: a member who left stops counting at once" do
