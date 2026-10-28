@@ -15,7 +15,8 @@ RubyLLM.configure do |config|
   config.gemini_api_key = ai[:gemini_api_key] || ENV["GEMINI_API_KEY"]
   config.deepseek_api_key = ai[:deepseek_api_key] || ENV["DEEPSEEK_API_KEY"]
   config.default_model = ai[:model] || ENV.fetch("COACH_MODEL", "deepseek/deepseek-v4.1-flash")
-  config.logger = Rails.logger
+  # Never debug: RubyLLM logs prompts and replies at debug (log_privacy.rb).
+  config.logger = InfoFloorLogger.new(Rails.logger)
   config.request_timeout = 60
   config.max_retries = 2
 end
