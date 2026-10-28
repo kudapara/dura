@@ -14,6 +14,8 @@ class PiggyLoansTest < ApplicationSystemTestCase
     cash_in!(@household, { @household.piggy => 250_000, @groceries => 20_000 })
   end
 
+  teardown { travel_back }
+
   test "ask to borrow with a live preview, approved on the other phone, repaid from the pocket's cash-in" do
     using_session(:tendai) do
       sign_in_through_ui @tendai
@@ -25,15 +27,29 @@ class PiggyLoansTest < ApplicationSystemTestCase
         fill_in "How much?", with: "2000"
         fill_in "What for? (optional)", with: "Phone"
         fill_in "Months to repay", with: "12"
-        assert_selector "[data-loan-form-target=rateOut]", text: "0% (about 0% a year)"
-        find("summary", text: "Add interest").click
+        assert_selector "[data-loan-form-target=rateOut]", text: "0%, about 0% a year (APR)"
+        # Over the piggy's cash: said under the amount, and the button waits.
+        fill_in "How much?", with: "2600"
+        assert_selector "#loan_amount_over", text: "The piggy has $2500 in cash"
+        assert_button "Ask to borrow", disabled: true
+        fill_in "How much?", with: "2000"
+        assert_no_selector "#loan_amount_over", visible: true
+        assert_button "Ask to borrow", disabled: false
+        assert_no_text "Amount paid to borrower"
+        # Interest is optional, and can be taken off again.
+        find("summary", text: "Add interest (optional)").click
+        fill_in "Interest rate, flat (% of the amount, charged once)", with: "25"
+        click_on "No interest (0%)"
+        assert_selector "[data-loan-form-target=total]", text: "$2000"
+        assert_no_field "Interest rate, flat (% of the amount, charged once)"
+        find("summary", text: "Add interest (optional)").click
         fill_in "Interest rate, flat (% of the amount, charged once)", with: "10"
         assert_selector "[data-loan-form-target=instalment]", text: "11 × $183.33, then $183.37"
         assert_selector "[data-loan-form-target=total]", text: "$2200"
-        assert_selector "[data-loan-form-target=rateOut]", text: "10% (about 10% a year)"
+        assert_selector "[data-loan-form-target=rateOut]", text: "10%, about 18% a year (APR)"
         assert_selector "[data-loan-form-target=lent]", text: "$2000"
         assert_no_selector ".rate-warn", visible: true
-        select "(this month)", from: "First payment"
+        assert_select "First payment", selected: I18n.l(Loans::Schedule.earliest_start_on(@household), format: "%-d %b %Y")
         click_on "Ask to borrow"
       end
       assert_selector "h1", text: "Phone"
@@ -46,12 +62,15 @@ class PiggyLoansTest < ApplicationSystemTestCase
         assert_text "Tendai asks to borrow $2000 from the piggy"
         click_on "Review the request"
       end
-      assert_selector ".terms .kv", text: /Interest rate \(flat\)\s*10% \(about 10% a year\)/
+      assert_selector ".terms .kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
       fill_in "Note (optional)", with: "Go for it"
       click_on "Approve and pay out"
       assert_text "Approved. $2000 left the piggy."
-      assert_selector ".lpill", text: /behind|open/i
+      assert_selector ".lpill", text: /open/i
     end
+
+    # The first payment is the next month start (N22): come back the day after.
+    travel_to Loans::Schedule.earliest_start_on(@household).in_time_zone(@household.zone).change(hour: 12) + 1.day
 
     using_session(:tendai) do
       # Live: the loan page refreshes when Rudo approves (Broadcaster refresh).
@@ -62,10 +81,11 @@ class PiggyLoansTest < ApplicationSystemTestCase
       assert_selector ".pocket-bar"
       find(".dock a.main").click
       within "#sheet" do
-        assert_selector ".split.repay", text: "Repay piggy: Phone $183.33"
+        assert_selector ".split.repay .ln", text: "Repay piggy · Phone"
+        assert_selector ".split.repay .need", text: "owes $183.33 · behind"
         fill_in "Sent electronically", with: "200"
         click_on "Fill to budget"
-        assert_field "Repay piggy: Phone", with: "183.33"
+        assert_field "Repay piggy · Phone", with: "183.33"
         click_on "Rest to piggy"
         assert_text "Every note has a home"
         click_on "Stuff the envelopes"
@@ -85,14 +105,16 @@ class PiggyLoansTest < ApplicationSystemTestCase
   end
 
   test "a joint loan's due instalment is a cash-in row that can be removed" do
-    loan = Loans::Request.call(household: @household, user: @rudo, kind: :joint, principal_cents: 8_000, months: 2,
-      purpose: "Date night", destination_envelope_id: @groceries.id, start_on: @household.month_range.begin.to_date)
-    Loans::Approve.call(loan: loan, user: @tendai)
+    loan = back_then(@household.month_range.begin - 10.days) do # asked last month: due this month (N22)
+      Loans::Request.call(household: @household, user: @rudo, kind: :joint, principal_cents: 8_000, months: 2,
+        purpose: "Date night", destination_envelope_id: @groceries.id).tap { Loans::Approve.call(loan: it, user: @tendai) }
+    end
 
     sign_in_through_ui @rudo
     find(".dock a.main").click
     within "#sheet" do
-      assert_selector ".split.repay", text: "Repay piggy: Date night $40"
+      assert_selector ".split.repay .ln", text: "Repay piggy · Date night"
+      assert_selector ".split.repay .need", text: /owes \$40 · (behind|due now)/
       find("button[aria-label='Not this time: Date night']").click
       assert_no_selector ".split.repay"
       fill_in "Sent electronically", with: "50"

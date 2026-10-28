@@ -57,9 +57,22 @@ class Loan < ApplicationRecord
     (BigDecimal(principal_cents) * rate_bps / 10_000).round(0, half: :up).to_i
   end
 
-  # L-3: the flat rate over the term, spread over a year (rate x 12 / months).
-  def self.annual_equivalent_bps(rate_bps, months)
-    (BigDecimal(rate_bps) * 12 / months).round(0, half: :up).to_i
+  # L-3 / N21: the APR of the actual schedule. The monthly rate r that
+  # discounts the instalments (due 1..n months after payout) back to the
+  # amount paid out, times 12, rounded to a whole percent (half up).
+  #   10% flat over 12 months ~ 18%; 25% over 4 months ~ 115%; 0% -> 0%.
+  # Same bisection as loan_form_controller.js, so the preview matches.
+  def self.annual_equivalent_bps(principal_cents, rate_bps, months)
+    return 0 if rate_bps.to_i <= 0 || principal_cents.to_i <= 0 || months.to_i < 1
+    total = principal_cents + interest_for(principal_cents, rate_bps)
+    payments = Loans::Schedule.amounts(total, months)
+    value = ->(r) { payments.each_with_index.sum { |cents, i| cents / ((1 + r)**(i + 1)) } }
+    lo, hi = 0.0, 2.0 # 100% flat over 1 month is r = 1.0 (1200% a year)
+    100.times do
+      mid = (lo + hi) / 2
+      value.(mid) > principal_cents ? lo = mid : hi = mid
+    end
+    (((lo + hi) / 2) * 1200).round(half: :up) * 100
   end
 
   # "10%", "2.5%", "12.75%".
@@ -74,7 +87,7 @@ class Loan < ApplicationRecord
   def closed? = status == "closed"
   def active? = open? || closed?
 
-  def annual_equivalent_bps = self.class.annual_equivalent_bps(rate_bps, months)
+  def annual_equivalent_bps = self.class.annual_equivalent_bps(principal_cents, rate_bps, months)
   def high_annual_rate? = annual_equivalent_bps > ANNUAL_WARNING_BPS
 
   # Who asked for it can't approve it, cancel is theirs alone (D2).
@@ -137,7 +150,7 @@ class Loan < ApplicationRecord
     [
       [ "Money lent", household.format_money(principal_cents) ],
       [ "Amount paid to borrower", household.format_money(principal_cents) ],
-      [ "Interest rate (flat)", "#{self.class.format_rate(rate_bps)} (about #{self.class.format_rate(annual_equivalent_bps)} a year)" ]
+      [ "Interest rate (flat)", "#{self.class.format_rate(rate_bps)}, about #{self.class.format_rate(annual_equivalent_bps)} a year (APR)" ]
     ]
   end
 end

@@ -35,7 +35,8 @@
         <% @loan_requests.each do |loan| %>
           <p><b><%= loan.requested_by.display_name %> asks to borrow <%= Current.household.format_money(loan.principal_cents) %> from the piggy</b>
             for <%= loan.label %>, over <%= pluralize(loan.months, "month") %> at <%= Loan.format_rate(loan.rate_bps) %> flat.
-            <%= link_to "Review the request", loan_path(loan), class: "inline-link" %></p>
+            </p>
+          <%= link_to "Review the request", loan_path(loan), class: "btn review" %>
         <% end %>
       </div>
       <%= button_to icon("x"), loan_notice_path, method: :delete, aria: { label: "Dismiss loan requests" } %>

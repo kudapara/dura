@@ -22,8 +22,31 @@ module Households
               e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", p.amount_cents / 100.0) ]
           end
         end
+        loans_csv(csv)
       end
     end
+
+    LOAN_CSV_HEADER = %w[loan_id kind borrower purpose status money_lent amount_paid_to_borrower interest_rate_flat_percent
+      apr_percent total paid forgiven left start_on months].freeze
+
+    # N23: a loans section after the entries (a blank line, then its own
+    # header), one row per loan with the L-1 trio and the APR. The borrower
+    # is a first name or "household"; nothing from anyone's pocket.
+    def loans_csv(csv)
+      loans = @household.loans.includes(:borrower, :events, :instalments).order(:id).to_a
+      return if loans.empty?
+      csv << []
+      csv << LOAN_CSV_HEADER
+      loans.each do |loan|
+        csv << [ loan.id, loan.kind, loan.personal? ? loan.borrower.display_name : "household", loan.purpose, loan.status,
+          dollars(loan.principal_cents), dollars(loan.principal_cents), percent(loan.rate_bps), percent(loan.annual_equivalent_bps),
+          dollars(loan.total_cents), dollars(loan.paid_cents), dollars(loan.forgiven_cents),
+          dollars(loan.active? ? loan.remaining_cents : 0), loan.start_on.iso8601, loan.months ]
+      end
+    end
+
+    def dollars(cents) = format("%.2f", cents / 100.0)
+    def percent(bps) = format("%.2f", bps / 100.0)
 
     def to_json(*)
       {

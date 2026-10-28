@@ -65,7 +65,7 @@
           <% end %>
         </div>
         <% if @loan.personal? && !@loan.repayer?(Current.user) %>
-          <p class="small"><%= @loan.borrower.display_name %> repays from their pocket, at cash-in or here. You see the repayments, never the pocket.</p>
+          <p class="small"><%= @loan.borrower.display_name %> repays from their pocket. You see the repayments, never the pocket.</p>
         <% end %>
       <% end %>
     </div>
@@ -75,13 +75,12 @@
       <table class="summary schedule">
         <thead><tr><th>#</th><th>Due</th><th>Amount</th><th>State</th></tr></thead>
         <tbody>
-          <% @loan.schedule.rows.each do |row| %>
-            <% state = loan_row_state(row, today) %>
+          <% loan_row_states(@loan, today).each do |row, state, part| %>
             <tr class="<%= state.parameterize %>">
               <td><%= row.position %></td>
               <td><%= loan_date(row.due_on) %></td>
               <td><%= money(row.amount_cents) %></td>
-              <td><%= state %></td>
+              <td><%= state %><%= part %></td>
             </tr>
           <% end %>
         </tbody>

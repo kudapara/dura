@@ -77,4 +77,16 @@ module LedgerTestHelper
     sign_in_as(user)
     post switch_household_path(household)
   end
+
+  # N22: a loan's first payment is after the day it is asked for. For a loan
+  # that is due (or behind) now, ask for it back then: travel to `time`, run
+  # the block, come back to where the clock was (frozen or real).
+  def back_then(time)
+    frozen = simple_stubs.stubbed?
+    now = Time.current
+    travel_to(time)
+    yield
+  ensure
+    frozen ? travel_to(now) : travel_back
+  end
 end

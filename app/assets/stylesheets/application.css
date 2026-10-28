@@ -786,8 +786,7 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 /* Loans from the piggy (tmp/BRIEF.md S2) */
 .split[hidden]{display:none}
 .split.repay{background:color-mix(in srgb,var(--pig) 16%,transparent);border-radius:var(--r-sm);padding:7px 0 7px 8px;margin-bottom:2px}
-.split.repay .del{flex:none}
-.pigslot p.lent{font-family:var(--ui);color:var(--ink-soft);font-size:.85rem;margin-top:2px}
+.pigslot p.lent{font-family:var(--ui);color:color-mix(in srgb,var(--ink-soft) 80%,transparent);font-size:.9rem;margin-top:2px}
 .stage-meta .lent{margin-top:4px}
 .acts.two{grid-template-columns:repeat(2,1fr)}
 .insight.loan-notice{border-color:var(--pig-d)}
@@ -835,3 +834,20 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .card.preview{background:var(--table);margin-top:16px}
 [data-loan-form-target=destination][hidden]{display:none}
 .loan-acts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+/* Loans 2b: request form affixes, hidden preview rows, plan states, cash-in repay row */
+.affix{position:relative;display:flex;align-items:center}
+.affix > span{position:absolute;top:0;bottom:0;display:flex;align-items:center;color:var(--ink-soft);font-weight:700;pointer-events:none}
+.affix.pre > span{left:12px;font-size:1.5rem}
+.affix.pre .inp{padding-left:32px}
+.affix.post > span{right:14px;font-size:1rem}
+.affix.post .inp{padding-right:34px}
+.preview .kv[hidden],.err[hidden]{display:none}
+.add-interest .btn.ghost{margin-top:10px;min-height:44px}
+.schedule tr.next td{font-weight:700}
+.schedule tr.upcoming td:last-child{color:var(--ink-soft)}
+.loan-notice .btn.review{margin-top:10px;min-height:44px;width:auto;height:auto;padding:8px 16px;border:1.5px solid var(--pig-d);background:var(--sheet);color:var(--ink);font-weight:700;border-radius:var(--r-md)}
+.split.repay .nm{min-width:0;font-family:var(--hand)}
+.split.repay .need{display:flex;align-items:center;gap:2px}
+.split.repay .need .del{flex:none;min-width:40px;min-height:36px;margin:-6px 0 -8px}
+.loan-notice .btn.review{display:inline-flex}
+.split.repay .nm .ln{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -18,6 +18,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
   teardown { travel_back }
 
   def this_month = @household.month_range.begin.to_date
+  SEPT = Time.zone.local(2026, 9, 20, 12) # asked then, the plan starts 1 Oct: behind today
 
   def request!(principal = 200_000, user: @tendai, kind: :personal, months: 12, rate: "10", **opts)
     Loans::Request.call(household: @household, user: user, kind: kind, principal_cents: principal, months: months,
@@ -34,7 +35,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
   # --- Piggy card and Loans screen (R13, R14, N2, N9) -------------------------
 
   test "the piggy card shows cash and lent out separately; the sheet leads to Loans" do
-    approved!(request!(200_000, start_on: this_month))
+    back_then(SEPT) { approved!(request!(200_000)) }
     sign_in_with_household(@rudo, @household)
     get root_path
     assert_select "#piggy_card", text: /\$500 in cash of \$3000/
@@ -47,7 +48,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
   end
 
   test "Loans screen lists pending, behind, open and closed loans with the L-1 trio" do
-    approved!(request!(200_000, start_on: this_month)) # due 1 Oct, unpaid: behind
+    back_then(SEPT) { approved!(request!(200_000)) } # due 1 Oct, unpaid: behind
     request!(5_000, user: @rudo, kind: :joint, months: 1, rate: "0", destination_envelope_id: @groceries.id)
     sign_in_with_household(@rudo, @household)
     get loans_path
@@ -58,7 +59,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     assert_select "section[aria-label=Behind] .loan-card", text: /Phone/ do
       assert_select ".kv", text: /Money lent\s*\$2000/
       assert_select ".kv", text: /Amount paid to borrower\s*\$2000/
-      assert_select ".kv", text: /Interest rate \(flat\)\s*10% \(about 10% a year\)/
+      assert_select ".kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
       assert_select ".loan-progress", text: /Paid\s*\$0.*Left\s*\$2200.*Next due\s*1 Oct 2026/m
     end
   end
@@ -107,11 +108,11 @@ class LoansWebTest < ActionDispatch::IntegrationTest
   end
 
   test "a high annual equivalent warns but does not block (L-3)" do
-    loan = request!(10_000, months: 2, rate: "20") # 120% a year
+    loan = request!(10_000, months: 2, rate: "20") # APR 157%
     sign_in_with_household(@tendai, @household)
     get loan_path(loan)
-    assert_select ".terms .kv", text: /Interest rate \(flat\)\s*20% \(about 120% a year\)/
-    assert_select ".terms .rate-warn", text: /about 120% a year, more than most lenders charge/
+    assert_select ".terms .kv", text: /Interest rate \(flat\)\s*20%, about 157% a year \(APR\)/
+    assert_select ".terms .rate-warn", text: /about 157% a year, more than most lenders charge/
   end
 
   test "the approver sees the request on the table, can dismiss it, and approves from the loan page" do
@@ -119,7 +120,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     sign_in_with_household(@rudo, @household)
     get root_path
     assert_select "#loan-notice", text: /Tendai asks to borrow \$2000 from the piggy/
-    assert_select "#loan-notice a[href=?]", loan_path(loan)
+    assert_select "#loan-notice a.btn.review[href=?]", loan_path(loan), text: "Review the request"
 
     delete loan_notice_path
     get root_path
@@ -157,11 +158,14 @@ class LoansWebTest < ActionDispatch::IntegrationTest
   # --- Cash-in repayment rows (N3, R6) ----------------------------------------
 
   test "a household cash-in shows the joint loan's due instalment first and records the repayment" do
-    loan = approved!(request!(8_000, user: @rudo, kind: :joint, months: 2, rate: "0",
-      destination_envelope_id: @groceries.id, start_on: this_month), by: @tendai)
+    loan = back_then(SEPT) do
+      approved!(request!(8_000, user: @rudo, kind: :joint, months: 2, rate: "0", destination_envelope_id: @groceries.id), by: @tendai)
+    end
     sign_in_with_household(@rudo, @household)
     get new_cash_in_path
-    assert_select ".split.repay", text: /Repay piggy: Date night \$40/
+    assert_select ".split.repay .nm .ln", text: "🐷 Repay piggy · Date night"
+    assert_select ".split.repay .need", text: "owes $40 · behind"
+    assert_select ".split.repay > input:last-child#repay_#{loan.id}", 1, "the x sits before the input, so inputs line up"
     assert_select ".split.repay input[data-need='4000'][data-repay=true]"
     first_split = css_select(".split input").first
     assert_equal "repay_#{loan.id}", first_split["id"], "repayment rows come before the envelopes"
@@ -177,8 +181,9 @@ class LoansWebTest < ActionDispatch::IntegrationTest
   end
 
   test "a refused repayment rolls the whole cash-in back" do
-    loan = approved!(request!(8_000, user: @rudo, kind: :joint, months: 2, rate: "0",
-      destination_envelope_id: @groceries.id, start_on: this_month), by: @tendai)
+    loan = back_then(SEPT) do
+      approved!(request!(8_000, user: @rudo, kind: :joint, months: 2, rate: "0", destination_envelope_id: @groceries.id), by: @tendai)
+    end
     sign_in_with_household(@rudo, @household)
     entries = @household.entries.count
     post cash_ins_path, params: { cash_in: { funding_source_id: @household.funding_sources.first.id, electronic: "100",
@@ -189,12 +194,12 @@ class LoansWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the borrower's pocket cash-in shows the personal loan row; the household sees the repayment, not the pocket" do
-    loan = approved!(request!(200_000, start_on: this_month))
+    loan = back_then(SEPT) { approved!(request!(200_000)) }
     sign_in_with_household(@tendai, @household)
     get pocket_path
     get new_cash_in_path
-    assert_select ".split.repay", text: /Repay piggy: Phone \$183.33/
-    assert_select ".split.repay", text: /From your pocket to Moyo family's piggy/
+    assert_select ".split.repay .ln", text: "🐷 Repay piggy · Phone"
+    assert_select ".split.repay .need", text: "owes $183.33 · behind"
 
     spending = env(pocket, "Spending")
     post cash_ins_path, params: { cash_in: { funding_source_id: pocket.funding_sources.first.id, electronic: "300",
@@ -258,5 +263,74 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select ".flash", text: "Forgave $110. Nothing is left: the loan is closed."
     assert_select ".history", text: /Happy birthday/
+  end
+
+  # --- 2b: request form, plan states, per-viewer repay note (N21, N22) ----------
+
+  test "the request form: $ and % affixes, optional interest that can be removed, the cash limit, plan from next month start" do
+    sign_in_with_household(@tendai, @household)
+    get new_loan_path
+    assert_select "form[data-loan-form-cash-value='250000']", 1, "the preview knows the piggy's cash"
+    assert_select ".affix.pre > span", text: "$"
+    assert_select ".affix.pre #loan_amount"
+    assert_select ".affix.post > span", text: "%"
+    assert_select ".affix.post #loan_rate"
+    assert_select "#loan_amount_over[hidden][role=alert]"
+    assert_select "button[type=submit][data-loan-form-target=submit]", text: "Ask to borrow"
+    assert_select "details.add-interest summary", text: "Add interest (optional)"
+    assert_select "details.add-interest button[data-action='loan-form#removeInterest']", text: "No interest (0%)"
+    assert_select ".preview [data-loan-form-target=paidRow][hidden]", 1, "shown only when it differs from Money lent"
+    options = css_select("#loan_start_on option").map { it["value"] }
+    assert_equal "2026-11-01", options.first, "N22: the first month start after today"
+    assert_equal 13, options.size
+    assert_not_includes options, this_month.iso8601
+    assert_select "#loan_start_on option[selected]", text: "1 Nov 2026"
+  end
+
+  test "N22: a first payment before the next month start is refused with the reason" do
+    sign_in_with_household(@tendai, @household)
+    post loans_path, params: { loan: { kind: "personal", amount: "100", months: "2", start_on: this_month.iso8601 } }
+    assert_response :unprocessable_entity
+    assert_select ".err", text: "The first payment can be 1 Nov 2026 at the earliest, the first month start after today."
+    assert_empty @household.loans
+  end
+
+  test "the plan says Paid, Behind, Next and Upcoming; the monthly line counts payments" do
+    loan = back_then(SEPT) { approved!(request!(200_000)) } # due 1 Oct (behind), 1 Nov (next), ...
+    Loans::Repay.call(loan: loan, user: @tendai, amount_cents: 10_000, from_envelope_id: env(pocket, "Spending").id)
+    sign_in_with_household(@rudo, @household)
+    get loan_path(loan)
+    states = css_select(".schedule tbody tr td:last-child").map { it.text.strip }
+    assert_equal [ "Behind · $100 paid", "Next" ] + [ "Upcoming" ] * 10, states
+    assert_select ".schedule tr.behind", 1
+    assert_select ".terms .kv", text: /Monthly\s*11 × \$183.33, then \$183.37/
+
+    even = back_then(SEPT) { approved!(request!(40_000, months: 4, rate: "25")) }
+    Loans::Repay.call(loan: even, user: @tendai, amount_cents: 12_500, from_envelope_id: env(pocket, "Spending").id)
+    get loan_path(even)
+    assert_select ".terms .kv", text: /Monthly\s*4 payments of \$125/
+    assert_select ".terms .kv", text: /25%, about 115% a year \(APR\)/
+    assert_equal [ "Paid", "Next", "Upcoming", "Upcoming" ], css_select(".schedule tbody tr td:last-child").map { it.text.strip }
+  end
+
+  test "the repay note is per viewer; a joint loan keeps Repay for every member" do
+    loan = approved!(request!(10_000, months: 2))
+    sign_in_with_household(@tendai, @household)
+    get loan_path(loan)
+    assert_select "a[href=?]", new_loan_repayment_path(loan), text: "Repay"
+    assert_select ".standing p.small", text: /repays from their pocket/, count: 0
+
+    sign_in_with_household(@rudo, @household)
+    get loan_path(loan)
+    assert_select "a[href=?]", new_loan_repayment_path(loan), false
+    assert_select ".standing p.small", text: "Tendai repays from their pocket. You see the repayments, never the pocket."
+
+    joint = approved!(request!(8_000, user: @rudo, kind: :joint, months: 2, rate: "0", destination_envelope_id: @groceries.id), by: @tendai)
+    [ @rudo, @tendai ].each do |member|
+      sign_in_with_household(member, @household)
+      get loan_path(joint)
+      assert_select "a[href=?]", new_loan_repayment_path(joint), text: "Repay"
+      assert_select ".standing p.small", text: /repays from their pocket/, count: 0
+    end
   end
 end

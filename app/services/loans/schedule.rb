@@ -17,11 +17,17 @@ module Loans
 
     # [[due_on, amount_cents], ...] for a fresh plan.
     def self.plan(total_cents, months, first_due_on)
-      base = total_cents / months
-      Array.new(months) do |i|
-        [ first_due_on.advance(months: i), i == months - 1 ? total_cents - base * (months - 1) : base ]
-      end
+      amounts(total_cents, months).each_with_index.map { |cents, i| [ first_due_on.advance(months: i), cents ] }
     end
+
+    # [base, base, ..., last]: floor(total / months), the last takes the rest.
+    def self.amounts(total_cents, months)
+      base = total_cents / months
+      Array.new(months) { |i| i == months - 1 ? total_cents - base * (months - 1) : base }
+    end
+
+    # N22: the earliest first payment is the first month start AFTER today.
+    def self.earliest_start_on(household) = default_start_on(household)
 
     # The first due date: the month-start day of the month holding `date`
     # (a household month starting on the 25th that holds the 3rd belongs to

@@ -33,15 +33,17 @@ class LoanTest < ActiveSupport::TestCase
     assert_nil Loan.parse_rate("-5")
   end
 
-  test "L-3: the annual equivalent is rate x 12 / months, and above 60% it warns" do
-    assert_equal 1_000, Loan.annual_equivalent_bps(1_000, 12)
-    assert_equal 6_000, Loan.annual_equivalent_bps(1_000, 2)
-    assert_equal 12_000, Loan.annual_equivalent_bps(1_000, 1)
+  test "L-3 / N21: the annual equivalent is the APR of the schedule, and above 60% it warns" do
+    assert_equal 1_800, Loan.annual_equivalent_bps(200_000, 1_000, 12), "10% flat over 12 months is about 18% a year"
+    assert_equal 11_500, Loan.annual_equivalent_bps(60_000, 2_500, 4), "25% over 4 months is about 115% a year"
+    assert_equal 0, Loan.annual_equivalent_bps(200_000, 0, 12), "0% is 0%"
+    assert_equal 12_000, Loan.annual_equivalent_bps(10_000, 1_000, 1), "one payment: 10% a month"
+    assert_equal 120_000, Loan.annual_equivalent_bps(1_000, 10_000, 1), "the cap: 100% over a month"
     assert_equal "10%", Loan.format_rate(1_000)
     assert_equal "2.5%", Loan.format_rate(250)
-    loan = Loan.new(rate_bps: 1_000, months: 1)
-    assert loan.high_annual_rate?
-    assert_not Loan.new(rate_bps: 1_000, months: 2).high_annual_rate?, "exactly 60% doesn't warn"
+    assert Loan.new(principal_cents: 10_000, rate_bps: 1_000, months: 2).high_annual_rate?, "about 79% a year"
+    assert_not Loan.new(principal_cents: 200_000, rate_bps: 1_000, months: 12).high_annual_rate?
+    assert_not Loan.new(principal_cents: 200_000, rate_bps: 0, months: 1).high_annual_rate?
   end
 
   test "due dates fall on the household's month-start day" do

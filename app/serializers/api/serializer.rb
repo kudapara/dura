@@ -185,7 +185,7 @@ module Api
     # sees every loan, its plan and its history (N7), but never anything from
     # the borrower's private pocket: no pocket id, pocket entry or balance.
     # money_lent, amount_paid_to_borrower and interest_rate_flat always come
-    # together (L-1), with the annual equivalent next to them (L-3).
+    # together (L-1), with the annual equivalent next to them (L-3: the APR of the plan, N21).
     # `you_can` says what the token's user may do with it right now.
     def loan(l, viewer:, detail: false)
       d = l.disclosure

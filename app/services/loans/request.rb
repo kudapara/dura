@@ -38,9 +38,12 @@ module Loans
         piggy_covers!(@principal_cents)
 
         interest = Loan.interest_for(@principal_cents, @rate_bps)
-        first_due = Schedule.due_on_for(household, @start_on.presence || Schedule.default_start_on(household))
-        if first_due < household.month_range.begin.to_date
-          raise Ledger::Error, "Start this month or later."
+        # N22: the first payment is never before the first month start after
+        # today, so a plan never starts before the loan exists.
+        earliest = Schedule.earliest_start_on(household)
+        first_due = Schedule.due_on_for(household, @start_on.presence || earliest)
+        if first_due < earliest
+          raise Ledger::Error, "The first payment can be #{I18n.l(earliest, format: "%-d %b %Y")} at the earliest, the first month start after today."
         end
 
         @loan = household.loans.create!(kind: @kind, requested_by: user, borrower: (user if @kind == "personal"),

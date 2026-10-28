@@ -37,42 +37,51 @@ module LoansHelper
   # "1 Nov 2026"
   def loan_date(date) = l(date, format: "%-d %b %Y")
 
-  # Start months a request or reschedule can pick: this month's start and the
-  # next 12. Labels say when the first instalment is due.
-  def loan_start_options(household, selected: nil)
+  # Start months a request or reschedule can pick, 13 of them from `from`
+  # (a request: the first month start after today, N22; a reschedule: this
+  # month's start). Labels say when the first instalment is due.
+  def loan_start_options(household, selected: nil, from: household.month_range.begin.to_date)
     this_month = household.month_range.begin.to_date
     selected = (selected.presence || Loans::Schedule.default_start_on(household)).to_s
     options = (0..12).map do |i|
-      date = this_month.advance(months: i)
-      label = "#{loan_date(date)}#{" (this month)" if i.zero?}"
+      date = from.advance(months: i)
+      label = "#{loan_date(date)}#{" (this month)" if date == this_month}"
       tag.option(label, value: date.iso8601, selected: date.iso8601 == selected)
     end
     safe_join(options)
   end
 
+  # "4 payments of $187.50", or "11 × $183.33, then $183.37" when the last differs.
   def loan_instalment_line(loan)
     rows = loan.instalments.to_a
     first, last = rows.first&.amount_cents, rows.last&.amount_cents
     if rows.size == 1
       "One payment of #{money(first)}"
     elsif first == last
-      "#{rows.size} × #{money(first)} a month"
+      "#{rows.size} payments of #{money(first)}"
     else
       "#{rows.size - 1} × #{money(first)}, then #{money(last)}"
     end
   end
 
-  def loan_row_state(row, today)
-    if row.settled?
-      row.forgiven_cents.positive? && row.paid_cents.zero? ? "Forgiven" : "Paid"
-    elsif row.paid_cents.positive?
-      "#{money(row.paid_cents)} paid"
-    elsif row.due_on < today
-      "Behind"
-    elsif row.due_on == today
-      "Due today"
-    else
-      "Due"
+  # Plan rows: "Paid" (or "Forgiven"), "Behind" (past due, not settled),
+  # "Next" (the first unsettled one not yet past due) and "Upcoming" (later).
+  # A part-paid row says how much is in.
+  def loan_row_states(loan, today = loan.household.today)
+    next_seen = false
+    loan.schedule.rows.map do |row|
+      state = if row.settled?
+        row.forgiven_cents.positive? && row.paid_cents.zero? ? "Forgiven" : "Paid"
+      elsif row.due_on < today
+        "Behind"
+      elsif !next_seen && loan.open?
+        next_seen = true
+        "Next"
+      else
+        "Upcoming"
+      end
+      part = !row.settled? && row.paid_cents.positive? ? " · #{money(row.paid_cents)} paid" : ""
+      [ row, state, part ]
     end
   end
 end

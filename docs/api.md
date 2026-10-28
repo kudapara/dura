@@ -239,7 +239,7 @@ sample household. Every write takes an `Idempotency-Key`.
 |---|---|---|
 | GET | `/households/:hid/loans` | `?status=pending\|open\|behind\|closed\|declined\|cancelled`. Newest first; `meta.count` |
 | GET | `/households/:hid/loans/:id` | The loan plus `schedule` and `history` |
-| POST | `/households/:hid/loans` | `kind`, `amount` (> 0, at most the piggy's cash), `months` (1-60), `purpose` (up to 60 characters), `rate` (flat percent over the whole loan, 0-100, default 0; or `rate_bps`), `start_on` (first payment month; default next month), `destination_envelope_id` (joint). `201` with the loan, `pending` (or `open` when you're the only member) |
+| POST | `/households/:hid/loans` | `kind`, `amount` (> 0, at most the piggy's cash), `months` (1-60), `purpose` (up to 60 characters), `rate` (flat percent over the whole loan, 0-100, default 0; or `rate_bps`), `start_on` (first payment month; default and earliest: the first month start after today), `destination_envelope_id` (joint). `201` with the loan, `pending` (or `open` when you're the only member) |
 | POST | `/households/:hid/loans/:id/approve` | `note`. Another member; pays it out |
 | POST | `/households/:hid/loans/:id/decline` | `note`. Another member; nothing moves |
 | POST | `/households/:hid/loans/:id/cancel` | The requester, while it's pending |
@@ -259,7 +259,8 @@ and `history`). Refusals are `422 ledger_error` with a message for people
   `behind` means a past-due instalment is unpaid.
 - **Disclosure.** Every loan carries `money_lent`, `amount_paid_to_borrower`
   and `interest_rate_flat` (show them together), plus `annual_equivalent`
-  (rate × 12 ÷ months) and `high_annual_rate` (over 60% a year: warn, don't
+  (the APR of the plan: the monthly rate that discounts the instalments back
+  to the amount paid out, × 12, rounded to a whole percent) and `high_annual_rate` (over 60% a year: warn, don't
   block). Dura never suggests a rate and charges nothing.
 - **Cash-in repayments.** The table's `loan_repayments_due`
   (`[{loan_id, label, household_id, due(_cents)}]`) lists what a cash-in into

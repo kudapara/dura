@@ -3,7 +3,7 @@
   <p class="hint"><%= @solo ? "You're the only member, so there's no one to ask: the cash moves when you save." : "This asks the household. Nothing leaves the piggy until another member approves." %>
     The piggy has <b><%= money(@snapshot.piggy_cents) %></b> in cash.</p>
   <%= form_with url: loans_path, scope: :loan, data: { turbo_frame: "_top", controller: "loan-form", action: "input->loan-form#update change->loan-form#update",
-        loan_form_annual_warning_value: Loan::ANNUAL_WARNING_BPS } do %>
+        loan_form_annual_warning_value: Loan::ANNUAL_WARNING_BPS, loan_form_cash_value: @snapshot.piggy_cents } do %>
     <fieldset class="bare">
       <legend class="f">Who is borrowing?</legend>
       <div class="chips">
@@ -14,7 +14,12 @@
     </fieldset>
 
     <label class="f" for="loan_amount">How much?</label>
-    <%= money_input "loan[amount]", @values[:amount], id: "loan_amount", required: true, data: { loan_form_target: "amount" } %>
+    <div class="affix pre">
+      <span aria-hidden="true"><%= Current.household.currency_symbol %></span>
+      <%= money_input "loan[amount]", @values[:amount], id: "loan_amount", required: true, placeholder: "0",
+            aria: { describedby: "loan_amount_over" }, data: { loan_form_target: "amount" } %>
+    </div>
+    <p class="err" id="loan_amount_over" data-loan-form-target="over" role="alert" hidden></p>
 
     <label class="f" for="loan_purpose">What for? (optional)</label>
     <%= text_field_tag "loan[purpose]", @values[:purpose], id: "loan_purpose", class: "inp", maxlength: Loan::PURPOSE_LIMIT, placeholder: "e.g. Phone" %>
@@ -29,20 +34,26 @@
       <div><label class="f" for="loan_months">Months to repay</label>
         <%= number_field_tag "loan[months]", @values[:months], id: "loan_months", class: "inp", min: 1, max: Loan::MAX_MONTHS, inputmode: "numeric", required: true, data: { loan_form_target: "months" } %></div>
       <div><label class="f" for="loan_start_on">First payment</label>
-        <%= select_tag "loan[start_on]", loan_start_options(Current.household, selected: @values[:start_on]), id: "loan_start_on", class: "inp" %></div>
+        <%# N22: the earliest first payment is the first month start after today. %>
+        <%= select_tag "loan[start_on]", loan_start_options(Current.household, selected: @values[:start_on], from: Loans::Schedule.earliest_start_on(Current.household)),
+              id: "loan_start_on", class: "inp" %></div>
     </div>
 
-    <%# L-5: no suggested or pre-filled rate. Interest is opt-in. %>
-    <details class="add-interest" <%= "open" if @values[:rate].present? %>>
-      <summary>Add interest</summary>
+    <%# L-5: no suggested or pre-filled rate. Interest is opt-in and can be taken off again. %>
+    <details class="add-interest" data-loan-form-target="interest" <%= "open" if @values[:rate].present? %>>
+      <summary>Add interest (optional)</summary>
       <label class="f" for="loan_rate">Interest rate, flat (% of the amount, charged once)</label>
-      <%= text_field_tag "loan[rate]", @values[:rate], id: "loan_rate", class: "inp", inputmode: "decimal", autocomplete: "off", placeholder: "0", data: { loan_form_target: "rate" } %>
+      <div class="affix post">
+        <%= text_field_tag "loan[rate]", @values[:rate], id: "loan_rate", class: "inp", inputmode: "decimal", autocomplete: "off", placeholder: "0", data: { loan_form_target: "rate" } %>
+        <span aria-hidden="true">%</span>
+      </div>
       <p class="small">Interest goes to the piggy, so the household pays itself. 0% to 100% of the amount, never more.</p>
+      <button type="button" class="btn ghost" data-action="loan-form#removeInterest">No interest (0%)</button>
     </details>
 
     <div class="card preview" data-loan-form-target="preview" aria-live="polite">
       <div class="kv"><span>Money lent</span><b data-loan-form-target="lent">–</b></div>
-      <div class="kv"><span>Amount paid to borrower</span><b data-loan-form-target="paid">–</b></div>
+      <div class="kv" data-loan-form-target="paidRow" hidden><span>Amount paid to borrower</span><b data-loan-form-target="paid">–</b></div>
       <div class="kv"><span>Interest rate (flat)</span><b data-loan-form-target="rateOut">0%</b></div>
       <div class="kv"><span>Monthly</span><b data-loan-form-target="instalment">–</b></div>
       <div class="kv"><span>Total to repay</span><b data-loan-form-target="total">–</b></div>
@@ -50,6 +61,6 @@
     </div>
 
     <%= form_error @error %>
-    <button type="submit" class="btn pri full"><%= @solo ? "Borrow from the piggy" : "Ask to borrow" %></button>
+    <button type="submit" class="btn pri full" data-loan-form-target="submit"><%= @solo ? "Borrow from the piggy" : "Ask to borrow" %></button>
   <% end %>
 <% end %>

@@ -54,10 +54,11 @@ class LoansCliTest < ActionDispatch::IntegrationTest
   end
 
   test "ask, approve, repay from the pocket, read the loan: the whole personal loan by CLI" do
-    code, out, err = dura(:tendai, "loans", "ask", "2000", "--months", "12", "--rate", "10", "--start", "2026-10-01", "New", "phone")
+    # Asked in September, so the 1 Oct start is allowed (N22) and is behind now.
+    code, out, err = back_then(Time.zone.local(2026, 9, 20, 12)) { dura(:tendai, "loans", "ask", "2000", "--months", "12", "--rate", "10", "--start", "2026-10-01", "New", "phone") }
     assert_equal 0, code, err
     assert_match "Asked. Nothing leaves the piggy", out
-    assert_match "Money lent $2000 · Amount paid to borrower $2000 · Interest rate (flat) 10% (about 10% a year)", out
+    assert_match "Money lent $2000 · Amount paid to borrower $2000 · Interest rate (flat) 10%, about 18% a year (APR)", out
     loan = Loan.last
     assert_equal [ "personal", 200_000, 1_000, "New phone" ], [ loan.kind, loan.principal_cents, loan.rate_bps, loan.purpose ]
 
@@ -92,7 +93,7 @@ class LoansCliTest < ActionDispatch::IntegrationTest
     assert_equal 2, code
     assert_match "--into ENVELOPE", err
 
-    assert_equal 0, dura(:rudo, "loans", "ask", "300", "--months", "3", "--joint", "--into", "groc", "--start", "2026-10-01", "Date night").first
+    assert_equal 0, back_then(Time.zone.local(2026, 9, 20, 12)) { dura(:rudo, "loans", "ask", "300", "--months", "3", "--joint", "--into", "groc", "--start", "2026-10-01", "Date night") }.first
     assert_equal 0, dura(:tendai, "loans", "approve", "date").first
     loan = Loan.last
     assert loan.open?

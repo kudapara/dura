@@ -140,19 +140,49 @@ class LoansTest < ActiveSupport::TestCase
     assert_equal 1_000, pocket_spending.balance_cents, "the borrower gets the whole principal"
   end
 
-  test "L-1 and L-3: money lent, amount paid to borrower and the flat rate, with the annual equivalent" do
-    loan = request!(200_000, months: 2, rate: "10")
+  test "L-1 and L-3: money lent, amount paid to borrower and the flat rate, with the APR (N21)" do
+    loan = request!(200_000, months: 12, rate: "10")
     labels = loan.disclosure_lines.map(&:first)
     assert_equal [ "Money lent", "Amount paid to borrower", "Interest rate (flat)" ], labels
-    assert_equal "10% (about 60% a year)", loan.disclosure_lines.last.last
-    assert_equal({ money_lent_cents: 200_000, amount_paid_to_borrower_cents: 200_000, interest_rate_flat_bps: 1_000 },
-      loan.disclosure.slice(:money_lent_cents, :amount_paid_to_borrower_cents, :interest_rate_flat_bps))
+    assert_equal "10%, about 18% a year (APR)", loan.disclosure_lines.last.last
+    assert_equal({ money_lent_cents: 200_000, amount_paid_to_borrower_cents: 200_000, interest_rate_flat_bps: 1_000, annual_equivalent_bps: 1_800 },
+      loan.disclosure.slice(:money_lent_cents, :amount_paid_to_borrower_cents, :interest_rate_flat_bps, :annual_equivalent_bps))
     assert_not loan.high_annual_rate?
-    assert request!(1_000, months: 1, rate: "10").high_annual_rate?, "warns, never blocks"
+    assert request!(1_000, months: 2, rate: "10").high_annual_rate?, "79% APR warns, never blocks"
 
     json = JSON.parse(Households::Export.new(@household).to_json)["loans"].first
-    assert_equal %w[2000.00 2000.00 10.00 60.00],
+    assert_equal %w[2000.00 2000.00 10.00 18.00],
       json.values_at("money_lent", "amount_paid_to_borrower", "interest_rate_flat_percent", "annual_equivalent_percent")
+  end
+
+  test "N23: the CSV export has a loans section with the L-1 trio and the APR, never pocket data" do
+    assert_no_match(/loan_id/, Households::Export.new(@household).to_csv, "no loans, no section")
+    phone = personal_loan!(200_000, months: 12)
+    repay!(phone, 18_333)
+    request!(40_000, user: @rudo, kind: :joint, months: 4, rate: "25", destination_envelope_id: @groceries.id)
+
+    csv = Households::Export.new(@household).to_csv
+    entries_part, loans_part = csv.split("\n\n", 2)
+    assert_match(/\Aentry_id,/, entries_part)
+    rows = CSV.parse(loans_part, headers: true)
+    assert_equal Households::Export::LOAN_CSV_HEADER, rows.headers
+    assert_equal [ phone.id.to_s, "personal", "Tendai", "Phone", "open", "2000.00", "2000.00", "10.00", "18.00", "2200.00",
+      "183.33", "0.00", "2016.67", "2026-11-01", "12" ], rows[0].fields
+    assert_equal [ "joint", "household", "pending", "400.00", "400.00", "25.00", "115.00", "500.00", "0.00" ],
+      rows[1].fields.values_at(1, 2, 4, 5, 6, 7, 8, 9, 11)
+    assert_no_match(/Spending|pocket/i, loans_part)
+  end
+
+  test "N22: the first payment is the first month start after today, at the earliest" do
+    assert_equal Date.new(2026, 11, 1), request!(1_000, months: 2).start_on, "default"
+    assert_equal Date.new(2026, 11, 1), request!(1_000, months: 2, start_on: Date.new(2026, 10, 28)).start_on, "today rounds up"
+    error = assert_raises(Ledger::Error) { request!(1_000, months: 2, start_on: Date.new(2026, 10, 1)) }
+    assert_equal "The first payment can be 1 Nov 2026 at the earliest, the first month start after today.", error.message
+
+    travel_to Time.zone.local(2026, 11, 1, 9) # on a month start, the next one is a month away
+    assert_equal Date.new(2026, 12, 1), Loans::Schedule.earliest_start_on(@household)
+    assert_raises(Ledger::Error) { request!(1_000, months: 2, start_on: Date.new(2026, 11, 1)) }
+    assert_equal Date.new(2026, 12, 1), request!(1_000, months: 2).start_on
   end
 
   # --- Payout (N1) -----------------------------------------------------------------

@@ -25,7 +25,7 @@ class LoansApiTest < ActionDispatch::IntegrationTest
   end
 
   def loans_path(household = @household) = "/households/#{household.id}/loans"
-  def this_month = @household.month_range.begin.to_date
+  SEPT = Time.zone.local(2026, 9, 20, 12) # asked then, the plan starts 1 Oct (N22)
 
   def ask!(token: @tendai_token, **params)
     body = api(:post, loans_path, token: token,
@@ -35,10 +35,10 @@ class LoansApiTest < ActionDispatch::IntegrationTest
   end
 
   test "ask, approve and read a personal loan: L-1 trio, plan and history, no pocket data" do
-    asked = ask!(start_on: this_month.iso8601)
+    asked = back_then(SEPT) { ask! }
     assert_equal "pending", asked["status"]
     assert_equal({ "id" => @tendai.id, "first_name" => "Tendai" }, asked["borrower"])
-    assert_equal [ 200_000, 200_000, "10%", "10%", 220_000 ],
+    assert_equal [ 200_000, 200_000, "10%", "18%", 220_000 ],
       asked.values_at("money_lent_cents", "amount_paid_to_borrower_cents", "interest_rate_flat", "annual_equivalent", "total_cents")
     assert_equal true, asked.dig("you_can", "cancel")
     assert_equal false, asked.dig("you_can", "approve")
@@ -73,7 +73,7 @@ class LoansApiTest < ActionDispatch::IntegrationTest
   end
 
   test "repay a personal loan from the pocket; the household sees its side only; undo reopens" do
-    loan = Loan.find(ask!(start_on: this_month.iso8601)["id"])
+    loan = Loan.find(back_then(SEPT) { ask! }["id"])
     Loans::Approve.call(loan: loan, user: @rudo)
     path = "#{loans_path}/#{loan.id}/repay"
 
@@ -154,9 +154,10 @@ class LoansApiTest < ActionDispatch::IntegrationTest
   end
 
   test "cash-in repayments: joint in the household, personal in the pocket" do
-    joint = Loans::Request.call(household: @household, user: @rudo, kind: "joint", principal_cents: 30_000, months: 3,
-      start_on: this_month, destination_envelope_id: @groceries.id, purpose: "Date night")
-    Loans::Approve.call(loan: joint, user: @tendai)
+    joint = back_then(SEPT) do
+      Loans::Request.call(household: @household, user: @rudo, kind: "joint", principal_cents: 30_000, months: 3,
+        destination_envelope_id: @groceries.id, purpose: "Date night").tap { Loans::Approve.call(loan: it, user: @tendai) }
+    end
     due = api(:get, "/households/#{@household.id}")["data"]["loan_repayments_due"]
     assert_equal [ [ joint.id, 10_000 ] ], due.map { [ it["loan_id"], it["due_cents"] ] }
 
@@ -167,7 +168,7 @@ class LoansApiTest < ActionDispatch::IntegrationTest
       body.dig("data", "repayments").map { it.slice("loan_id", "amount_cents", "remaining_cents") }
     assert_equal 230_000, @piggy.reload.balance_cents
 
-    personal = Loan.find(ask!(amount: "100", months: 1, rate: "0", start_on: this_month.iso8601)["id"])
+    personal = Loan.find(back_then(SEPT) { ask!(amount: "100", months: 1, rate: "0") }["id"])
     Loans::Approve.call(loan: personal, user: @rudo)
     pocket = @tendai.reload.pocket
     pocket_due = api(:get, "/households/#{pocket.id}")["data"]["loan_repayments_due"]
