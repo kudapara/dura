@@ -14,6 +14,10 @@ production:
     class: Receipts::FetchMailJob
     queue: default
     schedule: every minute
+  purge_expired_idempotency_keys:
+    class: PurgeExpiredIdempotencyKeysJob
+    queue: default
+    schedule: every hour at minute 25
 
 development:
   ledger_verify:

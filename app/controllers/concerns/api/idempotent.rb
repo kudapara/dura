@@ -34,7 +34,9 @@ module Api
           record.destroy
         else
           body = JSON.parse(response.body.presence || "null") rescue nil
-          record.update!(response_status: response.status, response_body: body)
+          # Encrypted at rest (IdempotencyKey); tied to the household (set by
+          # the household before_action during the yield) so it is deleted with it.
+          record.update!(response_status: response.status, response_body: body, household: Current.household)
         end
       end
 
@@ -53,7 +55,7 @@ module Api
             message: "A request with that #{HEADER} is still running. Retry in a moment." } }, status: :conflict
         else
           response.headers["Idempotent-Replayed"] = "true"
-          render json: existing.response_body, status: existing.response_status
+          render json: existing.replay_body, status: existing.response_status
         end
         nil
       end
