@@ -21,5 +21,35 @@ RubyLLM.configure do |config|
   config.max_retries = 2
 end
 
+# Data policy (Terms/Privacy gate E-4): every RubyLLM request to OpenRouter
+# (coach chat, weekly insight, receipt reader, receipt extract job, and any
+# future call) carries provider.data_collection = "deny" (OpenRouterPrivacy).
+#
+# ruby_llm 2.x sends every provider HTTP POST (chat, streaming, embeddings,
+# images, ...) through RubyLLM::Transport::Connection#post(url, payload, **).
+# The constant is referenced directly so a gem upgrade that moves it fails at
+# boot instead of silently dropping the policy;
+# test/integration/open_router_privacy_test.rb pins the patch point.
+#
+# The patch module lives here (not under app/) so it isn't reloaded; it
+# resolves OpenRouterPrivacy per call.
+module RubyLLMOpenRouterDataPolicy
+  def post(url, payload, **options, &)
+    if payload.is_a?(Hash) && OpenRouterPrivacy.openrouter_url?(ruby_llm_request_target(url))
+      payload = OpenRouterPrivacy.apply(payload)
+    end
+    super(url, payload, **options, &)
+  end
+
+  private
+    # Where the request really goes: an absolute url wins, otherwise the base
+    # this connection was built with.
+    def ruby_llm_request_target(url)
+      return url.to_s if url.to_s.match?(%r{\Ahttps?://}i)
+      (@settings.respond_to?(:api_base) && @settings.api_base) || provider.api_base
+    end
+end
+RubyLLM::Transport::Connection.prepend(RubyLLMOpenRouterDataPolicy) unless RubyLLM::Transport::Connection < RubyLLMOpenRouterDataPolicy
+
 Rails.application.config.x.coach.provider = (ai[:provider] || ENV.fetch("COACH_PROVIDER", "openrouter")).to_s
 Rails.application.config.x.coach.model = RubyLLM.config.default_model
