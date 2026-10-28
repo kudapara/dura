@@ -528,9 +528,10 @@ CREATE TABLE public.idempotency_keys (
     key character varying NOT NULL,
     fingerprint character varying NOT NULL,
     response_status integer,
-    response_body jsonb,
+    response_body text,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    household_id bigint
 );
 
 
@@ -1671,6 +1672,13 @@ CREATE INDEX index_idempotency_keys_on_created_at ON public.idempotency_keys USI
 
 
 --
+-- Name: index_idempotency_keys_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_idempotency_keys_on_household_id ON public.idempotency_keys USING btree (household_id);
+
+
+--
 -- Name: index_idempotency_keys_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1997,6 +2005,14 @@ ALTER TABLE ONLY public.cash_counts
 
 
 --
+-- Name: idempotency_keys fk_rails_2c7ffe458e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.idempotency_keys
+    ADD CONSTRAINT fk_rails_2c7ffe458e FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: cash_counts fk_rails_2ea89e9d41; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2315,6 +2331,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261028160000'),
 ('20261027200000'),
 ('20261027120000'),
 ('20261020090000'),
