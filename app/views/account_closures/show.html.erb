@@ -6,10 +6,14 @@
   <%= back_link "Settings", settings_path %>
   <h1>Close my account</h1>
   <%= flash_messages %>
+  <% if @blockers.any? %>
+    <p class="note warn" id="close-blocked" role="status"><b>You can't close your account until you hand over <%= @blockers.map(&:name).to_sentence %>.</b>
+      You're the only owner of <%= @blockers.one? ? "that household, and it has" : "those households, and they have" %> other members. Step 3 shows how.</p>
+  <% end %>
 
   <div class="card" id="close-export">
     <h2>1. Take your records</h2>
-    <p class="note">Download a copy first if you want one. It's free. Once you confirm below, you can't sign in again.</p>
+    <p class="note">Download a copy first if you want one. It's free. <%= @blockers.any? ? "Once your account is closed" : "Once you confirm below" %>, you can't sign in again.</p>
     <%= render "consents/export_rows", households: @households %>
   </div>
 
@@ -22,7 +26,7 @@
         <li><b><%= household.name %></b> is deleted with everything in it, because you're its only member.</li>
       <% end %>
       <% if Current.user.pocket %><li>Your private pocket is deleted.</li><% end %>
-      <li>Shared households keep the entries you made, under your first name, so their books still add up. If you want them removed, ask the household's owner or write to privacy@muchiround.com.</li>
+      <li>Shared households keep the entries you made, under your first name, so their books still add up. If you want them removed, ask the household's owner or write to <%= mail_to "privacy@muchiround.com" %>.</li>
       <li>Invitations you sent are cancelled.</li>
       <li>We keep a record of your agreement for up to 3 years, so we can show we had it (<%= link_to "Privacy Notice, section 8", privacy_path %>).</li>
     </ul>
@@ -30,8 +34,8 @@
 
   <% if @blockers.any? %>
     <div class="card" id="close-blockers">
-      <h2>3. Hand over your households</h2>
-      <p class="note">You're the only owner of <%= @blockers.size == 1 ? "this household" : "these households" %>. Make another member the owner first (Members, then Make owner), or remove the other members and it will be deleted with your account.</p>
+      <h2>3. Hand over <%= @blockers.one? ? "your household" : "your households" %></h2>
+      <p class="note">You're the only owner of <%= @blockers.one? ? "this household" : "these households" %>. Make another member the owner first (Members, then Make owner), or remove the other members and <%= @blockers.one? ? "it" : "they" %> will be deleted with your account.</p>
       <% @blockers.each do |household| %>
         <div class="export-row">
           <span><%= household.name %></span>

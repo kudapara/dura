@@ -151,3 +151,15 @@
     a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, settle IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
   - q: Why does the weekly check-in run when I said no to AI?
     a: The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings shows who turned it on. Your own coach chats and receipts you upload still need your own yes.
+- slug: dura-news-controls-and-closing-your-account
+  title: Dura news controls and closing your account
+  seo_title: Dura news controls and closing your account | Dura
+  description: Stop news emails about Dura with one click or a switch in Settings, and close your Dura account yourself, with your records exported first if you want them.
+  category: Releases
+  summary: "A \"Don't send me Dura news\" link and switch, and Close my account in Settings."
+  published: 2026-10-28
+  faq:
+  - q: Does turning off Dura news stop the weekly email?
+    a: No. They are two separate switches in Settings. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
+  - q: What happens to entries I made in a shared household when I close my account?
+    a: They stay with that household under your first name, so the other members' books still add up. Your email address goes. To have them removed, ask the household's owner or write to privacy@muchiround.com.

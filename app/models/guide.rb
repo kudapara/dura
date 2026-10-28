@@ -31,11 +31,15 @@ class Guide
   def self.section_title(category) = SECTION_TITLES.fetch(category, category)
 
   # Guides keep their reading order from guides.yml. Releases follow, newest
-  # first whatever their order in the file (same date: file order).
-  def self.load_all
-    guides = YAML.load_file(Rails.root.join("config/guides.yml"), permitted_classes: [ Date ]).map { |attrs| new(**attrs.symbolize_keys) }
+  # first whatever their order in the file. guides.yml keeps releases oldest
+  # first, so on the same date the one further down the file is the newer.
+  def self.arrange(guides)
     releases, others = guides.partition(&:release?)
-    (others + releases.each_with_index.sort_by { |g, i| [ -g.published.jd, i ] }.map(&:first)).freeze
+    (others + releases.each_with_index.sort_by { |g, i| [ -g.published.jd, -i ] }.map(&:first)).freeze
+  end
+
+  def self.load_all
+    arrange(YAML.load_file(Rails.root.join("config/guides.yml"), permitted_classes: [ Date ]).map { |attrs| new(**attrs.symbolize_keys) })
   end
   private_class_method :load_all
 

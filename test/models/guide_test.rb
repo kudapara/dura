@@ -1,8 +1,8 @@
 require "test_helper"
 
 class GuideTest < ActiveSupport::TestCase
-  test "thirteen guides, unique slugs, each with a body partial" do
-    assert_equal 13, Guide.all.size
+  test "fourteen guides, unique slugs, each with a body partial" do
+    assert_equal 14, Guide.all.size
     assert_equal Guide.all.map(&:slug).uniq, Guide.all.map(&:slug)
     Guide.all.each { |guide| assert guide.source.present?, guide.slug }
   end
@@ -53,9 +53,9 @@ class GuideTest < ActiveSupport::TestCase
   test "releases: newest first after the reading-order guides, with previous and next" do
     releases = Guide.releases
     slugs = releases.map(&:slug)
-    assert_equal 8, releases.size
+    assert_equal 9, releases.size
     assert_equal releases.map(&:published).sort.reverse, releases.map(&:published)
-    assert_equal "your-privacy-consent-ai-controls-terms-and-privacy", slugs.first
+    assert_equal "dura-news-controls-and-closing-your-account", slugs.first
     assert_equal "dura-1-0-your-households-cash-table", slugs.last
     assert_equal Guide.all.reject(&:release?).map(&:slug) + slugs, Guide.all.map(&:slug), "guides keep reading order, releases go last"
     assert_equal [ "Money basics", "Money basics", "Using Dura", "Using Dura", "Make it fun" ], Guide.all.reject(&:release?).map(&:category)
@@ -67,6 +67,23 @@ class GuideTest < ActiveSupport::TestCase
     assert_nil releases.last.previous_release
     assert_nil Guide.find("make-budgeting-fun").previous_release
     assert_nil Guide.find("make-budgeting-fun").next_release
+  end
+
+  test "releases on the same date: the one further down guides.yml is the newer, so links stay stable" do
+    slugs = Guide.releases.map(&:slug)
+    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs.first(2)
+    nine, eight = Guide.find(slugs[0]), Guide.find(slugs[1])
+    assert_equal nine.published, eight.published
+    assert_nil nine.next_release
+    assert_equal eight.slug, nine.previous_release.slug
+    assert_equal nine.slug, eight.next_release.slug
+    assert_equal "arrange-your-table-styles-order-and-groups", eight.previous_release.slug
+
+    release = ->(slug, day) { Guide.new(slug: slug, title: slug, seo_title: slug, description: slug, category: Guide::RELEASES, summary: slug, published: Date.new(2026, 11, day)) }
+    guide = Guide.new(slug: "g", title: "G", seo_title: "G", description: "G", category: "Using Dura", summary: "G", published: Date.new(2026, 10, 1))
+    file_order = [ release.("a", 1), release.("b", 2), guide, release.("c", 2), release.("d", 2), release.("e", 3) ]
+    assert_equal %w[g e d c b a], Guide.arrange(file_order).map(&:slug)
+    assert_equal %w[g e d c b a], Guide.arrange(file_order).map(&:slug), "same answer every time"
   end
 
   test "release articles have the standard sections and are never suggested as related reading" do

@@ -85,6 +85,44 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
     assert @rudo.reload.closure_requested_at
   end
 
+  test "the owner block is stated at the top, with no confirm wording and the right number" do
+    sign_in_with_household(@rudo, @household)
+    get account_closure_path
+    assert_select "#close-blocked", text: /You can't close your account until you hand over Moyo family\./
+    assert_select "#close-blocked", text: /that household, and it has other members/
+    assert_select "#close-blockers h2", "3. Hand over your household"
+    assert_select "#close-blockers .note", text: /this household.*it will be deleted/
+    assert_no_match(/confirm below/, response.body)
+    assert_select "a[href=?]", "mailto:privacy@muchiround.com", text: "privacy@muchiround.com"
+
+    second = create_household(user: @rudo, name: "Banda house")
+    second.memberships.create!(user: create_user("Chipo"), role: "member")
+    get account_closure_path
+    assert_select "#close-blocked", text: /until you hand over Moyo family and Banda house\./
+    assert_select "#close-blocked", text: /those households, and they have other members/
+    assert_select "#close-blockers h2", "3. Hand over your households"
+    assert_select "#close-blockers .note", text: /these households.*they will be deleted/
+  end
+
+  test "without a block there is no block notice and the page points at the confirm below" do
+    sign_in_with_household(@tendai, @household)
+    get account_closure_path
+    assert_select "#close-blocked", 0
+    assert_select "#close-export .note", text: /Once you confirm below/
+  end
+
+  test "export buttons name the household and format, on the close page and the withdraw section" do
+    sign_in_with_household(@tendai, @household)
+    Users::Pocket.find_or_create_for(@tendai, like: @household)
+    [ account_closure_path, agreement_path ].each do |path|
+      get path
+      assert_select "a[href=?][aria-label=?]", export_path(format: :csv, household_id: @household.id), "Download Moyo family as CSV"
+      assert_select "a[href=?][aria-label=?]", export_path(format: :json, household_id: @household.id), "Download Moyo family as JSON"
+      assert_select "a[aria-label=?]", "Download Private pocket as CSV"
+      assert_select "a[aria-label=?]", "Download Private pocket as JSON"
+    end
+  end
+
   test "a household where they are the only member is listed as deleted, not as a blocker" do
     solo = create_household(user: @tendai, name: "Tendai side hustle")
     sign_in_with_household(@tendai, @household)
