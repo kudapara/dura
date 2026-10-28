@@ -41,11 +41,13 @@ module Ledger
         end
       end
 
+      # Who touched which accounts, never how much or why (security F-1):
+      # amounts and notes stay in the database, reachable through entry_id.
       def log(entry)
         Rails.logger.info({
           event: "ledger.#{entry.kind}", household_id: household.id, entry_id: entry.id,
           kind: entry.kind, reversal_of: entry.reversed_entry_id, user_id: user.id,
-          postings: entry.postings.map { |p| [ "#{p.account_type}:#{p.account_id}", p.amount_cents ] }
+          accounts: entry.postings.map { |p| "#{p.account_type}:#{p.account_id}" }
         }.to_json)
       end
 

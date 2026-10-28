@@ -43,7 +43,10 @@ module Receipts
       data, tokens = read
       apply(data, tokens)
     rescue RubyLLM::Error, Faraday::Error, Timeout::Error, JSON::ParserError, ActiveStorage::FileNotFoundError => e
-      Rails.logger.warn({ event: "receipt.read_error", scan_id: @scan.id, error: e.class.name, message: e.message.to_s.truncate(200) }.to_json)
+      # A JSON::ParserError message quotes the model's reply, i.e. the
+      # receipt's merchant and lines, so only the class is logged for it.
+      detail = e.is_a?(JSON::ParserError) ? nil : e.message.to_s.truncate(200)
+      Rails.logger.warn({ event: "receipt.read_error", scan_id: @scan.id, error: e.class.name, message: detail }.compact.to_json)
       fail!("We couldn't read this one. Add the lines by hand or try a clearer photo.")
     end
 
