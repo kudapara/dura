@@ -36,7 +36,7 @@
       <p class="note">You don't use the coach or receipt reading.</p>
     <% end %>
     <h3 class="ai-hh-title">In your households</h3>
-    <p class="note">Any one member's yes switches on the weekly check-in and emailed receipts for the whole household. Everyone can see who did.</p>
+    <p class="ai-explain" id="ai-explain">Any one member's yes switches on the weekly check-in and emailed receipts for the whole household. Everyone can see who did.</p>
     <ul class="list ai-status" id="agreement-households">
       <% @households.each do |household| %>
         <% others = @ai_households.to_h[household] %>
@@ -70,12 +70,9 @@
     <h2 class="danger-title">Withdraw my agreement</h2>
     <p class="note">Withdraw my agreement. Dura will stop storing new records about you. You'll be able to export your records, and then we'll close your account. Records you made in shared households stay with those households under your first name until they are deleted.</p>
     <p class="note"><b>First, take your records.</b> It's free and there's nothing to explain.</p>
-    <% @households.each do |household| %>
-      <div class="export-row">
-        <span><%= household.pocket? ? "Private pocket" : household.name %></span>
-        <%= link_to "CSV", export_path(format: :csv, household_id: household.id), class: "btn", data: { turbo: false } %>
-        <%= link_to "JSON", export_path(format: :json, household_id: household.id), class: "btn", data: { turbo: false } %>
-      </div>
+    <%= render "consents/export_rows", households: @households %>
+    <% if @blockers.any? %>
+      <p class="note warn" id="withdraw-blockers">You're the only owner of <%= @blockers.map(&:name).to_sentence %>. Make another member the owner first, then come back. <%= link_to "Close my account", account_closure_path %> shows how.</p>
     <% end %>
     <%= form_with url: consent_path, method: :delete, data: { turbo: false, controller: "consent" } do %>
       <label class="tick" for="withdraw_confirm">

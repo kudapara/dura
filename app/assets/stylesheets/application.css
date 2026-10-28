@@ -759,13 +759,23 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .consent-read summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:4px}
 .consent-ref{margin-top:2px;opacity:.85}
 /* Disabled consent buttons stay readable (no faded label), and say why. */
-#consent .btn:disabled,#agreement .btn:disabled{opacity:1;background:color-mix(in srgb,var(--ink) 8%,var(--sheet));border-color:var(--line-strong);border-style:dashed;
+/* No fill and a light border: a disabled button must look lighter than the
+   active ghost button next to it ("Not now"), not heavier. */
+#consent .btn:disabled,#agreement .btn:disabled,#account-close .btn:disabled{opacity:1;background:transparent;border-color:var(--line);border-style:dashed;
   color:var(--ink-soft);box-shadow:none}
-#agreement .btn.danger:disabled{color:color-mix(in srgb,var(--neg) 80%,var(--ink))!important}
+#agreement .btn.danger:disabled,#account-close .btn.danger:disabled{color:color-mix(in srgb,var(--neg) 80%,var(--ink))!important;border-color:color-mix(in srgb,var(--neg) 30%,transparent)!important}
 .consent-hint{margin:6px 0 0;text-align:center}
 #consent .btn,#consent-agreed .btn,#agreement .btn{gap:8px}
 .ai-hh-title{font-size:1rem;font-weight:800;margin:16px 0 0}
 .ai-status .ai-still-sent{white-space:normal}
+/* Your agreement: each household's AI line is body text on its own line. */
+.ai-status .d{display:block;margin-top:3px;font-size:1rem;line-height:1.45;color:var(--ink)}
+.ai-explain{font-size:1rem;color:var(--ink);line-height:1.45}
+.close-steps{margin:8px 0 0;padding-left:20px;line-height:1.45}
+.close-steps li{margin-top:6px}
+#account-close .btn,#account-close .tick{gap:8px}
+#close-confirm .tick{background:transparent}
+#close-blockers form.flat{margin:0}
 .consent-read p .ico{color:var(--accent)}
 .ai-status li .t{white-space:normal}
 .export-row{display:flex;gap:8px;align-items:center;margin-top:8px}

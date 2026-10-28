@@ -5,9 +5,14 @@ class User < ApplicationRecord
   has_many :households, through: :memberships
   # The user's private pocket (created on first use by Users::Pocket).
   has_one :pocket, class_name: "Household", foreign_key: :pocket_owner_id, inverse_of: :pocket_owner
-  # Written consent audit trail (append-only; see Consent). No dependent:
-  # account closure (E-6) decides how long these rows are kept.
+  # Written consent audit trail (append-only; see Consent). No dependent and
+  # no foreign key: the rows outlive a closed account for up to 3 years
+  # (Users::Closure.purge_expired_consents!).
   has_many :consents
+  # Set on a "former member" stand-in only: the user row that keeps a closed
+  # account's first name on the records it made in this household (E-6, see
+  # Users::Closure). Stand-ins can't sign in and get no email.
+  belongs_to :former_member_of, class_name: "Household", optional: true
 
   # Core consent (5.1): required before Dura stores or shows household records.
   def core_consent? = Consent.active?(self, :core)
@@ -102,7 +107,11 @@ class User < ApplicationRecord
 
   def disabled? = disabled_at.present?
   def visa_linked? = visa_sub.present?
-  def reachable_by_email? = !email_address.end_with?("@#{VISA_PLACEHOLDER_DOMAIN}")
+  def former_member? = former_member_of_id.present?
+  def closure_requested? = closure_requested_at.present?
+  def reachable_by_email?
+    !email_address.end_with?("@#{VISA_PLACEHOLDER_DOMAIN}", "@#{Users::Closure::FORMER_MEMBER_DOMAIN}")
+  end
 
   def display_name
     first_name.presence || email_address.split("@").first

@@ -128,6 +128,8 @@
       <%= link_to "Export CSV", export_path(format: :csv), class: "btn", data: { turbo: false } %>
       <%= link_to "Export JSON", export_path(format: :json), class: "btn", data: { turbo: false } %>
     </div>
+    <p class="note" id="close-account-lead">You can close your Dura account at any time. You'll be able to take your records first.</p>
+    <%= link_to "Close my account", account_closure_path, class: "btn full ghost danger", id: "open-close-account" %>
   </div>
 
   <% if current_membership.owner? %>

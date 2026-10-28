@@ -37,7 +37,9 @@ class HouseholdsController < ApplicationController
   def switch
     membership = Current.user.memberships.find_by!(household_id: params[:id])
     switch_household!(membership.household)
-    redirect_to root_path
+    # "Close my account" sends an owner to Members to hand the household over.
+    to_members = params[:to] == "members" && !membership.household.pocket?
+    redirect_to(to_members ? memberships_path : root_path)
   end
 
   def destroy

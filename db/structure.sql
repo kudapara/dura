@@ -1007,6 +1007,7 @@ CREATE TABLE public.users (
     terms_accepted_at timestamp(6) without time zone,
     closure_requested_at timestamp(6) without time zone,
     news_opted_out_at timestamp(6) without time zone,
+    former_member_of_id bigint,
     CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
@@ -1969,6 +1970,13 @@ CREATE UNIQUE INDEX index_users_on_email_address ON public.users USING btree (em
 
 
 --
+-- Name: index_users_on_former_member_of_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_users_on_former_member_of_id ON public.users USING btree (former_member_of_id);
+
+
+--
 -- Name: index_users_on_visa_sub; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2220,6 +2228,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: users fk_rails_6701ef4166; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT fk_rails_6701ef4166 FOREIGN KEY (former_member_of_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: envelopes fk_rails_69663f6513; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2332,14 +2348,6 @@ ALTER TABLE ONLY public.households
 
 
 --
--- Name: consents fk_rails_be0741b9c1; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.consents
-    ADD CONSTRAINT fk_rails_be0741b9c1 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
 -- Name: coach_messages fk_rails_c02d43f6a6; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2426,6 +2434,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261028210000'),
 ('20261028200000'),
 ('20261028190000'),
 ('20261028180000'),
