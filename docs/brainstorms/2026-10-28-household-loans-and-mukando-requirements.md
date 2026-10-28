@@ -8,7 +8,7 @@ topic: household-loans-and-mukando
 ## Summary
 
 Dura gains one loan engine (a principal, a rate, a monthly schedule) used twice.
-Phase 1 lets a household borrow from its own piggy, either one member personally or the household jointly, with repayments built into the monthly cash-in.
+Phase 1 lets a household borrow from its own piggy, either one member personally or the household jointly, with another member's approval and repayments built into the monthly cash-in.
 Phase 2 adds mukando: a savings group spanning households, with a keeper who records, members who confirm, a rotating payout, a loan book, an end-of-cycle share-out, and a record of where every dollar physically sits.
 
 ---
@@ -38,7 +38,7 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 
 - A1. Borrowing member: a household member taking a personal loan from the shared piggy, repaid from their private pocket.
 - A2. Household: the shared household taking a joint loan from its piggy, repaid from the monthly budget.
-- A3. Other household members: see the loan and its repayments; never see the borrower's pocket.
+- A3. Other household members: approve or decline loan requests, see each loan and its repayments, and never see the borrower's pocket.
 - A4. Mukando keeper: the member who records contributions, payouts, loans, repayments and handovers for the group.
 - A5. Mukando member: confirms or disputes entries that involve her, borrows from the pool, receives a payout in her turn.
 
@@ -48,11 +48,13 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 
 - **Household loans ship first.** Kuda uses them today, they stay inside one household, and they prove the loan engine before people outside the household depend on it.
 - **One loan engine for both phases.** A mukando loan is a household loan with sisters in place of the piggy and the pocket; building it once avoids two sets of interest and schedule rules.
+- **Every piggy loan needs another member's approval.** Personal and joint loans alike wait for one other household member to approve before any cash moves, so everyone shares in the decision and trusts the book.
+- **Simple, fixed rules.** A loan's total is fixed when it is approved and is never recalculated: paying early, skipping a month or rescheduling never changes what is owed. Mukando starts from a short set of default rules (R37–R44) that anyone can follow without a calculator.
 - **Flat interest, default 0%.** Flat matches how mukando and informal lending are reckoned on paper and is checkable by hand. Interest is an opt-in ("add interest"), not a field that greets every loan.
 - **Interest flows to the lender.** In a household that is the piggy, so interest on a joint loan is forced saving and interest on a personal loan is fairness to the other members. In a mukando it is the pool's profit.
 - **Repayment is part of the month, not a reminder.** Each due instalment appears as a row in the cash-in split and is covered before other envelopes, because a reminder is easy to skip.
 - **The piggy shows cash and lent-out separately.** Milestones and goal progress count cash only, so lending never inflates savings and never looks like savings lost.
-- **Family-flexible, fully logged.** Early payoff, a skipped month, a new schedule and forgiving part of a loan are all allowed, with no penalties, and every change is recorded.
+- **Family-flexible, fully logged.** Early payoff, a skipped month, a new schedule and forgiving part of a loan are all allowed, with no penalties, and every change is recorded. Only a member other than the borrower can forgive.
 - **Mukando: keeper records, members confirm.** Every member needs a Dura account. This makes Phase 2 larger than a keeper-only book, but it matches how the group already works.
 - **Custody is first-class in mukando.** Money always sits in a named location (cash with a member, or a member's named account), the same idea as Dura's physical envelopes applied to people.
 - **Dura records; it never holds or moves money.** This is the product's identity and the basis of the legal position.
@@ -68,15 +70,19 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 - R3. Before saving, Dura shows the monthly instalment and total repayable.
 - R4. A personal loan's cash lands in the borrower's private pocket; a joint loan's cash lands in a household envelope the member chooses.
 - R5. A loan cannot exceed the piggy's cash balance.
+- R33. Every loan from the piggy, personal or joint, starts as a request that one other household member must approve before any cash moves.
+- R34. The request shows the amount, term, rate, monthly instalment, total and purpose; the approver can approve or decline with an optional note, and the requester can cancel while it is pending.
+- R35. The piggy's cash is checked again at approval, and the request is refused if the piggy no longer covers it.
+- R36. In a household with one member, no approval is needed.
 
 **Phase 1: repaying**
 
 - R6. Each month's due instalment appears as a repayment row in the cash-in split, and "Fill to budget" covers it first.
 - R7. A joint loan is repaid from household envelopes into the piggy.
 - R8. A personal loan is repaid from the borrower's pocket into the piggy.
-- R9. A member can repay early, in part or in full, at any time.
+- R9. A member can repay early, in part or in full, at any time; the agreed total does not change.
 - R10. A member can skip a month or reschedule, which extends the schedule with no penalty.
-- R11. The lender side (any household member for a piggy loan) can forgive any part of the remaining balance.
+- R11. Any household member other than the borrower can forgive any part of the remaining balance.
 - R12. Every disbursement, repayment, skip, reschedule and forgiveness is recorded with who did it and when, and appears in the household's history.
 
 **Phase 1: visibility**
@@ -91,7 +97,18 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 
 - R18. A member can create a mukando group, which spans households, has one currency and names one keeper.
 - R19. The keeper invites members by email; each member needs a Dura account.
-- R20. The group's rules are recorded once: contribution amount and frequency, cycle length, payout order, loan rate, and share-out method.
+
+**Phase 2: simple rules**
+
+- R20. The group's rules are set once at the start of a cycle and shown on one screen in plain words.
+- R37. A cycle runs one month per member, so every member receives the pot once.
+- R38. Every member pays the same contribution on the same day each month, in two parts: the round amount, paid to that month's recipient, and the savings amount, kept in the pool for loans (it may be zero).
+- R39. The keeper sets the payout order at the start; two members can swap turns when both agree.
+- R40. A loan from the pool carries one flat interest charge, a percentage of the amount borrowed set in the rules, and is repaid by the end of the cycle.
+- R41. A missed contribution is shown as owed, with no fine.
+- R42. At share-out each member gets back her savings plus a share of the interest the pool earned, in proportion to the savings she paid in.
+- R43. Anything a member still owes at share-out, whether missed contributions or an open loan, comes out of her share.
+- R44. Rules cannot change mid-cycle; a new cycle can start with new rules.
 
 **Phase 2: recording and confirming**
 
@@ -124,14 +141,14 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 - F1. Personal loan (Kuda's phone)
   - **Trigger:** Kuda needs $2,000 for a phone.
   - **Actors:** A1, A3
-  - **Steps:** Kuda lends $2,000 from the piggy to himself over 12 months at 10% flat; Dura shows $183.33 a month and $2,200 total; the cash lands in his pocket; each month a "Repay piggy" row appears in his pocket's cash-in; the piggy shows the lent-out figure falling.
+  - **Steps:** Kuda requests $2,000 from the piggy over 12 months at 10% flat; Dura shows $183.33 a month and $2,200 total; his wife approves; the cash lands in his pocket; each month a "Repay piggy" row appears in his pocket's cash-in; the piggy shows the lent-out figure falling.
   - **Outcome:** After 12 repayments the loan closes and the piggy holds $200 more than before the loan.
-  - **Covered by:** R1–R4, R6, R8, R13, R16, R17
+  - **Covered by:** R1–R4, R6, R8, R13, R16, R17, R33, R34
 - F2. Joint loan (date night)
   - **Trigger:** The couple is short for a night out.
   - **Actors:** A2, A3
-  - **Steps:** Either member lends $80 from the piggy to the household into "Fun money", 0% over 2 months; the next two household cash-ins carry a $40 repayment row.
-  - **Covered by:** R1, R2, R4, R6, R7
+  - **Steps:** One member requests $80 from the piggy for the household into "Fun money", 0% over 2 months; the other approves; the next two household cash-ins carry a $40 repayment row.
+  - **Covered by:** R1, R2, R4, R6, R7, R33
 - F3. A mukando month
   - **Trigger:** Contribution day.
   - **Actors:** A4, A5
@@ -145,8 +162,8 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 - F5. Share-out
   - **Trigger:** The cycle ends.
   - **Actors:** A4, A5
-  - **Steps:** Dura computes each member's share by the group's method; the keeper reviews and finalises; each member confirms what she received.
-  - **Covered by:** R27, R32
+  - **Steps:** Dura computes each member's share by the group's rules; the keeper reviews and finalises; each member confirms what she received.
+  - **Covered by:** R27, R32, R42, R43
 
 ---
 
@@ -159,6 +176,9 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 - AE5. **Covers R8, R16.** When Kuda repays $183.33 from his pocket, his wife sees "Kuda repaid $183.33 — Phone, 4 of 12" and the piggy rise by $183.33, and nothing about his pocket balance.
 - AE6. **Covers R23.** Given the keeper recorded a $50 contribution from a sister who has not confirmed it, the pool's confirmed total excludes the $50 and the entry shows as pending.
 - AE7. **Covers R30, R31.** When the keeper records a $200 handover from cash with Rudo to Tsitsi's EcoCash, both location balances change only after Rudo and Tsitsi both confirm.
+- AE8. **Covers R33, R35.** Given Kuda requests $2,000 and the piggy holds $2,500, the piggy's cash and lent-out figures do not change until his wife approves; if she declines, nothing moves; if the piggy has dropped to $1,500 by the time she taps approve, the approval is refused.
+- AE9. **Covers R9.** Given Kuda has paid $1,100 of a $2,200 loan, paying off early means paying the remaining $1,100.
+- AE10. **Covers R42, R43.** Given four sisters each saved $240 over the cycle and the pool earned $80 in interest, each gets $260 at share-out; a sister with $100 of a loan still open gets $160.
 
 ---
 
@@ -182,24 +202,11 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 ## Dependencies / Assumptions
 
 - Legal review of Phase 2 before it is offered beyond the pilot group: interest-bearing loans recorded between members of different households may touch Zimbabwe's money-lending rules and data-protection law. Phase 1 stays inside one household and is assumed to be a private family arrangement.
-- The mukando pilot is Kuda's wife and her sisters; their paper book is the source for the group rules in Outstanding Questions.
+- The mukando pilot is Kuda's wife and her sisters. The simple rules (R37–R44) are assumed to fit how they run it; check them against their paper book before Phase 2 planning.
 
 ---
 
 ## Outstanding Questions
-
-**Resolve before planning Phase 1**
-
-- Does a personal loan from the shared piggy need another member's approval, or only a notification? Recommended: notify, no approval, because the couple lends informally today and forgiveness and history make it auditable.
-- On early payoff of a flat-interest loan, is the full agreed interest still due? Recommended: yes, the agreed total stands and the lender side can forgive any part (R11).
-
-**Resolve before planning Phase 2 (from the paper book)**
-
-- Is the contribution amount fixed and equal for all members?
-- Is the loan rate charged per month or once per loan?
-- How is the share-out split: equally, or in proportion to contributions?
-- How is the payout order decided, and can members swap turns?
-- What happens on a missed contribution, and to loans still open at cycle end?
 
 **Deferred to planning**
 
