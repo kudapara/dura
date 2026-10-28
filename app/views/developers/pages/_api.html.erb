@@ -30,7 +30,7 @@
 <thead><tr><th>Method and path</th><th>What it returns</th></tr></thead>
 <tbody>
 <tr><td><code>GET /households</code></td><td>Your households, your role in each, and <code>private</code> for your private pocket.</td></tr>
-<tr><td><code>GET /households/:id</code></td><td>The table: month totals, every envelope, IOUs, receipts waiting, streak.</td></tr>
+<tr><td><code>GET /households/:id</code></td><td>The table: month totals (with <code>lent_out</code>, what loans still owe the piggy), every envelope, IOUs, receipts waiting, streak, and <code>loan_repayments_due</code>.</td></tr>
 <tr><td><code>GET /households/:hid/envelopes</code></td><td>Envelopes (<code>?include_archived=true</code> for all). <code>/envelopes/:id</code> adds its last 10 entries.</td></tr>
 <tr><td><code>GET /households/:hid/entries</code></td><td>Activity, newest first. Filters: <code>envelope_id</code>, <code>kind</code>, <code>member_id</code>, <code>month</code>, <code>since</code>, <code>until</code>, <code>include_undone</code>. Pages: <code>page</code>, <code>per_page</code> (up to 100), <code>meta.next_page</code>.</td></tr>
 <tr><td><code>GET /households/:hid/entries/:id</code></td><td>One entry with its postings.</td></tr>
@@ -46,7 +46,7 @@
 <thead><tr><th>Method and path</th><th>Body</th></tr></thead>
 <tbody>
 <tr><td><code>POST /households/:hid/spends</code></td><td><code>envelope_id</code> (the budget it counts against), <code>amount</code>, <code>note</code>, <code>paid_from_envelope_id</code> (another envelope's cash; makes an IOU), <code>category</code>, <code>occurred_at</code>, <code>receipt</code> (image, multipart).</td></tr>
-<tr><td><code>POST /households/:hid/cash_ins</code></td><td><code>cash</code>, <code>electronic</code> (what left the bank; the difference is the exchange cost), <code>funding_source_id</code>, <code>splits</code>, <code>note</code>, <code>occurred_at</code>. Splits must add up to the cash: <code>[{"envelope_id": 1, "amount": "60"}]</code> or <code>{"1": "60"}</code>.</td></tr>
+<tr><td><code>POST /households/:hid/cash_ins</code></td><td><code>cash</code>, <code>electronic</code> (what left the bank; the difference is the exchange cost), <code>funding_source_id</code>, <code>splits</code>, <code>repayments</code>, <code>note</code>, <code>occurred_at</code>. Splits (plus any repayments) must add up to the cash: <code>[{"envelope_id": 1, "amount": "60"}]</code> or <code>{"1": "60"}</code>. <code>repayments: [{"loan_id": 7, "amount": "183.33"}]</code> repays piggy loans from this cash in the same step (see <a href="#loans">loans</a>).</td></tr>
 <tr><td><code>POST /households/:hid/moves</code></td><td><code>from_envelope_id</code>, <code>to_envelope_id</code>, <code>amount</code>, <code>note</code>. Feed the piggy bank by moving to it.</td></tr>
 <tr><td><code>POST /households/:hid/settlements</code></td><td><code>debtor_envelope_id</code>, <code>creditor_envelope_id</code>, <code>amount</code> (leave it out to settle the whole IOU).</td></tr>
 <tr><td><code>POST /households/:hid/cash_counts</code></td><td><code>envelope_id</code>, <code>counted</code>, and a <code>reason</code> when it doesn't match: <code>forgot_spend</code>, <code>change_not_recorded</code>, <code>lost</code>, <code>found_extra</code>, <code>other</code>.</td></tr>
@@ -56,6 +56,26 @@
 </tbody>
 </table>
 <p>Writes answer <code>201</code> with the <code>entry</code> (including a plain-English <code>summary</code>) and the <code>envelopes</code> it touched, with their new balances.</p>
+
+<h2 id="loans">Loans from the piggy</h2>
+<p>A member can borrow from the shared piggy bank (<code>kind: "personal"</code>: the cash goes to their private pocket and they repay it from there), or the household can borrow from it (<code>kind: "joint"</code>: the cash goes into a household envelope and any member repays it from household envelopes). Every loan starts as a request: nothing leaves the piggy until <strong>another</strong> member approves it, and the piggy's cash is checked again then. In a one-member household there's nobody to ask, so the request is paid out at once. Loans exist in shared households only; from a private pocket or the sample household these paths are <code>404</code>s.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/loans</code></td><td>Every loan, newest first. <code>?status=pending</code>, <code>open</code>, <code>behind</code>, <code>closed</code>, <code>declined</code> or <code>cancelled</code>.</td></tr>
+<tr><td><code>GET /households/:hid/loans/:id</code></td><td>One loan with its <code>schedule</code> (each instalment: due date, amount, paid, forgiven) and <code>history</code> (who did what, when).</td></tr>
+<tr><td><code>POST /households/:hid/loans</code></td><td>Ask to borrow: <code>kind</code>, <code>amount</code>, <code>months</code> (1-60), <code>purpose</code>, <code>rate</code> (flat percent over the whole loan, default 0), <code>start_on</code> (first payment month, default next month), <code>destination_envelope_id</code> (joint loans). Up to what the piggy holds in cash.</td></tr>
+<tr><td><code>POST /households/:hid/loans/:id/approve</code></td><td>Another member approves (optional <code>note</code>); the cash moves now.</td></tr>
+<tr><td><code>POST /households/:hid/loans/:id/decline</code></td><td>Another member declines (optional <code>note</code>). Nothing moves.</td></tr>
+<tr><td><code>POST /households/:hid/loans/:id/cancel</code></td><td>The person who asked withdraws a pending request.</td></tr>
+<tr><td><code>POST /households/:hid/loans/:id/repay</code></td><td><code>amount</code> (leave it out to pay what's due now; up to what's left), <code>from_envelope_id</code>, <code>note</code>, <code>occurred_at</code>. Joint: any member, from a household envelope. Personal: only the borrower, from a pocket envelope (default: the pocket's first). Answers like any write, plus the <code>loan</code>.</td></tr>
+<tr><td><code>POST /households/:hid/loans/:id/skip</code></td><td>Push the next instalment and the rest a month on. The total doesn't change.</td></tr>
+<tr><td><code>POST /households/:hid/loans/:id/reschedule</code></td><td>Spread what's left over <code>months</code> from <code>start_on</code>. The total doesn't change.</td></tr>
+<tr><td><code>POST /households/:hid/loans/:id/forgive</code></td><td><code>amount</code>, <code>note</code>. Anyone but the borrower (for a joint loan, anyone but who asked). Forgiving the rest closes it.</td></tr>
+</tbody>
+</table>
+<p>The total is fixed when the loan is asked for: the amount plus the flat interest (<code>rate</code>% of it, at most 100%). Paying early pays the agreed total; skipping or rescheduling never adds to it. Every loan comes with <code>money_lent</code>, <code>amount_paid_to_borrower</code> and <code>interest_rate_flat</code> together, plus <code>annual_equivalent</code> (rate × 12 ÷ months) and <code>high_annual_rate</code> above 60% a year: show them together. Dura never suggests a rate and charges nothing. <code>you_can</code> says what the token's person may do with the loan now. Undo a repayment with <code>POST /households/:hid/entries/:id/reverse</code> on the <code>entry_id</code> in its history. Everyone in the household sees a personal loan and its repayments, never the borrower's pocket.</p>
+<p>On payday, the table's <code>loan_repayments_due</code> lists what's due in that book (a shared household's joint loans; in your private pocket, your personal loans), ready for <code>repayments</code> on a cash-in.</p>
 
 <h2 id="receipt-scans">Receipt scans</h2>
 <table>

@@ -50,8 +50,11 @@ module Api
           **amount(:piggy, snapshot.piggy_cents),
           **amount(:spent_this_month, snapshot.spendable.sum { |e| snapshot.spent_cents(e) }),
           **amount(:exchange_cost_this_month, snapshot.exchange_cost_cents),
-          **amount(:saved_this_month, snapshot.saved_cents)
+          **amount(:saved_this_month, snapshot.saved_cents),
+          # N2: what open loans still owe the piggy. Not part of piggy (cash).
+          **amount(:lent_out, household.loans? ? snapshot.lent_out_cents : 0)
         },
+        loan_repayments_due: loan_repayments_due(membership.user),
         envelopes: snapshot.envelopes.map { |e| envelope(e) },
         groups: envelope_groups,
         ious: ious,
@@ -178,6 +181,69 @@ module Api
       }
     end
 
+    # A loan from the piggy (tmp/BRIEF.md N13). Every member of the household
+    # sees every loan, its plan and its history (N7), but never anything from
+    # the borrower's private pocket: no pocket id, pocket entry or balance.
+    # money_lent, amount_paid_to_borrower and interest_rate_flat always come
+    # together (L-1), with the annual equivalent next to them (L-3).
+    # `you_can` says what the token's user may do with it right now.
+    def loan(l, viewer:, detail: false)
+      d = l.disclosure
+      data = {
+        id: l.id, kind: l.kind, status: l.status, behind: l.behind?, purpose: l.purpose, label: l.label,
+        borrower: l.personal? ? person(l.borrower) : nil, borrower_name: l.borrower_name,
+        requested_by: person(l.requested_by),
+        destination_envelope_id: l.destination_envelope_id, destination_envelope_name: l.joint? ? l.destination_envelope&.name : nil,
+        **amount(:money_lent, d[:money_lent_cents]), **amount(:amount_paid_to_borrower, d[:amount_paid_to_borrower_cents]),
+        interest_rate_flat: Loan.format_rate(l.rate_bps), interest_rate_flat_bps: l.rate_bps,
+        annual_equivalent: Loan.format_rate(d[:annual_equivalent_bps]), annual_equivalent_bps: d[:annual_equivalent_bps],
+        high_annual_rate: d[:high_annual_rate],
+        **amount(:interest, l.interest_cents), **amount(:total, l.total_cents), months: l.months,
+        start_on: l.start_on.iso8601
+      }
+      if l.active?
+        data.merge!(**amount(:paid, l.paid_cents), **amount(:forgiven, l.forgiven_cents),
+          **amount(:remaining, l.remaining_cents), **amount(:due_now, l.open? ? l.schedule.due_cents : 0),
+          next_due: (row = l.open? && l.next_due) ? instalment(row) : nil)
+        data.merge!(**amount(:interest_paid, l.interest_paid_cents)) if l.closed?
+      end
+      data.merge!(
+        decided_by: l.decided_by && person(l.decided_by), decided_at: l.decided_at&.iso8601, decision_note: l.decision_note,
+        created_at: l.created_at.iso8601, disbursed_at: l.disbursed_at&.iso8601, closed_at: l.closed_at&.iso8601,
+        cancelled_at: l.cancelled_at&.iso8601,
+        you_can: {
+          approve: l.approver?(viewer), decline: l.approver?(viewer),
+          cancel: l.pending? && l.requested_by_id == viewer.id,
+          repay: l.repayer?(viewer), forgive: l.forgiver?(viewer), skip: l.open?, reschedule: l.open?
+        }
+      )
+      return data unless detail
+
+      data.merge(
+        schedule: l.active? ? l.schedule.rows.map { |r| instalment(r) } : [],
+        history: l.events.map { |e| loan_event(e) }
+      )
+    end
+
+    def instalment(r)
+      { position: r.position, due_on: r.due_on.iso8601, **amount(:amount, r.amount_cents),
+        **amount(:paid, r.paid_cents), **amount(:forgiven, r.forgiven_cents), **amount(:outstanding, r.outstanding_cents) }
+    end
+
+    # entry_id is the household's entry (undo a repayment with
+    # POST /entries/:id/reverse); the pocket's half is never shown.
+    def loan_event(e)
+      { id: e.id, kind: e.kind, at: e.created_at.iso8601, by: person(e.actor), **amount(:amount, e.amount_cents),
+        summary: e.summary, note: e.note, entry_id: e.entry_id }
+    end
+
+    # N3: what a cash-in into this book (by `user`) can repay now.
+    def loan_repayments_due(user)
+      Loans::CashIn.rows(household, user).map do |row|
+        { loan_id: row.loan.id, label: row.loan.label, household_id: row.loan.household_id, **amount(:due, row.due_cents) }
+      end
+    end
+
     def token(session, plain: nil)
       {
         id: session.id, name: session.name, created_at: session.created_at.iso8601,
@@ -186,6 +252,8 @@ module Api
     end
 
     private
+      def person(user) = { id: user.id, first_name: user.display_name }
+
       def envelope_name(id)
         return nil if id.nil?
         snapshot.envelope(id)&.name

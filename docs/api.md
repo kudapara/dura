@@ -2,7 +2,7 @@
 
 A JSON API for apps, scripts and AI agents. It does what a member does in the
 app: read the table, record spends, cash in, move cash, square up IOUs, count
-cash, scan receipts, and undo. Every write goes through the same ledger
+cash, scan receipts, borrow from the piggy, and undo. Every write goes through the same ledger
 services as the web app, so balances, IOUs, stamps and the live update on your
 partner's phone behave exactly the same.
 
@@ -129,7 +129,7 @@ it on its own retries.
 | Method | Path | |
 |---|---|---|
 | GET | `/households` | Households you belong to, with your role and `private` (your private pocket) |
-| GET | `/households/:id` | **The table**: totals, every envelope (balance, budget, spent, needs), IOUs, receipts to check, streak |
+| GET | `/households/:id` | **The table**: totals (incl. `lent_out`: what open loans still owe the piggy, not counted in `piggy`), every envelope (balance, budget, spent, needs), IOUs, receipts to check, streak, `loan_repayments_due` |
 | GET | `/households/:hid/members` | People in the household (first name, role) |
 | GET | `/households/:hid/month_summary?month=YYYY-MM` | Budget vs spent per envelope, exchange cost, saved |
 | GET | `/households/:hid/ious` | Which envelope owes which |
@@ -196,14 +196,14 @@ or non-ids are `422 invalid_envelope_ids`. Another household's group in
 | Method | Path | Body |
 |---|---|---|
 | POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (image, multipart) |
-| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `note`, `occurred_at` |
+| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `repayments` (see Loans), `note`, `occurred_at` |
 | POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`. Feed the piggy by moving to it |
 | POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU) |
 | POST | `/households/:hid/cash_counts` | `envelope_id`, `counted`, `reason` (needed if it doesn't match: `forgot_spend`, `change_not_recorded`, `lost`, `found_extra`, `other`) |
 | POST | `/households/:hid/allowances` | `member_id` (who gets it; must be in the household), `amount`, `envelope_id` (budget it counts against), `paid_from_envelope_id` (whose cash; defaults to `envelope_id`), `note`, `occurred_at` |
 
 `splits` is a list, `[{ "envelope_id": 1, "amount": "60" }, { "envelope_id": 6, "amount_cents": 4000 }]`,
-or an object keyed by envelope id, `{ "1": "60", "6": "40" }`. Splits must add up to `cash`.
+or an object keyed by envelope id, `{ "1": "60", "6": "40" }`. Splits plus repayments must add up to `cash`.
 
 An **allowance** records a spend in the household (`category: "allowance"`,
 note `Allowance → Kuda`) and, in the same transaction, puts the same amount
@@ -224,11 +224,63 @@ Writes answer `201` with the entry and the envelopes it touched, with their new 
 } }
 ```
 
+### Loans from the piggy
+
+A member borrows from the shared piggy bank (`kind: "personal"`: the cash goes
+to their private pocket and they repay it from there), or the household does
+(`kind: "joint"`: the cash goes into `destination_envelope_id` and any member
+repays it from household envelopes). Every loan starts as a request: nothing
+moves until **another** current member approves, and the piggy's cash is
+checked again at approval. In a one-member household the request is approved
+and paid out at once. All of these are `404` from a private pocket or the
+sample household. Every write takes an `Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/loans` | `?status=pending\|open\|behind\|closed\|declined\|cancelled`. Newest first; `meta.count` |
+| GET | `/households/:hid/loans/:id` | The loan plus `schedule` and `history` |
+| POST | `/households/:hid/loans` | `kind`, `amount` (> 0, at most the piggy's cash), `months` (1-60), `purpose` (up to 60 characters), `rate` (flat percent over the whole loan, 0-100, default 0; or `rate_bps`), `start_on` (first payment month; default next month), `destination_envelope_id` (joint). `201` with the loan, `pending` (or `open` when you're the only member) |
+| POST | `/households/:hid/loans/:id/approve` | `note`. Another member; pays it out |
+| POST | `/households/:hid/loans/:id/decline` | `note`. Another member; nothing moves |
+| POST | `/households/:hid/loans/:id/cancel` | The requester, while it's pending |
+| POST | `/households/:hid/loans/:id/repay` | `amount` (omit: what's due now; at most what's left), `from_envelope_id`, `note`, `occurred_at`. Joint: any member, a household envelope (required). Personal: only the borrower, a pocket envelope (default the pocket's first). `201` like any write, plus `loan` |
+| POST | `/households/:hid/loans/:id/skip` | Moves the next unpaid instalment and the rest a month on |
+| POST | `/households/:hid/loans/:id/reschedule` | `months`, `start_on`. Spreads what's left over a new plan |
+| POST | `/households/:hid/loans/:id/forgive` | `amount`, `note`. Anyone but the borrower (joint: anyone but the requester); forgiving the rest closes it |
+
+Loan actions other than `repay` answer `200` with the loan (with `schedule`
+and `history`). Refusals are `422 ledger_error` with a message for people
+("The piggy has $500 in cash. You can borrow up to $500.").
+
+- **Fixed total.** `total = amount + round(amount × rate%)`, fixed when asked.
+  Instalments are `floor(total ÷ months)`; the last takes the remainder. Paying
+  early pays the agreed total; skip and reschedule never change it, and there
+  are no penalties. A repayment pays the oldest unpaid instalment first;
+  `behind` means a past-due instalment is unpaid.
+- **Disclosure.** Every loan carries `money_lent`, `amount_paid_to_borrower`
+  and `interest_rate_flat` (show them together), plus `annual_equivalent`
+  (rate × 12 ÷ months) and `high_annual_rate` (over 60% a year: warn, don't
+  block). Dura never suggests a rate and charges nothing.
+- **Cash-in repayments.** The table's `loan_repayments_due`
+  (`[{loan_id, label, household_id, due(_cents)}]`) lists what a cash-in into
+  that book can repay now: a shared household's joint loans, or in your
+  private pocket your own personal loans. Send them as `repayments` on
+  `POST .../cash_ins`, a list `[{ "loan_id": 7, "amount": "100" }]` or an
+  object `{ "7": "100" }`; the cash-in and the repayments are recorded
+  together or not at all. The answer adds `repayments [{loan_id, label,
+  amount(_cents), remaining(_cents), status}]`.
+- **Undo.** `POST /households/:hid/entries/:id/reverse` on a repayment's
+  `entry_id` (in `history`) reopens it. Undoing the payout is allowed only
+  while nothing has been repaid or forgiven, and cancels the loan.
+- **Privacy.** Everyone in the household sees every loan, its plan and its
+  repayments. Nothing from the borrower's private pocket (balance, envelopes,
+  entries) is ever in a loan or a household answer.
+
 ### Activity
 
 | Method | Path | |
 |---|---|---|
-| GET | `/households/:hid/entries` | Newest first. Filters: `envelope_id`, `kind` (`cash_in`, `spend`, `move`, `settle`, `adjustment`), `member_id`, `month=YYYY-MM`, `since`, `until`, `include_undone=true`. Pages: `page`, `per_page` (max 100); `meta.next_page` is null on the last page |
+| GET | `/households/:hid/entries` | Newest first. Filters: `envelope_id`, `kind` (`cash_in`, `spend`, `move`, `settle`, `adjustment`, `loan`), `member_id`, `month=YYYY-MM`, `since`, `until`, `include_undone=true`. Pages: `page`, `per_page` (max 100); `meta.next_page` is null on the last page |
 | GET | `/households/:hid/entries/:id` | |
 | PATCH | `/households/:hid/entries/:id` | Change a live spend's `amount` and/or `note`. Entries are immutable, so this reverses the spend and records a new one: **the id changes** (`replaced_entry_id` in the answer) |
 | POST | `/households/:hid/entries/:id/reverse` | Undo any entry (writes a mirror entry). An undo can't be undone |
@@ -271,6 +323,16 @@ paid_from_envelope_id, borrowed, category, receipt_scan_id, amount(_cents)}` or
 **Envelope group**: `id, name, position, envelope_ids, envelope_count, cash(_cents)`
 (the active envelopes in it, in table order, and the cash they hold). The table
 (`GET /households/:id`) includes `groups` too.
+
+**Loan**: `id, kind ("personal" | "joint"), status ("pending" | "declined" | "cancelled" | "open" | "closed"),
+behind, purpose, label, borrower {id, first_name} (null for joint), borrower_name, requested_by,
+destination_envelope_id/name, money_lent(_cents), amount_paid_to_borrower(_cents), interest_rate_flat(_bps),
+annual_equivalent(_bps), high_annual_rate, interest(_cents), total(_cents), months, start_on`; once paid out
+also `paid(_cents), forgiven(_cents), remaining(_cents), due_now(_cents), next_due` and, when closed,
+`interest_paid(_cents)`; then `decided_by, decided_at, decision_note, created_at, disbursed_at, closed_at,
+cancelled_at, you_can {approve, decline, cancel, repay, forgive, skip, reschedule}`. One loan adds
+`schedule [{position, due_on, amount, paid, forgiven, outstanding (each with _cents)}]` and
+`history [{id, kind, at, by, amount(_cents), summary, note, entry_id}]`.
 
 **IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
 

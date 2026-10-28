@@ -163,6 +163,17 @@ Rails.application.routes.draw do
         resources :settlements, only: :create
         resources :cash_counts, only: :create
         resources :allowances, only: :create
+        resources :loans, only: %i[index show create] do
+          member do
+            post :approve
+            post :decline
+            post :cancel
+            post :repay
+            post :skip
+            post :reschedule
+            post :forgive
+          end
+        end
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
         end
