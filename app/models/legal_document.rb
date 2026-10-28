@@ -11,7 +11,7 @@
 # Legal's {D Month 2026} placeholder, and LAST_UPDATED replaces it. Set
 # LAST_UPDATED to the go-live date (e.g. "30 October 2026") when this merges.
 class LegalDocument
-  LAST_UPDATED = "{D Month 2026}".freeze
+  LAST_UPDATED = "28 October 2026".freeze
   DATE_PLACEHOLDER = "{D Month 2026}".freeze
 
   DOCS = {
