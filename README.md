@@ -82,6 +82,11 @@ Receipts are served only through `ReceiptsController`, as redirects to signed
 URLs that expire after 5 minutes. The default permanent Active Storage routes
 are not drawn.
 
+Deleting a household (`Households::DestroyJob`) purges every stored file of
+its rows (entry receipts, receipt-scan images; `Households::StoredFiles`).
+`bin/rails storage:sweep_orphans` (dry run unless `APPLY=1`) purges files left
+by households deleted before that, plus abandoned uploads.
+
 ## API and CLI (apps and AI agents)
 
 `/api/v1` is a JSON API with bearer tokens that does what a member does in the
@@ -116,6 +121,14 @@ OPENROUTER_API_KEY=...
 Any other RubyLLM provider works too: set `COACH_PROVIDER` (anthropic, xai,
 openai, gemini, deepseek, ...) and its `<PROVIDER>_API_KEY`. The same keys can
 come from credentials under `ai:` (`provider`, `model`, `<provider>_api_key`).
+Switching away from OpenRouter needs a Legal review of the Privacy Notice
+first.
+
+Every request to OpenRouter carries `provider: { data_collection: "deny" }`
+(`OpenRouterPrivacy`, applied to all RubyLLM POSTs in
+`config/initializers/ruby_llm.rb`), so only upstreams that don't store or train
+on the data serve it. A model with no such upstream fails with an error; it is
+never retried without the setting.
 
 Other settings:
 - `COACH_DAILY_LIMIT` (default 30) caps questions per user per household per
