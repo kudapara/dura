@@ -218,7 +218,7 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 - Legal review is done (Muchiround company repo, `legal/deliverables/2026-10-28-dura-loans-mukando.md`): Phase 1 is clear, Phase 2 has conditions and no blockers. Its product gates are R45–R55.
 - Dura-wide prerequisites before Phase 1 ships: a recorded written consent for all users (D-1), a Dura Privacy Notice (D-2) and Terms with a "money records only" clause (T-1). Dura has none of these today.
 - Before Phase 2 goes beyond the pilot: counsel confirms the current statutory interest cap and the data-protection licence questions (F-1, F-2), and a breach runbook exists (D-8).
-- Where the pilot members live is unconfirmed; members in the UK or EU may bring GDPR into scope (X-1).
+- All pilot members live in Zimbabwe (Kuda, 2026-10-28), so GDPR is not in scope for the pilot (X-1).
 - The mukando pilot is Kuda's wife and her sisters. The simple rules (R37–R44) are assumed to fit how they run it; check them against their paper book before Phase 2 planning.
 
 ---
