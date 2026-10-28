@@ -14,8 +14,11 @@ module Api
       include Api::Idempotent
 
       before_action :authenticate!
+      # K-4: no household records over the API until the person has given the
+      # current core consent, which they do in a browser (/consent).
+      before_action :require_core_consent!
       around_action :idempotently
-      skip_before_action :authenticate!, only: :route_not_found
+      skip_before_action :authenticate!, :require_core_consent!, only: :route_not_found
 
       rescue_from ActiveRecord::RecordNotFound, with: -> { render_error(:not_found, "not_found", "Not found.") }
       rescue_from ActionController::ParameterMissing do |e|
@@ -39,6 +42,12 @@ module Api
 
           session.touch_last_used!
           Current.session = session
+        end
+
+        def require_core_consent!
+          return if Current.user.core_consent?
+          render_error(:forbidden, "consent_required",
+            "Open #{consent_url} in a browser and agree to Dura's terms to keep using the API.")
         end
 
         def render_data(data, status: :ok, meta: nil)

@@ -10,6 +10,8 @@ class ReceiptsMailbox < ApplicationMailbox
     membership = Receipts::Inbox.membership_for(mail)
     return log("unknown_address") unless membership
     household, user = membership.household, membership.user
+    # Nothing is stored about someone who hasn't given the core consent (Legal 5.1).
+    return log("no_consent", household) unless user.core_consent? && !user.disabled?
     return log("daily_limit", household) if ReceiptScan.limit_reached?(household)
 
     scans = attachments.first(MAX_ATTACHMENTS).map do |part|

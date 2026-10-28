@@ -22,6 +22,7 @@ class VisaAuthController < ApplicationController
 
   allow_unauthenticated_access only: %i[start callback destroy confirm accept_link decline_link welcome accept_welcome decline_welcome]
   skip_household
+  skip_consent_check
   before_action :require_visa, only: %i[start link callback accept_link accept_welcome]
   rate_limit to: 20, within: 1.minute, only: %i[start link callback accept_link accept_welcome],
     with: -> { redirect_to new_session_path, alert: "Too many attempts. Wait a minute and try again." }

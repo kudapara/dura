@@ -9,6 +9,10 @@ class KitchenTableTest < ApplicationSystemTestCase
     fill_in "Password", with: "password123"
     click_on "Create account"
 
+    # Legal 5.1: the consent screen comes before the first household.
+    check "core"
+    click_on Consent.text[:core][:button]
+
     fill_in "Household name", with: "Kuda & family"
     fill_in "goal", with: "400"
     click_on "Lay them out"

@@ -5,7 +5,7 @@ class CoachTest < ActionDispatch::IntegrationTest
 
   setup do
     @household = create_household
-    @user = owner_of(@household)
+    @user = give_ai_consent!(owner_of(@household))
     cash_in!(@household, { env(@household, "Groceries") => 5_000 })
     sign_in_as @user
     Rails.cache.clear

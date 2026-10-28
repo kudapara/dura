@@ -5,6 +5,20 @@ class User < ApplicationRecord
   has_many :households, through: :memberships
   # The user's private pocket (created on first use by Users::Pocket).
   has_one :pocket, class_name: "Household", foreign_key: :pocket_owner_id, inverse_of: :pocket_owner
+  # Written consent audit trail (append-only; see Consent). No dependent:
+  # account closure (E-6) decides how long these rows are kept.
+  has_many :consents
+
+  # Core consent (5.1): required before Dura stores or shows household records.
+  def core_consent? = Consent.active?(self, :core)
+  # AI consent (5.2) counts only on top of an active core consent.
+  def ai_consent? = core_consent? && Consent.active?(self, :ai)
+
+  # Enabled people whose current answers are yes to both core and AI. Evaluated
+  # in SQL at the time of use, so a withdrawal takes effect on the next request.
+  scope :with_ai_consent, -> {
+    enabled.where(id: Consent.active_user_ids(:core)).where(id: Consent.active_user_ids(:ai))
+  }
 
   # Single use: redeeming a link stamps magic_login_used_at, which changes the
   # token's embedded value. (Keying off sessions was wrong: signing out deletes

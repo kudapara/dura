@@ -5,6 +5,8 @@ module Api
     # sharing a password.
     class TokensController < BaseController
       skip_before_action :authenticate!, only: :create
+      # Signing in, listing and revoking tokens work before consent (no household records).
+      skip_before_action :require_core_consent!
       rate_limit to: 10, within: 3.minutes, only: :create, name: "api-token-ip",
         with: -> { render_error(:too_many_requests, "rate_limited", "Too many sign-in attempts. Wait a few minutes.") }
       rate_limit to: 10, within: 15.minutes, only: :create, name: "api-token-email",

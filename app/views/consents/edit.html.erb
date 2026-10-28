@@ -1,0 +1,22 @@
+<% content_for :title, "Your agreement" %>
+<%# Slice 1: bare and functional. Slice 2 designs Settings > "Your agreement" (5.4, Q-1, Q-2). %>
+<div class="wrap" id="agreement">
+  <h1>Your agreement</h1>
+  <p>Version <%= @core.version %>, agreed on <%= @core.granted_at.utc.strftime("%-d %B %Y at %H:%M UTC") %>.
+    <%= link_to "Download a copy", copy_consent_path %></p>
+
+  <section id="agreement-ai">
+    <h2>Your AI: <%= @ai_on ? "on" : "off" %></h2>
+    <%= button_to(@ai_on ? "Turn AI off" : "Turn AI on", ai_consent_path, method: :patch,
+      params: { enabled: @ai_on ? "0" : "1" }, class: "btn full") %>
+    <% @ai_households.each do |household, names| %>
+      <p class="note">AI is still on in <%= household.name %> because <%= names.to_sentence %> turned it on.</p>
+    <% end %>
+  </section>
+
+  <section id="agreement-withdraw">
+    <p>Withdraw my agreement. Dura will stop storing new records about you. You'll be able to export your records, and then we'll close your account. Records you made in shared households stay with those households under your first name until they are deleted.</p>
+    <%= button_to "Withdraw my agreement", consent_path, method: :delete, class: "btn full",
+      form: { data: { turbo: false } } %>
+  </section>
+</div>

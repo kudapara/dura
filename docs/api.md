@@ -102,6 +102,7 @@ it on its own retries.
 | 400 | `parameter_missing`, `bad_request` | Missing field, unparseable amount or date |
 | 401 | `unauthorized`, `invalid_credentials` | No/invalid/revoked token; wrong password |
 | 403 | `owner_only` | Owner-only action |
+| 403 | `consent_required` | The account hasn't agreed to Dura's terms yet (or the text changed). Open `/consent` in a browser, then retry. `/me` and `/tokens` still work. |
 | 404 | `not_found`, `route_not_found` | Not in your household, or no such endpoint |
 | 409 | `idempotency_key_in_progress` | See above |
 | 409 | `arrangement_stale` | Envelope or group order: the envelopes (or groups) changed since you read them |

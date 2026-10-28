@@ -1,5 +1,7 @@
 class ApplicationController < ActionController::Base
   include Authentication
+  # Before HouseholdScoped: no household is loaded until core consent is given.
+  include ConsentRequired
   include HouseholdScoped
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.

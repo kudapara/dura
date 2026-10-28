@@ -31,6 +31,19 @@ END;
 $$;
 
 
+--
+-- Name: consents_append_only(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.consents_append_only() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  RAISE EXCEPTION 'consents is append-only: add a new row instead of updating %', OLD.id;
+END;
+$$;
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -326,6 +339,46 @@ CREATE SEQUENCE public.coach_messages_id_seq
 --
 
 ALTER SEQUENCE public.coach_messages_id_seq OWNED BY public.coach_messages.id;
+
+
+--
+-- Name: consents; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.consents (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    kind character varying NOT NULL,
+    version character varying NOT NULL,
+    granted_at timestamp(6) without time zone,
+    withdrawn_at timestamp(6) without time zone,
+    ip_address character varying,
+    user_agent character varying,
+    copy_via character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT consents_copy_via CHECK (((copy_via IS NULL) OR (((copy_via)::text = ANY ((ARRAY['email'::character varying, 'screen'::character varying])::text[])) AND (granted_at IS NOT NULL)))),
+    CONSTRAINT consents_kind CHECK (((kind)::text = ANY ((ARRAY['core'::character varying, 'ai'::character varying])::text[]))),
+    CONSTRAINT consents_one_event CHECK (((granted_at IS NULL) <> (withdrawn_at IS NULL)))
+);
+
+
+--
+-- Name: consents_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.consents_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: consents_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.consents_id_seq OWNED BY public.consents.id;
 
 
 --
@@ -949,6 +1002,9 @@ CREATE TABLE public.users (
     visa_link_notice_version character varying,
     weekly_digest_opted_out_at timestamp(6) without time zone,
     table_style character varying DEFAULT 'scattered'::character varying NOT NULL,
+    terms_version character varying,
+    terms_accepted_at timestamp(6) without time zone,
+    closure_requested_at timestamp(6) without time zone,
     CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
@@ -1060,6 +1116,13 @@ ALTER TABLE ONLY public.cash_ins ALTER COLUMN id SET DEFAULT nextval('public.cas
 --
 
 ALTER TABLE ONLY public.coach_messages ALTER COLUMN id SET DEFAULT nextval('public.coach_messages_id_seq'::regclass);
+
+
+--
+-- Name: consents id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consents ALTER COLUMN id SET DEFAULT nextval('public.consents_id_seq'::regclass);
 
 
 --
@@ -1258,6 +1321,14 @@ ALTER TABLE ONLY public.cash_ins
 
 ALTER TABLE ONLY public.coach_messages
     ADD CONSTRAINT coach_messages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: consents consents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consents
+    ADD CONSTRAINT consents_pkey PRIMARY KEY (id);
 
 
 --
@@ -1564,6 +1635,13 @@ CREATE INDEX index_coach_messages_on_receipt_scan_id ON public.coach_messages US
 --
 
 CREATE INDEX index_coach_messages_on_user_id ON public.coach_messages USING btree (user_id);
+
+
+--
+-- Name: index_consents_on_user_id_and_kind_and_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_consents_on_user_id_and_kind_and_id ON public.consents USING btree (user_id, kind, id);
 
 
 --
@@ -1910,6 +1988,13 @@ CREATE UNIQUE INDEX index_weekly_digests_once_per_week ON public.weekly_digests 
 
 
 --
+-- Name: consents consents_no_update; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER consents_no_update BEFORE UPDATE ON public.consents FOR EACH ROW EXECUTE FUNCTION public.consents_append_only();
+
+
+--
 -- Name: postings postings_balanced; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2245,6 +2330,14 @@ ALTER TABLE ONLY public.households
 
 
 --
+-- Name: consents fk_rails_be0741b9c1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.consents
+    ADD CONSTRAINT fk_rails_be0741b9c1 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: coach_messages fk_rails_c02d43f6a6; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2331,6 +2424,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261028180000'),
 ('20261028160000'),
 ('20261027200000'),
 ('20261027120000'),

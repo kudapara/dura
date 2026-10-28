@@ -5,7 +5,7 @@ require "test_helper"
 class ReceiptScansTest < ActionDispatch::IntegrationTest
   setup do
     @household = create_household
-    @user = owner_of(@household)
+    @user = give_ai_consent!(owner_of(@household))
     @groceries = env(@household, "Groceries")
     @transport = env(@household, "Transport")
     @airtime = env(@household, "Airtime & data")

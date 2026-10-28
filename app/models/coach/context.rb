@@ -1,11 +1,18 @@
 module Coach
   # Compact, household-only JSON for the model (PRD §8.1). No emails, no user
   # ids, first names only. Everything is loaded through the household.
+  #
+  # visible_user_ids (household background AI only, Legal 5.6 Q-7): people
+  # outside the list (members without AI consent, former members) appear as
+  # "another member" and their notes are left out. Amounts and envelopes stay,
+  # so the summary still adds up. nil (interactive) shows everyone.
   class Context
     NOTE_LIMIT = 80
+    ANOTHER_MEMBER = "another member".freeze
 
-    def initialize(household)
+    def initialize(household, visible_user_ids: nil)
       @household = household
+      @visible_user_ids = visible_user_ids
       @snapshot = Ledger::Snapshot.new(household)
     end
 
@@ -15,7 +22,7 @@ module Coach
         currency: { code: @household.currency_code, symbol: @household.currency_symbol },
         today: @household.today.iso8601,
         month_starts: @snapshot.range.begin.to_date.iso8601,
-        members: @household.member_names,
+        members: members,
         envelopes: envelopes,
         ious: ious,
         exchange_cost: exchange_cost,
@@ -28,6 +35,12 @@ module Coach
 
     private
       def money(cents) = (cents.to_i / 100.0).round(2)
+
+      def visible?(user_id) = @visible_user_ids.nil? || @visible_user_ids.include?(user_id)
+
+      def members
+        @household.users.order(:id).map { |u| visible?(u.id) ? u.display_name : ANOTHER_MEMBER }
+      end
 
       def envelopes
         @snapshot.envelopes.map do |e|
@@ -59,7 +72,7 @@ module Coach
         names = @household.envelopes.pluck(:id, :name).to_h
         @household.entries.live.where(occurred_at: 60.days.ago..)
           .includes(:postings, :spend, :created_by, cash_in: :funding_source).newest_first.limit(300).map do |entry|
-            row = { date: entry.occurred_at.in_time_zone(@household.zone).to_date.iso8601, kind: entry.kind, by: entry.created_by.display_name }
+            row = { date: entry.occurred_at.in_time_zone(@household.zone).to_date.iso8601, kind: entry.kind, by: visible?(entry.created_by_id) ? entry.created_by.display_name : ANOTHER_MEMBER }
             case entry.kind
             when "spend"
               row.merge!(amount: money(entry.spend.amount_cents), envelope: names[entry.spend.budget_envelope_id])
@@ -74,7 +87,7 @@ module Coach
               row[:from] = names[from.envelope_id] if from
               row[:to] = names[to.envelope_id] if to
             end
-            row[:note] = entry.note.truncate(NOTE_LIMIT) if entry.note.present?
+            row[:note] = entry.note.truncate(NOTE_LIMIT) if entry.note.present? && visible?(entry.created_by_id)
             row
           end
       end

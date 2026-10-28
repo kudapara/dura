@@ -1,6 +1,8 @@
 class InvitationsController < ApplicationController
   allow_unauthenticated_access only: %i[show accept]
   skip_household only: %i[show accept]
+  # accept checks consent itself, after signing the invitee in (see accept).
+  skip_consent_check only: :accept
   before_action :forbid_in_pocket!, only: :create
   before_action :require_owner!, only: :create
   before_action :set_invitation, only: %i[show accept]
@@ -27,8 +29,15 @@ class InvitationsController < ApplicationController
     user ||= User.find_by(email_address: @invitation.email)
     user ||= User.create!(email_address: @invitation.email, first_name: params.require(:first_name),
       password: SecureRandom.base58(24))
-    @invitation.accept!(user)
     start_new_session_for(user) unless Current.user == user
+    # Legal 5.5: nobody joins a household (no membership, no records) before
+    # the core consent. The invitation stays open; after "Agree and continue"
+    # they come back to it and accept with one more tap.
+    unless user.core_consent?
+      session[:return_to_after_consent] = invitation_path(@invitation.token)
+      return redirect_to(consent_path)
+    end
+    @invitation.accept!(user)
     switch_household!(@invitation.household)
     redirect_to root_path, notice: "Welcome to #{@invitation.household.name}'s table."
   rescue ActionController::ParameterMissing, ActiveRecord::RecordInvalid

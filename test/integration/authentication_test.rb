@@ -43,6 +43,14 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
   test "registering signs in and starts onboarding" do
     post registration_path, params: { user: { first_name: "Kuda", email_address: "kuda@example.test", password: "password123" } }
     assert_redirected_to new_household_path
+    # Legal 5.1: the consent screen comes before the first household.
+    follow_redirect!
+    assert_redirected_to consent_path
+    post households_path, params: { name: "Too soon" }
+    assert_redirected_to consent_path
+    assert_equal 0, Household.where(name: "Too soon").count
+    post consent_path, params: { core: "1" }
+    assert_redirected_to new_household_path
 
     post households_path, params: { name: "Kuda & family", envelopes: [ "Groceries", "Transport" ], goal_name: "Car", goal: "500" }
     assert_redirected_to root_path(open: "cash_in")

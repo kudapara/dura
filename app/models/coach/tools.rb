@@ -3,8 +3,11 @@ module Coach
   # envelopes are always resolved through it.
   module Tools
     class Base < RubyLLM::Tool
-      def initialize(household)
+      # visible_user_ids: nil shows every member's notes; a list (household
+      # background AI, Legal 5.6 Q-7) leaves out notes by anyone else.
+      def initialize(household, visible_user_ids: nil)
         @household = household
+        @visible_user_ids = visible_user_ids
         super()
       end
 
@@ -12,6 +15,11 @@ module Coach
 
       private
         def money(cents) = (cents.to_i / 100.0).round(2)
+
+        def note_for(entry)
+          return if @visible_user_ids && !@visible_user_ids.include?(entry.created_by_id)
+          entry.note&.truncate(80)
+        end
 
         def find_envelope(name)
           @household.envelopes.active.where("LOWER(name) = ?", name.to_s.strip.downcase).first ||
@@ -60,7 +68,7 @@ module Coach
           envelope: env.name,
           entries: entries.map do |e|
             { date: e.occurred_at.in_time_zone(@household.zone).to_date.iso8601, kind: e.kind,
-              amount: money(e.spend&.amount_cents || e.amount_for(env)), note: e.note&.truncate(80) }.compact
+              amount: money(e.spend&.amount_cents || e.amount_for(env)), note: note_for(e) }.compact
           end
         }
       rescue Date::Error
@@ -113,6 +121,6 @@ module Coach
 
     ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection ].freeze
 
-    def self.for(household) = ALL.map { |t| t.new(household) }
+    def self.for(household, visible_user_ids: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids) }
   end
 end

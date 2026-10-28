@@ -1,0 +1,28 @@
+<% content_for :title, @text[:core][:heading] %>
+<%# Slice 1: bare and functional. Slice 2 designs this screen (5.1 + 5.2). %>
+<div class="wrap auth" id="consent">
+  <p class="brand">Dura</p>
+  <%= form_with url: consent_path, method: :post, data: { turbo: false } do %>
+    <section id="consent-core">
+      <h1><%= @text[:core][:heading] %></h1>
+      <% @text[:core][:body].split("\n\n").each do |para| %>
+        <p><%= safe_join(para.split("\n"), tag.br) %></p>
+      <% end %>
+      <label><%= check_box_tag :core, "1", false, required: true %> <%= @text[:core][:checkbox] %></label>
+      <p class="hint"><%= @text[:core][:links] %></p>
+    </section>
+    <section id="consent-ai">
+      <h2><%= @text[:ai][:heading] %></h2>
+      <% @text[:ai][:body].split("\n\n").each do |para| %>
+        <p><%= safe_join(para.split("\n"), tag.br) %></p>
+      <% end %>
+      <% @ai_households.each do |household, names| %>
+        <p class="note"><%= format(@text[:ai][:already_on], household: household.name, first_names: names.to_sentence) %></p>
+      <% end %>
+      <label><%= check_box_tag :ai, "1", false %> <%= @text[:ai][:checkbox] %></label>
+    </section>
+    <p class="hint"><%= @text[:core][:terms_line] %></p>
+    <%= submit_tag @text[:core][:button], class: "btn pri full" %>
+  <% end %>
+  <%= button_to "Not now (sign out)", session_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
+</div>

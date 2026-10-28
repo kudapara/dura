@@ -2,6 +2,7 @@
 class MagicLinksController < ApplicationController
   allow_unauthenticated_access
   skip_household
+  skip_consent_check
   rate_limit to: 5, within: 10.minutes, only: :create, with: -> { redirect_to new_session_path, alert: "Try again later." }
 
   def create

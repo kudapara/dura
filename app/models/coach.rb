@@ -18,11 +18,17 @@ module Coach
     @system_prompt ||= Rails.root.join("app/prompts/coach_system.md").read
   end
 
-  def self.chat(household)
-    RubyLLM.chat(model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
+  # user: the person asking (the coach chat), or nil for household background
+  # work (the weekly check-in). AiGate decides whether it may run at all (K-5)
+  # and raises AiGate::Off if not. In background work only the members whose
+  # consent switched AI on are named, with their notes (Legal 5.6 Q-7).
+  def self.chat(household, user:)
+    visible = (user || household.pocket?) ? nil : AiGate.consenting_members(household).ids
+    AiGate.chat(household: household, user: user,
+        model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
       .with_instructions(system_prompt)
-      .with_instructions("Household data (JSON):\n#{Context.new(household).to_json}", append: true)
-      .with_tools(*Tools.for(household))
+      .with_instructions("Household data (JSON):\n#{Context.new(household, visible_user_ids: visible).to_json}", append: true)
+      .with_tools(*Tools.for(household, visible_user_ids: visible))
       .with_temperature(0.3)
   end
 
