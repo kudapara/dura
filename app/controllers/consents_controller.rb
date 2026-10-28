@@ -42,6 +42,7 @@ class ConsentsController < ApplicationController
     @ai_on = Current.user.ai_consent?
     @ai_households = ai_households
     @households = Current.user.households.real.includes(:users).order(:id)
+    @blockers = Users::Closure.ownership_blockers(Current.user)
   end
 
   def ai
@@ -66,12 +67,16 @@ class ConsentsController < ApplicationController
     send_data body, filename: "dura-agreement-#{grant.version}.txt", type: "text/plain", disposition: "attachment"
   end
 
+  # Withdrawing the core agreement closes the account (5.4), so it is the same
+  # request as Settings > "Close my account" (Users::Closure.request!).
   def destroy
-    Consents::Withdraw.call(user: Current.user, kind: :core, ip: request.remote_ip, user_agent: request.user_agent)
+    Users::Closure.request!(Current.user, ip: request.remote_ip, user_agent: request.user_agent)
     cookies.delete(:session_id)
     reset_session
     redirect_to new_session_path, status: :see_other,
       notice: "You withdrew your agreement. Your account is closed to sign-in and will be deleted within 30 days."
+  rescue Users::Closure::OwnerMustTransfer => e
+    redirect_to agreement_path, alert: e.message, status: :see_other
   end
 
   private

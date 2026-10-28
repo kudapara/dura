@@ -318,7 +318,7 @@ CREATE TABLE public.coach_messages (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     receipt_scan_id bigint,
-    CONSTRAINT coach_messages_role CHECK (((role)::text = ANY ((ARRAY['user'::character varying, 'assistant'::character varying])::text[])))
+    CONSTRAINT coach_messages_role CHECK (((role)::text = ANY (ARRAY[('user'::character varying)::text, ('assistant'::character varying)::text])))
 );
 
 
@@ -356,8 +356,8 @@ CREATE TABLE public.consents (
     user_agent character varying,
     copy_via character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT consents_copy_via CHECK (((copy_via IS NULL) OR (((copy_via)::text = ANY ((ARRAY['email'::character varying, 'screen'::character varying])::text[])) AND (granted_at IS NOT NULL)))),
-    CONSTRAINT consents_kind CHECK (((kind)::text = ANY ((ARRAY['core'::character varying, 'ai'::character varying])::text[]))),
+    CONSTRAINT consents_copy_via CHECK (((copy_via IS NULL) OR (((copy_via)::text = ANY (ARRAY[('email'::character varying)::text, ('screen'::character varying)::text])) AND (granted_at IS NOT NULL)))),
+    CONSTRAINT consents_kind CHECK (((kind)::text = ANY (ARRAY[('core'::character varying)::text, ('ai'::character varying)::text]))),
     CONSTRAINT consents_one_event CHECK (((granted_at IS NULL) <> (withdrawn_at IS NULL)))
 );
 
@@ -397,7 +397,7 @@ CREATE TABLE public.entries (
     receipt_extraction jsonb,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying])::text[])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY (ARRAY[('cash_in'::character varying)::text, ('spend'::character varying)::text, ('move'::character varying)::text, ('settle'::character varying)::text, ('adjustment'::character varying)::text])))
 );
 
 
@@ -474,7 +474,7 @@ CREATE TABLE public.envelopes (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     envelope_group_id bigint,
-    CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
+    CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY (ARRAY[('envelope'::character varying)::text, ('piggy'::character varying)::text]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
 
@@ -691,7 +691,7 @@ CREATE TABLE public.memberships (
     updated_at timestamp(6) without time zone NOT NULL,
     receipt_email_token character varying,
     ai_notice_seen_at timestamp(6) without time zone,
-    CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
+    CONSTRAINT memberships_role CHECK (((role)::text = ANY (ARRAY[('owner'::character varying)::text, ('member'::character varying)::text])))
 );
 
 
@@ -762,8 +762,8 @@ CREATE TABLE public.postings (
     amount_cents bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
-    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying])::text[]))))
+    CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY (ARRAY[('Envelope'::character varying)::text, ('External'::character varying)::text]))),
+    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY (ARRAY[('income'::character varying)::text, ('expense'::character varying)::text, ('exchange_cost'::character varying)::text, ('adjustment'::character varying)::text]))))
 );
 
 
@@ -841,8 +841,8 @@ CREATE TABLE public.receipt_scans (
     confirmed_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT receipt_scans_source CHECK (((source)::text = ANY ((ARRAY['camera'::character varying, 'coach'::character varying, 'email'::character varying])::text[]))),
-    CONSTRAINT receipt_scans_status CHECK (((status)::text = ANY ((ARRAY['reading'::character varying, 'ready'::character varying, 'failed'::character varying, 'confirmed'::character varying, 'discarded'::character varying])::text[])))
+    CONSTRAINT receipt_scans_source CHECK (((source)::text = ANY (ARRAY[('camera'::character varying)::text, ('coach'::character varying)::text, ('email'::character varying)::text]))),
+    CONSTRAINT receipt_scans_status CHECK (((status)::text = ANY (ARRAY[('reading'::character varying)::text, ('ready'::character varying)::text, ('failed'::character varying)::text, ('confirmed'::character varying)::text, ('discarded'::character varying)::text])))
 );
 
 
@@ -1007,7 +1007,8 @@ CREATE TABLE public.users (
     terms_accepted_at timestamp(6) without time zone,
     closure_requested_at timestamp(6) without time zone,
     news_opted_out_at timestamp(6) without time zone,
-    CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
+    former_member_of_id bigint,
+    CONSTRAINT users_table_style CHECK (((table_style)::text = ANY (ARRAY[('scattered'::character varying)::text, ('neat'::character varying)::text, ('list'::character varying)::text, ('groups'::character varying)::text])))
 );
 
 
@@ -1969,6 +1970,13 @@ CREATE UNIQUE INDEX index_users_on_email_address ON public.users USING btree (em
 
 
 --
+-- Name: index_users_on_former_member_of_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_users_on_former_member_of_id ON public.users USING btree (former_member_of_id);
+
+
+--
 -- Name: index_users_on_visa_sub; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2220,6 +2228,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: users fk_rails_6701ef4166; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT fk_rails_6701ef4166 FOREIGN KEY (former_member_of_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: envelopes fk_rails_69663f6513; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2332,14 +2348,6 @@ ALTER TABLE ONLY public.households
 
 
 --
--- Name: consents fk_rails_be0741b9c1; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.consents
-    ADD CONSTRAINT fk_rails_be0741b9c1 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
 -- Name: coach_messages fk_rails_c02d43f6a6; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2426,6 +2434,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261028210000'),
 ('20261028200000'),
 ('20261028190000'),
 ('20261028180000'),

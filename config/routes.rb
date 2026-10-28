@@ -24,6 +24,8 @@ Rails.application.routes.draw do
     post :demo, on: :collection
   end
   resource :account, only: %i[show update]
+  # Settings > "Close my account" (Legal E-6): see AccountClosuresController.
+  resource :account_closure, path: "account/close", only: %i[show create]
   # Written consent (Legal 5.1 to 5.4): see ConsentsController.
   resource :consent, only: %i[show create destroy] do
     get :copy

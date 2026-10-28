@@ -1,0 +1,9 @@
+<%# "First, take your records": one CSV/JSON export per household and the pocket
+    (Your agreement > Withdraw, and Close my account). locals: households %>
+<% households.each do |household| %>
+  <div class="export-row">
+    <span><%= household.pocket? ? "Private pocket" : household.name %></span>
+    <%= link_to "CSV", export_path(format: :csv, household_id: household.id), class: "btn", data: { turbo: false } %>
+    <%= link_to "JSON", export_path(format: :json, household_id: household.id), class: "btn", data: { turbo: false } %>
+  </div>
+<% end %>

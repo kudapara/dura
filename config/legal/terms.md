@@ -70,7 +70,7 @@ Dura is free to use at present. If we decide to charge for Dura or any part of i
 
 ## 10. Closing your account
 
-10.1 You can leave a household at any time in Settings. You can close your Dura account by writing to privacy@muchiround.com. Export your records first if you want a copy.
+10.1 You can leave a household at any time in Settings. You can close your Dura account in Settings (Close my account) or by writing to privacy@muchiround.com. Export your records first if you want a copy.
 
 10.2 We may suspend or close an account, household or group if you seriously or repeatedly break these terms, if we reasonably suspect fraud or other illegal use, or if the law requires it. Except where the law or an investigation prevents it, we will tell you why and give you a chance to respond and to export your records.
 

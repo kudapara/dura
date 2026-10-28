@@ -18,6 +18,11 @@ production:
     class: PurgeExpiredIdempotencyKeysJob
     queue: default
     schedule: every hour at minute 25
+  # Legal E-6: close accounts within 30 days of the request (Users::Closure).
+  close_accounts:
+    class: CloseAccountsJob
+    queue: default
+    schedule: every hour at minute 40
 
 development:
   ledger_verify:
