@@ -48,6 +48,24 @@ class User < ApplicationRecord
     update_column(:weekly_digest_opted_out_at, nil)
   end
 
+  # Dura news (product announcements, AnnouncementsMailer). Legal E-8 / POPIA
+  # s69(3): on by default, and every news email carries a one-click link to
+  # stop it. The token never expires, so old emails keep working, and it only
+  # ever names its own user.
+  generates_token_for :news_unsubscribe
+
+  scope :news_subscribed, -> { where(news_opted_out_at: nil) }
+
+  def news_subscribed? = news_opted_out_at.nil?
+
+  def unsubscribe_from_news!
+    update_column(:news_opted_out_at, Time.current) if news_subscribed?
+  end
+
+  def subscribe_to_news!
+    update_column(:news_opted_out_at, nil)
+  end
+
   # How the table looks to this person, in every household they open (pockets
   # included). Display only and per user: in a shared household one member's
   # choice never changes another's table. The cards themselves are the same

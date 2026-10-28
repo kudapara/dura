@@ -36,6 +36,10 @@ Rails.application.routes.draw do
   get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe
   post "digest/unsubscribe" => "digest_unsubscribes#create"
   resource :digest_subscription, only: :update
+  # Dura news (product announcements, Legal E-8): the same pair.
+  get "news/unsubscribe" => "news_unsubscribes#show", as: :news_unsubscribe
+  post "news/unsubscribe" => "news_unsubscribes#create"
+  resource :news_subscription, only: :update
   # How the table looks to the signed-in user (Settings). Per user, web only.
   resource :table_style, only: :update
   resources :devices, only: :destroy

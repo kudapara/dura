@@ -32,7 +32,7 @@ class AnnouncementsMailerTest < ActionMailer::TestCase
     body = html_of(mail) + mail.text_part.decoded
     assert_includes body, "a member at one of our tables"
     assert_no_match(/[\u2013\u2014]/, body)
-    assert_includes body, "Don't want news like this? Reply and say so."
+    assert_includes body, "You're getting this one-off update because you have a Dura account."
   end
 
   test "a name is escaped" do
@@ -51,5 +51,45 @@ class AnnouncementsMailerTest < ActionMailer::TestCase
     assert_not_includes ids, visa.id
     assert_nil update(disabled).message.to
     assert_nil update(visa).message.to
+  end
+
+  test "opted-out users are not recipients, and the mailer refuses them at send time" do
+    out = create_user("Farai")
+    out.unsubscribe_from_news!
+    ids = AnnouncementsMailer.recipients.map(&:id)
+    assert_includes ids, @user.id
+    assert_not_includes ids, out.id
+    assert_nil update(out).message.to
+
+    out.subscribe_to_news!
+    assert_includes AnnouncementsMailer.recipients.map(&:id), out.id
+  end
+
+  test "every part carries a one-click Don't send me Dura news link for this user only (E-8)" do
+    mail = update
+    url = mail.text_part.decoded[%r{http://example\.com/news/unsubscribe\?token=\S+}]
+    assert url, "text part has no news stop link"
+    assert_includes mail.text_part.decoded, "Don't send me Dura news: #{url}"
+    assert_includes html_of(mail), %(href="#{url}")
+    assert_includes html_of(mail), "Don't send me Dura news"
+    assert_equal "<#{url}>", mail["List-Unsubscribe"].value
+    assert_equal "List-Unsubscribe=One-Click", mail["List-Unsubscribe-Post"].value
+    assert_equal @user, User.find_by_token_for(:news_unsubscribe, Rack::Utils.parse_query(URI(url).query)["token"])
+  end
+
+  test "every announcement goes through news_mail, so none can ship without the stop link" do
+    AnnouncementsMailer.action_methods.each do |action|
+      mail = AnnouncementsMailer.public_send(action, @user, reply_to: "k@example.test")
+      assert_match %r{/news/unsubscribe\?token=}, mail.text_part.decoded, "#{action} has no stop link"
+      assert mail["List-Unsubscribe"], "#{action} has no List-Unsubscribe header"
+    end
+  end
+
+  test "other emails do not get the news link" do
+    household = create_household(name: "Mutasa home")
+    owner = owner_of(household)
+    cash_in!(household, { env(household, "Groceries") => 1_000 })
+    mail = DigestsMailer.weekly(owner, household, household.today.beginning_of_week(:monday))
+    assert_no_match %r{news/unsubscribe}, mail.text_part.decoded + mail.html_part.decoded
   end
 end

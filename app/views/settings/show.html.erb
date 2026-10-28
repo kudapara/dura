@@ -87,6 +87,17 @@
       method: :patch, params: { subscribed: !subscribed }, class: "btn full#{" ghost" if subscribed}", id: "weekly-email-toggle" %>
   </div>
 
+  <div class="card" id="dura-news">
+    <h2>Dura news</h2>
+    <% news = Current.user.news_subscribed? %>
+    <p class="note">
+      <%= news ? "On." : "Off." %>
+      Now and then, an email about what's new in Dura. Every one has a link to stop them.
+    </p>
+    <%= button_to news ? "Turn off Dura news" : "Turn on Dura news", news_subscription_path,
+      method: :patch, params: { subscribed: !news }, class: "btn full#{" ghost" if news}", id: "dura-news-toggle" %>
+  </div>
+
   <div class="card" id="tour-settings">
     <h2>Getting started</h2>
     <% tour = Tour.new(Current.user) %>

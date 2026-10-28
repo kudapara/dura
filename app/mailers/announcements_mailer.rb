@@ -1,24 +1,40 @@
-# One-off product announcements. Not periodic: each send is run by hand with
-# `bin/rails announcements:product_update_2026_10` (dry run by default).
+# One-off product announcements ("Dura news"). Not periodic: each send is run
+# by hand with `bin/rails announcements:<name>` (dry run by default).
+#
+# Legal E-8 / POPIA s69(3): every news email must offer a way to stop them.
+# Build each one with `news_mail`, which refuses opted-out users at send time,
+# sets the List-Unsubscribe headers and hands the layout the
+# "Don't send me Dura news" link (it renders in the footer of both parts).
 class AnnouncementsMailer < ApplicationMailer
   PRODUCT_UPDATE_2026_10 = "product_update_2026_10".freeze
 
-  # Everyone who can get email: enabled accounts with a real address (Visa
-  # placeholder addresses can't receive mail).
+  # Everyone who can get email and still wants news: enabled accounts with a
+  # real address (Visa placeholder addresses can't receive mail) that haven't
+  # opted out.
   def self.recipients
-    User.enabled.order(:id).select(&:reachable_by_email?)
+    User.enabled.news_subscribed.order(:id).select(&:reachable_by_email?)
   end
 
-  # Arrange, table styles and Groups (PRs #28-#30). Re-checks the recipient at
-  # send time; `reply_to` is passed by whoever runs the send, so replies reach
-  # a person rather than the noreply sender.
+  # Arrange, table styles and Groups (PRs #28-#30). `reply_to` is passed by
+  # whoever runs the send, so replies reach a person rather than the noreply
+  # sender.
   def product_update_2026_10(user, reply_to:)
-    @user = user
-    return if user.disabled? || !user.reachable_by_email?
-
     @name = user.first_name.presence || "there"
     @url = arrangement_url
     @img = "#{root_url}email/updates/2026-10/"
-    mail to: user.email_address, reply_to: reply_to, subject: "You can move your envelopes now"
+    news_mail user, reply_to: reply_to, subject: "You can move your envelopes now"
   end
+
+  private
+    # Re-checks the recipient rule at send time (they may have opted out, or
+    # been disabled, since the dry run) and sends nothing if it fails.
+    def news_mail(user, **options)
+      @user = user
+      return if user.disabled? || !user.reachable_by_email? || !user.news_subscribed?
+
+      @news_unsubscribe_url = news_unsubscribe_url(token: user.generate_token_for(:news_unsubscribe))
+      headers["List-Unsubscribe"] = "<#{@news_unsubscribe_url}>"
+      headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+      mail to: user.email_address, **options
+    end
 end
