@@ -163,3 +163,15 @@
     a: No. They are two separate switches in Settings. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
   - q: What happens to entries I made in a shared household when I close my account?
     a: They stay with that household under your first name, so the other members' books still add up. Your email address goes. To have them removed, ask the household's owner or write to privacy@muchiround.com.
+- slug: household-loans-from-the-piggy
+  title: Household loans from the piggy
+  seo_title: Household loans from the piggy | Dura
+  description: Borrow from your household's own piggy instead of a lender. Another member approves, the total is fixed, and every repayment refills the piggy.
+  category: Releases
+  summary: 'Lend from the piggy: personal or household loans, approved by another member, repaid at cash-in, with Privacy Notice version 1.1.'
+  published: 2026-10-29
+  faq:
+  - q: Can the other members see my private pocket if I borrow?
+    a: No. They see the loan, its plan and each repayment, for example that Rudo repaid $50 for the phone, payment 4 of 12. They never see your pocket's balance or anything else in it.
+  - q: Do I have to agree to anything again?
+    a: No. The Privacy Notice is now version 1.1 because it describes loans from the piggy, but nobody is asked to agree again. Your agreement and your AI setting stay as they are.

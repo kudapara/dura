@@ -8,7 +8,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get terms_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Terms of Use" }
-    assert_select ".legal-head p", "Version 1.0. Last updated #{LegalDocument::LAST_UPDATED}."
+    assert_select ".legal-head p", "Version 1.0. Last updated 28 October 2026."
     assert_select "h2#section-4-money-records-only", "4. Money records only"
     assert_select "strong", "Dura keeps records. It does not handle money."
     assert_includes response.body, "If any one member of a household has turned on AI"
@@ -24,7 +24,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get privacy_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Privacy Notice" }
-    assert_select ".legal-head p", "Version 1.0. Last updated #{LegalDocument::LAST_UPDATED}."
+    assert_select ".legal-head p", "Version 1.1. Last updated #{LegalDocument.find("privacy").last_updated}."
     assert_select "h2#section-6-who-sees-your-information"
     assert_select "li strong", "Hetzner"
     assert_select "table", 2
@@ -51,9 +51,28 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
   end
 
   test "the page version is the one people agree to" do
-    LegalDocument.all.each { assert_equal Consent::TERMS_VERSION, it.version, it.slug }
-    assert_includes Consent.text[:core][:checkbox], "Privacy Notice (version #{LegalDocument.find("privacy").version})"
-    assert_includes Consent.text[:core][:terms_line], "Terms of Use (version #{LegalDocument.find("terms").version})"
+    assert_equal Consent::TERMS_VERSION, LegalDocument.find("terms").version
+    assert_equal Consent::PRIVACY_VERSION, LegalDocument.find("privacy").version
+    LegalDocument.all.each { assert_equal it.expected_version, it.version, it.slug }
+    assert_includes Consent.text[:core][:checkbox], "Privacy Notice (version #{Consent::PRIVACY_VERSION})"
+    assert_includes Consent.text[:core][:terms_line], "Terms of Use (version #{Consent::TERMS_VERSION})"
+  end
+
+  # Legal 4.13 C: each document has its own date. The Terms didn't change.
+  test "each document has its own last-updated date" do
+    assert_equal "28 October 2026", LegalDocument.find("terms").last_updated
+    assert_match(/\A\d{1,2} [A-Z][a-z]+ 2026\z/, LegalDocument.find("privacy").last_updated)
+    LegalDocument.all.each { assert_not_includes it.text, LegalDocument::DATE_PLACEHOLDER, it.slug }
+  end
+
+  # Version 1.1 (household loans, M-1): the P-1..P-9 changes are on the page.
+  test "privacy notice version 1.1 covers loans from the piggy" do
+    get privacy_path
+    assert_includes response.body, "What changed in version 1.1:"
+    assert_select "li strong", "Loans from the piggy."
+    assert_includes response.body, "your household sees the loan and your repayments, but still not your pocket"
+    assert_includes response.body, "Household records (including loans from the piggy)"
+    assert_includes response.body, "loans from its piggy that you asked for, approved or repaid"
   end
 
   test "a signed-in person who has not agreed yet can still read them" do

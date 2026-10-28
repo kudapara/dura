@@ -41,11 +41,13 @@ module Consents
 
     private
       # A withdrawal row only when the latest answer is a yes (any version):
-      # withdrawing twice changes nothing.
+      # withdrawing twice changes nothing. It records the text in force now
+      # (Legal 4.13 C: new grants and withdrawals record the current VERSION);
+      # the grant it ends is the row before it.
       def withdraw(kind)
         latest = Consent.latest_for(@user, kind)
         return unless latest&.grant?
-        @user.consents.create!(kind: kind, version: latest.version, withdrawn_at: @now,
+        @user.consents.create!(kind: kind, version: Consent::VERSION, withdrawn_at: @now,
           ip_address: @ip, user_agent: @user_agent)
       end
 

@@ -35,8 +35,8 @@ class AiStatusTest < ActionDispatch::IntegrationTest
     assert_select "#ai-on[disabled]"
     assert_select "#ai-on + .consent-hint", "Tick the box above to continue."
 
-    # People see "Version 1.0"; the raw id is small reference text only.
-    assert_select "#agreement-version", text: /\AVersion 1\.0, agreed on /
+    # People see "Version 1.1"; the raw id is small reference text only.
+    assert_select "#agreement-version", text: /\AVersion 1\.1, agreed on /
     assert_select ".consent-ref", "Reference: #{Consent::VERSION}"
     assert_select "details.consent-read summary", text: "Read the text"
 

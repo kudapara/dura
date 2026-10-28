@@ -1,5 +1,7 @@
 <%# Plain-text copy of a consent (Legal 5.3). Used by the emailed copy and the download. %>
 <% text = Consent.text(version) %>
+<%# The AI agreement can be a different version from the core one (each kind is its own row). %>
+<% ai_text = Consent.text(local_assigns[:ai_version] || version) %>
 Hi <%= user.display_name %>,
 
 This is your copy of what you agreed to on <%= agreed_at.utc.strftime("%-d %B %Y at %H:%M UTC") %> (version <%= version %>).
@@ -15,11 +17,11 @@ This is your copy of what you agreed to on <%= agreed_at.utc.strftime("%-d %B %Y
 <% end %>
 <% if kinds.include?("ai") %>
 
-<%= text[:ai][:heading] %>
+<%= ai_text[:ai][:heading] %>
 
-<%= text[:ai][:body] %>
+<%= ai_text[:ai][:body] %>
 
-[x] <%= text[:ai][:checkbox] %>
+[x] <%= ai_text[:ai][:checkbox] %>
 <% end %>
 
 You can change or withdraw this at any time, free, in Settings:

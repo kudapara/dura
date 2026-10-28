@@ -40,6 +40,10 @@ class ConsentsController < ApplicationController
     @text = Consent.text
     @core = Consent.latest_for(Current.user, :core)
     @ai_on = Current.user.ai_consent?
+    # What this person actually agreed to: the text of the version on their
+    # own rows (a -28b grant stays -28b; Legal 4.13 C), not today's text.
+    @agreed_text = Consent.text(@core.version)
+    @agreed_ai_text = Consent.text(Consent.latest_for(Current.user, :ai).version) if @ai_on
     @ai_households = ai_households
     @households = Current.user.households.real.includes(:users).order(:id)
     @blockers = Users::Closure.ownership_blockers(Current.user)
@@ -61,9 +65,10 @@ class ConsentsController < ApplicationController
 
   def copy
     grant = Consent.latest_for(Current.user, :core)
-    kinds = [ "core", ("ai" if Current.user.ai_consent?) ].compact
+    ai_grant = Consent.latest_for(Current.user, :ai) if Current.user.ai_consent?
+    kinds = [ "core", ("ai" if ai_grant) ].compact
     body = render_to_string(partial: "consents/copy", formats: :text,
-      locals: { user: Current.user, kinds: kinds, agreed_at: grant.granted_at, version: grant.version })
+      locals: { user: Current.user, kinds: kinds, agreed_at: grant.granted_at, version: grant.version, ai_version: ai_grant&.version })
     send_data body, filename: "dura-agreement-#{grant.version}.txt", type: "text/plain", disposition: "attachment"
   end
 
