@@ -55,12 +55,15 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".pig-split .kv", text: /Cash in the piggy\s*\$500/
     assert_select ".pig-split .kv", text: /Lent out\s*\$2200/
-    assert_select "section[aria-label='Waiting for approval'] .loan-card", text: /Date night/
+    assert_select "section[aria-label='Waiting for approval'] .loan-card", text: /Date night/ do
+      assert_select "p.small", text: /The household wants to borrow, into Groceries/
+    end
     assert_select "section[aria-label=Behind] .loan-card", text: /Phone/ do
       assert_select ".kv", text: /Money lent\s*\$2000/
       assert_select ".kv", text: /Amount paid to borrower\s*\$2000/
       assert_select ".kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
       assert_select ".loan-progress", text: /Paid\s*\$0.*Left\s*\$2200.*Next due\s*1 Oct 2026/m
+      assert_select "p.small", text: /Tendai borrowed, to their pocket/
     end
   end
 

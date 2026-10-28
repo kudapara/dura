@@ -11,11 +11,17 @@ module LoansHelper
     tag.span(text, class: "lpill #{css}")
   end
 
+  # The verb follows the status, so a request never reads as money already out.
   def loan_kind_line(loan)
+    verb = case loan.status
+    when "pending" then "wants to borrow"
+    when "declined", "cancelled" then "asked to borrow"
+    else "borrowed"
+    end
     if loan.personal?
-      "#{loan.borrower.display_name} borrowed, to their pocket"
+      "#{loan.borrower.display_name} #{verb}, to their pocket"
     else
-      "The household borrowed, into #{loan.destination_envelope&.name || "an envelope"}"
+      "The household #{verb}, into #{loan.destination_envelope&.name || "an envelope"}"
     end
   end
 
