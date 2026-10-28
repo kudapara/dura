@@ -9,7 +9,7 @@
       <label class="f"><%= f.check_box :sound_enabled %> Sounds on</label>
       <%= f.submit "Save", class: "btn pri full" %>
     <% end %>
-    <p class="small"><%= Current.user.email_address %> · <%= link_to "Change password", new_password_path %></p>
+    <p class="small"><%= Current.user.email_address %> · <%= link_to "Change password", new_password_path %> · <%= link_to "Your agreement", agreement_path %></p>
   </div>
   <div class="card">
     <h2>Signed-in devices</h2>

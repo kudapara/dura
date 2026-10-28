@@ -714,3 +714,47 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .anew .inp{flex:1;min-width:0}
 .anew .btn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px}
 .anew .err{flex-basis:100%;margin:0}
+
+/* ---------- consent (Legal 5.1/5.2) and AI status (5.6 Q-1, Q-2, Q-4, Q-6) ---------- */
+.auth.consent{max-width:560px}
+.consent h1{font-size:1.45rem;line-height:1.2;letter-spacing:-.01em;font-weight:800;margin:12px 0 8px}
+.consent h2{font-size:1.1rem;line-height:1.25;font-weight:800;margin:4px 0 8px}
+.consent p,.consent li,.consent-ai p,.consent-ai li,.consent-read p,.consent-read li{font-size:.92rem;line-height:1.5}
+.consent-list{margin:6px 0 10px;padding-left:1.15em}
+.consent-list li{margin:4px 0}
+.consent-list li::marker{color:var(--kraft-d)}
+.tick{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:12px;min-height:46px;border:1.5px solid var(--line-strong);border-radius:var(--r-md);
+  background:var(--sheet);cursor:pointer;font-weight:600;font-size:.92rem;line-height:1.45;transition:border-color .2s var(--ease),background-color .2s var(--ease)}
+.tick input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--accent)}
+.tick:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--sheet))}
+.tick:has(input:focus-visible){outline:3px solid var(--gold);outline-offset:2px}
+.consent-links{margin-top:10px}
+.consent-links a{font-weight:700;color:var(--ink);text-underline-offset:3px}
+.consent-terms{margin:18px 0 0}
+/* The AI box is visibly separate and optional: kraft paper, dashed edge, a tag. */
+.consent-ai{position:relative;margin-top:26px;padding:20px 14px 14px;border:1.5px dashed var(--line-strong);border-radius:var(--r-md);
+  background:color-mix(in srgb,var(--kraft) 12%,var(--sheet))}
+.consent-ai.flat{margin-top:12px}
+.consent-ai h3,.consent-read h3{font-size:1rem;font-weight:800;margin:4px 0 6px}
+.opt-tag{position:absolute;top:-12px;left:14px;background:var(--paper);color:#2A2118;font-family:var(--hand);font-weight:700;font-size:1rem;
+  padding:1px 10px 2px;border-radius:3px;transform:rotate(-2deg);box-shadow:var(--shadow-sm)}
+.ai-line{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;padding:9px 11px;border-radius:var(--r-md);font-size:.88rem;line-height:1.4;font-weight:600}
+.ai-line .ico{margin-top:1px;flex:none}
+.ai-line.on{background:color-mix(in srgb,var(--gold) 22%,var(--sheet));color:var(--ink)}
+.ai-line.on .ico{color:#9A7419}
+.ai-line.off{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink-soft)}
+.ai-off{margin-top:14px;padding:16px;border-radius:var(--r-lg);background:var(--sheet);box-shadow:var(--shadow-sm)}
+.ai-off p{margin:0}
+.ai-off .note{margin-top:6px}
+.insight .ai-by{display:block;margin-top:4px;font-size:.78rem;opacity:.8}
+.pill{display:inline-block;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-radius:999px;padding:2px 9px;vertical-align:2px}
+.pill.on{background:var(--accent);color:var(--accent-ink)}
+.pill.off{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink-soft)}
+.consent-read{margin-top:10px}
+.consent-read summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.consent-read p .ico{color:var(--accent)}
+.ai-status li .t{white-space:normal}
+.export-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.export-row span{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.export-row .btn{flex:none;min-width:72px}
+#agreement-withdraw .tick{background:transparent}

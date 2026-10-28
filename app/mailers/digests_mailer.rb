@@ -1,4 +1,5 @@
 class DigestsMailer < ApplicationMailer
+  helper ConsentsHelper # Q-1: AI status next to the weekly check-in
   ENVELOPE_ROWS = 12
 
   # Monday summary for one member of one shared household. Re-checks every

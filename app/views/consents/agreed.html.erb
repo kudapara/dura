@@ -1,0 +1,23 @@
+<% content_for :title, "Your copy" %>
+<%# Legal 5.3: people with no real email address (Visa placeholder) see their
+    copy here, with a download link, right after "Agree and continue". %>
+<div class="wrap">
+  <div class="auth consent" id="consent-agreed">
+    <p class="brand">Dura</p>
+    <h1>Keep a copy of your agreement</h1>
+    <p class="note">We can't email you, so here is what you agreed to on <%= Time.current.utc.strftime("%-d %B %Y at %H:%M UTC") %> (version <%= Consent::VERSION %>). You can find it again in Settings, then "Your agreement".</p>
+    <%= link_to safe_join([ icon("download-simple"), "Download a copy" ]), copy_consent_path, class: "btn full", data: { turbo: false } %>
+    <details class="consent-read">
+      <summary>Read the text</summary>
+      <h3><%= @text[:core][:heading] %></h3>
+      <%= consent_body(@text[:core][:body]) %>
+      <p><b><%= icon "check-circle" %> <%= @text[:core][:checkbox] %></b></p>
+      <% if @kinds.include?("ai") %>
+        <h3><%= @text[:ai][:heading] %></h3>
+        <%= consent_body(@text[:ai][:body]) %>
+        <p><b><%= icon "check-circle" %> <%= @text[:ai][:checkbox] %></b></p>
+      <% end %>
+    </details>
+    <%= link_to "Continue", @continue_path, class: "btn pri full" %>
+  </div>
+</div>

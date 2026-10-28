@@ -1,28 +1,40 @@
 <% content_for :title, @text[:core][:heading] %>
-<%# Slice 1: bare and functional. Slice 2 designs this screen (5.1 + 5.2). %>
-<div class="wrap auth" id="consent">
-  <p class="brand">Dura</p>
-  <%= form_with url: consent_path, method: :post, data: { turbo: false } do %>
-    <section id="consent-core">
-      <h1><%= @text[:core][:heading] %></h1>
-      <% @text[:core][:body].split("\n\n").each do |para| %>
-        <p><%= safe_join(para.split("\n"), tag.br) %></p>
-      <% end %>
-      <label><%= check_box_tag :core, "1", false, required: true %> <%= @text[:core][:checkbox] %></label>
-      <p class="hint"><%= @text[:core][:links] %></p>
-    </section>
-    <section id="consent-ai">
-      <h2><%= @text[:ai][:heading] %></h2>
-      <% @text[:ai][:body].split("\n\n").each do |para| %>
-        <p><%= safe_join(para.split("\n"), tag.br) %></p>
-      <% end %>
-      <% @ai_households.each do |household, names| %>
-        <p class="note"><%= format(@text[:ai][:already_on], household: household.name, first_names: names.to_sentence) %></p>
-      <% end %>
-      <label><%= check_box_tag :ai, "1", false %> <%= @text[:ai][:checkbox] %></label>
-    </section>
-    <p class="hint"><%= @text[:core][:terms_line] %></p>
-    <%= submit_tag @text[:core][:button], class: "btn pri full" %>
-  <% end %>
-  <%= button_to "Not now (sign out)", session_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
+<%# Legal 5.1 (core, required) and 5.2 (AI, optional and separate) on one screen.
+    Nothing is pre-ticked; "Agree and continue" stays disabled until the core box
+    is ticked (the server refuses an unticked submit too). Wording: Consent.text. %>
+<div class="wrap">
+  <div class="auth consent" id="consent" data-controller="consent">
+    <p class="brand">Dura</p>
+    <%= flash_messages %>
+    <%= form_with url: consent_path, method: :post, data: { turbo: false } do %>
+      <section id="consent-core" aria-labelledby="consent-core-title">
+        <h1 id="consent-core-title"><%= @text[:core][:heading] %></h1>
+        <%= consent_body(@text[:core][:body]) %>
+        <label class="tick" for="core">
+          <%= check_box_tag :core, "1", false, data: { consent_target: "box", action: "consent#toggle" } %>
+          <span><%= @text[:core][:checkbox] %></span>
+        </label>
+        <p class="small consent-links"><%= consent_links(@text[:core][:links]) %></p>
+      </section>
+
+      <section class="consent-ai" id="consent-ai" aria-labelledby="consent-ai-title">
+        <span class="opt-tag">Optional</span>
+        <h2 id="consent-ai-title"><%= @text[:ai][:heading] %></h2>
+        <%= consent_body(@text[:ai][:body]) %>
+        <% @ai_households.each do |household, names| %>
+          <p class="ai-line on"><%= icon "sparkle" %><span><%= format(@text[:ai][:already_on], household: household.name, first_names: names.to_sentence) %></span></p>
+        <% end %>
+        <label class="tick" for="ai">
+          <%= check_box_tag :ai, "1", false %>
+          <span><%= @text[:ai][:checkbox] %></span>
+        </label>
+      </section>
+
+      <p class="small consent-terms"><%= @text[:core][:terms_line] %>.</p>
+      <%= submit_tag @text[:core][:button], class: "btn pri full", id: "consent-submit", disabled: true,
+            data: { consent_target: "submit" } %>
+    <% end %>
+    <%= button_to @text[:core][:decline], session_path, method: :delete, class: "btn full ghost", id: "consent-decline",
+          form: { data: { turbo: false } } %>
+  </div>
 </div>

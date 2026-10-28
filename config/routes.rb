@@ -30,6 +30,7 @@ Rails.application.routes.draw do
     patch :ai
   end
   get "settings/agreement" => "consents#edit", as: :agreement
+  resource :ai_notice, only: :destroy # Legal 5.6 Q-6
   # Weekly digest email: one-click unsubscribe (signed token, no sign-in; POST
   # also takes RFC 8058 one-click) and the Settings on/off toggle.
   get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe

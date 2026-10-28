@@ -1,22 +1,84 @@
 <% content_for :title, "Your agreement" %>
-<%# Slice 1: bare and functional. Slice 2 designs Settings > "Your agreement" (5.4, Q-1, Q-2). %>
-<div class="wrap" id="agreement">
+<%# Settings > "Your agreement" (Legal 5.4; 5.6 Q-1 and Q-2): what you agreed to,
+    your own AI switch, each household's AI status, and withdrawal with the
+    export offered first. %>
+<div class="wrap page" id="agreement">
+  <%= back_link "Settings", settings_path %>
   <h1>Your agreement</h1>
-  <p>Version <%= @core.version %>, agreed on <%= @core.granted_at.utc.strftime("%-d %B %Y at %H:%M UTC") %>.
-    <%= link_to "Download a copy", copy_consent_path %></p>
+  <%= flash_messages %>
 
-  <section id="agreement-ai">
-    <h2>Your AI: <%= @ai_on ? "on" : "off" %></h2>
-    <%= button_to(@ai_on ? "Turn AI off" : "Turn AI on", ai_consent_path, method: :patch,
-      params: { enabled: @ai_on ? "0" : "1" }, class: "btn full") %>
-    <% @ai_households.each do |household, names| %>
-      <p class="note">AI is still on in <%= household.name %> because <%= names.to_sentence %> turned it on.</p>
+  <div class="card" id="agreement-status">
+    <h2>What you agreed to</h2>
+    <p class="note">Version <%= @core.version %>, agreed on <%= agreed_on(@core) %>.
+      <%= Current.user.reachable_by_email? ? "We emailed a copy to #{Current.user.email_address}." : "We can't email you, so keep a copy." %></p>
+    <details class="consent-read">
+      <summary>Read the text</summary>
+      <h3><%= @text[:core][:heading] %></h3>
+      <%= consent_body(@text[:core][:body]) %>
+      <p><b><%= icon "check-circle" %> <%= @text[:core][:checkbox] %></b></p>
+      <% if @ai_on %>
+        <h3><%= @text[:ai][:heading] %></h3>
+        <%= consent_body(@text[:ai][:body]) %>
+        <p><b><%= icon "check-circle" %> <%= @text[:ai][:checkbox] %></b></p>
+      <% end %>
+    </details>
+    <%= link_to safe_join([ icon("download-simple"), "Download a copy" ]), copy_consent_path, class: "btn full", data: { turbo: false } %>
+  </div>
+
+  <div class="card" id="agreement-ai">
+    <h2>Your AI: <span class="pill <%= @ai_on ? "on" : "off" %>"><%= @ai_on ? "on" : "off" %></span></h2>
+    <% if @ai_on %>
+      <p class="note">You can use the coach and read receipts you upload. Turning it off stops, from the next request: your own coach chats and receipt reading in every household, AI for your private pocket, and the weekly check-in and emailed receipts in any household where no other current member still has AI on. Stored coach messages stay until they roll off or the household is deleted.</p>
+    <% else %>
+      <p class="note">The coach and receipt reading are off for you. Turning AI on means agreeing to this:</p>
     <% end %>
-  </section>
+    <% @ai_households.each do |household, names| %>
+      <p class="ai-line on"><%= icon "sparkle" %><span>AI is still on in <%= household.name %> because <%= names.to_sentence %> turned it on.</span></p>
+    <% end %>
+    <% if @ai_on %>
+      <%= button_to "Turn AI off", ai_consent_path, method: :patch, params: { enabled: "0" }, class: "btn full", id: "ai-off" %>
+    <% else %>
+      <%= form_with url: ai_consent_path, method: :patch, class: "consent-ai flat", data: { controller: "consent" } do %>
+        <%= hidden_field_tag :enabled, "1" %>
+        <h3><%= @text[:ai][:heading] %></h3>
+        <%= consent_body(@text[:ai][:body]) %>
+        <label class="tick" for="ai">
+          <%= check_box_tag :ai, "1", false, data: { consent_target: "box", action: "consent#toggle" } %>
+          <span><%= @text[:ai][:checkbox] %></span>
+        </label>
+        <%= submit_tag "Turn AI on", class: "btn pri full", id: "ai-on", disabled: true, data: { consent_target: "submit" } %>
+      <% end %>
+    <% end %>
+  </div>
 
-  <section id="agreement-withdraw">
-    <p>Withdraw my agreement. Dura will stop storing new records about you. You'll be able to export your records, and then we'll close your account. Records you made in shared households stay with those households under your first name until they are deleted.</p>
-    <%= button_to "Withdraw my agreement", consent_path, method: :delete, class: "btn full",
-      form: { data: { turbo: false } } %>
-  </section>
+  <div class="card" id="agreement-households">
+    <h2>AI in your households</h2>
+    <p class="note">Any one member's yes switches on the weekly check-in and emailed receipts for the whole household. Everyone can see who did.</p>
+    <ul class="list ai-status">
+      <% @households.each do |household| %>
+        <li><span class="bd"><span class="t"><%= household.pocket? ? "Private pocket" : household.name %></span>
+          <span class="d"><%= household_ai_status(household) %></span></span></li>
+      <% end %>
+    </ul>
+  </div>
+
+  <div class="card danger-zone" id="agreement-withdraw">
+    <h2 class="danger-title">Withdraw my agreement</h2>
+    <p class="note">Withdraw my agreement. Dura will stop storing new records about you. You'll be able to export your records, and then we'll close your account. Records you made in shared households stay with those households under your first name until they are deleted.</p>
+    <p class="note"><b>First, take your records.</b> It's free and there's nothing to explain.</p>
+    <% @households.each do |household| %>
+      <div class="export-row">
+        <span><%= household.pocket? ? "Private pocket" : household.name %></span>
+        <%= link_to "CSV", export_path(format: :csv, household_id: household.id), class: "btn", data: { turbo: false } %>
+        <%= link_to "JSON", export_path(format: :json, household_id: household.id), class: "btn", data: { turbo: false } %>
+      </div>
+    <% end %>
+    <%= form_with url: consent_path, method: :delete, data: { turbo: false, controller: "consent" } do %>
+      <label class="tick" for="withdraw_confirm">
+        <%= check_box_tag :withdraw_confirm, "1", false, data: { consent_target: "box", action: "consent#toggle" } %>
+        <span>I understand: I'll be signed out and my account will be closed within 30 days.</span>
+      </label>
+      <%= submit_tag "Withdraw my agreement", class: "btn full danger", id: "withdraw", disabled: true, data: { consent_target: "submit" } %>
+    <% end %>
+  </div>
 </div>

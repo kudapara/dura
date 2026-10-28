@@ -102,6 +102,14 @@
 
   <%= render "shared/install", mode: "panel" %>
 
+  <div class="card" id="ai-status">
+    <h2>AI and your agreement</h2>
+    <% ai_on = household_ai_on?(Current.household) %>
+    <p class="ai-line <%= ai_on ? "on" : "off" %>" id="household-ai"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
+    <p class="note" id="your-ai">Your AI: <b><%= Current.user.ai_consent? ? "on" : "off" %></b>. <%= Current.user.ai_consent? ? "You can use the coach and read receipts you upload." : "The coach and receipt reading are off for you." %></p>
+    <%= link_to safe_join([ icon("lock-simple"), "Your agreement" ]), agreement_path, class: "btn full", id: "open-agreement" %>
+  </div>
+
   <div class="card">
     <h2>Your data</h2>
     <div class="row">

@@ -18,10 +18,19 @@
   <% if @tour&.install_offer? %>
     <%= render "shared/install", mode: "card" %>
   <% end %>
+  <% if @ai_notice_names.any? %>
+    <div class="insight ai-notice" id="ai-notice" role="status">
+      <%= icon "sparkle" %>
+      <p><b><%= @ai_notice_names.to_sentence %> turned on AI for <%= Current.household.name %>.</b>
+        The weekly check-in and emailed receipts now use AI, including entries you make.
+        <%= link_to "Here is what that means", agreement_path %></p>
+      <%= button_to icon("x"), ai_notice_path, method: :delete, aria: { label: "Dismiss AI notice" } %>
+    </div>
+  <% end %>
   <% if @insight %>
     <div class="insight" id="<%= dom_id(@insight) %>">
       <%= icon "sparkle" %>
-      <p><%= @insight.content %></p>
+      <p><%= @insight.content %><span class="ai-by"><%= household_ai_status(Current.household) %></span></p>
       <%= button_to icon("x"), dismiss_insight_path(@insight), aria: { label: "Dismiss insight" } %>
     </div>
   <% end %>
