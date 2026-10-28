@@ -27,6 +27,20 @@
       <%= button_to icon("x"), ai_notice_path, method: :delete, aria: { label: "Dismiss AI notice" } %>
     </div>
   <% end %>
+  <% if @loan_requests.any? %>
+    <%# N8: requests this member can approve, until they act or dismiss. %>
+    <div class="insight loan-notice" id="loan-notice" role="status">
+      <%= icon "handshake" %>
+      <div class="bd">
+        <% @loan_requests.each do |loan| %>
+          <p><b><%= loan.requested_by.display_name %> asks to borrow <%= Current.household.format_money(loan.principal_cents) %> from the piggy</b>
+            for <%= loan.label %>, over <%= pluralize(loan.months, "month") %> at <%= Loan.format_rate(loan.rate_bps) %> flat.
+            <%= link_to "Review the request", loan_path(loan), class: "inline-link" %></p>
+        <% end %>
+      </div>
+      <%= button_to icon("x"), loan_notice_path, method: :delete, aria: { label: "Dismiss loan requests" } %>
+    </div>
+  <% end %>
   <% if @insight %>
     <div class="insight" id="<%= dom_id(@insight) %>">
       <%= icon "sparkle" %>

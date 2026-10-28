@@ -90,6 +90,17 @@ class Loan < ApplicationRecord
 
   def borrower_name = personal? ? borrower.display_name : household.name
 
+  # Who can record a repayment (Loans::Repay): any member for a joint loan;
+  # only the borrower, from their own pocket, for a personal one.
+  def repayer?(user)
+    return false unless open?
+    if personal?
+      user.id == borrower_id && pocket_id.present? && !borrower.former_member?
+    else
+      household.memberships.exists?(user_id: user.id)
+    end
+  end
+
   def label
     purpose.presence || (personal? ? "Loan to #{borrower.display_name}" : "Household loan")
   end

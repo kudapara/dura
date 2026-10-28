@@ -18,6 +18,19 @@
     </div>
     <p class="note" data-cash-in-target="fx" aria-live="polite"></p>
     <label class="f">Stuff the envelopes</label>
+    <%# N3 / R6: what's due on piggy loans comes first, and Fill to budget covers it first. %>
+    <% @repayment_rows.each do |row| %>
+      <% loan = row.loan %>
+      <div class="split repay" id="<%= dom_id(loan, :repay_row) %>">
+        <label class="nm" for="repay_<%= loan.id %>">🐷 Repay piggy: <%= loan.label %> <%= money(row.due_cents) %>
+          <br><span class="need"><%= loan.personal? ? "From your pocket to #{loan.household.name}'s piggy" : "Due now" %><%= " · behind" if loan.behind? %></span></label>
+        <%= text_field_tag "cash_in[repayments][#{loan.id}]", @values.dig(:repayments, loan.id.to_s), id: "repay_#{loan.id}",
+              class: "inp", inputmode: "decimal", placeholder: "0", autocomplete: "off",
+              aria: { label: "Repay piggy: #{loan.label}" },
+              data: { cash_in_target: "split", need: row.due_cents, repay: true } %>
+        <button type="button" class="del" data-action="cash-in#skipRepay" aria-label="Not this time: <%= loan.label %>"><%= icon "x" %></button>
+      </div>
+    <% end %>
     <% @snapshot.envelopes.each do |envelope| %>
       <% need = @snapshot.need_cents(envelope) %>
       <div class="split">

@@ -1,0 +1,262 @@
+require "test_helper"
+
+# Loans from the piggy on the web (tmp/BRIEF.md S2): the piggy card, the
+# Loans screen, asking and approving, the loan page, the cash-in repayment
+# rows (household and pocket) and the forms on an open loan.
+class LoansWebTest < ActionDispatch::IntegrationTest
+  setup do
+    travel_to Time.zone.local(2026, 10, 28, 12)
+    @household = create_household(user: create_user("Rudo"), name: "Moyo family", goal_cents: 300_000)
+    @rudo = owner_of(@household)
+    @tendai = create_user("Tendai")
+    @household.memberships.create!(user: @tendai, role: "member")
+    @piggy = @household.piggy
+    @groceries = env(@household, "Groceries")
+    cash_in!(@household, { @piggy => 250_000, @groceries => 20_000 })
+  end
+
+  teardown { travel_back }
+
+  def this_month = @household.month_range.begin.to_date
+
+  def request!(principal = 200_000, user: @tendai, kind: :personal, months: 12, rate: "10", **opts)
+    Loans::Request.call(household: @household, user: user, kind: kind, principal_cents: principal, months: months,
+      rate_bps: Loan.parse_rate(rate), purpose: kind.to_s == "joint" ? "Date night" : "Phone", **opts)
+  end
+
+  def approved!(loan, by: @rudo)
+    Loans::Approve.call(loan: loan, user: by)
+    loan.reload
+  end
+
+  def pocket = @tendai.reload.pocket
+
+  # --- Piggy card and Loans screen (R13, R14, N2, N9) -------------------------
+
+  test "the piggy card shows cash and lent out separately; the sheet leads to Loans" do
+    approved!(request!(200_000, start_on: this_month))
+    sign_in_with_household(@rudo, @household)
+    get root_path
+    assert_select "#piggy_card", text: /\$500 in cash of \$3000/
+    assert_select "#piggy_card .lent", text: "Lent out $2200, coming back"
+
+    get piggy_path
+    assert_select ".stage-meta .lent", text: /Lent out \$2200/
+    assert_select "a[href=?]", new_loan_path, text: /Lend from the piggy/
+    assert_select "a[href=?]", loans_path, text: /Loans/
+  end
+
+  test "Loans screen lists pending, behind, open and closed loans with the L-1 trio" do
+    approved!(request!(200_000, start_on: this_month)) # due 1 Oct, unpaid: behind
+    request!(5_000, user: @rudo, kind: :joint, months: 1, rate: "0", destination_envelope_id: @groceries.id)
+    sign_in_with_household(@rudo, @household)
+    get loans_path
+    assert_response :success
+    assert_select ".pig-split .kv", text: /Cash in the piggy\s*\$500/
+    assert_select ".pig-split .kv", text: /Lent out\s*\$2200/
+    assert_select "section[aria-label='Waiting for approval'] .loan-card", text: /Date night/
+    assert_select "section[aria-label=Behind] .loan-card", text: /Phone/ do
+      assert_select ".kv", text: /Money lent\s*\$2000/
+      assert_select ".kv", text: /Amount paid to borrower\s*\$2000/
+      assert_select ".kv", text: /Interest rate \(flat\)\s*10% \(about 10% a year\)/
+      assert_select ".loan-progress", text: /Paid\s*\$0.*Left\s*\$2200.*Next due\s*1 Oct 2026/m
+    end
+  end
+
+  test "no Loans screen in a pocket or the sample household" do
+    sign_in_with_household(@tendai, @household)
+    get pocket_path
+    get loans_path
+    assert_response :not_found
+
+    sign_in_with_household(@rudo, @household)
+    post demo_households_path
+    get loans_path
+    assert_response :not_found
+  end
+
+  # --- Asking, approving (D2, N8) ---------------------------------------------
+
+  test "asking to borrow: the form previews nothing pre-filled; a request waits for approval" do
+    sign_in_with_household(@tendai, @household)
+    get new_loan_path
+    assert_response :success
+    assert_select "input#loan_rate[value]", false, "L-5: no pre-filled rate"
+    assert_select "details.add-interest:not([open])"
+    assert_select "button", text: "Ask to borrow"
+
+    post loans_path, params: { loan: { kind: "personal", amount: "2000", months: "12", rate: "10", purpose: "Phone",
+      start_on: Loans::Schedule.default_start_on(@household).iso8601 } }
+    loan = @household.loans.last
+    assert_redirected_to loan_path(loan)
+    assert loan.pending?
+    assert_equal [ 200_000, 1_000, 220_000 ], [ loan.principal_cents, loan.rate_bps, loan.total_cents ]
+    follow_redirect!
+    assert_select ".flash", text: /Nothing leaves the piggy until another member approves/
+    assert_select "#loan_approval", text: /Waiting for another member to approve/
+    assert_select "#loan_approval button", text: "Cancel the request"
+    assert_select "#loan_approval button", text: "Approve and pay out", count: 0
+  end
+
+  test "a refused request re-renders the form with the reason" do
+    sign_in_with_household(@tendai, @household)
+    post loans_path, params: { loan: { kind: "personal", amount: "9000", months: "12", purpose: "Car" } }
+    assert_response :unprocessable_entity
+    assert_select ".err", text: "The piggy has $2500 in cash. You can borrow up to $2500."
+    assert_select "#loan_amount[value=?]", "9000"
+  end
+
+  test "a high annual equivalent warns but does not block (L-3)" do
+    loan = request!(10_000, months: 2, rate: "20") # 120% a year
+    sign_in_with_household(@tendai, @household)
+    get loan_path(loan)
+    assert_select ".terms .kv", text: /Interest rate \(flat\)\s*20% \(about 120% a year\)/
+    assert_select ".terms .rate-warn", text: /about 120% a year, more than most lenders charge/
+  end
+
+  test "the approver sees the request on the table, can dismiss it, and approves from the loan page" do
+    loan = request!
+    sign_in_with_household(@rudo, @household)
+    get root_path
+    assert_select "#loan-notice", text: /Tendai asks to borrow \$2000 from the piggy/
+    assert_select "#loan-notice a[href=?]", loan_path(loan)
+
+    delete loan_notice_path
+    get root_path
+    assert_select "#loan-notice", false
+
+    get loan_path(loan)
+    assert_select "#loan_approval h2", text: "Tendai asks to borrow $2000 from the piggy"
+    post approve_loan_path(loan), params: { note: "Fine by me" }
+    assert_redirected_to loan_path(loan)
+    assert loan.reload.open?
+    assert_equal 50_000, @piggy.reload.balance_cents
+    follow_redirect!
+    assert_select ".flash", text: "Approved. $2000 left the piggy."
+    assert_select ".history", text: /Rudo approved/
+    assert_select ".history", text: /Fine by me/
+    assert_select ".schedule tbody tr", 12
+  end
+
+  test "the requester can't approve their own request; the approver can't cancel it" do
+    loan = request!
+    sign_in_with_household(@tendai, @household)
+    post approve_loan_path(loan)
+    follow_redirect!
+    assert_select ".flash.alert", text: "You asked for this loan, so another member approves it."
+    assert loan.reload.pending?
+
+    sign_in_with_household(@rudo, @household)
+    post cancel_loan_path(loan)
+    follow_redirect!
+    assert_select ".flash.alert", text: "Only Tendai can cancel this request."
+    post decline_loan_path(loan), params: { note: "Not this month" }
+    assert_equal "declined", loan.reload.status
+  end
+
+  # --- Cash-in repayment rows (N3, R6) ----------------------------------------
+
+  test "a household cash-in shows the joint loan's due instalment first and records the repayment" do
+    loan = approved!(request!(8_000, user: @rudo, kind: :joint, months: 2, rate: "0",
+      destination_envelope_id: @groceries.id, start_on: this_month), by: @tendai)
+    sign_in_with_household(@rudo, @household)
+    get new_cash_in_path
+    assert_select ".split.repay", text: /Repay piggy: Date night \$40/
+    assert_select ".split.repay input[data-need='4000'][data-repay=true]"
+    first_split = css_select(".split input").first
+    assert_equal "repay_#{loan.id}", first_split["id"], "repayment rows come before the envelopes"
+
+    before = balances(@household)
+    post cash_ins_path, params: { cash_in: { funding_source_id: @household.funding_sources.first.id, electronic: "100",
+      splits: { @groceries.id => "60" }, repayments: { loan.id => "40" } } }
+    assert_redirected_to root_path
+    assert_equal before["Piggy bank"] + 4_000, @piggy.reload.balance_cents
+    assert_equal before["Groceries"] + 6_000, @groceries.reload.balance_cents
+    assert_equal 4_000, loan.reload.paid_cents
+    assert_ledger_consistent(@household)
+  end
+
+  test "a refused repayment rolls the whole cash-in back" do
+    loan = approved!(request!(8_000, user: @rudo, kind: :joint, months: 2, rate: "0",
+      destination_envelope_id: @groceries.id, start_on: this_month), by: @tendai)
+    sign_in_with_household(@rudo, @household)
+    entries = @household.entries.count
+    post cash_ins_path, params: { cash_in: { funding_source_id: @household.funding_sources.first.id, electronic: "100",
+      repayments: { loan.id => "100" } } }
+    assert_response :unprocessable_entity
+    assert_select ".err", text: "Only $80 is left to repay."
+    assert_equal entries, @household.entries.count
+  end
+
+  test "the borrower's pocket cash-in shows the personal loan row; the household sees the repayment, not the pocket" do
+    loan = approved!(request!(200_000, start_on: this_month))
+    sign_in_with_household(@tendai, @household)
+    get pocket_path
+    get new_cash_in_path
+    assert_select ".split.repay", text: /Repay piggy: Phone \$183.33/
+    assert_select ".split.repay", text: /From your pocket to Moyo family's piggy/
+
+    spending = env(pocket, "Spending")
+    post cash_ins_path, params: { cash_in: { funding_source_id: pocket.funding_sources.first.id, electronic: "300",
+      splits: { spending.id => "116.67" }, repayments: { loan.id => "183.33" } } }
+    assert_redirected_to root_path
+    assert_equal 18_333, loan.reload.paid_cents
+    assert_equal 50_000 + 18_333, @piggy.reload.balance_cents
+    assert_ledger_consistent(@household)
+    assert_ledger_consistent(pocket)
+
+    sign_in_with_household(@rudo, @household)
+    get new_cash_in_path
+    assert_select ".split.repay", false, "personal loans are repaid from the pocket, not the household cash-in"
+    get loan_path(loan)
+    assert_select ".history", text: /Tendai repaid \$183.33 — Phone, 1 of 12/
+    assert_select "body", text: /Spending/, count: 0
+    assert_select "a[href=?]", new_loan_repayment_path(loan), false
+    assert_select "a[href=?]", new_loan_forgiveness_path(loan)
+  end
+
+  # --- Forms on an open loan --------------------------------------------------
+
+  test "repay, new plan, skip and forgive from the loan page; a closed loan shows the interest" do
+    loan = approved!(request!(10_000, months: 2, rate: "10"))
+    sign_in_with_household(@tendai, @household)
+    get new_loan_repayment_path(loan)
+    assert_select "select#repayment_from_envelope_id option", text: "👛 Spending"
+    post loan_repayments_path(loan), params: { repayment: { amount: "55", from_envelope_id: env(pocket, "Spending").id } }
+    assert_redirected_to loan_path(loan)
+    assert_equal 5_500, loan.reload.paid_cents
+
+    post skip_loan_path(loan)
+    follow_redirect!
+    assert_select ".flash", text: /The plan ends a month later/
+    post loan_reschedule_path(loan), params: { reschedule: { months: "1" } }
+    follow_redirect!
+    assert_select ".flash", text: "New plan saved. The total is the same: $110."
+
+    get new_loan_forgiveness_path(loan)
+    assert_redirected_to loan_path(loan) if response.redirect?
+    post loan_forgiveness_path(loan), params: { forgiveness: { amount: "10" } }
+    assert_response :unprocessable_entity
+    assert_select ".err", text: "Only someone other than Tendai can forgive this loan."
+
+    post loan_repayments_path(loan), params: { repayment: { amount: "55" } }
+    follow_redirect!
+    assert_select ".flash", text: "Repaid $55. That's the whole loan: it's closed."
+    assert_select ".closed-line", text: "You paid yourselves $10 in interest instead of paying a lender."
+    assert_select ".lpill.closed", text: "Paid off"
+  end
+
+  test "only the borrower can open the repay form of a personal loan" do
+    loan = approved!(request!(10_000, months: 2))
+    sign_in_with_household(@rudo, @household)
+    get new_loan_repayment_path(loan)
+    assert_redirected_to loan_path(loan)
+    follow_redirect!
+    assert_select ".flash.alert", text: "Only Tendai can repay this loan, from their pocket."
+
+    post loan_forgiveness_path(loan), params: { forgiveness: { amount: "110", note: "Happy birthday" } }
+    follow_redirect!
+    assert_select ".flash", text: "Forgave $110. Nothing is left: the loan is closed."
+    assert_select ".history", text: /Happy birthday/
+  end
+end

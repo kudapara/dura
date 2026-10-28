@@ -1,0 +1,106 @@
+<% content_for :title, @loan.label %>
+<%= turbo_stream_from Current.household, :ledger %>
+<% today = Current.household.today %>
+<div class="wrap page loan-detail">
+  <%= back_link "Loans", loans_path %>
+  <h1><%= @loan.label %></h1>
+  <p class="hint"><%= loan_kind_line(@loan) %> <%= loan_status(@loan) %></p>
+  <%= flash_messages %>
+
+  <% if @loan.pending? %>
+    <div class="card approval" id="loan_approval">
+      <h2><%= @loan.requested_by.display_name %> asks to borrow <%= money(@loan.principal_cents) %> from the piggy</h2>
+      <p class="small"><%= @loan.personal? ? "The cash goes to #{@loan.borrower.display_name}'s private pocket." : "The cash goes into #{@loan.destination_envelope.name}." %>
+        First payment <%= loan_date(@loan.start_on) %>. The piggy has <%= money(Current.household.piggy.balance_cents) %> in cash now.</p>
+      <% if @loan.approver?(Current.user) %>
+        <%= form_with url: approve_loan_path(@loan), class: "decide" do %>
+          <label class="f" for="decision_note">Note (optional)</label>
+          <%= text_field_tag :note, nil, id: "decision_note", class: "inp", maxlength: 500, placeholder: "e.g. Fine, pay it back from December" %>
+          <div class="row mt-sm">
+            <button type="submit" class="btn pri">Approve and pay out</button>
+            <button type="submit" class="btn" formaction="<%= decline_loan_path(@loan) %>">Decline</button>
+          </div>
+        <% end %>
+      <% elsif @loan.requested_by_id == Current.user.id %>
+        <p class="note">Waiting for another member to approve. Nothing has moved yet.</p>
+        <%= button_to "Cancel the request", cancel_loan_path(@loan), class: "btn full danger",
+              form: { data: { turbo_confirm: "Cancel this request?" } } %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="card terms">
+    <h2>The agreement</h2>
+    <%= loan_disclosure(@loan) %>
+    <div class="kv"><span>Interest (flat, charged once)</span><b><%= money(@loan.interest_cents) %></b></div>
+    <div class="kv"><span>Total to repay</span><b><%= money(@loan.total_cents) %></b></div>
+    <div class="kv"><span>Monthly</span><b><%= loan_instalment_line(@loan) %></b></div>
+    <p class="small">The total is fixed. Paying early, skipping a month or a new plan never changes it, and there are no penalties. Dura charges nothing.</p>
+  </div>
+
+  <% if @loan.active? %>
+    <div class="card standing">
+      <% if @loan.closed? %>
+        <h2>Paid off <%= loan_date(@loan.closed_at.in_time_zone(Current.household.zone).to_date) %></h2>
+        <p class="closed-line">You paid yourselves <b><%= money(@loan.interest_paid_cents) %></b> in interest instead of paying a lender.</p>
+      <% end %>
+      <div class="loan-progress">
+        <div><span>Paid</span><b><%= money(@loan.paid_cents) %></b></div>
+        <% if @loan.forgiven_cents.positive? %><div><span>Forgiven</span><b><%= money(@loan.forgiven_cents) %></b></div><% end %>
+        <div><span>Left</span><b><%= money(@loan.remaining_cents) %></b></div>
+        <% if @loan.open? %><div><span>Next due</span><b><%= (row = @loan.next_due) ? loan_date(row.due_on) : "–" %></b></div><% end %>
+      </div>
+      <div class="meter"><i style="width:<%= ((@loan.total_cents - @loan.remaining_cents) * 100.0 / @loan.total_cents).round(1) %>%"></i></div>
+      <% if @loan.behind? %><p class="note bad">Behind: an instalment due before today isn't paid yet.</p><% end %>
+
+      <% if @loan.open? %>
+        <div class="acts loan-acts">
+          <% if @loan.repayer?(Current.user) %>
+            <%= sheet_link "Repay", new_loan_repayment_path(@loan), class: "pri" %>
+          <% end %>
+          <%= button_to "Skip a month", skip_loan_path(@loan), form: { data: { turbo_confirm: "Skip the next instalment? Every later one moves a month on. The total stays #{money(@loan.total_cents)}." } } %>
+          <%= sheet_link "New plan", new_loan_reschedule_path(@loan) %>
+          <% if @loan.forgiver?(Current.user) %>
+            <%= sheet_link "Forgive", new_loan_forgiveness_path(@loan) %>
+          <% end %>
+        </div>
+        <% if @loan.personal? && !@loan.repayer?(Current.user) %>
+          <p class="small"><%= @loan.borrower.display_name %> repays from their pocket, at cash-in or here. You see the repayments, never the pocket.</p>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="card">
+      <h2>Plan</h2>
+      <table class="summary schedule">
+        <thead><tr><th>#</th><th>Due</th><th>Amount</th><th>State</th></tr></thead>
+        <tbody>
+          <% @loan.schedule.rows.each do |row| %>
+            <% state = loan_row_state(row, today) %>
+            <tr class="<%= state.parameterize %>">
+              <td><%= row.position %></td>
+              <td><%= loan_date(row.due_on) %></td>
+              <td><%= money(row.amount_cents) %></td>
+              <td><%= state %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <div class="card">
+    <h2>History</h2>
+    <ul class="list history">
+      <% @events.reverse_each do |event| %>
+        <li>
+          <div class="bd">
+            <div class="t"><%= event.summary %></div>
+            <% if event.note.present? %><div class="d">“<%= event.note %>”</div><% end %>
+            <div class="d"><%= l(event.created_at.in_time_zone(Current.household.zone), format: "%-d %b %Y, %H:%M") %></div>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+</div>

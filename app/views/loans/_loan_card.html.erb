@@ -1,0 +1,22 @@
+<%# One loan on the Loans screen (R15): who, what, paid, left, next due, behind, and the L-1 trio (N6). %>
+<a class="card loan-card" id="<%= dom_id(loan) %>" href="<%= loan_path(loan) %>">
+  <div class="loan-head">
+    <span class="lt"><%= loan.label %></span>
+    <%= loan_status(loan) %>
+  </div>
+  <p class="small"><%= loan_kind_line(loan) %> · <%= loan_instalment_line(loan) %></p>
+  <%= loan_disclosure(loan) %>
+  <% if loan.active? %>
+    <div class="loan-progress">
+      <div><span>Paid</span><b><%= money(loan.paid_cents) %></b></div>
+      <div><span>Left</span><b><%= money(loan.remaining_cents) %></b></div>
+      <div><span>Next due</span><b><%= (row = loan.next_due) ? loan_date(row.due_on) : "–" %></b></div>
+    </div>
+    <div class="meter"><i style="width:<%= ((loan.total_cents - loan.remaining_cents) * 100.0 / loan.total_cents).round(1) %>%"></i></div>
+    <% if loan.closed? %>
+      <p class="note">You paid yourselves <%= money(loan.interest_paid_cents) %> in interest.</p>
+    <% end %>
+  <% elsif loan.pending? %>
+    <p class="note"><%= loan.requested_by.display_name %> asked <%= time_ago_in_words(loan.created_at) %> ago. <%= loan.approver?(Current.user) ? "Tap to approve or decline." : "Another member approves it." %></p>
+  <% end %>
+</a>

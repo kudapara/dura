@@ -825,6 +825,7 @@ CREATE TABLE public.memberships (
     updated_at timestamp(6) without time zone NOT NULL,
     receipt_email_token character varying,
     ai_notice_seen_at timestamp(6) without time zone,
+    loan_notice_seen_at timestamp(6) without time zone,
     CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
 );
 
@@ -2815,6 +2816,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261029100000'),
 ('20261029090000'),
 ('20261028210000'),
 ('20261028200000'),

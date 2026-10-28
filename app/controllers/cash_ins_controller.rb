@@ -4,11 +4,14 @@ class CashInsController < ApplicationController
   end
 
   def create
-    splits = cash_in_params.fetch(:splits, {}).to_h.transform_values { |v| Money.parse(v) }.compact
-    entry = Ledger::RecordCashIn.call(household: Current.household, user: Current.user,
+    splits = cents_by_id(:splits)
+    repayments = cents_by_id(:repayments)
+    # N3: "Repay piggy" rows ride on the cash-in (Loans::CashIn); without them
+    # it is a plain Ledger::RecordCashIn.
+    entry = Loans::CashIn.call(household: Current.household, user: Current.user,
       funding_source_id: cash_in_params[:funding_source_id], electronic_cents: Money.parse(cash_in_params[:electronic]),
       cash_cents: Money.parse(cash_in_params[:cash].presence || cash_in_params[:electronic]), splits: splits,
-      note: cash_in_params[:note])
+      repayments: repayments, note: cash_in_params[:note])
     render_ledger_success(entry, effects: effects_for(entry))
   end
 
@@ -18,10 +21,16 @@ class CashInsController < ApplicationController
       @sources = Current.household.funding_sources.active
       @values = params[:cash_in] ? cash_in_params : {}
       @source_id = @values[:funding_source_id].presence || @sources.first&.id
+      @repayment_rows = Loans::CashIn.rows(Current.household, Current.user)
+    end
+
+    # {"12" => "40"} => {"12" => 4000}; absent or blank amounts drop out.
+    def cents_by_id(key)
+      (cash_in_params[key]&.to_h || {}).transform_values { |v| Money.parse(v) }.compact
     end
 
     def cash_in_params
-      params.fetch(:cash_in, {}).permit(:funding_source_id, :electronic, :cash, :note, splits: {})
+      params.fetch(:cash_in, {}).permit(:funding_source_id, :electronic, :cash, :note, splits: {}, repayments: {})
     end
 
     def effects_for(entry)

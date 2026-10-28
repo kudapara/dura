@@ -1,0 +1,42 @@
+<% content_for :title, "Loans from the piggy" %>
+<%= turbo_stream_from Current.household, :ledger %>
+<div class="wrap page loans">
+  <%= back_link "Back to the table", root_path %>
+  <h1><%= icon "piggy-bank" %>Loans from the piggy</h1>
+  <p class="hint">Borrow from your own savings and pay yourselves back. Another member approves every loan before any cash moves.</p>
+  <%= flash_messages %>
+
+  <div class="card pig-split">
+    <div class="kv"><span>Cash in the piggy</span><b><%= money(@snapshot.piggy_cents) %></b></div>
+    <div class="kv"><span>Lent out</span><b><%= money(@snapshot.lent_out_cents) %></b></div>
+    <p class="small">Lent out is what open loans still owe the piggy. Goals and milestones count the cash only.</p>
+    <%= sheet_link safe_join([ icon("plus"), "Lend from the piggy" ]), new_loan_path, class: "btn pri full" %>
+  </div>
+
+  <% sections = [ [ "Waiting for approval", @pending ], [ "Behind", @behind ], [ "Open", @open ], [ "Paid off", @closed ] ] %>
+  <% sections.each do |title, loans| %>
+    <% next if loans.empty? %>
+    <section class="loan-section" aria-label="<%= title %>">
+      <h2 class="sec"><%= title %></h2>
+      <% loans.each do |loan| %>
+        <%= render "loans/loan_card", loan: loan %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @not_taken.any? %>
+    <details class="loan-section not-taken">
+      <summary class="sec">Declined or cancelled (<%= @not_taken.size %>)</summary>
+      <% @not_taken.each do |loan| %>
+        <%= render "loans/loan_card", loan: loan %>
+      <% end %>
+    </details>
+  <% end %>
+
+  <% if [ @pending, @behind, @open, @closed, @not_taken ].all?(&:empty?) %>
+    <div class="empty">
+      <h2>No loans yet</h2>
+      <p class="hint">When the household needs cash before payday, borrow from the piggy here instead of a lender.</p>
+    </div>
+  <% end %>
+</div>
