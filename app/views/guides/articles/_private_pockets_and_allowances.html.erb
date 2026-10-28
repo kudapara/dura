@@ -1,0 +1,36 @@
+<%# Release note. Facts from PR #21 and the code on main. No FAQ (faq: [] in config/guides.yml). %>
+<p>Not every dollar in a household is shared money. This release gives each person a private pocket: a small book of their own that nobody else in the household can see, join or even tell exists. It suits an allowance, pocket money or personal spending. And with Pay allowance, the household can hand someone their allowance in one step: it comes out of a household envelope and lands in that person's pocket at the same moment.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>A private pocket for each person.</strong> It opens from Settings and is made the first time you open it, with a 👛 Spending envelope and a piggy bank of its own.</li>
+<li><strong>Clearly marked.</strong> Inside the pocket the header reads "Private pocket" and a bar says "Private. Only you can see this book.", with a button to go back to your household.</li>
+<li><strong>Pay allowance.</strong> From any envelope's spend sheet, pay a member their allowance. The household sees a spend such as "Allowance → Rudo", and the same amount arrives in Rudo's pocket as a cash in from "Allowance from" the household.</li>
+<li><strong>One undo for both sides.</strong> Undoing the allowance in the household's Activity also takes it back out of the pocket.</li>
+<li><strong>In the API and command line too.</strong> Agents can pay an allowance, and a pocket is marked private so they never pick it by default.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Settings and, under People, tap "Private". Your pocket opens.</li>
+<li>Use it like any table: Cash in, Spend, Move cash, Count cash. Tap "Back to" your household on the bar at the top to return.</li>
+<li>To pay an allowance, open an envelope in the household and tap "Spend". Under the title, tap "Pay allowance".</li>
+<li>Pick who gets it under "Who gets it?", enter "How much?" and an optional note, then tap "Pay allowance".</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>The pocket never appears in the household switcher, in the household's Activity or exports, or in the weekly email.</li>
+<li>The Spending envelope starts with no monthly budget. You can set one.</li>
+<li>An open pocket closes after 12 hours without use, so the next day starts on your household.</li>
+<li>Allowances can't be edited. Undo the allowance and pay it again instead. The pocket can't undo its half on its own: undo it in the household that paid it.</li>
+<li>Pay allowance only appears in a shared household, not in a pocket or the sample household.</li>
+<li>Deleting your pocket deletes everything in it. Allowances you were paid stay in the households that paid them.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/cash-envelope-budget-for-couples">Cash envelope budget for couples</a>: how a shared envelope budget works.</li>
+<li><a href="/guides/make-budgeting-fun">How to make budgeting fun</a>: giving the kids an envelope of their own.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura allowance</code> and reaching your pocket with <code>--household Private</code>.</li>
+</ul>

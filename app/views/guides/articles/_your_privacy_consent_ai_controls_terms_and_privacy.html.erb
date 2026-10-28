@@ -1,0 +1,50 @@
+<%# Release note. Facts from PRs #34, #35, #36 and #37, config/consent/, config/legal/privacy.md and the code on main. FAQ text is also in config/guides.yml for the FAQ schema: keep both in sync. %>
+<p>Your money records say a lot about you, and Zimbabwe's data law treats them as sensitive information. This release makes Dura ask for your written agreement before it stores them, gives you your own switch for AI, tightens how Dura handles your data behind the scenes, and publishes the <a href="/terms">Terms of Use</a> and the <a href="/privacy">Privacy Notice</a> for anyone to read.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>The agreement screen.</strong> The next time you open Dura you see "Your money records are sensitive", with what you are agreeing to in plain words. Nothing is ticked for you, and "Agree and continue" stays off until you tick the first box. We email you a copy.</li>
+<li><strong>AI is your choice.</strong> The coach and receipt reading are a separate, optional part of the same screen. AI stays off until you say yes.</li>
+<li><strong>Settings, then "Your agreement".</strong> See the version you agreed to and download a copy, turn your AI on or off, see who turned AI on in each of your households, or withdraw your agreement.</li>
+<li><strong>Clear AI rules.</strong> The coach, and reading a receipt you upload, need your own yes. The weekly check-in and emailed receipts run for the whole household when any one current member has said yes, and everyone can see who did. Your private pocket uses AI only on your own yes.</li>
+<li><strong>AI that doesn't train on your data.</strong> Dura sends AI requests through OpenRouter with the setting that only uses model providers that don't use your requests to train their models. Your email address is never sent.</li>
+<li><strong>Notes and amounts out of our logs.</strong> The notes and amounts you enter, and your questions to the coach, no longer appear in Dura's server logs.</li>
+<li><strong>Deleting a household deletes its files.</strong> Receipt photos and scans go with the household's envelopes and entries.</li>
+<li><strong>Safer retries for apps and agents.</strong> The saved answers that stop an agent recording a spend twice are now encrypted, and are deleted after they expire or when the household is deleted.</li>
+<li><strong>Terms of Use and Privacy Notice.</strong> Version 1.0 of each is public at <a href="/terms">/terms</a> and <a href="/privacy">/privacy</a>, linked from the site footer, the sign-up form, Settings and every email.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Dura. Read "Your money records are sensitive" and tick the box to agree.</li>
+<li>If you want the coach and receipt reading, also tick the box under "Optional: the AI coach and receipt reading". Leave it empty to keep AI off.</li>
+<li>Tap "Agree and continue". "Not now (sign out)" signs you out instead.</li>
+<li>To change your mind later, open Settings and tap "Your agreement". Use "Turn AI on" or "Turn AI off".</li>
+<li>To leave Dura, take your records first with the CSV or JSON buttons, then tick the box and tap "Withdraw my agreement".</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>With your AI off, the coach shows "Switched off: AI isn't turned on for you." You can still add receipt lines by hand.</li>
+<li>When AI is on, Dura sends your household's first names, envelopes, balances and recent entries to the AI model, which may process them outside Zimbabwe and South Africa, including in the United States. Some providers may keep a request for a limited time to detect abuse or meet legal duties, and then delete it. The <a href="/privacy">Privacy Notice</a> has the details.</li>
+<li>Don't write passwords, PINs, card or account numbers or ID numbers in notes or coach questions. Dura does not need them.</li>
+<li>Joining with a code into a household where AI is on shows a confirm step first, and an invitation shows the household's AI status.</li>
+<li>The weekly email marks the check-in with "AI wrote this" and says who turned AI on.</li>
+<li>Apps and agents using your token stop working until you have agreed in the browser.</li>
+<li>Withdrawing signs you out, and your account is closed within 30 days. Records you made in shared households stay with those households under your first name until they are deleted.</li>
+<li>Your records are stored on servers in Finland. We don't sell them or use them for ads.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/terms">Terms of Use</a></li>
+<li><a href="/privacy">Privacy Notice</a></li>
+<li><a href="/guides/receipts-iou-and-counting-cash">Receipts, IOUs and counting cash</a>: getting good answers from the coach once AI is on.</li>
+<li><a href="/developers/agents">Connect your AI agent to Dura</a>: tokens and revoking them.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Do I have to turn on AI to use Dura?</h3>
+<p>No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, settle IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.</p>
+<h3>Why does the weekly check-in run when I said no to AI?</h3>
+<p>The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings shows who turned it on. Your own coach chats and receipts you upload still need your own yes.</p>

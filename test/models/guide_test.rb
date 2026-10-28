@@ -1,8 +1,8 @@
 require "test_helper"
 
 class GuideTest < ActiveSupport::TestCase
-  test "five guides, unique slugs, each with a body partial" do
-    assert_equal 5, Guide.all.size
+  test "thirteen guides, unique slugs, each with a body partial" do
+    assert_equal 13, Guide.all.size
     assert_equal Guide.all.map(&:slug).uniq, Guide.all.map(&:slug)
     Guide.all.each { |guide| assert guide.source.present?, guide.slug }
   end
@@ -17,20 +17,70 @@ class GuideTest < ActiveSupport::TestCase
 
   test "FAQ in guides.yml matches the FAQ section in the article" do
     Guide.all.each do |guide|
+      if guide.faq.empty?
+        assert_not_includes guide.source, 'id="faq"', guide.slug
+        next
+      end
       faq_html = guide.source[guide.source.index('id="faq"')..]
       questions = faq_html.scan(%r{<h3>(.*?)</h3>}m).flatten.map { |q| CGI.unescapeHTML(q.gsub(/<[^>]+>/, "")).squish }
       assert_equal guide.faq.map(&:q), questions, guide.slug
     end
   end
 
-  test "internal links point at real guides or sign-up" do
+  test "internal links point at real guides, developer pages, legal pages or sign-up" do
     slugs = Guide.all.map(&:slug)
+    fixed = %w[/registration/new /guides /developers /developers/agent.md /terms /privacy]
     Guide.all.each do |guide|
       guide.source.scan(/href="([^"]+)"/).flatten.each do |href|
-        ok = href == "/registration/new" || slugs.include?(href.delete_prefix("/guides/"))
+        ok = fixed.include?(href) || href.start_with?("#") ||
+          (href.start_with?("/guides/") && slugs.include?(href.delete_prefix("/guides/"))) ||
+          (href.start_with?("/developers/") && DeveloperPage.all.map(&:slug).include?(href.delete_prefix("/developers/")))
         assert ok, "#{guide.slug} links to #{href}"
       end
     end
+  end
+
+  test "images in the guides exist and carry alt text" do
+    Guide.all.each do |guide|
+      guide.source.scan(/<img [^>]+>/).each do |img|
+        src = img[/src="([^"]+)"/, 1]
+        assert Rails.public_path.join(src.delete_prefix("/")).file?, "#{guide.slug}: missing #{src}"
+        assert_match(/alt="[^"]{10,}"/, img, "#{guide.slug}: #{src} needs alt text")
+      end
+    end
+  end
+
+  test "releases: newest first after the reading-order guides, with previous and next" do
+    releases = Guide.releases
+    slugs = releases.map(&:slug)
+    assert_equal 8, releases.size
+    assert_equal releases.map(&:published).sort.reverse, releases.map(&:published)
+    assert_equal "your-privacy-consent-ai-controls-terms-and-privacy", slugs.first
+    assert_equal "dura-1-0-your-households-cash-table", slugs.last
+    assert_equal Guide.all.reject(&:release?).map(&:slug) + slugs, Guide.all.map(&:slug), "guides keep reading order, releases go last"
+    assert_equal [ "Money basics", "Money basics", "Using Dura", "Using Dura", "Make it fun" ], Guide.all.reject(&:release?).map(&:category)
+
+    assert_nil releases.first.next_release
+    assert_equal slugs[1], releases.first.previous_release.slug
+    assert_equal slugs[0], releases[1].next_release.slug
+    assert_equal slugs[2], releases[1].previous_release.slug
+    assert_nil releases.last.previous_release
+    assert_nil Guide.find("make-budgeting-fun").previous_release
+    assert_nil Guide.find("make-budgeting-fun").next_release
+  end
+
+  test "release articles have the standard sections and are never suggested as related reading" do
+    Guide.releases.each do |release|
+      assert_equal %w[whats-new how-to-use-it good-to-know go-deeper], release.headings.map(&:id).first(4), release.slug
+      assert_operator release.source.scan(%r{href="/(guides|developers|terms|privacy)}).size, :>=, 2, "#{release.slug} links deeper"
+    end
+    Guide.all.each { |guide| assert guide.related.none?(&:release?), guide.slug }
+  end
+
+  test "faq is optional" do
+    guide = Guide.new(slug: "x", title: "X", seo_title: "X", description: "X", category: Guide::RELEASES, summary: "X", published: Date.new(2026, 10, 1))
+    assert_equal [], guide.faq
+    assert guide.release?
   end
 
   test "no em or en dashes in the copy" do

@@ -138,6 +138,13 @@ Other settings:
 The coach only sees a compact JSON of the current household: first names, no
 emails. Its tools are read-only and bound to that household.
 
+## Guides and release notes
+
+Public guides live at `/guides`: metadata in `config/guides.yml`, bodies in
+`app/views/guides/articles/_<slug>.html.erb`. Release notes are guides in the
+`Releases` category, listed newest first under "What's new". Every
+user-facing feature PR adds or updates a release article in the same PR.
+
 ## Production (Coolify)
 
 Deployed on Coolify (project "Dura"): app `dura` built from `main` with the

@@ -1,0 +1,39 @@
+<%# Release note. Facts from PRs #16 and #17 and the code on main. No FAQ (faq: [] in config/guides.yml). %>
+<p>This release opened Dura to the tools you already use. An AI agent, a script or your own app can now read your household's table and record spends, cash-ins, moves, IOU settlements, cash counts and receipts for you, using a token you make and can revoke at any time. Everything it writes goes through the same ledger as the app, so balances, IOUs, stamps and the live update on your partner's phone come out exactly the same.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Personal tokens.</strong> Make a token under "Apps and agents" on your account screen. No password changes hands, and the list shows when each token was last used.</li>
+<li><strong>A JSON API.</strong> Read your households, envelopes, entries and IOUs, and record spends, cash-ins, moves, settlements, counts and receipt scans. Each entry comes back with a plain-English summary.</li>
+<li><strong>The dura command line.</strong> One small file you download from Dura. It shows readable text in a terminal and JSON when an agent reads it, for example <code>dura spend groceries 12 bread</code>.</li>
+<li><strong>Safe retries.</strong> An agent that repeats a request after a dropped connection does not record the spend twice.</li>
+<li><strong>Agent instructions.</strong> A plain file at <a href="/developers/agent.md">/developers/agent.md</a> that you hand to an agent with "Read this file and follow it".</li>
+<li><strong>Developer pages.</strong> <a href="/developers">/developers</a> covers connecting an agent, a five-request quickstart, the command line, the API reference and ready-made recipes such as the grocery run and the month-end report.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>In Dura, open Settings and choose "Your account &amp; devices".</li>
+<li>Under "Apps and agents", give the token a name such as "Hermes assistant" and choose "Create a token". Copy it straight away: it is shown once.</li>
+<li>Give the token to your agent or app, together with the command line or the API, as the <a href="/developers/agents">connect an agent</a> page describes.</li>
+<li>To stop it, open "Apps and agents" again and choose "Revoke" next to the token.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>A token acts as you, in every household you belong to, until you revoke it. It never reaches another household.</li>
+<li>Nothing is deleted through the API. Mistakes are undone with a reversing entry, as in the app.</li>
+<li>Amounts are in currency units, so 12 means twelve, not twelve cents.</li>
+<li>Envelope names can be shortened, but the command line refuses a name that could mean two envelopes rather than guessing.</li>
+<li>Each token can make 600 requests every 5 minutes.</li>
+<li>Since 28 October, a token only works once its owner has agreed to the Terms in the browser. Until then the API answers <code>consent_required</code> to everything except <code>/me</code> and <code>/tokens</code>.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/developers/agents">Connect your AI agent to Dura</a></li>
+<li><a href="/developers/quickstart">API quickstart: your first spend in five requests</a></li>
+<li><a href="/developers/cli">The dura command line</a></li>
+<li><a href="/developers/api">API reference</a></li>
+<li><a href="/developers/recipes">Recipes for agents</a></li>
+</ul>
