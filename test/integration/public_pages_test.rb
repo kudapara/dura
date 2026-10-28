@@ -91,9 +91,10 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
 
   test "landing links to the guides and carries app structured data" do
     get root_path
-    # The first guide of each category, so the newest release shows too.
-    assert_select ".read a[href^='/guides/']", Guide::CATEGORIES.size
-    assert_select ".read a[href=?]", guide_path(Guide.releases.first)
+    # "Start here": the first guide of each learning category. Release notes
+    # stay on /guides#whats-new (a 4th card orphaned on the 3-column grid).
+    assert_select ".read a[href^='/guides/']", Guide::CATEGORIES.size - 1
+    assert_select ".read a[href=?]", guide_path(Guide.releases.first), count: 0
     assert_select "footer a[href=?]", guides_path
     assert_includes ld_types, "WebApplication"
     assert_select "link[rel=manifest]"
