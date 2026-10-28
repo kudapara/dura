@@ -19,8 +19,8 @@ module ConsentsHelper
   def consent_links(line)
     safe_join(line.split(/(Terms of Use|Privacy Notice)/).map do |part|
       case part
-      when "Terms of Use" then link_to(part, "/terms", target: "_blank", rel: "noopener")
-      when "Privacy Notice" then link_to(part, "/privacy", target: "_blank", rel: "noopener")
+      when "Terms of Use" then link_to(part, terms_path, target: "_blank", rel: "noopener")
+      when "Privacy Notice" then link_to(part, privacy_path, target: "_blank", rel: "noopener")
       else part
       end
     end)

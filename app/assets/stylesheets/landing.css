@@ -363,3 +363,16 @@ p{margin:0;text-wrap:pretty}
 .dev-promise ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .dev-promise li{background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line);padding:16px 18px;color:var(--ink-2);line-height:1.5}
 .dev-promise strong{display:block;color:var(--ink);margin-bottom:4px}
+
+/* Terms of Use and Privacy Notice (/terms, /privacy): Legal's text, as written. */
+.legal-head p{margin-top:14px;color:var(--ink-2);font-size:.98rem}
+.legal-text td:first-child{min-width:11em}
+/* On a phone each table row becomes a stacked block, labelled with its column. */
+@media (max-width:640px){
+  .legal-text table,.legal-text tbody,.legal-text tr,.legal-text td{display:block;width:100%}
+  .legal-text thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .legal-text tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  .legal-text td{border:0;padding:4px 0;min-width:0}
+  .legal-text td::before{content:attr(data-label);display:block;font-size:.8em;font-weight:700;color:var(--ink-2)}
+  .legal-text td:first-child{font-weight:700}
+}

@@ -84,5 +84,10 @@ class BrandedEmailsTest < ActionMailer::TestCase
       assert_includes html, "prefers-color-scheme:dark"
       assert_no_match(/[\u2013\u2014]/, html + mail.text_part.decoded)
       assert_includes mail.text_part.decoded, "Dura, a shared cash envelope budget"
+      # Legal E-1: every email footer links the Terms of Use and Privacy Notice.
+      [ "http://example.com/terms", "http://example.com/privacy" ].each do |url|
+        assert_includes html, %(href="#{url}"), "html footer links #{url}"
+        assert_includes mail.text_part.decoded, url, "text footer links #{url}"
+      end
     end
 end

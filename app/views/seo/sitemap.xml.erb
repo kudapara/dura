@@ -24,4 +24,9 @@
     <lastmod><%= DeveloperPage::UPDATED.iso8601 %></lastmod>
   </url>
 <% end %>
+<% @legal_documents.each do |doc| %>
+  <url>
+    <loc><%= legal_document_url(doc) %></loc>
+  </url>
+<% end %>
 </urlset>

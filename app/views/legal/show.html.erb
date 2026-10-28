@@ -1,0 +1,37 @@
+<% doc = @document %>
+<% url = legal_document_url(doc) %>
+<% content_for :title, "Dura #{doc.title}" %>
+<% content_for :description, doc.description %>
+<% content_for :canonical, url %>
+<% content_for :structured_data, graph_ld(
+     organization_ld, website_ld,
+     breadcrumbs_ld([ "Dura", root_url ], [ doc.title, url ]),
+     { "@type" => "WebPage", "@id" => "#{url}#page", "name" => "Dura #{doc.title}", "description" => doc.description,
+       "url" => url, "inLanguage" => "en", "isPartOf" => { "@id" => "#{root_url}#website" } }) %>
+
+<%= render "landing/nav" %>
+
+<main id="main" class="guide legal">
+  <article class="shell guide-grid" aria-labelledby="doc-title">
+    <header class="guide-head legal-head">
+      <%= doc.head_html %>
+    </header>
+
+    <nav class="toc" aria-labelledby="toc-title">
+      <details open>
+        <summary id="toc-title">On this page</summary>
+        <ol>
+          <% doc.headings.each do |h| %>
+            <li><a href="#<%= h.id %>"><%= h.text %></a></li>
+          <% end %>
+        </ol>
+      </details>
+    </nav>
+
+    <div class="prose legal-text">
+      <%= doc.body_html %>
+    </div>
+  </article>
+</main>
+
+<%= render "landing/footer" %>

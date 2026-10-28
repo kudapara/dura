@@ -104,6 +104,9 @@ Rails.application.routes.draw do
     put "/disk/:encoded_token" => "active_storage/disk#update", as: :update_rails_disk_service
   end
 
+  # Public: the Terms of Use and Privacy Notice (Legal E-1), no sign-in.
+  get "terms" => "legal#terms", as: :terms
+  get "privacy" => "legal#privacy", as: :privacy
   # Public: help articles and the files search engines and AI assistants read.
   get "guides" => "guides#index", as: :guides
   get "guides/:slug" => "guides#show", as: :guide, constraints: { slug: /[a-z0-9-]+/ }

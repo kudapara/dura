@@ -108,6 +108,7 @@
     <p class="ai-line <%= ai_on ? "on" : "off" %>" id="household-ai"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
     <p class="note" id="your-ai">Your AI: <b><%= Current.user.ai_consent? ? "on" : "off" %></b>. <%= Current.user.ai_consent? ? "You can use the coach and read receipts you upload." : "The coach and receipt reading are off for you." %></p>
     <%= link_to safe_join([ icon("lock-simple"), "Your agreement" ]), agreement_path, class: "btn full", id: "open-agreement" %>
+    <p class="small" id="legal-links"><%= link_to "Terms of Use", terms_path %> · <%= link_to "Privacy Notice", privacy_path %></p>
   </div>
 
   <div class="card">
