@@ -3,10 +3,27 @@
 module LedgerTestHelper
   PRESETS = [ "Groceries", "Transport", "Gas", "Airtime & data" ].freeze
 
-  def create_user(name = "Kuda", email: nil)
-    User.create!(first_name: name, email_address: email || "#{name.downcase}-#{SecureRandom.hex(4)}@example.test",
+  # People made here have given the core consent (consent: false for someone
+  # who hasn't yet, e.g. an existing user before K-4). AI stays off unless
+  # ai: true, as in the app.
+  def create_user(name = "Kuda", email: nil, consent: true, ai: false)
+    user = User.create!(first_name: name, email_address: email || "#{name.downcase}-#{SecureRandom.hex(4)}@example.test",
       password: "password123")
+    give_consent!(user, ai: ai) if consent
+    user
   end
+
+  # Writes consent rows directly (no copy email), as Consents::Grant would.
+  def give_consent!(user, ai: false)
+    kinds = [ "core", ("ai" if ai) ].compact
+    kinds.each do |kind|
+      next if Consent.active?(user, kind)
+      user.consents.create!(kind: kind, version: Consent::VERSION, granted_at: Time.current, copy_via: "email")
+    end
+    user
+  end
+
+  def give_ai_consent!(user) = give_consent!(user, ai: true)
 
   def create_household(user: create_user, name: "Test family", envelopes: PRESETS, goal_cents: 40_000)
     Households::Setup.call(user: user, name: name, envelope_names: envelopes, goal_name: "Emergency fund", goal_cents: goal_cents)

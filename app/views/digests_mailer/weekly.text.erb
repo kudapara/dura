@@ -3,6 +3,7 @@ Hi <%= @user.display_name %>, here's your week at <%= @household.name %>.
 <% if @insight -%>
 This week's check-in:
 <%= @insight.content %>
+AI wrote this. <%= household_ai_status(@household) %>
 
 <% end -%>
 Cash in envelopes: <%= @household.format_money(@snapshot.cash_in_envelopes_cents) %>

@@ -44,7 +44,8 @@ class OpenRouterPrivacyTest < ActiveSupport::TestCase
     CaptureAdapter.reply = "ok"
 
     @household = create_household
-    @user = owner_of(@household)
+    # AI consent on (K-5), so every call site actually reaches the transport.
+    @user = give_ai_consent!(owner_of(@household))
     @groceries = env(@household, "Groceries")
     cash_in!(@household, { @groceries => 10_000 })
   end

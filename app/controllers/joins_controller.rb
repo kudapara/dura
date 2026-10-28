@@ -8,7 +8,10 @@ class JoinsController < ApplicationController
 
   def create
     household = Household.real.shared.find_by_active_join_code(params[:code])
-    if household
+    if household && needs_ai_confirmation?(household)
+      @household, @code = household, params[:code]
+      render :confirm
+    elsif household
       household.memberships.find_or_create_by!(user: Current.user) { |m| m.role = "member" }
       switch_household!(household)
       redirect_to root_path, notice: "You've joined #{household.name}."
@@ -17,4 +20,12 @@ class JoinsController < ApplicationController
       render :new, status: :unprocessable_entity
     end
   end
+
+  private
+    # Legal 5.6 Q-4: before someone joins a household with AI on, they see
+    # who turned it on and what it reads, and confirm. Already a member: no step.
+    def needs_ai_confirmation?(household)
+      params[:confirm] != "1" && !household.memberships.exists?(user: Current.user) &&
+        AiGate.consenting_members(household).exists?
+    end
 end

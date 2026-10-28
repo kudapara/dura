@@ -3,6 +3,7 @@
 class DevelopersController < ApplicationController
   allow_unauthenticated_access
   skip_household
+  skip_consent_check
 
   private def public_page? = true
   layout "landing"

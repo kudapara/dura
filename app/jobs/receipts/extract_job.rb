@@ -18,9 +18,12 @@ module Receipts
       return unless Rails.configuration.x.receipt_reading && Coach.configured?
       entry = Entry.find(entry_id)
       return unless entry.receipt.attached?
+      # The receipt on a spend someone recorded: their own AI consent (K-5).
+      return unless AiGate.allowed?(household: entry.household, user: entry.created_by)
 
       entry.receipt.blob.open do |file|
-        response = RubyLLM.chat(model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
+        response = AiGate.chat(household: entry.household, user: entry.created_by,
+          model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
           .with_schema(SCHEMA)
           .ask("Read this receipt. Return the total, merchant, date (YYYY-MM-DD) and line items.", with: file.path)
         Coach.log_usage(entry.household, tokens: Coach.tokens_used(response), kind: "receipt")

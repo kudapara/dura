@@ -222,6 +222,9 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       end
 
       follow_redirect!
+      assert_redirected_to consent_path
+      post consent_path, params: { core: "1" }
+      follow_redirect!
       assert_select "a[href='#{new_join_path}']", text: "I have a join code"
     end
   end

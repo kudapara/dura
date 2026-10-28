@@ -1,0 +1,15 @@
+# Fixture users have given the current core consent (most tests are about
+# signed-in people using Dura). AI consent is off by default, as in the app.
+one_core:
+  user: one
+  kind: core
+  version: <%= Consent::VERSION %>
+  granted_at: <%= 1.day.ago.to_fs(:db) %>
+  created_at: <%= 1.day.ago.to_fs(:db) %>
+
+two_core:
+  user: two
+  kind: core
+  version: <%= Consent::VERSION %>
+  granted_at: <%= 1.day.ago.to_fs(:db) %>
+  created_at: <%= 1.day.ago.to_fs(:db) %>

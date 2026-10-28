@@ -9,7 +9,10 @@ module Coaches
       return head(:unprocessable_entity) if content.blank?
 
       @question = CoachMessage.create!(household: Current.household, user: Current.user, role: "user", content: content)
-      if Coach.configured?
+      if !AiGate.allowed?(household: Current.household, user: Current.user)
+        @reply = CoachMessage.create!(household: Current.household, user: Current.user, role: "assistant",
+          status: "ai_off", content: AiGate::OFF_MESSAGE)
+      elsif Coach.configured?
         @reply = CoachMessage.create!(household: Current.household, user: Current.user, role: "assistant", status: "pending")
         Coach::ReplyJob.perform_later(@reply.id)
       else

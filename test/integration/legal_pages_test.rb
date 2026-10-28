@@ -1,0 +1,102 @@
+require "test_helper"
+
+# Legal E-1: the Terms of Use and the Privacy Notice, public at /terms and
+# /privacy, with Legal's words unchanged, and linked from every place people
+# meet them (landing footer, sign-up, Settings, the consent screen, emails).
+class LegalPagesTest < ActionDispatch::IntegrationTest
+  test "terms are public and show the version, the date and the text" do
+    get terms_path
+    assert_response :success
+    assert_select "h1", { count: 1, text: "Dura Terms of Use" }
+    assert_select ".legal-head p", "Version 1.0. Last updated #{LegalDocument::LAST_UPDATED}."
+    assert_select "h2#section-4-money-records-only", "4. Money records only"
+    assert_select "strong", "Dura keeps records. It does not handle money."
+    assert_includes response.body, "If any one member of a household has turned on AI"
+    assert_select "a[href='mailto:privacy@muchiround.com']"
+    assert_select "link[rel=canonical][href=?]", terms_url
+    assert_select ".toc a", 15
+    # Headings carry their own numbers: no second marker from an <ol>.
+    assert_select ".toc ol", 0
+    assert_select ".toc-numbered ul li a", text: /\A1\. /
+  end
+
+  test "privacy notice is public and shows the version, the date and the text" do
+    get privacy_path
+    assert_response :success
+    assert_select "h1", { count: 1, text: "Dura Privacy Notice" }
+    assert_select ".legal-head p", "Version 1.0. Last updated #{LegalDocument::LAST_UPDATED}."
+    assert_select "h2#section-6-who-sees-your-information"
+    assert_select "li strong", "Hetzner"
+    assert_select "table", 2
+    assert_select "th", "Our reason"
+    assert_includes response.body, "OpenRouter"
+    assert_select "link[rel=canonical][href=?]", privacy_url
+  end
+
+  test "privacy notice leaves out the later-feature and GDPR inserts" do
+    get privacy_path
+    [ "Savings groups (mukando)", "6A.", "United Kingdom", "European Union or", "GDPR" ].each do |text|
+      assert_not_includes response.body, text
+    end
+  end
+
+  test "every word of Legal's text is on the page, in order" do
+    LegalDocument.all.each do |doc|
+      get public_send(:"#{doc.slug}_path")
+      page = css_select(".legal-head, .legal-text").map(&:text).join
+      expected = doc.text.lines.reject { it.match?(/\A\|[-|]+\|\s*\z/) }
+        .map { it.sub(/\A#+ /, "").sub(/\A\s*- /, "").delete("*|") }.join
+      assert_equal expected.gsub(/\s+/, ""), page.gsub(/\s+/, ""), doc.slug
+    end
+  end
+
+  test "the page version is the one people agree to" do
+    LegalDocument.all.each { assert_equal Consent::TERMS_VERSION, it.version, it.slug }
+    assert_includes Consent.text[:core][:checkbox], "Privacy Notice (version #{LegalDocument.find("privacy").version})"
+    assert_includes Consent.text[:core][:terms_line], "Terms of Use (version #{LegalDocument.find("terms").version})"
+  end
+
+  test "a signed-in person who has not agreed yet can still read them" do
+    user = create_user("Rudo", consent: false)
+    sign_in_as user
+    get root_path
+    assert_redirected_to consent_path
+    get terms_path
+    assert_response :success
+    get privacy_path
+    assert_response :success
+    get consent_path
+    assert_select "a[href=?]", terms_path
+    assert_select "a[href=?]", privacy_path
+  end
+
+  test "landing footer, sign-up and Settings link to both" do
+    get root_path
+    assert_select "footer a[href=?]", terms_path
+    assert_select "footer a[href=?]", privacy_path
+
+    get new_registration_path
+    assert_select "#legal-accept", "By continuing you accept the Terms of Use and Privacy Notice."
+    assert_select "#legal-accept a[href=?]", terms_path
+    assert_select "#legal-accept a[href=?]", privacy_path
+
+    household = create_household
+    sign_in_with_household owner_of(household), household
+    get settings_path
+    assert_select "#legal-links a[href=?]", terms_path
+    assert_select "#legal-links a[href=?]", privacy_path
+  end
+
+  test "sitemap and llms.txt list both" do
+    get sitemap_path(format: :xml)
+    assert_includes response.body, "<loc>#{terms_url}</loc>"
+    assert_includes response.body, "<loc>#{privacy_url}</loc>"
+    get "/llms.txt"
+    assert_includes response.body, "[Terms of Use](#{terms_url})"
+    assert_includes response.body, "[Privacy Notice](#{privacy_url})"
+  end
+
+  test "unknown legal document is a 404" do
+    assert_raises(ActiveRecord::RecordNotFound) { LegalDocument.find("cookies") }
+  end
+end

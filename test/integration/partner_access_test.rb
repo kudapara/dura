@@ -18,9 +18,16 @@ class PartnerAccessTest < ActionDispatch::IntegrationTest
     get invitation_path(invitation.token)
     assert_response :success
     post accept_invitation_path(invitation.token), params: { first_name: "Rudo" }
+    # Legal 5.5: the account exists and is signed in, but joins nothing until
+    # the core consent; then back to the invitation to accept it.
+    assert_redirected_to consent_path
+    rudo = User.find_by!(email_address: "rudo@example.test")
+    assert_not @household.memberships.exists?(user: rudo)
+    post consent_path, params: { core: "1" }
+    assert_redirected_to invitation_path(invitation.token)
+    post accept_invitation_path(invitation.token)
     assert_redirected_to root_path
 
-    rudo = User.find_by!(email_address: "rudo@example.test")
     assert_equal "member", @household.memberships.find_by!(user: rudo).role
     follow_redirect!
     assert_select ".hh", text: "Kuda & family's table"
@@ -29,7 +36,10 @@ class PartnerAccessTest < ActionDispatch::IntegrationTest
   test "invitations can only be used once and expire after a week" do
     invitation = @household.invitations.create!(email: "a@example.test", invited_by: @owner)
     post accept_invitation_path(invitation.token), params: { first_name: "A" }
-    assert_response :redirect
+    assert_redirected_to consent_path
+    post consent_path, params: { core: "1" }
+    post accept_invitation_path(invitation.token)
+    assert_redirected_to root_path
 
     delete session_path
     post accept_invitation_path(invitation.token), params: { first_name: "A" }

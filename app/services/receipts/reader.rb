@@ -39,6 +39,7 @@ module Receipts
 
     def call
       return fail!("Receipt reading isn't switched on yet. Add the lines by hand.") unless Receipts.configured?
+      return fail!("#{AiGate::OFF_MESSAGE} Add the lines by hand.") unless AiGate.allowed?(household: @household, user: ai_user)
 
       data, tokens = read
       apply(data, tokens)
@@ -99,9 +100,16 @@ module Receipts
     end
 
     private
+      # K-5: an emailed receipt is household background work (any current
+      # member's AI consent); a photo someone uploaded (camera, coach) needs
+      # that person's own consent. In a pocket AiGate checks the owner either way.
+      def ai_user
+        @scan.source == "email" ? nil : @scan.user
+      end
+
       # Seam for tests: returns [Hash, tokens].
       def read
-        chat = RubyLLM.chat(model: Receipts.model, provider: Receipts.provider, assume_model_exists: true)
+        chat = AiGate.chat(household: @household, user: ai_user, model: Receipts.model, provider: Receipts.provider, assume_model_exists: true)
           .with_instructions(PROMPT)
           .with_schema(schema)
           .with_temperature(0)

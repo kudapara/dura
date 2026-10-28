@@ -13,10 +13,15 @@ module Coach
       unless Coach.configured?
         return finish(reply, stream, Coach::UNCONFIGURED_MESSAGE, status: "unconfigured")
       end
+      # Checked again here, not only when the question was asked: a withdrawal
+      # in between stops the call (K-5: the asker's own AI consent).
+      unless AiGate.allowed?(household: household, user: user)
+        return finish(reply, stream, AiGate::OFF_MESSAGE, status: "ai_off")
+      end
 
       history = CoachMessage.history_for(household, user).reject { |m| m.id == reply.id }
       question = history.pop
-      chat = Coach.chat(household)
+      chat = Coach.chat(household, user: user)
       history.each { |m| chat.add_message(role: m.role.to_sym, content: m.content) }
 
       text = +""

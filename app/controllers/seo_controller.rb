@@ -3,6 +3,7 @@
 class SeoController < ApplicationController
   allow_unauthenticated_access
   skip_household
+  skip_consent_check
 
   private def public_page? = true
 
@@ -30,6 +31,7 @@ class SeoController < ApplicationController
     expires_in 1.hour, public: true
     @guides = Guide.all
     @developer_pages = DeveloperPage.all
+    @legal_documents = LegalDocument.all
     @home_updated = LANDING_UPDATED
     respond_to { |format| format.xml }
   end

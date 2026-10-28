@@ -8,6 +8,7 @@
     <%= f.label :first_name, class: "f" %><%= f.text_field :first_name, class: "inp", required: true, autofocus: true, autocomplete: "given-name" %>
     <%= f.label :email_address, "Email", class: "f" %><%= f.email_field :email_address, class: "inp", required: true, autocomplete: "username" %>
     <%= f.label :password, class: "f" %><%= f.password_field :password, class: "inp", required: true, minlength: 8, maxlength: 72, autocomplete: "new-password" %>
+    <p class="small legal-accept" id="legal-accept">By continuing you accept the <%= link_to "Terms of Use", terms_path, target: "_blank", rel: "noopener" %> and <%= link_to "Privacy Notice", privacy_path, target: "_blank", rel: "noopener" %>.</p>
     <%= f.submit "Create account", class: "btn pri full" %>
   <% end %>
   <p class="alt">Already have one? <%= link_to "Sign in", new_session_path %></p>

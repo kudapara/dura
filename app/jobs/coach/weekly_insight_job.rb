@@ -13,8 +13,10 @@ module Coach
       return if household.insights.exists?(period_start: week_start)
       return unless Coach.configured?
       return unless household.entries.exists?
+      # Household background AI (K-5): runs only while a current member has AI on.
+      return unless AiGate.allowed?(household: household, user: nil)
 
-      response = Coach.chat(household).ask(PROMPT)
+      response = Coach.chat(household, user: nil).ask(PROMPT)
       Coach.log_usage(household, tokens: Coach.tokens_used(response), kind: "weekly_insight")
       content = response.content.to_s.strip
       return if content.blank?

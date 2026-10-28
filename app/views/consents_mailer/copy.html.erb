@@ -1,0 +1,20 @@
+<% content_for :preheader, "Your copy of what you agreed to on #{agreed_at_label}." %>
+<% content_for :footer_note, "You can change or withdraw this at any time, free, in Settings." %>
+<%= email_heading "Your Dura agreement" %>
+<%= email_p "Hi #{@user.display_name}, this is your copy of what you agreed to on #{agreed_at_label} (version #{@version}).", muted: true %>
+<% [ (:core if @kinds.include?("core")), (:ai if @kinds.include?("ai")) ].compact.each do |kind| %>
+  <%= email_divider %>
+  <div style="height:18px;line-height:18px;font-size:1px;">&nbsp;</div>
+  <%= email_p { tag.strong(@text[kind][:heading]) } %>
+  <% @text[kind][:body].split("\n\n").each do |para| %>
+    <%= email_p { safe_join(para.split("\n"), tag.br) } %>
+  <% end %>
+  <%= email_note do %>
+    &#9745; <%= @text[kind][:checkbox] %>
+  <% end %>
+  <% if kind == :core %>
+    <%= email_small "#{@text[:core][:terms_line]}." %>
+  <% end %>
+<% end %>
+<%= email_button "Open Settings", @settings_url %>
+<%= email_fallback_link @settings_url %>

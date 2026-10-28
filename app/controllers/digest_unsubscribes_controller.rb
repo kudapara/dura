@@ -9,6 +9,7 @@
 class DigestUnsubscribesController < ApplicationController
   allow_unauthenticated_access
   skip_household
+  skip_consent_check
   skip_forgery_protection only: :create
 
   def show
