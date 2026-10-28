@@ -134,6 +134,20 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 
 - R32. Each member sees her own position: contributed, owed, payout month and expected share-out, plus the pool total by location.
 
+**Legal conditions (gate ids from the legal memo)**
+
+- R45. Every loan record and export shows money lent, amount paid to the borrower and the flat interest rate together (L-1).
+- R46. Total interest can never exceed the principal; Dura refuses such a loan and adds no compounding, fines or interest on skipped months (L-2, L-4).
+- R47. Wherever a rate is set, Dura shows its annual equivalent and warns above a threshold; required in Phase 2, optional in Phase 1 (L-3, T-3).
+- R48. Dura never suggests a rate and never charges a fee linked to a loan (L-5).
+- R49. Mukando groups are invite-only, only joined members can contribute or borrow, and a group has at most 30 members (L-6).
+- R50. The keeper can record nothing about an invited member until she has joined and consented; an invite holds only an email and lapses after 30 days (D-3).
+- R51. Custody locations are labels only, and anything that looks like an account number is refused (D-4).
+- R52. A group never sees any member's household or pocket data (D-5).
+- R53. A member can leave: she can export her records, and after the cycle closes her data is pseudonymised (D-6).
+- R54. Mukando data is never sent to the AI coach unless the group opts in (D-7).
+- R55. Mukando screens carry a "money records only" footer, and the keeper confirms the group is a closed circle when creating it (T-2, T-4).
+
 ---
 
 ## Key Flows
@@ -201,7 +215,10 @@ Paper gives no shared view, no confirmation trail, and no running balance per cu
 
 ## Dependencies / Assumptions
 
-- Legal review of Phase 2 before it is offered beyond the pilot group: interest-bearing loans recorded between members of different households may touch Zimbabwe's money-lending rules and data-protection law. Phase 1 stays inside one household and is assumed to be a private family arrangement.
+- Legal review is done (Muchiround company repo, `legal/deliverables/2026-10-28-dura-loans-mukando.md`): Phase 1 is clear, Phase 2 has conditions and no blockers. Its product gates are R45–R55.
+- Dura-wide prerequisites before Phase 1 ships: a recorded written consent for all users (D-1), a Dura Privacy Notice (D-2) and Terms with a "money records only" clause (T-1). Dura has none of these today.
+- Before Phase 2 goes beyond the pilot: counsel confirms the current statutory interest cap and the data-protection licence questions (F-1, F-2), and a breach runbook exists (D-8).
+- Where the pilot members live is unconfirmed; members in the UK or EU may bring GDPR into scope (X-1).
 - The mukando pilot is Kuda's wife and her sisters. The simple rules (R37–R44) are assumed to fit how they run it; check them against their paper book before Phase 2 planning.
 
 ---
