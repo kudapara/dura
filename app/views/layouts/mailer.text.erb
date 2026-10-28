@@ -1,4 +1,7 @@
 <%= yield %>
+<% if @news_unsubscribe_url -%>
+Don't send me Dura news: <%= @news_unsubscribe_url %>
+<% end -%>
 
 --
 Dura, a shared cash envelope budget

@@ -1006,6 +1006,7 @@ CREATE TABLE public.users (
     terms_version character varying,
     terms_accepted_at timestamp(6) without time zone,
     closure_requested_at timestamp(6) without time zone,
+    news_opted_out_at timestamp(6) without time zone,
     CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
@@ -2425,6 +2426,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261028200000'),
 ('20261028190000'),
 ('20261028180000'),
 ('20261028160000'),

@@ -1,0 +1,16 @@
+<% content_for :title, "Dura news" %>
+<div class="wrap auth">
+  <p class="brand">Dura</p>
+  <% if @user %>
+    <h1 class="h-sm">Stop Dura news?</h1>
+    <p class="hint">We'll stop sending you emails about what's new in Dura. Emails about your account and the weekly summary are separate. You can turn news back on in Settings.</p>
+    <%= form_with url: news_unsubscribe_path, method: :post, data: { turbo: false } do %>
+      <%= hidden_field_tag :token, @token %>
+      <button type="submit" class="btn pri full">Don't send me Dura news</button>
+    <% end %>
+  <% else %>
+    <h1 class="h-sm">That link doesn't work</h1>
+    <p class="hint">It may have been copied wrongly. You can turn Dura news off in Settings once you sign in.</p>
+    <%= link_to "Sign in", new_session_path, class: "btn full" %>
+  <% end %>
+</div>

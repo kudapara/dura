@@ -64,6 +64,12 @@
                 <% if content_for?(:footer_note) %>
                   <p class="em-ink2" style="margin:0 0 10px;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;"><%= yield(:footer_note) %></p>
                 <% end %>
+                <%# Legal E-8: every news email (AnnouncementsMailer#news_mail) carries this link. %>
+                <% if @news_unsubscribe_url %>
+                  <p class="em-ink2" style="margin:0 0 10px;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;">
+                    <a href="<%= @news_unsubscribe_url %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:underline;">Don't send me Dura news</a>
+                  </p>
+                <% end %>
                 <p class="em-ink2" style="margin:0;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;">
                   <a href="<%= home %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:none;font-weight:700;">Dura</a>
                   &middot; a shared cash envelope budget &middot;
