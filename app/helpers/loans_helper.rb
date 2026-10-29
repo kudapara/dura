@@ -43,6 +43,17 @@ module LoansHelper
   # "1 Nov 2026"
   def loan_date(date) = l(date, format: "%-d %b %Y")
 
+  # The date tile on a loan card and the loan page: a behind loan says since
+  # when ("Behind since 1 Oct 2026"), not a "Next due" date already past.
+  def loan_due_tile(loan)
+    label, date = if (since = loan.behind_since)
+      [ "Behind since", since ]
+    else
+      [ "Next due", loan.next_due&.due_on ]
+    end
+    tag.div(tag.span(label) + tag.b(date ? loan_date(date) : "–"), class: ("behind" if since))
+  end
+
   # Start months a request or reschedule can pick, 13 of them from `from`
   # (a request: the first month start after today, N22; a reschedule: this
   # month's start). Labels say when the first instalment is due.

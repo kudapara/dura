@@ -1,8 +1,9 @@
-<%# One loan on the Loans screen (R15): who, what, paid, left, next due, behind, and the L-1 trio (N6). %>
+<%# One loan on the Loans screen (R15): who, what, paid, left, next due, behind, and the L-1 trio (N6).
+    status: false drops the pill where the section heading already says it ("Waiting for approval"). %>
 <a class="card loan-card" id="<%= dom_id(loan) %>" href="<%= loan_path(loan) %>">
   <div class="loan-head">
     <span class="lt"><%= loan.label %></span>
-    <%= loan_status(loan) %>
+    <%= loan_status(loan) unless local_assigns[:status] == false %>
   </div>
   <p class="small"><%= loan_kind_line(loan) %> · <%= loan_instalment_line(loan) %></p>
   <%= loan_disclosure(loan) %>
@@ -10,7 +11,7 @@
     <div class="loan-progress">
       <div><span>Paid</span><b><%= money(loan.paid_cents) %></b></div>
       <div><span>Left</span><b><%= money(loan.remaining_cents) %></b></div>
-      <div><span>Next due</span><b><%= (row = loan.next_due) ? loan_date(row.due_on) : "–" %></b></div>
+      <%= loan_due_tile(loan) %>
     </div>
     <div class="meter"><i style="width:<%= ((loan.total_cents - loan.remaining_cents) * 100.0 / loan.total_cents).round(1) %>%"></i></div>
     <% if loan.closed? %>

@@ -153,6 +153,8 @@ class LoansTest < ActiveSupport::TestCase
     json = JSON.parse(Households::Export.new(@household).to_json)["loans"].first
     assert_equal %w[2000.00 2000.00 10.00 18.00],
       json.values_at("money_lent", "amount_paid_to_borrower", "interest_rate_flat_percent", "annual_equivalent_percent")
+
+    assert_equal "0% (no interest)", request!(10_000, months: 2, rate: "0").disclosure_lines.last.last, "never \"about 0% a year\""
   end
 
   test "N23: the CSV export has a loans section with the L-1 trio and the APR, never pocket data" do
@@ -313,9 +315,14 @@ class LoansTest < ActiveSupport::TestCase
     assert_equal [ 18_333, 1_667, 0 ], rows.first(3).map(&:paid_cents)
     assert_equal 2, loan.next_due.position
     assert_not loan.behind?
+    assert_nil loan.behind_since
     travel_to Time.zone.local(2026, 12, 2, 12) do
       assert loan.behind?, "December's instalment is past due and unpaid"
       assert_equal 18_333 * 2 - 20_000, loan.schedule.due_cents
+      assert_equal rows[1].due_on, loan.behind_since, "the oldest unpaid past-due instalment, part-paid or not"
+    end
+    travel_to Time.zone.local(2027, 2, 2, 12) do
+      assert_equal rows[1].due_on, loan.reload.behind_since, "still the oldest one, not the latest missed"
     end
   end
 

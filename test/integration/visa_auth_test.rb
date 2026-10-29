@@ -493,4 +493,23 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       assert_equal user, signed_in_user
     end
   end
+
+  test "a Visa from an account that asked to close links to another Dura account straight away" do
+    household = create_household
+    closing = create_user("Closing", email: "closing@example.test")
+    household.memberships.create!(user: closing, role: "member")
+    closing.update_columns(visa_sub: "sub-moving", visa_linked_at: 1.day.ago, visa_link_notice_version: Visa::LINK_NOTICE_VERSION)
+    Users::Closure.request!(closing)
+    assert_nil closing.reload.visa_sub
+
+    other = owner_of(create_household)
+    sign_in_as other
+    with_visa do
+      visa_round_trip({ sub: "sub-moving" }, start: visa_link_path)
+      assert_redirected_to visa_confirm_path
+      post visa_confirm_path
+      assert_redirected_to settings_path
+      assert_equal "sub-moving", other.reload.visa_sub
+    end
+  end
 end

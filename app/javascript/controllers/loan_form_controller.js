@@ -47,6 +47,8 @@ export default class extends Controller {
 
     if (bps === null) {
       this.rateOutTarget.textContent = "Type a rate like 10 or 2.5"
+    } else if (bps === 0) {
+      this.rateOutTarget.textContent = "0% (no interest)"
     } else if (valid) {
       this.rateOutTarget.textContent = `${this.pct(bps)}, about ${this.pct(apr)} a year (APR)`
     } else {

@@ -57,12 +57,17 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     assert_select ".pig-split .kv", text: /Lent out\s*\$2200/
     assert_select "section[aria-label='Waiting for approval'] .loan-card", text: /Date night/ do
       assert_select "p.small", text: /The household wants to borrow, into Groceries/
+      assert_select ".lpill", 0 # the section heading already says it
+      assert_select ".kv", text: /Interest rate \(flat\)\s*0% \(no interest\)/
+      assert_select ".kv", text: /APR/, count: 0
     end
     assert_select "section[aria-label=Behind] .loan-card", text: /Phone/ do
       assert_select ".kv", text: /Money lent\s*\$2000/
       assert_select ".kv", text: /Amount paid to borrower\s*\$2000/
       assert_select ".kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
-      assert_select ".loan-progress", text: /Paid\s*\$0.*Left\s*\$2200.*Next due\s*1 Oct 2026/m
+      assert_select ".lpill.behind", text: "Behind"
+      assert_select ".loan-progress", text: /Paid\s*\$0.*Left\s*\$2200.*Behind since\s*1 Oct 2026/m
+      assert_select ".loan-progress", text: /Next due/, count: 0
       assert_select "p.small", text: /Tendai borrowed, to their pocket/
     end
   end
@@ -306,6 +311,8 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     states = css_select(".schedule tbody tr td:last-child").map { it.text.strip }
     assert_equal [ "Behind · $100 paid", "Next" ] + [ "Upcoming" ] * 10, states
     assert_select ".schedule tr.behind", 1
+    assert_select ".standing .loan-progress .behind", text: /Behind since\s*1 Oct 2026/
+    assert_select ".standing .loan-progress", text: /Next due/, count: 0
     assert_select ".terms .kv", text: /Monthly\s*11 × \$183.33, then \$183.37/
 
     even = back_then(SEPT) { approved!(request!(40_000, months: 4, rate: "25")) }
@@ -313,6 +320,8 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     get loan_path(even)
     assert_select ".terms .kv", text: /Monthly\s*4 payments of \$125/
     assert_select ".terms .kv", text: /25%, about 115% a year \(APR\)/
+    assert_select ".standing .loan-progress", text: /Next due\s*1 Nov 2026/
+    assert_select ".standing .loan-progress", text: /Behind since/, count: 0
     assert_equal [ "Paid", "Next", "Upcoming", "Upcoming" ], css_select(".schedule tbody tr td:last-child").map { it.text.strip }
   end
 

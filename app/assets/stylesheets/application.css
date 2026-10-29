@@ -813,6 +813,7 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .loan-progress > div{flex:1;min-width:0;background:var(--table);border-radius:var(--r-sm);padding:7px 9px}
 .loan-progress span{display:block;font-size:.72rem;color:var(--ink-soft);font-weight:600}
 .loan-progress b{font-size:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.loan-progress > div.behind b{color:var(--neg)}
 .rate-warn{border-left:3px solid var(--warn);padding-left:8px}
 .loan-detail .hint .lpill{margin-left:4px}
 .loan-detail .approval{border:1.5px solid var(--pig-d)}

@@ -4,7 +4,8 @@ module Users
   # Asking: Settings > "Close my account" and Settings > "Your agreement" >
   # "Withdraw my agreement" both end in Closure.request!, which withdraws the
   # core consent (Consents::Withdraw: account disabled, every device and API
-  # token signed out, closure_requested_at set). An email request to
+  # token signed out, Muchiround Visa unlinked, closure_requested_at set).
+  # An email request to
   # privacy@ goes through the same call from a console:
   #
   #   bin/rails runner 'Users::Closure.request!(User.find(ID))'

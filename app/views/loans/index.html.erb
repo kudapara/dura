@@ -19,7 +19,7 @@
     <section class="loan-section" aria-label="<%= title %>">
       <h2 class="sec"><%= title %></h2>
       <% loans.each do |loan| %>
-        <%= render "loans/loan_card", loan: loan %>
+        <%= render "loans/loan_card", loan: loan, status: title != "Waiting for approval" %>
       <% end %>
     </section>
   <% end %>
