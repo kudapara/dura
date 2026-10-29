@@ -40,16 +40,17 @@ module Mukando
       def still_possible!(cycle)
         book = group.book
         book.entries.reject! { it.id == @entry.id }
+        if cycle.open?
+          cycle_book = book.cycle(cycle)
+          cycle.month_indexes.each do |i|
+            raise Error, "Month #{i + 1}'s pot was already paid out. Reverse the payout first." if cycle_book.month(i).left_cents.negative?
+          end
+          raise Error, "These savings have been lent out. Reverse the loan first." if cycle.lending? && cycle_book.lendable_cents.negative?
+        end
         group.locations.each do |location|
           next unless book.available_cents(location).negative?
           raise Error, "Money from this entry has already left #{location.label}. Reverse that first."
         end
-        return unless cycle.open?
-        cycle_book = book.cycle(cycle)
-        cycle.month_indexes.each do |i|
-          raise Error, "Month #{i + 1}'s pot was already paid out. Reverse the payout first." if cycle_book.month(i).left_cents.negative?
-        end
-        raise Error, "These savings have been lent out. Reverse the loan first." if cycle.lending? && cycle_book.lendable_cents.negative?
       end
   end
 end

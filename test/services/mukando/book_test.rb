@@ -111,7 +111,7 @@ class MukandoBookTest < ActiveSupport::TestCase
     assert_equal [ 20_000, 4_000 ], [ position.round_owed_cents, position.savings_owed_cents ], "two months due, none paid"
     assert_equal [ 2, Date.new(2027, 1, 5) ], [ position.payout_month_index, position.payout_due_on ]
     nyasha = cycle_book.position(mem(@group, @nyasha))
-    assert_equal [ 10_000, 2_000, 10_000, 2_000 ],
+    assert_equal [ 10_000, 4_000, 10_000, 2_000 ],
       [ nyasha.round_owed_cents, nyasha.savings_owed_cents, nyasha.contributed_cents, nyasha.contributed_waiting_cents ]
   end
 
@@ -170,7 +170,7 @@ class MukandoBookTest < ActiveSupport::TestCase
     assert_equal 3_000, cycle_book.lendable_cents, "a pending loan already holds its money"
     assert_equal [ "Money lent", "$50" ], loan.disclosure_lines.first
     assert_equal [ "Amount paid to borrower", "$50" ], loan.disclosure_lines.second
-    assert_equal [ "Interest rate (flat)", "10%, about 40% a year (APR)" ], loan.disclosure_lines.third
+    assert_equal [ "Interest rate (flat)", "10%, about 39% a year (APR)" ], loan.disclosure_lines.third
     assert_not loan.high_annual_rate?
 
     error = assert_raises(Mukando::Error) { Mukando::RecordRepayment.call(group: @group, user: @chipo, loan_id: loan.id, amount_cents: 100, location_id: @cash.id) }

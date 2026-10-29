@@ -318,7 +318,7 @@ CREATE TABLE public.coach_messages (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     receipt_scan_id bigint,
-    CONSTRAINT coach_messages_role CHECK (((role)::text = ANY (ARRAY[('user'::character varying)::text, ('assistant'::character varying)::text])))
+    CONSTRAINT coach_messages_role CHECK (((role)::text = ANY ((ARRAY['user'::character varying, 'assistant'::character varying])::text[])))
 );
 
 
@@ -356,8 +356,8 @@ CREATE TABLE public.consents (
     user_agent character varying,
     copy_via character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT consents_copy_via CHECK (((copy_via IS NULL) OR (((copy_via)::text = ANY (ARRAY[('email'::character varying)::text, ('screen'::character varying)::text])) AND (granted_at IS NOT NULL)))),
-    CONSTRAINT consents_kind CHECK (((kind)::text = ANY (ARRAY[('core'::character varying)::text, ('ai'::character varying)::text]))),
+    CONSTRAINT consents_copy_via CHECK (((copy_via IS NULL) OR (((copy_via)::text = ANY ((ARRAY['email'::character varying, 'screen'::character varying])::text[])) AND (granted_at IS NOT NULL)))),
+    CONSTRAINT consents_kind CHECK (((kind)::text = ANY ((ARRAY['core'::character varying, 'ai'::character varying])::text[]))),
     CONSTRAINT consents_one_event CHECK (((granted_at IS NULL) <> (withdrawn_at IS NULL)))
 );
 
@@ -397,7 +397,7 @@ CREATE TABLE public.entries (
     receipt_extraction jsonb,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY (ARRAY[('cash_in'::character varying)::text, ('spend'::character varying)::text, ('move'::character varying)::text, ('settle'::character varying)::text, ('adjustment'::character varying)::text, ('loan'::character varying)::text])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying])::text[])))
 );
 
 
@@ -474,7 +474,7 @@ CREATE TABLE public.envelopes (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     envelope_group_id bigint,
-    CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY (ARRAY[('envelope'::character varying)::text, ('piggy'::character varying)::text]))),
+    CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
 
@@ -695,7 +695,7 @@ CREATE TABLE public.loan_events (
     details jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT loan_events_kind CHECK (((kind)::text = ANY (ARRAY[('requested'::character varying)::text, ('approved'::character varying)::text, ('declined'::character varying)::text, ('cancelled'::character varying)::text, ('disbursed'::character varying)::text, ('disbursement_undone'::character varying)::text, ('repaid'::character varying)::text, ('repayment_undone'::character varying)::text, ('skipped'::character varying)::text, ('rescheduled'::character varying)::text, ('forgiven'::character varying)::text, ('closed'::character varying)::text, ('reopened'::character varying)::text])))
+    CONSTRAINT loan_events_kind CHECK (((kind)::text = ANY ((ARRAY['requested'::character varying, 'approved'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'disbursed'::character varying, 'disbursement_undone'::character varying, 'repaid'::character varying, 'repayment_undone'::character varying, 'skipped'::character varying, 'rescheduled'::character varying, 'forgiven'::character varying, 'closed'::character varying, 'reopened'::character varying])::text[])))
 );
 
 
@@ -782,13 +782,13 @@ CREATE TABLE public.loans (
     cancelled_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT loans_interest_capped CHECK (((rate_bps >= 0) AND (rate_bps <= 10000) AND ((interest_cents >= 0) AND (interest_cents <= principal_cents)))),
+    CONSTRAINT loans_interest_capped CHECK ((((rate_bps >= 0) AND (rate_bps <= 10000)) AND ((interest_cents >= 0) AND (interest_cents <= principal_cents)))),
     CONSTRAINT loans_joint_has_envelope CHECK ((((kind)::text = 'personal'::text) OR (destination_envelope_id IS NOT NULL))),
-    CONSTRAINT loans_kind CHECK (((kind)::text = ANY (ARRAY[('personal'::character varying)::text, ('joint'::character varying)::text]))),
+    CONSTRAINT loans_kind CHECK (((kind)::text = ANY ((ARRAY['personal'::character varying, 'joint'::character varying])::text[]))),
     CONSTRAINT loans_months_range CHECK (((months >= 1) AND (months <= 60))),
     CONSTRAINT loans_personal_has_borrower CHECK ((((kind)::text = 'personal'::text) = (borrower_id IS NOT NULL))),
     CONSTRAINT loans_principal_positive CHECK ((principal_cents > 0)),
-    CONSTRAINT loans_status CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('declined'::character varying)::text, ('cancelled'::character varying)::text, ('open'::character varying)::text, ('closed'::character varying)::text]))),
+    CONSTRAINT loans_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'open'::character varying, 'closed'::character varying])::text[]))),
     CONSTRAINT loans_total_fixed CHECK ((total_cents = (principal_cents + interest_cents)))
 );
 
@@ -826,7 +826,7 @@ CREATE TABLE public.memberships (
     receipt_email_token character varying,
     ai_notice_seen_at timestamp(6) without time zone,
     loan_notice_seen_at timestamp(6) without time zone,
-    CONSTRAINT memberships_role CHECK (((role)::text = ANY (ARRAY[('owner'::character varying)::text, ('member'::character varying)::text])))
+    CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
 );
 
 
@@ -1297,8 +1297,8 @@ CREATE TABLE public.postings (
     amount_cents bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY (ARRAY[('Envelope'::character varying)::text, ('External'::character varying)::text]))),
-    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY (ARRAY[('income'::character varying)::text, ('expense'::character varying)::text, ('exchange_cost'::character varying)::text, ('adjustment'::character varying)::text, ('loans'::character varying)::text]))))
+    CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
+    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying])::text[]))))
 );
 
 
@@ -1376,8 +1376,8 @@ CREATE TABLE public.receipt_scans (
     confirmed_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT receipt_scans_source CHECK (((source)::text = ANY (ARRAY[('camera'::character varying)::text, ('coach'::character varying)::text, ('email'::character varying)::text]))),
-    CONSTRAINT receipt_scans_status CHECK (((status)::text = ANY (ARRAY[('reading'::character varying)::text, ('ready'::character varying)::text, ('failed'::character varying)::text, ('confirmed'::character varying)::text, ('discarded'::character varying)::text])))
+    CONSTRAINT receipt_scans_source CHECK (((source)::text = ANY ((ARRAY['camera'::character varying, 'coach'::character varying, 'email'::character varying])::text[]))),
+    CONSTRAINT receipt_scans_status CHECK (((status)::text = ANY ((ARRAY['reading'::character varying, 'ready'::character varying, 'failed'::character varying, 'confirmed'::character varying, 'discarded'::character varying])::text[])))
 );
 
 
@@ -1543,7 +1543,7 @@ CREATE TABLE public.users (
     closure_requested_at timestamp(6) without time zone,
     news_opted_out_at timestamp(6) without time zone,
     former_member_of_id bigint,
-    CONSTRAINT users_table_style CHECK (((table_style)::text = ANY (ARRAY[('scattered'::character varying)::text, ('neat'::character varying)::text, ('list'::character varying)::text, ('groups'::character varying)::text])))
+    CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
 
