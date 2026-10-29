@@ -5,6 +5,11 @@ require "application_system_test_case"
 # Fill to budget covering the loan first, and a joint loan's row in the
 # household cash-in.
 class PiggyLoansTest < ApplicationSystemTestCase
+  RATE_WARNING = "That's about {apr} a year. Zimbabwe's law limits interest on any loan, even between family, " \
+    "to 5% a year at present. Interest above that can't be enforced, and the borrower can claim back what was " \
+    "paid above it for two years. You can still go ahead: the rate is your household's own agreement. " \
+    "Dura doesn't set or advise on rates."
+
   setup do
     @household = create_household(user: create_user("Rudo"), name: "Moyo family", goal_cents: 300_000)
     @rudo = owner_of(@household)
@@ -48,7 +53,29 @@ class PiggyLoansTest < ApplicationSystemTestCase
         assert_selector "[data-loan-form-target=total]", text: "$2200"
         assert_selector "[data-loan-form-target=rateOut]", text: "10%, about 18% a year (APR)"
         assert_selector "[data-loan-form-target=lent]", text: "$2000"
+        # Legal P1-1..P1-3: about 18% a year warns on a personal loan, word for word.
+        assert_selector "p.rate-warn[role=note]", exact_text: RATE_WARNING.sub("{apr}", "18%")
+        # A joint loan keeps the APR line with no warning.
+        pick_chip "The household"
+        assert_selector "[data-loan-form-target=rateOut]", text: "10%, about 18% a year (APR)"
         assert_no_selector ".rate-warn", visible: true
+        pick_chip "Me, to my pocket"
+        # The boundary is the APR before rounding: exactly 5.00% is quiet, 5.4% ("about 5%") warns.
+        fill_in "How much?", with: "120"
+        fill_in "Months to repay", with: "1"
+        fill_in "Interest rate, flat (% of the amount, charged once)", with: "0.42"
+        assert_selector "[data-loan-form-target=rateOut]", text: "0.42%, about 5% a year (APR)"
+        assert_no_selector ".rate-warn", visible: true
+        fill_in "How much?", with: "119.76"
+        assert_selector "p.rate-warn", exact_text: RATE_WARNING.sub("{apr}", "5%")
+        fill_in "How much?", with: "100"
+        fill_in "Interest rate, flat (% of the amount, charged once)", with: "0.45"
+        assert_selector "[data-loan-form-target=rateOut]", text: "0.45%, about 5% a year (APR)"
+        assert_selector "p.rate-warn", exact_text: RATE_WARNING.sub("{apr}", "5%")
+        fill_in "How much?", with: "2000"
+        fill_in "Months to repay", with: "12"
+        fill_in "Interest rate, flat (% of the amount, charged once)", with: "10"
+        assert_selector "p.rate-warn", exact_text: RATE_WARNING.sub("{apr}", "18%")
         assert_select "First payment", selected: I18n.l(Loans::Schedule.earliest_start_on(@household), format: "%-d %b %Y")
         click_on "Ask to borrow"
       end
@@ -63,6 +90,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
         click_on "Review the request"
       end
       assert_selector ".terms .kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
+      assert_selector ".terms p.rate-warn[role=note]", exact_text: RATE_WARNING.sub("{apr}", "18%")
       fill_in "Note (optional)", with: "Go for it"
       click_on "Approve and pay out"
       assert_text "Approved. $2000 left the piggy."
