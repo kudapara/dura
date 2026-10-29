@@ -1,0 +1,22 @@
+<%# How one share-out line is made up (M8, M19; M20 #3). line: a Mukando::ShareOut::Line. %>
+<% g = group %>
+<% rows = [
+  [ "Savings paid in", line.savings_in_cents, :+ ],
+  [ "Share of the loan charges", line.interest_cents, :+ ],
+  [ "Pot still due to #{local_assigns[:mine] ? "you" : line.member.display_name}", line.pot_due_cents, :+ ],
+  [ "Round money others still owe #{local_assigns[:mine] ? "you" : "her"}", line.round_due_in_cents, :+ ],
+  [ "Written off by the group", line.written_off_cents, :+ ],
+  [ "Left on #{local_assigns[:mine] ? "your" : "her"} loan", line.loan_owed_cents, :- ],
+  [ "Round money #{local_assigns[:mine] ? "you" : "she"} still owe#{"s" unless local_assigns[:mine]} others", line.round_owed_cents, :- ],
+  [ "Share of a write-off", line.write_off_share_cents, :- ]
+] %>
+<div class="mk-breakdown">
+  <% rows.each do |label, cents, sign| %>
+    <% next if cents.zero? && ![ "Savings paid in", "Share of the loan charges" ].include?(label) %>
+    <div class="kv"><span><%= label %></span><b><%= sign == :- ? "−" : "+" %><%= g.format_money(cents) %></b></div>
+  <% end %>
+  <div class="kv total"><span><%= line.net_cents.negative? ? "Still owes" : "Share-out" %></span><b><%= g.format_money(line.net_cents.abs) %></b></div>
+  <% if line.missed_savings_cents.positive? %>
+    <p class="small">Missed savings (<%= g.format_money(line.missed_savings_cents) %>) aren't taken off again: only savings actually paid in come back. There are no fines.</p>
+  <% end %>
+</div>

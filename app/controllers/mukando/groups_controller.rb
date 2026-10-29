@@ -54,6 +54,11 @@ module Mukando
       @recent = group.entries.newest_first.limit(12).includes(:member, :from_location, :to_location, reverses: :member).to_a
       @members = group.active_members.includes(:user).to_a
       @invites = @keeper ? group.invites.live.order(:created_at).to_a : []
+      # Waiting for me beyond entries: a swap someone asked me for, the keeper role offered to me.
+      @swaps_for_me = @cycle ? @cycle.swaps.pending.where(with_member: me).includes(asked_by_member: :user).to_a : []
+      @offer_for_me = group.keeper_offer_member_id == me.id
+      @loans = @cycle_book ? @cycle_book.loans.reject(&:void?) : []
+      @share_out_line = @cycle_book.share_out.line_for(me) if @position
     end
 
     private

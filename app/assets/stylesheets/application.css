@@ -879,5 +879,36 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .mk-said{font-style:italic}
 .mk-order{margin:6px 0 0;padding-left:22px}
 .mk-order-pick .member select{max-width:9.5rem}
-.mk-rules summary{cursor:pointer;list-style:none}
-.mk-rules summary h2{display:inline}
+.mk-rules ul{margin:6px 0 10px;padding-left:20px}
+.mk-rules li{margin:4px 0;line-height:1.4}
+/* M20 #5: the status badge sits on its own row under the title. */
+.mk-entry{flex-direction:column;gap:4px}
+.mk-entry-top,.mk-entry-sub{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mk-entry-top .bd{min-width:0}
+.mk-entry-sub .role{flex:1;min-width:0}
+.bad-text{color:var(--neg)}
+.mk-row-link{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit;min-height:44px}
+.mk-row-link:first-of-type{border-top:0}
+.mk-row-link .role{display:block;font-size:.78rem;font-weight:500;color:var(--ink-soft)}
+.mk-date{display:flex;align-items:center;gap:10px}
+.mk-date .inp{flex:1}
+.mk-date-echo{font-weight:700;white-space:nowrap}
+.mk-breakdown{margin-top:6px}
+.mk-breakdown .kv.total,.mk-pool .kv.total{border-top:1.5px solid var(--line-strong);margin-top:6px;padding-top:8px}
+details.mk-share-today summary,details.mk-share-line summary{cursor:pointer;list-style:none;min-height:44px;align-items:center}
+details.mk-share-today summary::-webkit-details-marker,details.mk-share-line summary::-webkit-details-marker{display:none}
+details.mk-share-today summary .role,details.mk-share-line summary .role{display:block;font-size:.78rem;font-weight:500;color:var(--ink-soft);text-decoration:underline}
+details.mk-share-today[open] summary .role,details.mk-share-line[open] summary .role{text-decoration:none}
+.mk-share-line.owes{border-color:var(--neg)}
+.mk-share-line.owes summary b{color:var(--neg)}
+.mk-ways{padding-left:20px;margin:8px 0}
+.mk-ways li{margin:6px 0;line-height:1.4}
+.mk-write-off-form{margin-top:10px}
+.mk-more{display:grid;gap:2px;padding:6px 14px}
+.mk-more a{display:flex;align-items:center;min-height:44px;border-top:1px solid var(--line);font-weight:700;color:inherit;text-decoration:none}
+.mk-more a:first-child{border-top:0}
+.mk-place{border-top:1px solid var(--line);padding:4px 0}
+.mk-place:first-child{border-top:0}
+.mk-place.archived{opacity:.6}
+.mk-rot-month.now{border-color:var(--accent)}
+.mk-blockers{margin:6px 0 10px;padding-left:20px}

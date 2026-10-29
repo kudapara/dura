@@ -1,0 +1,36 @@
+<% content_for :title, "Keeper: #{group.name}" %>
+<div class="wrap page mukando" id="mukando-keeper">
+  <%= mukando_back group %>
+  <h1><%= @keeper ? "Hand over the book" : "Who keeps the book" %></h1>
+  <%= flash_messages %>
+  <p class="hint"><%= @keeper ? "You keep the book" : "#{group.keeper&.display_name} keeps the book" %>: the keeper records what happens, and members confirm what involves them.</p>
+  <% if @keeper %>
+    <% if @offer %>
+      <div class="card" id="mk-offer-waiting">
+        <p class="mk-what"><b>Waiting for <%= @offer.display_name %> to accept</b></p>
+        <p class="small">You stay the keeper until she says yes.</p>
+        <%= button_to "Withdraw the offer", mukando_group_keeper_path(group), method: :patch, params: { accept: "0" }, class: "btn full", form: { class: "flat" } %>
+      </div>
+    <% end %>
+    <% if @others.any? %>
+      <div class="card" id="mk-offer-form">
+        <h2><%= @offer ? "Offer it to someone else" : "Offer it to" %></h2>
+        <%= form_with url: mukando_group_keeper_path(group), method: :post do %>
+          <label class="f" for="member_id">Member</label>
+          <%= select_tag :member_id, options_for_select(@others.reject { it.id == @offer&.id }.map { [ it.display_name, it.id ] }), id: "member_id", class: "inp", include_blank: "Pick a member", required: true %>
+          <p class="small">She is asked to accept. To close your Dura account, hand the book over first.</p>
+          <button type="submit" class="btn pri full">Offer the book</button>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="note">You're the only member. Leaving closes the group and deletes its book.</p>
+    <% end %>
+  <% elsif group.keeper_offer_member_id == me.id %>
+    <div class="card" id="mk-keeper-offer">
+      <p class="mk-what"><b><%= group.keeper.display_name %> asks you to keep the book</b></p>
+      <%= button_to "Yes, I'll keep the book", mukando_group_keeper_path(group), method: :patch, params: { accept: "1" }, class: "btn pri full", form: { class: "flat" } %>
+      <%= button_to "No, thanks", mukando_group_keeper_path(group), method: :patch, params: { accept: "0" }, class: "btn full", form: { class: "flat" } %>
+    </div>
+  <% end %>
+  <%= mukando_footer %>
+</div>

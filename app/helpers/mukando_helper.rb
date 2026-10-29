@@ -50,4 +50,54 @@ module MukandoHelper
   def mukando_location_options(locations, selected)
     options_for_select(locations.map { [ it.name, it.id ] }, selected)
   end
+
+  # L-1 (R45): money lent, amount paid to the borrower and the flat rate,
+  # always together; then Legal's P2 warning above 5.00% a year (C-1).
+  def mukando_loan_disclosure(loan)
+    lines = safe_join(loan.disclosure_lines.map { |k, v| tag.div(tag.span(k) + tag.b(v), class: "kv") })
+    rows = tag.div(lines, class: "disclosure")
+    loan.high_annual_rate? ? rows + mukando_loan_warning(loan) : rows
+  end
+
+  # Rulings 5.7, P2 loan warning, word for word.
+  def mukando_loan_warning(loan)
+    g = loan.group
+    tag.p(class: "note warn rate-warn mk-loan-warn", role: "note") do
+      "That's about #{::Loan.format_rate(loan.annual_equivalent_bps)} a year: #{g.format_money(loan.charge_cents)} on " \
+        "#{g.format_money(loan.principal_cents)}, repaid by #{mukando_date(loan.due_on)}. Zimbabwe's law limits interest on any loan, " \
+        "including in a savings group, to 5% a year at present. Interest above that can't be enforced, and the borrower can " \
+        "claim back what was paid above it for two years. The charge is your group's own rule. Dura doesn't set or advise on rates."
+    end
+  end
+
+  # C-11: factual words only (what was lent, what is left, the date).
+  def mukando_loan_state(loan)
+    text, css = case loan.state
+    when "pending" then [ "Waiting for #{loan.borrower_member.display_name} to confirm", "wait" ]
+    when "open" then [ "Open", "wait" ]
+    when "repaid" then [ "Repaid", "ok" ]
+    else [ "Reversed", "off" ]
+    end
+    tag.span(text, class: "mk-pill #{css}")
+  end
+
+  # The kind of date each Record form asks for (M20 #6).
+  def mukando_when_label(kind)
+    case kind
+    when "contribution" then "When was it paid?"
+    when "payout" then "When was the pot paid out?"
+    when "loan" then "When was the money lent?"
+    when "repayment" then "When was it repaid?"
+    when "handover" then "When was it handed over?"
+    else "When?"
+    end
+  end
+
+  # Confirmed / waiting / disputed amounts, never folded together (M20 #2).
+  def mukando_change_lines(waiting_cents, disputed_cents)
+    parts = []
+    parts << "#{waiting_cents.positive? ? "+" : "−"}#{gmoney(waiting_cents.abs)} waiting" if waiting_cents.nonzero?
+    parts << "#{disputed_cents.positive? ? "+" : "−"}#{gmoney(disputed_cents.abs)} disputed" if disputed_cents.nonzero?
+    safe_join(parts.map { tag.small(it, class: "role #{"bad-text" if it.include?("disputed")}") })
+  end
 end

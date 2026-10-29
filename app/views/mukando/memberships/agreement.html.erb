@@ -1,0 +1,12 @@
+<% content_for :title, "My agreement: #{group.name}" %>
+<div class="wrap page mukando" id="mukando-agreement">
+  <%= back_link "My records", mukando_group_membership_path(group) %>
+  <h1><%= @copy["heading"] %></h1>
+  <%# C-5: her copy of what she agreed to, with its version and time. %>
+  <p class="hint">You agreed on <%= mukando_date(me.consented_at.in_time_zone(group.zone).to_date) %> (version <%= me.consent_version %>).</p>
+  <div class="card consent-copy">
+    <%= simple_format(@copy["body"]) %>
+    <p><b>☑ <%= @copy["checkbox"] %></b></p>
+  </div>
+  <%= mukando_footer %>
+</div>

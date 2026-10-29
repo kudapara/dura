@@ -12,9 +12,11 @@ module Mukando
   #                          - loans out (any status but reversed). Never
   #                          round money (M7).
   class CycleBook
-    Row = Data.define(:member, :round_paid_cents, :savings_paid_cents, :round_waiting_cents, :savings_waiting_cents) do
+    # waiting = pending + disputed; disputed_cents is the disputed part (M20 #2).
+    Row = Data.define(:member, :round_paid_cents, :savings_paid_cents, :round_waiting_cents, :savings_waiting_cents, :disputed_cents) do
       def paid_cents = round_paid_cents + savings_paid_cents
       def waiting_cents = round_waiting_cents + savings_waiting_cents
+      def pending_cents = waiting_cents - disputed_cents
     end
 
     Month = Data.define(:index, :due_on, :recipient, :rows, :pot_cents, :paid_out_cents, :payout_waiting_cents, :rules) do
@@ -23,9 +25,14 @@ module Mukando
       def missing_rows = rows - paid_rows
     end
 
-    Position = Data.define(:member, :contributed_cents, :contributed_waiting_cents, :round_owed_cents, :savings_owed_cents,
+    # contributed_waiting_cents = pending + disputed; contributed_disputed_cents
+    # the disputed part. owed_clearing_cents: how much of what she owes a
+    # contribution waiting for her own confirmation would clear (M20 #4).
+    Position = Data.define(:member, :contributed_cents, :contributed_waiting_cents, :contributed_disputed_cents,
+      :round_owed_cents, :savings_owed_cents, :owed_clearing_cents,
       :payout_month_index, :payout_due_on, :payout_received_cents, :loan_owed_cents, :expected_share_out_cents) do
       def owed_cents = round_owed_cents + savings_owed_cents
+      def contributed_pending_cents = contributed_waiting_cents - contributed_disputed_cents
     end
 
     attr_reader :cycle, :book
@@ -37,6 +44,8 @@ module Mukando
     def entries = @entries ||= book.entries.select { it.cycle_id == cycle.id }
     def confirmed = entries.select(&:confirmed?)
     def waiting = entries.select(&:waiting?)
+    def pending = entries.select(&:pending?)
+    def disputed = entries.select(&:disputed?)
     def participants = @participants ||= cycle.turns.includes(member: :user).map(&:member)
 
     # Sum of one part ("round" or "savings") of a member's contributions.
@@ -54,7 +63,8 @@ module Mukando
     def month(index)
       rows = participants.map do |m|
         Row.new(member: m, round_paid_cents: part_cents(m.id, index, :round), savings_paid_cents: part_cents(m.id, index, :savings),
-          round_waiting_cents: part_cents(m.id, index, :round, waiting), savings_waiting_cents: part_cents(m.id, index, :savings, waiting))
+          round_waiting_cents: part_cents(m.id, index, :round, waiting), savings_waiting_cents: part_cents(m.id, index, :savings, waiting),
+          disputed_cents: part_cents(m.id, index, :round, disputed) + part_cents(m.id, index, :savings, disputed))
       end
       payouts = entries.select { it.kind == "payout" && it.month_index == index }
       Month.new(index: index, due_on: cycle.due_on(index), recipient: cycle.recipient(index), rows: rows,
@@ -91,8 +101,13 @@ module Mukando
     def position(member, today = cycle.group.today)
       turn = cycle.turns.find { it.member_id == member.id }
       mine = ->(list) { list.select { it.kind == "contribution" && it.member_id == member.id }.sum(&:amount_cents) }
+      due = cycle.due_month_indexes(today)
+      round_owed, savings_owed = round_owed_by_month(member.id, today).values.sum, savings_owed_cents(member.id, today)
+      clearing = pending.select { it.kind == "contribution" && it.member_id == member.id && due.include?(it.month_index) }
+        .sum(&:amount_cents)
       Position.new(member: member, contributed_cents: mine.(confirmed), contributed_waiting_cents: mine.(waiting),
-        round_owed_cents: round_owed_by_month(member.id, today).values.sum, savings_owed_cents: savings_owed_cents(member.id, today),
+        contributed_disputed_cents: mine.(disputed), round_owed_cents: round_owed, savings_owed_cents: savings_owed,
+        owed_clearing_cents: [ clearing, round_owed + savings_owed ].min,
         payout_month_index: turn&.month_index, payout_due_on: turn&.due_on,
         payout_received_cents: confirmed.select { it.kind == "payout" && it.member_id == member.id }.sum(&:amount_cents),
         loan_owed_cents: loans_for(member.id).select(&:open?).sum(&:remaining_cents),

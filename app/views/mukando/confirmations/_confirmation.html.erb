@@ -11,17 +11,39 @@
       <br><%= g.format_money(entry.round_cents) %> for the round, <%= g.format_money(entry.savings_cents) %> into savings
     <% end %>
   </p>
+  <% case entry.kind %>
+  <% when "loan_out" %>
+    <%# C-1: the borrower's confirmation carries the L-1 lines and the P2 warning. %>
+    <% loan = entry.loan %>
+    <%= mukando_loan_disclosure(loan) %>
+    <div class="kv"><span>To repay by <%= mukando_date(loan.due_on) %></span><b><%= g.format_money(loan.total_cents) %></b></div>
+    <p class="small">Saying yes confirms you received <%= g.format_money(loan.principal_cents) %>. Part payments any time; there are no fines.</p>
+  <% when "handover" %>
+    <p class="small">Saying yes confirms the money moved. Both people holding these places are asked; neither place changes until both have said yes.</p>
+  <% when "share_out" %>
+    <p class="small">Your share-out from the cycle. Saying yes confirms you received it.</p>
+  <% when "write_off" %>
+    <%# M19: every other member agrees to a write-off, which comes off their share-outs. %>
+    <% cycle_book = g.book.cycle(entry.cycle) %>
+    <% before = cycle_book.share_out.line_for(confirmation.member)&.net_cents.to_i %>
+    <% after = Mukando::ShareOut.new(cycle_book, assume_confirmed: [ entry ]).line_for(confirmation.member)&.net_cents.to_i %>
+    <p class="small mk-write-off-explain"><%= entry.member.display_name %> still owes <%= g.format_money(entry.amount_cents) %> at the share-out.
+      The keeper asks the group to let it go. If every member agrees, it comes off everyone else's share-out, in proportion to each share.
+      Yours would go from <%= g.format_money(before) %> to <%= g.format_money(after) %>. There are no fines either way.</p>
+  <% end %>
+  <% if entry.note.present? %><p class="small mk-said">Note: “<%= entry.note %>”</p><% end %>
   <% if entry.disputed? %><p class="small"><%= mukando_status(entry) %> Someone involved said it isn't right. The keeper will put it right.</p><% end %>
-  <%= button_to "Yes, that's right", mukando_confirmation_path(confirmation), method: :patch, params: { decision: "confirm" },
+  <% yes, no = entry.kind == "write_off" ? [ "I agree", "I don't agree" ] : [ "Yes, that's right", "Something's wrong" ] %>
+  <%= button_to yes, mukando_confirmation_path(confirmation), method: :patch, params: { decision: "confirm" },
         class: "btn pri full", form: { class: "flat" } %>
   <details class="mk-dispute">
-    <summary>Something's wrong</summary>
+    <summary><%= no %></summary>
     <%= form_with url: mukando_confirmation_path(confirmation), method: :patch do %>
       <%= hidden_field_tag :decision, "dispute" %>
-      <label class="f" for="note_<%= confirmation.id %>">What's wrong?</label>
+      <label class="f" for="note_<%= confirmation.id %>"><%= entry.kind == "write_off" ? "Why not?" : "What's wrong?" %></label>
       <%= text_area_tag :note, nil, id: "note_#{confirmation.id}", class: "inp", rows: 2, maxlength: Mukando::Entry::NOTE_LIMIT, required: true,
-            placeholder: "e.g. I paid $100, not $120" %>
-      <button type="submit" class="btn full danger">Dispute it</button>
+            placeholder: entry.kind == "write_off" ? "e.g. She said she'd pay at the next meeting" : "e.g. I paid $100, not $120" %>
+      <button type="submit" class="btn full danger"><%= entry.kind == "write_off" ? "Say no" : "Dispute it" %></button>
     <% end %>
   </details>
 </div>

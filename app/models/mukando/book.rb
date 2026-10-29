@@ -21,6 +21,10 @@ module Mukando
 
     def confirmed = @confirmed ||= entries.select(&:confirmed?)
     def waiting = @waiting ||= entries.select(&:waiting?)
+    # M20 #2: waiting splits into pending (not answered yet) and disputed
+    # (someone said it's wrong); screens show them apart.
+    def pending = @pending ||= entries.select(&:pending?)
+    def disputed = @disputed ||= entries.select(&:disputed?)
 
     # { location_id => cents } over confirmed entries (or any list given).
     def location_balances(list = confirmed)
@@ -51,10 +55,14 @@ module Mukando
       balance_cents(location) - outgoing
     end
 
-    # [location, confirmed, waiting change] for every location, for screens.
-    def by_location
-      balances, changes = location_balances, location_balances(waiting)
-      group.locations.includes(:holder_member).order(:id).map { [ it, balances[it.id], changes[it.id] ] }
+    # [location, confirmed, pending change, disputed change] for every
+    # location, for screens (archived ones only while they still show money).
+    def by_location(include_archived: false)
+      balances, pending_changes, disputed_changes = location_balances, location_balances(pending), location_balances(disputed)
+      group.locations.includes(:holder_member).order(:id).filter_map do |l|
+        row = [ l, balances[l.id], pending_changes[l.id], disputed_changes[l.id] ]
+        row if include_archived || l.archived_at.nil? || row.drop(1).any?(&:nonzero?)
+      end
     end
 
     def cycle(cycle) = CycleBook.new(cycle, self)

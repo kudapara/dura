@@ -38,6 +38,26 @@ Rails.application.routes.draw do
       resources :entries, only: [] do
         post :reverse, on: :member
       end
+      # Where the money is kept (K3, R28, R30): every place, its balance, archive.
+      resources :locations, only: :index do
+        post :archive, on: :member
+      end
+      # Pool loans (R26, R45, C-1): the loan page with L-1 lines and the P2 warning.
+      resources :loans, only: %i[index show]
+      # Payout order and turn swaps (R39, M6): both members agree.
+      resource :rotation, only: :show
+      resources :swaps, only: %i[create update]
+      # Share-out (F5, R27, M8, M19): preview, write-off, finalise.
+      resource :share_out, only: %i[show create] do
+        post :write_off
+      end
+      # Handing the keeper role over (M12): offer, accept/decline, withdraw.
+      resource :keeper, only: %i[show create update]
+      # Leaving and my records (R53, M12, C-5, C-6).
+      resource :membership, only: %i[show destroy] do
+        get :export
+        get :agreement
+      end
     end
     # Waiting for me: every entry across my groups that asks me to confirm.
     resources :confirmations, only: %i[index update]
