@@ -80,6 +80,15 @@ class Loan < ApplicationRecord
     "#{(BigDecimal(bps) / 100).to_s("F").sub(/\.0\z/, "")}%"
   end
 
+  NO_INTEREST = "0% (no interest)".freeze
+
+  # The rate as people read it: the flat rate with its APR (L-3, N21), or,
+  # for an interest-free loan, "0% (no interest)" rather than "about 0% a year".
+  def self.rate_line(rate_bps, annual_bps)
+    return NO_INTEREST if rate_bps.zero?
+    "#{format_rate(rate_bps)}, about #{format_rate(annual_bps)} a year (APR)"
+  end
+
   def personal? = kind == "personal"
   def joint? = kind == "joint"
   def pending? = status == "pending"
@@ -125,7 +134,7 @@ class Loan < ApplicationRecord
     super
   end
 
-  delegate :paid_cents, :forgiven_cents, :remaining_cents, :next_due, :behind?, to: :schedule
+  delegate :paid_cents, :forgiven_cents, :remaining_cents, :next_due, :behind?, :behind_since, to: :schedule
 
   # R17 / N10: what the household paid itself instead of a lender: whatever
   # was repaid beyond the principal (forgiven money is never counted).
@@ -150,7 +159,7 @@ class Loan < ApplicationRecord
     [
       [ "Money lent", household.format_money(principal_cents) ],
       [ "Amount paid to borrower", household.format_money(principal_cents) ],
-      [ "Interest rate (flat)", "#{self.class.format_rate(rate_bps)}, about #{self.class.format_rate(annual_equivalent_bps)} a year (APR)" ]
+      [ "Interest rate (flat)", self.class.rate_line(rate_bps, annual_equivalent_bps) ]
     ]
   end
 end

@@ -125,7 +125,10 @@ class LoansCliTest < ActionDispatch::IntegrationTest
   end
 
   test "decline and cancel" do
-    dura(:tendai, "loans", "ask", "50", "--months", "1", "Bus fare")
+    code, out, = dura(:tendai, "loans", "ask", "50", "--months", "1", "Bus fare")
+    assert_equal 0, code
+    assert_match "Interest rate (flat) 0% (no interest)\n", out
+    assert_no_match(/APR/, out)
     code, out, = dura(:rudo, "loans", "decline", "bus", "--note", "Walk")
     assert_equal 0, code
     assert_match "Declined. Nothing moved.", out

@@ -22,6 +22,7 @@
     <ul class="close-steps">
       <li>You're signed out now, on every device, and your API tokens stop working.</li>
       <li>Within 30 days we delete your account: your email address, password, sign-ins and settings.</li>
+      <% if Current.user.visa_linked? %><li>Your Muchiround Visa is unlinked now, so you can link it to another Dura account straight away.</li><% end %>
       <% @deleting.each do |household| %>
         <li><b><%= household.name %></b> is deleted with everything in it, because you're its only member.</li>
       <% end %>

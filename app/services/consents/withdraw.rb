@@ -8,7 +8,9 @@ module Consents
   #   core  withdraws AI too (it only counts on top of core), then disables
   #         the account (disabled_at: no web or API sign-in from now), marks it
   #         for closure (closure_requested_at, picked up by the E-6 closure flow
-  #         within 30 days) and signs out every device and API token. The export
+  #         within 30 days), unlinks Muchiround Visa (so that Visa can link to
+  #         another Dura account at once) and signs out every device and API
+  #         token. The export
   #         is offered BEFORE this runs (the screen in slice 2): afterwards the
   #         person can't sign in. Shared-household records they made stay with
   #         those households, as the text says.
@@ -51,9 +53,13 @@ module Consents
           ip_address: @ip, user_agent: @user_agent)
       end
 
+      # The Visa link goes now, not with the user row 29 days later: the
+      # unique visa_sub would otherwise keep that Visa from linking to another
+      # Dura account until the closure job runs.
       def close_account!
         @user.update_columns(disabled_at: @user.disabled_at || @now,
-          closure_requested_at: @user.closure_requested_at || @now, updated_at: @now)
+          closure_requested_at: @user.closure_requested_at || @now,
+          visa_sub: nil, visa_linked_at: nil, visa_link_notice_version: nil, updated_at: @now)
         @user.sessions.destroy_all
       end
   end

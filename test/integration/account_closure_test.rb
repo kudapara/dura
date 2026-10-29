@@ -55,6 +55,37 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "asking to close unlinks Muchiround Visa at once, from Close my account and from withdrawing" do
+    linked = ->(user) { user.update_columns(visa_sub: "sub-#{user.id}", visa_linked_at: 1.day.ago, visa_link_notice_version: Visa::LINK_NOTICE_VERSION) }
+    linked.(@tendai)
+    sign_in_with_household(@tendai, @household)
+    get account_closure_path
+    assert_select "#close-what li", text: /Your Muchiround Visa is unlinked now/
+
+    post account_closure_path, params: { confirm: "1" }
+    @tendai.reload
+    assert_nil @tendai.visa_sub
+    assert_nil @tendai.visa_linked_at
+    assert_nil @tendai.visa_link_notice_version
+    assert @tendai.closure_requested_at, "still waiting for the closure job: only the link goes now"
+    assert User.exists?(@tendai.id)
+
+    farai = create_user("Farai")
+    @household.memberships.create!(user: farai, role: "member")
+    linked.(farai)
+    sign_in_with_household(farai, @household)
+    delete consent_path
+    assert_redirected_to new_session_path
+    assert_nil farai.reload.visa_sub
+    assert_nil farai.visa_link_notice_version
+  end
+
+  test "the close page says nothing about Visa when none is linked" do
+    sign_in_with_household(@tendai, @household)
+    get account_closure_path
+    assert_select "#close-what li", text: /Visa/, count: 0
+  end
+
   test "an owner can't close or withdraw while a shared household still needs them" do
     sign_in_with_household(@rudo, @household)
     get account_closure_path

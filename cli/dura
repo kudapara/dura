@@ -714,7 +714,7 @@ module Dura
       # L-1 / L-3: the three always go together, with the annual equivalent.
       def print_loan(l)
         say loan_line(l)
-        say "  Money lent #{l["money_lent"]} · Amount paid to borrower #{l["amount_paid_to_borrower"]} · Interest rate (flat) #{l["interest_rate_flat"]}, about #{l["annual_equivalent"]} a year (APR)"
+        say "  Money lent #{l["money_lent"]} · Amount paid to borrower #{l["amount_paid_to_borrower"]} · Interest rate (flat) #{l["interest_rate_flat_bps"].to_i.zero? ? "0% (no interest)" : "#{l["interest_rate_flat"]}, about #{l["annual_equivalent"]} a year (APR)"}"
         say "  That's more than 60% a year. Check it's what you both meant." if l["high_annual_rate"]
         say "  Total #{l["total"]} over #{l["months"]} month(s)#{", paid #{l["paid"]}" if l["paid_cents"].to_i.positive?}#{", forgiven #{l["forgiven"]}" if l["forgiven_cents"].to_i.positive?}"
         say "  You paid yourselves #{l["interest_paid"]} in interest instead of paying a lender." if l["status"] == "closed"

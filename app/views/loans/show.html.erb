@@ -48,7 +48,7 @@
         <div><span>Paid</span><b><%= money(@loan.paid_cents) %></b></div>
         <% if @loan.forgiven_cents.positive? %><div><span>Forgiven</span><b><%= money(@loan.forgiven_cents) %></b></div><% end %>
         <div><span>Left</span><b><%= money(@loan.remaining_cents) %></b></div>
-        <% if @loan.open? %><div><span>Next due</span><b><%= (row = @loan.next_due) ? loan_date(row.due_on) : "–" %></b></div><% end %>
+        <% if @loan.open? %><%= loan_due_tile(@loan) %><% end %>
       </div>
       <div class="meter"><i style="width:<%= ((@loan.total_cents - @loan.remaining_cents) * 100.0 / @loan.total_cents).round(1) %>%"></i></div>
       <% if @loan.behind? %><p class="note bad">Behind: an instalment due before today isn't paid yet.</p><% end %>

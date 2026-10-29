@@ -27,7 +27,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
         fill_in "How much?", with: "2000"
         fill_in "What for? (optional)", with: "Phone"
         fill_in "Months to repay", with: "12"
-        assert_selector "[data-loan-form-target=rateOut]", text: "0%, about 0% a year (APR)"
+        assert_selector "[data-loan-form-target=rateOut]", text: "0% (no interest)"
         # Over the piggy's cash: said under the amount, and the button waits.
         fill_in "How much?", with: "2600"
         assert_selector "#loan_amount_over", text: "The piggy has $2500 in cash"

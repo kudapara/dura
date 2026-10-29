@@ -84,6 +84,13 @@ module Loans
       loan.open? && rows.any? { !it.settled? && it.due_on < today }
     end
 
+    # The due date of the oldest instalment that is past due and not settled
+    # ("Behind since 1 Oct 2026"), or nil when the loan isn't behind.
+    def behind_since(today = loan.household.today)
+      return unless loan.open?
+      rows.find { !it.settled? && it.due_on < today }&.due_on
+    end
+
     def due_cents(today = loan.household.today)
       rows.select { it.due_on <= today }.sum(&:outstanding_cents)
     end
