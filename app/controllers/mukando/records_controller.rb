@@ -27,7 +27,7 @@ module Mukando
       notice = case @kind
       when "contribution" then record_contribution
       when "payout" then record_payout
-      when "loan" then return(record_loan)
+      when "loan" then return (record_loan)
       when "repayment" then record_repayment
       when "handover" then record_handover
       when "share_out" then record_share_out

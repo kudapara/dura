@@ -39,7 +39,7 @@
         <h2>Swap months</h2>
         <%= form_with url: mukando_group_swaps_path(group), method: :post do %>
           <label class="f" for="with_member_id">Swap with</label>
-          <%= select_tag :with_member_id, options_for_select(@others.map { |o| [ "#{o.display_name} (#{mukando_month(@cycle, @cycle.turns.find { it.member_id == o.id }.month_index)})", o.id ] }),
+          <%= select_tag :with_member_id, options_for_select(@others.map { |o| [ "#{o.display_name}, #{mukando_month(@cycle, @cycle.turns.find { it.member_id == o.id }.month_index)}", o.id ] }),
                 id: "with_member_id", class: "inp", include_blank: "Pick a member", required: true %>
           <p class="small">She is asked to agree. Nothing changes until she does.</p>
           <button type="submit" class="btn pri full">Ask to swap</button>

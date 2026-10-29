@@ -101,7 +101,7 @@
         <% if pos.payout_received_cents.positive? %><div class="kv"><span>I received</span><b><%= gmoney(pos.payout_received_cents) %></b></div><% end %>
         <% if @cycle.lending? && @share_out_line %>
           <details class="mk-share-today" id="mk-share-today">
-            <summary class="kv"><span>Share-out if the cycle ended today <small class="role">How it's made up</small></span><b><%= gmoney(@share_out_line.net_cents) %></b></summary>
+            <summary class="kv"><span>Share-out if the cycle ended today <small class="role">How it's made up</small></span><b><%= @share_out_line.net_cents.negative? ? "I'd still owe #{gmoney(@share_out_line.still_owes_cents)}" : gmoney(@share_out_line.net_cents) %></b></summary>
             <%= render "mukando/share_outs/breakdown", line: @share_out_line, mine: true %>
           </details>
         <% end %>

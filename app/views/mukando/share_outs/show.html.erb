@@ -26,7 +26,7 @@
     <% owing = @share_out.owing_lines %>
     <% if owing.any? %>
       <div class="card mk-owing" id="mk-owing">
-        <h2><%= owing.map { "#{it.member.display_name} still owes #{gmoney(it.still_owes_cents)}" }.to_sentence %></h2>
+        <h2><%= owing.map { "#{it.member.display_name} #{@ready ? "still owes" : "would still owe"} #{gmoney(it.still_owes_cents)}" }.to_sentence %></h2>
         <p class="note">The share-out can't be finalised while anyone still owes, because the pool can't pay the others in full. There are two ways to settle it, and no fines either way:</p>
         <ol class="mk-ways">
           <li><b>She pays it.</b> The keeper records what she pays (a loan repayment or a late contribution) and she confirms it.</li>
