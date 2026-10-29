@@ -23,7 +23,9 @@ end
 
 # Data policy (Terms/Privacy gate E-4): every RubyLLM request to OpenRouter
 # (coach chat, weekly insight, receipt reader, receipt extract job, and any
-# future call) carries provider.data_collection = "deny" (OpenRouterPrivacy).
+# future call) carries provider.data_collection = "deny" and is pinned to the
+# model's US/EU hosts with no fallbacks (OpenRouterPrivacy::PROVIDERS,
+# docs/ai-providers.md). An unpinned model is refused before it is sent.
 #
 # ruby_llm 2.x sends every provider HTTP POST (chat, streaming, embeddings,
 # images, ...) through RubyLLM::Transport::Connection#post(url, payload, **).

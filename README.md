@@ -125,10 +125,14 @@ Switching away from OpenRouter needs a Legal review of the Privacy Notice
 first.
 
 Every request to OpenRouter carries `provider: { data_collection: "deny" }`
-(`OpenRouterPrivacy`, applied to all RubyLLM POSTs in
-`config/initializers/ruby_llm.rb`), so only upstreams that don't store or train
-on the data serve it. A model with no such upstream fails with an error; it is
-never retried without the setting.
+plus a pinned `only`/`order` list of US/EU hosts for its model and
+`allow_fallbacks: false` (`OpenRouterPrivacy`, applied to all RubyLLM POSTs in
+`config/initializers/ruby_llm.rb`), so only those hosts, which don't store or
+train on the data, serve it. A model that isn't pinned in
+`OpenRouterPrivacy::PROVIDERS` is refused before it is sent, so changing
+`COACH_MODEL` or `RECEIPT_MODEL` needs a new pin first. The hosts and their
+countries are in `docs/ai-providers.md` (Legal cites it); it is never retried
+without the setting.
 
 Other settings:
 - `COACH_DAILY_LIMIT` (default 30) caps questions per user per household per
