@@ -198,6 +198,43 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :tokens, only: %i[index create destroy]
       resource :me, only: :show, controller: "me"
+      # Mukando (savings groups, M15): a group keeps its own book, so these
+      # live outside /households.
+      scope "mukando", as: "mukando" do
+        resources :confirmations, only: :index, controller: "mukando_confirmations" do
+          member do
+            post :confirm
+            post :dispute
+          end
+        end
+        resources :groups, only: %i[index show], controller: "mukando_groups" do
+          member do
+            get :position
+            get :rotation
+          end
+          resources :entries, only: %i[index show create], controller: "mukando_entries" do
+            post :reverse, on: :member
+          end
+          resources :locations, only: %i[index create], controller: "mukando_locations" do
+            post :archive, on: :member
+          end
+          resources :loans, only: %i[index show], controller: "mukando_loans"
+          resources :swaps, only: :create, controller: "mukando_swaps" do
+            member do
+              post :accept
+              post :decline
+              post :cancel
+            end
+          end
+          resource :keeper, only: :create, controller: "mukando_keepers" do
+            post :accept
+            post :decline
+          end
+          resource :share_out, only: :show, controller: "mukando_share_outs" do
+            post :finalise
+          end
+        end
+      end
       resources :households, only: %i[index show] do
         resources :envelopes, only: %i[index show create update destroy] do
           put :order, on: :collection, action: :arrange

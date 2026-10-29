@@ -9,6 +9,13 @@
 module Mukando
   def self.table_name_prefix = "mukando_"
 
+  # T-2 (Legal rulings 5.5), word for word: on every mukando screen (with
+  # "Terms" linked) and in every mukando API answer (meta.records_only).
+  RECORDS_ONLY = "Dura only keeps your group's records. Your money stays with your members: Dura never holds or moves it.".freeze
+
+  # One date style in every mukando text: "5 Nov 2026".
+  def self.format_date(date) = I18n.l(date.to_date, format: "%-d %b %Y")
+
   # The message people see when a mukando action is refused.
   class Error < StandardError; end
 

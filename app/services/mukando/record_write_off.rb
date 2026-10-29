@@ -20,7 +20,7 @@ module Mukando
       def perform
         keeper!
         cycle = open_cycle!
-        raise Error, "A write-off can be recorded from #{cycle.ends_on.to_fs(:long)}, when the share-out is worked out." if today < cycle.ends_on
+        raise Error, "A write-off can be recorded from #{Mukando.format_date(cycle.ends_on)}, when the share-out is worked out." if today < cycle.ends_on
         # C-6: her share-out settles the cycle, so a member who withdrew can be named.
         member = participant!(cycle, @member_id, settling: true)
         share_out = group.book.cycle(cycle).share_out(today)

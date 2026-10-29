@@ -22,7 +22,7 @@ module Mukando
         borrower = participant!(cycle, @member_id)
         principal = amount!(@principal_cents)
         lent_on = date!(@occurred_on)
-        raise Error, "Loans are repaid by #{cycle.ends_on.to_fs(:long)}, so none can start after it." if lent_on >= cycle.ends_on
+        raise Error, "Loans are repaid by #{Mukando.format_date(cycle.ends_on)}, so none can start after it." if lent_on >= cycle.ends_on
         lendable = group.book.cycle(cycle).lendable_cents
         raise Error, "The pool can lend #{fmt([ lendable, 0 ].max)} (savings and repayments only)." if principal > lendable
         location = location!(@location_id)

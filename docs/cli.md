@@ -66,6 +66,50 @@ dura loans forgive phone 200 --note Birthday      # anyone but the borrower
 
 `dura table` shows what's lent out and which repayments are due.
 
+Savings groups (mukando). A group keeps its own book, apart from your
+household. Pick it with `--group ID|NAME` (not needed when you're in one).
+Members, places and loans take an id or a unique part of the name. The
+keeper records; each member confirms what involves her:
+
+```sh
+dura mukando                                      # your groups, the cycle, the pool
+dura mukando show                                 # this month, my position, where the money is, the rules
+dura mukando position                             # paid in, owed, my month, share-out if it ended today
+dura mukando rotation                             # every month's recipient and pot; swaps waiting
+dura mukando book [--status pending] [--kind loan_out]
+dura mukando entry 41                             # one entry with its confirmations
+dura mukando places                               # balances by place; they add up to the pool
+dura mukando places add "Rudo — EcoCash" --holder rudo --kind account
+dura mukando places archive ecocash
+dura mukando loans
+dura mukando loan rudo
+dura mukando waiting                              # what's waiting for you to confirm
+dura mukando confirm 17                           # people only: your own word
+dura mukando dispute 17 "I paid $100, not $120"   # people only
+```
+
+Keeper only:
+
+```sh
+dura mukando record contribution tsitsi --month 1 --into "chipo cash"   # both parts: what's still unrecorded
+dura mukando record contribution rudo --month 2 --round 100 --savings 0 --into "chipo cash" --date 2026-12-05
+dura mukando record payout --month 1 --from "chipo cash"                # the confirmed pot not yet paid out
+dura mukando record loan rudo 60 --from "chipo cash" --check           # the rate lines and warning; nothing saved
+dura mukando record loan rudo 60 --from "chipo cash"
+dura mukando record repayment rudo 20 --into "chipo cash"
+dura mukando record handover 200 --from "chipo cash" --to ecocash      # both holders confirm
+dura mukando record write-off rudo --note "Agreed at our meeting"      # every other member must agree
+dura mukando reverse 41 --note "Wrong amount"                           # then record it again
+dura mukando keeper tsitsi                                              # offer the book; she accepts
+dura mukando share-out [finalise]                                       # finalise: from the last day
+```
+
+Any member: `dura mukando swap chipo` asks to swap payout months;
+`dura mukando swap accept 3` (or `decline`, or `cancel` your own request) and
+`dura mukando keeper accept` (or `decline`) answer. Starting a group,
+inviting, joining, starting a cycle, leaving and exporting your records are
+in the app.
+
 Receipts:
 
 ```sh
@@ -116,3 +160,8 @@ bottom; the order is the same for everyone in the household),
   person's decisions; never make them on your own, and never suggest a rate.
   Describe a loan with `money_lent`, `amount_paid_to_borrower` and
   `interest_rate_flat` together, plus `annual_equivalent`.
+- Mukando: `confirm`, `dispute`, swap and keeper answers, `record write-off`
+  and `share-out finalise` are the person's own decisions. Show what is
+  waiting and act only on her answer for that one entry. Record a loan with
+  `--check` first and show the person the lines and any `rate_warning` word
+  for word.

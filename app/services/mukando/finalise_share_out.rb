@@ -20,7 +20,7 @@ module Mukando
       def perform
         keeper!
         cycle = open_cycle!
-        raise Error, "The share-out can be finalised from #{cycle.ends_on.to_fs(:long)}." if today < cycle.ends_on
+        raise Error, "The share-out can be finalised from #{Mukando.format_date(cycle.ends_on)}." if today < cycle.ends_on
         book = group.book
         raise Error, "Some entries are still waiting for confirmation. Settle them first." if book.waiting.any?
         cycle_book = book.cycle(cycle)

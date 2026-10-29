@@ -75,14 +75,17 @@
       <% when "payout" %>
         <h3>The pot was paid out</h3>
         <label class="f" for="record_month_index">Which month's pot?</label>
-        <%= select_tag "record[month_index]", options_for_select(@cycle.month_indexes.map { [ "#{mukando_month(@cycle, it)}: #{@cycle.recipient(it)&.display_name}", it, { "data-name" => @cycle.recipient(it)&.display_name } ] }, @month_index),
+        <%= select_tag "record[month_index]", options_for_select(@cycle.month_indexes.map { |i| m = @cycle_book.month(i); left = [ m.left_cents, 0 ].max
+                [ "#{mukando_month(@cycle, i)}: #{m.recipient&.display_name}", i,
+                  { "data-name" => m.recipient&.display_name, "data-month" => i + 1, "data-pot" => gmoney(left), "data-left" => (Money.to_input(left) if left.positive?) } ] }, @month_index),
               id: "record_month_index", class: "inp", data: { mk_record_target: "who", action: "mk-record#pick" } %>
         <% month = @cycle_book.month(@month_index) %>
         <% who_name = month.recipient&.display_name %>
-        <p class="small">Month <%= @month_index + 1 %>'s pot has <%= gmoney([ month.left_cents, 0 ].max) %> confirmed and not yet paid out. Only confirmed contributions can be paid out.</p>
-        <label class="f" for="record_amount">How much did <%= month.recipient&.display_name %> get?</label>
+        <p class="small" id="mk-pot-line">Month <span data-mk-record-target="potMonth"><%= @month_index + 1 %></span>'s pot has <span data-mk-record-target="pot"><%= gmoney([ month.left_cents, 0 ].max) %></span> confirmed and not yet paid out. Only confirmed contributions can be paid out.</p>
+        <label class="f" for="record_amount">How much did <span data-mk-record-target="name" data-fallback="the recipient"><%= month.recipient&.display_name %></span> get?</label>
         <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-          <%= money_input "record[amount]", @values.fetch(:amount, (Money.to_input(month.left_cents) if month.left_cents.positive?)), id: "record_amount", placeholder: "0" %></div>
+          <%= money_input "record[amount]", @values.fetch(:amount, (Money.to_input(month.left_cents) if month.left_cents.positive?)), id: "record_amount", placeholder: "0",
+                data: { mk_record_target: "amount", prefilled: (Money.to_input(month.left_cents) if month.left_cents.positive? && !@values.key?(:amount)) } %></div>
         <label class="f" for="record_location_id">From where?</label>
         <%= select_tag "record[location_id]", mukando_location_options(@locations, @values[:location_id]), id: "record_location_id", class: "inp", include_blank: "Pick a place", required: true %>
       <% when "loan" %>

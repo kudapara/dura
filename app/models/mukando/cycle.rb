@@ -60,7 +60,7 @@ module Mukando
     def rules_lines
       fmt = ->(c) { group.format_money(c) }
       lines = [
-        "#{months} months, one for each member, from #{starts_on.to_fs(:long)} to #{ends_on.to_fs(:long)}.",
+        "#{months} months, one for each member, from #{Mukando.format_date(starts_on)} to #{Mukando.format_date(ends_on)}.",
         "Each month on day #{group.contribution_day}, every member pays #{fmt.(contribution_cents)}: " \
           "#{fmt.(round_cents)} to that month's recipient" +
           (lending? ? " and #{fmt.(savings_cents)} into the savings pool." : ".")

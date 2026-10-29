@@ -82,6 +82,16 @@ module Mukando
     def high_annual_rate? = self.class.high_annual_rate?(principal_cents, charge_cents, months)
     def overdue?(today = group.today) = open? && today > due_on
 
+    # Rulings 5.7, P2 loan warning, word for word (C-1): above 5.00% a year
+    # only. The same words on the web and in the API.
+    def rate_warning
+      return nil unless high_annual_rate?
+      "That's about #{::Loan.format_rate(annual_equivalent_bps)} a year: #{group.format_money(charge_cents)} on " \
+        "#{group.format_money(principal_cents)}, repaid by #{Mukando.format_date(due_on)}. Zimbabwe's law limits interest on any loan, " \
+        "including in a savings group, to 5% a year at present. Interest above that can't be enforced, and the borrower can " \
+        "claim back what was paid above it for two years. The charge is your group's own rule. Dura doesn't set or advise on rates."
+    end
+
     # L-1: these three are always shown together, in every view and export.
     def disclosure_lines
       [

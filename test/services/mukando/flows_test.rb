@@ -148,7 +148,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     confirm!(loan.disbursement, rudo) # $60 + $6 charge, never repaid
     Mukando::RecordPayout.call(group: group, user: chipo, month_index: 0, location_id: cash.id)
     error = assert_raises(Mukando::Error) { Mukando::RecordWriteOff.call(group: group, user: chipo, member_id: mem(group, rudo).id) }
-    assert_equal "A write-off can be recorded from January 05, 2027, when the share-out is worked out.", error.message
+    assert_equal "A write-off can be recorded from 5 Jan 2027, when the share-out is worked out.", error.message
     [ [ 2026, 12 ], [ 2027, 1 ] ].each_with_index do |month, i|
       at month
       pay_month!(group, chipo, i + 1, cash)
@@ -258,6 +258,6 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     group, users = mukando_group!(%w[Chipo Tsitsi])
     start_cycle!(group, users["Chipo"])
     error = assert_raises(Mukando::Error) { Mukando::FinaliseShareOut.call(group: group, user: users["Chipo"]) }
-    assert_equal "The share-out can be finalised from December 05, 2026.", error.message
+    assert_equal "The share-out can be finalised from 5 Dec 2026.", error.message
   end
 end

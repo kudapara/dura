@@ -26,7 +26,7 @@ require "time"
 require "socket"
 
 module Dura
-  VERSION = "1.2.0"
+  VERSION = "1.3.0"
   CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
   DEFAULT_URL = "https://dura.muchiround.com"
 
@@ -167,6 +167,7 @@ module Dura
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
       "loans" => "loans [--status pending|open|behind|closed|declined|cancelled] | loans ask AMOUNT --months N [PURPOSE] [--joint --into ENVELOPE] [--rate PERCENT] [--start YYYY-MM-DD] | loans approve LOAN [--note N] | loans decline LOAN [--note N] | loans cancel LOAN | loans repay LOAN [AMOUNT] [--from ENVELOPE] [--note N] | loans skip LOAN | loans reschedule LOAN MONTHS [--start YYYY-MM-DD] | loans forgive LOAN AMOUNT [--note N]  Loans from the piggy; another member approves before any cash moves",
       "loan" => "loan LOAN  One loan with its plan and history (LOAN: id or part of its purpose)",
+      "mukando" => "mukando [--group G] groups | show | position | rotation | book [--status S --kind K] | entry ID | places [add LABEL --holder MEMBER --kind cash|account | archive PLACE] | loans | loan LOAN | waiting | confirm ID | dispute ID NOTE | record contribution MEMBER --month N --into PLACE [--round A --savings A] | record payout --month N --from PLACE [AMOUNT] | record loan MEMBER AMOUNT --from PLACE [--check] | record repayment LOAN [AMOUNT] --into PLACE | record handover AMOUNT --from PLACE --to PLACE | record share-out MEMBER AMOUNT --from PLACE | record write-off MEMBER [--note N] | reverse ID [--note N] | swap MEMBER | swap accept|decline|cancel ID | keeper MEMBER | keeper accept|decline | share-out [finalise]  Savings groups: the keeper records, each member confirms; confirm, dispute, swap answers, keeper answers and finalise are people's own decisions",
       "move" => "move FROM TO AMOUNT [--note N]",
       "settle" => "settle DEBTOR CREDITOR [AMOUNT]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
@@ -836,6 +837,355 @@ module Dura
         emit(client.post(lpath(ref, "forgive"), { amount: amount, note: note }.compact)) do |l|
           say "✓ Forgave #{amount}.#{" Nothing is left: the loan is closed." if l["status"] == "closed"}"
           print_loan(l)
+        end
+      end
+
+      # --- Mukando (savings groups) ---------------------------------------------
+      #
+      # A group keeps its own book (no household): GROUP is --group ID|NAME,
+      # or your only group. Members, places and loans take an id or a unique
+      # part of the name. The keeper records; each member confirms what
+      # involves her. Confirming, disputing, answering a swap or keeper offer
+      # and finalising a share-out are the person's own decisions (people
+      # only): an agent never runs those on its own initiative.
+
+      def cmd_mukando
+        @mk_group_ref = nil
+        if (i = @argv.index("--group") || @argv.index("-g"))
+          @argv.delete_at(i)
+          @mk_group_ref = @argv.delete_at(i) || raise(UsageError, "--group needs a group id or name.")
+        elsif (i = @argv.index { |a| a.start_with?("--group=") })
+          @mk_group_ref = @argv.delete_at(i).split("=", 2).last
+        end
+        sub = @argv.shift || "groups"
+        case sub
+        when "groups", "list" then mk_groups
+        when "show", "group" then mk_show
+        when "position", "me" then mk_position
+        when "rotation", "months" then mk_rotation
+        when "book", "entries" then mk_book
+        when "entry" then mk_entry
+        when "places", "locations" then mk_places
+        when "loans" then mk_loans
+        when "loan" then mk_loan
+        when "waiting", "confirmations" then mk_waiting
+        when "confirm" then mk_decide("confirm")
+        when "dispute" then mk_decide("dispute")
+        when "record" then mk_record
+        when "reverse", "undo" then mk_reverse
+        when "swap" then mk_swap
+        when "keeper" then mk_keeper
+        when "share-out", "shareout" then mk_share_out
+        else raise UsageError, "Unknown mukando command: #{sub}. Run `dura help mukando`."
+        end
+      end
+
+      def mk_groups_list = @mk_groups_list ||= client.get("/mukando/groups")["data"]
+
+      def mk_group_id
+        @mk_group_id ||= begin
+          list = mk_groups_list
+          raise UsageError, "You're not in a savings group yet. Start or join one in the app." if list.empty?
+          if @mk_group_ref then match(list, @mk_group_ref, "group")["id"]
+          elsif list.size == 1 then list.first["id"]
+          else raise UsageError, "You're in several savings groups (#{list.map { |g| "#{g["id"]} #{g["name"]}" }.join(", ")}). Pick one with --group."
+          end
+        end
+      end
+
+      def mk(path = "") = "/mukando/groups/#{mk_group_id}#{path}"
+      def mk_home = @mk_home ||= client.get(mk)["data"]
+
+      def mk_member_id(ref) = match(mk_home["members"], ref, "member", name_key: "first_name")["id"]
+
+      def mk_place_id(ref)
+        return nil if ref.nil?
+        match(client.get(mk("/locations"))["data"], ref, "place", name_key: "label")["id"]
+      end
+
+      def mk_loan_id(ref)
+        loans = client.get(mk("/loans"))["data"].map { |l| l.merge("name" => l.dig("borrower", "first_name")) }
+        match(loans, ref, "loan")["id"]
+      end
+
+      def mk_entry_line(e)
+        where = [ e.dig("from_location", "label"), e.dig("to_location", "label") ].compact.join(" → ")
+        wait = e["waiting_on"].to_a.empty? ? "" : ", waiting for #{e["waiting_on"].map { |m| m["first_name"] }.join(" and ")}"
+        format("#%-6s %s  %-9s %s%s  [%s%s]", e["id"], e["occurred_on"], e["amount"], e["summary"], where.empty? ? "" : " (#{where})", e["status"], wait)
+      end
+
+      # L-1: the three always together, with the APR and Legal's warning.
+      def mk_print_loan(l)
+        say "##{l["id"]} #{l.dig("borrower", "first_name")}: #{l["state"]}, #{l["left_to_repay"]} left to repay by #{l["due_on"]}"
+        say "  Money lent #{l["money_lent"]} · Amount paid to borrower #{l["amount_paid_to_borrower"]} · Interest rate (flat) #{l["interest_rate_flat_bps"].to_i.zero? ? "0% (no interest)" : "#{l["interest_rate_flat"]}, about #{l["annual_equivalent"]} a year (APR)"}"
+        say "  #{l["rate_warning"]}" if l["rate_warning"]
+        say "  Total #{l["total"]}#{", repaid #{l["repaid"]}" if l["repaid_cents"].to_i.positive?}#{", #{l["repayments_waiting"]} waiting for confirmation" if l["repayments_waiting_cents"].to_i.positive?}"
+      end
+
+      def mk_print_write(d)
+        e = d["entry"]
+        say "✓ #{e["summary"]}: #{e["amount"]}  (entry ##{e["id"]})"
+        say(e["status"] == "confirmed" ? "  It counts now." : "  It counts once #{e["waiting_on"].map { |m| m["first_name"] }.join(" and ")} confirm#{"s" if e["waiting_on"].size == 1}.")
+        Array(d["locations"]).each { |l| mk_print_place(l) }
+        mk_print_loan(d["loan"]) if d["loan"]
+      end
+
+      def mk_print_place(l)
+        extra = []
+        extra << "#{l["waiting_change_cents"].positive? ? "+" : ""}#{l["waiting_change"]} waiting" if l["waiting_change_cents"].to_i.nonzero?
+        extra << "#{l["disputed_change_cents"].positive? ? "+" : ""}#{l["disputed_change"]} disputed" if l["disputed_change_cents"].to_i.nonzero?
+        say "  ##{l["id"]} #{l["label"]} (#{l["kind"]}, #{l.dig("holder", "first_name")}): #{l["balance"]}#{" (#{extra.join(", ")})" unless extra.empty?}#{" (put away)" if l["archived"]}"
+      end
+
+      def mk_print_position(p)
+        say "My position (#{p.dig("member", "first_name")})"
+        say "  Paid in #{p["paid_in"]}#{" (+#{p["paid_in_waiting"]} waiting)" if p["paid_in_waiting_cents"].to_i.positive?}#{" (#{p["paid_in_disputed"]} disputed)" if p["paid_in_disputed_cents"].to_i.positive?}"
+        say "  I owe #{p["owed"]}" if p["owed_cents"].to_i.positive?
+        say "  Confirming the waiting payment clears #{p["owed_cleared_by_confirming"]} of this." if p["owed_cleared_by_confirming_cents"].to_i.positive?
+        say "  My pot: month #{p["payout_month"]} (#{p["payout_due_on"]})#{", received #{p["payout_received"]}" if p["payout_received_cents"].to_i.positive?}" if p["payout_month"]
+        say "  Loans to repay #{p["loans_owed"]}" if p["loans_owed_cents"].to_i.positive?
+        line = p["share_out_if_ended_today"] or return
+        say(line["net_cents"].negative? ? "  If the cycle ended today, I'd still owe #{line["still_owes"]}." : "  Share-out if the cycle ended today: #{line["net"]}")
+      end
+
+      def mk_groups
+        emit(client.get("/mukando/groups")) do |list, body|
+          next say("No savings groups. Start or join one in the app.") if list.empty?
+          list.each do |g|
+            c = g["cycle"]
+            say "##{g["id"]} #{g["name"]}#{" (you keep the book)" if g.dig("you", "keeper")}: #{g["members_count"]} members, pool #{g.dig("pool", "total")}"
+            say(c ? "  Cycle #{c["number"]}, month #{c["current_month"] || "-"} of #{c["months"]}: #{c["contribution"]} a month on day #{g["contribution_day"]}" : "  No cycle running.")
+          end
+          waiting = body.dig("meta", "waiting_for_you").to_i
+          say "#{waiting} waiting for you to confirm: dura mukando waiting" if waiting.positive?
+        end
+      end
+
+      def mk_show
+        emit(client.get(mk)) do |g|
+          say "#{g["name"]}: keeper #{g.dig("keeper", "first_name")}, pool #{g.dig("pool", "total")}#{" (+#{g.dig("pool", "waiting")} waiting)" if g.dig("pool", "waiting_cents").to_i.nonzero?}"
+          say "Members: #{g["members"].map { |m| "#{m["first_name"]} (##{m["id"]})" }.join(", ")}"
+          if (m = g["this_month"])
+            say "This month (#{m["month"]}, #{m["due_on"]}): pot for #{m.dig("recipient", "first_name")} #{m["pot"]}, #{m["left_to_pay_out"]} to pay out"
+            m["members"].each { |r| say "  #{r.dig("member", "first_name")}: #{r["state"]}" }
+          end
+          mk_print_position(g["position"]) if g["position"]
+          say "Where the money is:"
+          g["locations"].each { |l| mk_print_place(l) }
+          Array(g.dig("cycle", "rules")).each { |r| say "  · #{r}" }
+          say "#{g["waiting_for_you"]} waiting for you to confirm: dura mukando waiting" if g["waiting_for_you"].to_i.positive?
+          say "#{g["disputed"]} disputed: reverse and record again" if g["disputed"].to_i.positive?
+        end
+      end
+
+      def mk_position = emit(client.get(mk("/position"))) { |p| mk_print_position(p) }
+
+      def mk_rotation
+        emit(client.get(mk("/rotation"))) do |r|
+          r["months"].each do |m|
+            paid = m["members"].select { |x| x["state"] == "paid" }.size
+            say "Month #{m["month"]} (#{m["due_on"]}): #{m.dig("recipient", "first_name")}, pot #{m["pot"]}#{", #{paid}/#{m["members"].size} paid" if m["due"]}"
+          end
+          r["swaps_waiting"].each { |s| say "  Swap ##{s["id"]}: #{s.dig("asked_by", "first_name")} asked #{s.dig("with", "first_name")}" }
+        end
+      end
+
+      def mk_book
+        query = {}
+        options do |o|
+          o.on("--status STATUS", "pending, confirmed, disputed, reversed") { |v| query[:status] = v }
+          o.on("--kind KIND") { |v| query[:kind] = v }
+          o.on("--page N") { |v| query[:page] = v }
+          o.on("--limit N") { |v| query[:per_page] = v }
+        end
+        emit(client.get(mk("/entries"), query)) do |rows|
+          next say("Nothing in the book yet.") if rows.empty?
+          rows.each { |e| say mk_entry_line(e) }
+        end
+      end
+
+      def mk_entry
+        emit(client.get(mk("/entries/#{arg!("entry id")}"))) do |e|
+          say mk_entry_line(e)
+          say "  Note: #{e["note"]}" if e["note"]
+          e["confirmations"].each { |c| say "  #{c.dig("member", "first_name")}: #{c["state"]}#{": #{c["note"]}" if c["note"]}" }
+        end
+      end
+
+      def mk_places
+        case @argv.first
+        when "add"
+          @argv.shift
+          body = {}
+          holder = nil
+          options do |o|
+            o.on("--holder MEMBER", "Who holds it") { |v| holder = v }
+            o.on("--kind KIND", "cash or account") { |v| body[:kind] = v }
+          end
+          body[:label] = @argv.join(" ")
+          @argv.clear
+          raise UsageError, "Give the place a label, like \"Rudo — EcoCash\"." if body[:label].empty?
+          raise UsageError, "Say who holds it: --holder MEMBER." unless holder
+          body[:kind] ||= "cash"
+          body[:holder_member_id] = mk_member_id(holder)
+          emit(client.post(mk("/locations"), body)) { |l| say "✓ Added:"; mk_print_place(l) }
+        when "archive"
+          @argv.shift
+          emit(client.post(mk("/locations/#{mk_place_id(arg!("place"))}/archive"))) { |l| say "✓ Put away:"; mk_print_place(l) }
+        else
+          emit(client.get(mk("/locations"))) do |list, body|
+            list.each { |l| mk_print_place(l) }
+            say "Pool total #{body.dig("meta", "pool_total")}"
+          end
+        end
+      end
+
+      def mk_loans
+        emit(client.get(mk("/loans"))) do |list|
+          next say("No loans.") if list.empty?
+          list.each { |l| mk_print_loan(l) }
+        end
+      end
+
+      def mk_loan
+        emit(client.get(mk("/loans/#{mk_loan_id(arg!("loan"))}"))) do |l|
+          mk_print_loan(l)
+          l["entries"].each { |e| say "  #{mk_entry_line(e)}" }
+        end
+      end
+
+      def mk_waiting
+        emit(client.get("/mukando/confirmations")) do |d|
+          say("Nothing is waiting for you.") if d["waiting_for_you"].empty? && d["disputed_in_groups_you_keep"].empty?
+          d["waiting_for_you"].each do |c|
+            say "Confirmation ##{c["id"]} (#{c.dig("group", "name")}): #{mk_entry_line(c["entry"])}"
+            mk_print_loan(c["loan"]) if c["loan"]
+          end
+          d["disputed_in_groups_you_keep"].each do |f|
+            say "Disputed (#{f.dig("group", "name")}): #{mk_entry_line(f["entry"])}"
+            f.dig("entry", "confirmations").each { |c| say "  #{c.dig("member", "first_name")}: #{c["note"]}" if c["note"] }
+          end
+        end
+      end
+
+      # People only: the person's own answer about money that moved.
+      def mk_decide(action)
+        id = arg!("confirmation id")
+        body = {}
+        if action == "dispute"
+          body[:note] = @argv.join(" ")
+          @argv.clear
+          raise UsageError, "Say what's wrong: dura mukando dispute ID \"I paid $100\"." if body[:note].empty?
+        end
+        emit(client.post("/mukando/confirmations/#{id}/#{action}", body)) do |d|
+          say(action == "confirm" ? "✓ Confirmed: #{d.dig("entry", "summary")}." : "✓ Disputed. The keeper will see what you said and put it right.")
+        end
+      end
+
+      def mk_record
+        kind = arg!("kind").tr("-", "_")
+        body = { kind: kind }
+        opts = {}
+        options do |o|
+          o.on("--month N", "Month of the cycle, from 1") { |v| body[:month] = v }
+          o.on("--into PLACE", "Where the money went") { |v| opts[:into] = v }
+          o.on("--from PLACE", "Where the money came from") { |v| opts[:from] = v }
+          o.on("--to PLACE", "Handover: where it went") { |v| opts[:to] = v }
+          o.on("--round AMOUNT", "Contribution: the round part") { |v| body[:round_amount] = v }
+          o.on("--savings AMOUNT", "Contribution: the savings part") { |v| body[:savings_amount] = v }
+          o.on("--date DATE", "When it happened (YYYY-MM-DD)") { |v| body[:occurred_on] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+          o.on("--check", "Loan: show the loan (rate lines, warning) without recording it") { body[:dry_run] = true }
+        end
+        case kind
+        when "contribution"
+          body[:member_id] = mk_member_id(arg!("member"))
+          body[:location_id] = mk_place_id(opts[:into] || raise(UsageError, "Say where the money is now: --into PLACE."))
+        when "payout"
+          body[:location_id] = mk_place_id(opts[:from] || raise(UsageError, "Say where it was paid from: --from PLACE."))
+          body[:amount] = @argv.shift if @argv.first
+        when "loan"
+          body[:member_id] = mk_member_id(arg!("member"))
+          body[:amount] = arg!("amount")
+          body[:location_id] = mk_place_id(opts[:from] || raise(UsageError, "Say where the money came from: --from PLACE."))
+        when "repayment"
+          body[:loan_id] = mk_loan_id(arg!("loan"))
+          body[:amount] = @argv.shift if @argv.first
+          body[:location_id] = mk_place_id(opts[:into] || raise(UsageError, "Say where the money is now: --into PLACE."))
+        when "handover"
+          body[:amount] = arg!("amount")
+          body[:from_location_id] = mk_place_id(opts[:from] || raise(UsageError, "Say where it came from: --from PLACE."))
+          body[:to_location_id] = mk_place_id(opts[:to] || raise(UsageError, "Say where it went: --to PLACE."))
+        when "share_out"
+          body[:member_id] = mk_member_id(arg!("member"))
+          body[:amount] = arg!("amount")
+          body[:location_id] = mk_place_id(opts[:from] || raise(UsageError, "Say where it was paid from: --from PLACE."))
+        when "write_off"
+          body[:member_id] = mk_member_id(arg!("member"))
+        else
+          raise UsageError, "Record what? contribution, payout, loan, repayment, handover, share-out or write-off."
+        end
+        raise UsageError, "Say which month: --month N." if %w[contribution payout].include?(kind) && body[:month].nil?
+        emit(client.post(mk("/entries"), body)) do |d|
+          if d["dry_run"]
+            say "Check the loan (nothing recorded yet):"
+            mk_print_loan(d["loan"])
+            say "  Record it: the same command without --check."
+          else
+            mk_print_write(d)
+          end
+        end
+      end
+
+      def mk_reverse
+        id = arg!("entry id")
+        note = nil
+        options { |o| o.on("--note NOTE", "Why") { |v| note = v } }
+        emit(client.post(mk("/entries/#{id}/reverse"), { note: note }.compact)) do |d|
+          say "✓ Reversed: #{d.dig("reversed", "summary")}. If something did happen, record it again."
+        end
+      end
+
+      def mk_swap
+        case (action = @argv.first)
+        when "accept", "decline", "cancel"
+          @argv.shift
+          emit(client.post(mk("/swaps/#{arg!("swap id")}/#{action}"))) do |s|
+            say({ "accepted" => "✓ Swapped: #{s.dig("asked_by", "first_name")} and #{s.dig("with", "first_name")} have changed months.",
+                  "declined" => "✓ You said no. Nothing changed.", "cancelled" => "✓ Swap request cancelled." }.fetch(s["status"], s["status"]))
+          end
+        else
+          emit(client.post(mk("/swaps"), { with_member_id: mk_member_id(arg!("member")) })) do |s|
+            say "✓ Asked #{s.dig("with", "first_name")} to swap months (swap ##{s["id"]}). Nothing changes until she agrees."
+          end
+        end
+      end
+
+      def mk_keeper
+        case (action = @argv.first)
+        when "accept", "decline"
+          @argv.shift
+          emit(client.post(mk("/keeper/#{action}"))) { |k| say "Keeper: #{k.dig("keeper", "first_name")}#{", offered to #{k.dig("keeper_offer", "first_name")}" if k["keeper_offer"]}" }
+        else
+          emit(client.post(mk("/keeper"), { member_id: mk_member_id(arg!("member")) })) do |k|
+            say "✓ Offered the book to #{k.dig("keeper_offer", "first_name")}. You stay the keeper until she accepts."
+          end
+        end
+      end
+
+      def mk_share_out
+        path = mk("/share_out")
+        body = if @argv.first == "finalise" then @argv.shift; client.post("#{path}/finalise") else client.get(path) end
+        emit(body) do |s|
+          say(s["final"] ? "Share-out of cycle #{s["cycle"]}: final (#{s["finalised_on"]})" : "Share-out of cycle #{s["cycle"]} if it ended today (#{s["ready"] ? "ready to finalise" : "final from #{s["ends_on"]}"})")
+          s["lines"].each do |l|
+            parts = [ "savings #{l["savings_in"]}", "charges #{l["share_of_charges"]}" ]
+            parts << "loans −#{l["loans_owed"]}" if l["loans_owed_cents"].to_i.positive?
+            parts << "written off #{l["written_off"]}" if l["written_off_cents"].to_i.positive?
+            parts << "write-off share −#{l["write_off_share"]}" if l["write_off_share_cents"].to_i.positive?
+            say "  #{l.dig("member", "first_name")}: #{l["net_cents"].negative? ? "still owes #{l["still_owes"]}" : l["net"]}  (#{parts.join(", ")})"
+          end
+          say "  Waiting for confirmation: #{s["entries_waiting"]} entries" if s["entries_waiting"].to_i.positive?
         end
       end
 

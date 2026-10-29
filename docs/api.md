@@ -2,7 +2,8 @@
 
 A JSON API for apps, scripts and AI agents. It does what a member does in the
 app: read the table, record spends, cash in, move cash, square up IOUs, count
-cash, scan receipts, borrow from the piggy, and undo. Every write goes through the same ledger
+cash, scan receipts, borrow from the piggy, keep a savings group's book
+(mukando), and undo. Every write goes through the same ledger
 services as the web app, so balances, IOUs, stamps and the live update on your
 partner's phone behave exactly the same.
 
@@ -102,11 +103,13 @@ it on its own retries.
 | 400 | `parameter_missing`, `bad_request` | Missing field, unparseable amount or date |
 | 401 | `unauthorized`, `invalid_credentials` | No/invalid/revoked token; wrong password |
 | 403 | `owner_only` | Owner-only action |
+| 403 | `keeper_only` | Mukando: only the group's keeper records, reverses, adds places and finalises |
 | 403 | `consent_required` | The account hasn't agreed to Dura's terms yet (or the text changed). Open `/consent` in a browser, then retry. `/me` and `/tokens` still work. |
-| 404 | `not_found`, `route_not_found` | Not in your household, or no such endpoint |
+| 404 | `not_found`, `route_not_found` | Not in your household (or savings group), or no such endpoint |
 | 409 | `idempotency_key_in_progress` | See above |
 | 409 | `arrangement_stale` | Envelope or group order: the envelopes (or groups) changed since you read them |
 | 422 | `ledger_error` | The ledger refused it ("Splits add up to $90 but you have $100 in cash.") |
+| 422 | `mukando_error` | A savings group's rules refused it ("The pool can lend $60 (savings and repayments only).") |
 | 422 | `invalid` | Validation failed (`details` per field) |
 | 422 | `idempotency_key_reused`, `not_editable` | See above / not a live spend |
 | 422 | `invalid_envelope_ids` | Envelope or group order: an id that isn't one of this household's active envelopes or groups |
@@ -308,6 +311,86 @@ line, you check and confirm. Nothing is deducted until you confirm.
 | PATCH | `/households/:hid/funding_sources/:id` | `name`; `archived: false` restores |
 | DELETE | `/households/:hid/funding_sources/:id` | Archive |
 
+### Mukando (savings groups)
+
+A savings group (mukando) keeps its **own book**: it never touches a
+household, an envelope or a pocket, so these paths live under `/mukando`, not
+`/households`, and someone who is only in a group can use them. A group is
+visible only through your own active membership; anything else is a `404`.
+Members are first names and member ids (`member_id`), never emails. Amounts
+are in the **group's** currency. Months are counted from 1. Every answer
+carries `meta.records_only`, Dura's words that it keeps the group's records
+and never holds or moves the money. Every write takes an `Idempotency-Key`.
+
+The **keeper** records; each member an entry involves **confirms** it (the
+contributor, the recipient, the borrower, both holders of a handover). An
+entry is `pending` until they all do, `disputed` if one disputes, and only
+`confirmed` entries count in balances; waiting money is always reported
+apart. Nothing is edited in place: the keeper reverses an entry and records
+it again. Refusals are `422 mukando_error` with a message for people; a
+keeper-only action by someone else is `403 keeper_only`.
+
+**People only.** Confirming, disputing, answering a swap, answering a keeper
+offer, recording a write-off and finalising a share-out are a person's own
+decisions. An agent never makes them on its own initiative.
+
+Starting a group, inviting, joining (each member ticks the group agreement
+herself), starting a cycle (the keeper ticks the loan-charge notice),
+leaving and the CSV export of your records are on the web only.
+
+| Method | Path | |
+|---|---|---|
+| GET | `/mukando/groups` | Your groups: rules of the running cycle (`cycle.rules` in plain words), `pool {total, waiting, disputed}`, `you {member_id, keeper}`; `meta.waiting_for_you` |
+| GET | `/mukando/groups/:gid` | The group home: `members`, `this_month`, `position`, `locations`, `loans`, `lendable`, `waiting_for_you`, `keeper_offer`, and for the keeper `disputed` |
+| GET | `/mukando/groups/:gid/position` | Your position: paid in (confirmed, waiting, disputed), owed, `owed_cleared_by_confirming`, your payout month, loans, `share_out_if_ended_today` with its breakdown |
+| GET | `/mukando/groups/:gid/rotation` | Every month: recipient, pot, paid out, each member's state (`paid`, `waiting`, `disputed`, `part`, `missing`, `not_due`); `swaps_waiting` |
+| GET | `/mukando/groups/:gid/entries` | The book, newest first. Filters: `status`, `kind`, `cycle`. Pages: `page`, `per_page` (max 100); `meta.total` |
+| GET | `/mukando/groups/:gid/entries/:id` | One entry with its `note` and `confirmations` (a dispute note shows to the keeper and to whoever wrote it) |
+| POST | `/mukando/groups/:gid/entries` | Keeper. `kind` and its fields (below), `occurred_on` (`YYYY-MM-DD`, default today), `note`. `201` with `entry`, the `locations` it moved and the `pool` |
+| POST | `/mukando/groups/:gid/entries/:id/reverse` | Keeper. `note`. The entry stops counting; record the right one again |
+| GET | `/mukando/groups/:gid/locations` | Where the money is: each place's confirmed `balance`, `waiting_change`, `disputed_change`; `meta.pool_total` (they add up to it). `?include_archived=true` |
+| POST | `/mukando/groups/:gid/locations` | Keeper. `holder_member_id`, `kind` (`cash` or `account`), `label` (a name like "Rudo — EcoCash"; full account, card or phone numbers and email addresses are refused; "…1234" is fine) |
+| POST | `/mukando/groups/:gid/locations/:id/archive` | Keeper. Puts away an empty place (past entries still name it) |
+| GET | `/mukando/groups/:gid/loans` | Pool loans. `?state=pending\|open\|repaid\|void` |
+| GET | `/mukando/groups/:gid/loans/:id` | The loan plus its `entries` |
+| GET | `/mukando/confirmations` | Across your groups: `waiting_for_you` (each with `id`, the `entry` and, for a loan, the `loan`) and, in groups you keep, `disputed_in_groups_you_keep` |
+| POST | `/mukando/confirmations/:id/confirm` | People only. Your own word that the money moved |
+| POST | `/mukando/confirmations/:id/dispute` | People only. `note` (required): what's wrong. The keeper sees it |
+| POST | `/mukando/groups/:gid/swaps` | `with_member_id`. Asks to swap payout months; nothing changes until she agrees |
+| POST | `/mukando/groups/:gid/swaps/:id/accept` | People only. The member asked (`/decline` too); the asker can `/cancel` |
+| POST | `/mukando/groups/:gid/keeper` | Keeper. `member_id`: offers her the book; you stay keeper until she accepts |
+| POST | `/mukando/groups/:gid/keeper/accept` | People only. The member offered; `/decline` says no (or, from the keeper, withdraws the offer) |
+| GET | `/mukando/groups/:gid/share_out` | Every member's line and how it is made up: "if the cycle ended today" while it runs (`ready` from the last day), the final lines and `payments` once closed |
+| POST | `/mukando/groups/:gid/share_out/finalise` | Keeper, people only. From the cycle's last day, when nothing is waiting and nobody still owes: the cycle closes and each member confirms what she received |
+
+Entry kinds for `POST /mukando/groups/:gid/entries`:
+
+| `kind` | Fields |
+|---|---|
+| `contribution` | `member_id`, `month`, `location_id` (where the money is now), `round_amount`, `savings_amount` (omit both: whatever is still unrecorded for that member and month) |
+| `payout` | `month`, `location_id` (paid from), `amount` (omit: the month's confirmed pot not yet paid out) |
+| `loan` | `member_id`, `amount`, `location_id`. `dry_run: true` answers `200 {dry_run, loan}` with the loan's figures and nothing saved: show it to the person first |
+| `repayment` | `loan_id`, `amount` (omit: everything left), `location_id` (where it went) |
+| `handover` | `amount`, `from_location_id`, `to_location_id` (both holders confirm) |
+| `share_out` | `member_id`, `location_id`, `amount`: re-recording a reversed share-out line after the cycle closed |
+| `write_off` | `member_id`, `note`: at share-out, what she still owes, let go by the group. Every other member must confirm it (people only) |
+
+- **Rules.** A cycle has one month per member; each member pays `round` to
+  that month's recipient and `savings` into the pool on the contribution
+  day. A missed payment shows as owed. There are no fines. The rules are
+  frozen for the cycle (`cycle.rules` says them in plain words).
+- **Pool loans.** Lent only from confirmed savings and repayments, never the
+  round money. One flat charge set by the cycle's rules (Dura never suggests
+  one), capped at the amount lent, due by the cycle's end; part payments any
+  time. Every loan carries `money_lent`, `amount_paid_to_borrower` and
+  `interest_rate_flat` (show them together), `annual_equivalent`, and above
+  5% a year `high_annual_rate: true` with `rate_warning`, Legal's words: show
+  them as they are.
+- **Share-out.** Each member gets back her savings plus a share of the loan
+  charges in proportion to what she saved, less anything she still owes. A
+  line below zero (`still_owes`) blocks finalising until she pays or a
+  write-off is agreed. The lines always add up to the pool.
+
 ## Objects
 
 **Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, archived,
@@ -335,6 +418,16 @@ cancelled_at, you_can {approve, decline, cancel, repay, forgive, skip, reschedul
 `schedule [{position, due_on, amount, paid, forgiven, outstanding (each with _cents)}]` and
 `history [{id, kind, at, by, amount(_cents), summary, note, entry_id}]`.
 
+**Mukando entry**: `id, kind, status ("pending" | "confirmed" | "disputed" | "reversed"), summary,
+amount(_cents), occurred_on, cycle, month, member {id, first_name}, from_location, to_location
+{id, label, kind}, loan_id, reverses_id, recorded_by, waiting_on [{id, first_name}]`; a contribution
+adds `round(_cents), savings(_cents)`; one entry adds `note, confirmations [{member, state, decided_at, note}]`.
+
+**Mukando loan**: `id, cycle, borrower, state ("pending" | "open" | "repaid" | "void"), money_lent(_cents),
+amount_paid_to_borrower(_cents), interest_rate_flat(_bps), annual_equivalent(_bps), high_annual_rate,
+rate_warning, charge(_cents), total(_cents), repaid(_cents), repayments_waiting(_cents),
+settled_from_share_out(_cents), left_to_repay(_cents), lent_on, due_on, past_due_date`.
+
 **IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),
@@ -347,5 +440,8 @@ lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_id
 - Send an `Idempotency-Key` on every write you might retry.
 - Show the `summary` and the new balances back to the person; don't recompute
   balances yourself.
+- Mukando: confirm, dispute, swap and keeper answers, write-offs and the
+  share-out are people's decisions. Show the person what is waiting; act
+  only on her answer for that one entry.
 - Never put a token in a URL, a chat message or a commit. Use one token per
   app or agent so each can be revoked alone.

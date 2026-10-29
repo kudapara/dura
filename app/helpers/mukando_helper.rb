@@ -6,7 +6,7 @@ module MukandoHelper
   # "Terms" linked to the Terms of Use section 4.
   def mukando_footer
     tag.footer(class: "mk-footer", id: "mukando-footer") do
-      safe_join([ "Dura only keeps your group's records. Your money stays with your members: Dura never holds or moves it. ",
+      safe_join([ "#{Mukando::RECORDS_ONLY} ",
         link_to("Terms", terms_path(anchor: TERMS_SECTION_4)) ])
     end
   end
@@ -15,7 +15,7 @@ module MukandoHelper
     group&.persisted? ? back_link(group.name, mukando_group_path(group)) : back_link("Mukando", mukando_root_path)
   end
 
-  def mukando_date(date) = l(date, format: "%-d %b %Y")
+  def mukando_date(date) = Mukando.format_date(date)
 
   # Month 2 (5 Dec 2026).
   def mukando_month(cycle, index)
@@ -61,13 +61,7 @@ module MukandoHelper
 
   # Rulings 5.7, P2 loan warning, word for word.
   def mukando_loan_warning(loan)
-    g = loan.group
-    tag.p(class: "note warn rate-warn mk-loan-warn", role: "note") do
-      "That's about #{::Loan.format_rate(loan.annual_equivalent_bps)} a year: #{g.format_money(loan.charge_cents)} on " \
-        "#{g.format_money(loan.principal_cents)}, repaid by #{mukando_date(loan.due_on)}. Zimbabwe's law limits interest on any loan, " \
-        "including in a savings group, to 5% a year at present. Interest above that can't be enforced, and the borrower can " \
-        "claim back what was paid above it for two years. The charge is your group's own rule. Dura doesn't set or advise on rates."
-    end
+    tag.p(loan.rate_warning, class: "note warn rate-warn mk-loan-warn", role: "note")
   end
 
   # C-11: factual words only (what was lent, what is left, the date).
