@@ -11,7 +11,7 @@ module Api
     #                                                she received (people only)
     #
     # A line below zero ("still owes") blocks finalising until she pays, or a
-    # write-off (POST entries kind=write_off) is agreed by every other member.
+    # write-off (POST entries kind=write_off) is agreed by the members who bear it.
     # Nothing about a debt is automated.
     class MukandoShareOutsController < MukandoController
       before_action :set_group

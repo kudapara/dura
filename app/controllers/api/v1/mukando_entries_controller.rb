@@ -18,7 +18,7 @@ module Api
     #   share_out      member_id, location_id, amount (re-recording a reversed
     #                  share-out line after the cycle closed)
     #   write_off      member_id, note (M19: what she still owes at share-out;
-    #                  every other member must agree)
+    #                  the members who bear it must agree)
     # All but write_off take occurred_on (YYYY-MM-DD, default today) and note.
     #
     # Nothing is edited in place (R24, D-8): a wrong or disputed entry is

@@ -100,7 +100,7 @@ class MukandoLoanAndShareOutTest < ApplicationSystemTestCase
     end
   end
 
-  test "F5: the share-out, a write-off every other member agrees to, finalising, and each member confirming what she received" do
+  test "F5: the share-out, a write-off the members who bear it agree to, finalising, and each member confirming what she received" do
     loan = Mukando::RecordLoan.call(group: @group, user: @chipo, member_id: mem(@group, @rudo).id, principal_cents: 6_000, location_id: @rudo_cash.id)
     confirm!(loan.disbursement, @rudo)
     confirm!(Mukando::RecordPayout.call(group: @group, user: @chipo, month_index: 0, location_id: @rudo_cash.id), @tsitsi)
@@ -121,11 +121,11 @@ class MukandoLoanAndShareOutTest < ApplicationSystemTestCase
       assert_selector "#mk-owing li", text: "She pays it."
       assert_selector "#mk-owing li", text: "The group lets it go."
       assert_button "Finalise the share-out", disabled: true
-      find("#mk-line-#{mem(@group, @chipo).id} summary").click
+      # M21 #3: on the ready screen every breakdown is open already.
       assert_selector "#mk-line-#{mem(@group, @chipo).id} .mk-breakdown .kv", text: /Share of the loan charges\s*\+\$2/
       fill_in "Note for the group (optional)", with: "Agreed at our meeting"
       click_on "Ask the group to write off $4 for Rudo"
-      assert_text "Recorded the write-off of $4 for Rudo. It counts once every other member has agreed."
+      assert_text "Recorded the write-off of $4 for Rudo. It counts once Tsitsi agrees."
       assert_selector "#mk-write-offs-waiting", text: "Waiting for Tsitsi"
       assert_selector "#mk-line-#{mem(@group, @rudo).id} summary", text: "Still owes $4"
     end
@@ -135,6 +135,7 @@ class MukandoLoanAndShareOutTest < ApplicationSystemTestCase
       visit mukando_group_path(@group)
       within("#mk-waiting .mk-confirm", text: "Write-off of what Rudo still owed") do
         assert_selector ".mk-write-off-explain", text: "Yours would go from $62 to $60."
+        assert_selector ".mk-effect .kv", text: /Rudo\s*owes \$4 → \$0/
         assert_text "Agreed at our meeting"
         click_on "I agree"
       end

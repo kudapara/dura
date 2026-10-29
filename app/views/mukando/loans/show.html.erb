@@ -7,10 +7,8 @@
   <%= flash_messages %>
   <%# L-1 + C-1: always together, then the P2 warning above 5% a year. %>
   <div class="card" id="mk-loan-terms">
-    <%= mukando_loan_disclosure(loan) %>
-    <div class="kv"><span>Charge (the group's rule)</span><b><%= gmoney(loan.charge_cents) %></b></div>
+    <%= mukando_loan_disclosure(loan, charge: true, lent_on: true) %>
     <div class="kv"><span>Total to repay</span><b><%= gmoney(loan.total_cents) %></b></div>
-    <div class="kv"><span>Lent on</span><b><%= mukando_date(loan.lent_on) %></b></div>
     <div class="kv"><span>Due by</span><b><%= mukando_date(loan.due_on) %></b></div>
   </div>
   <div class="card" id="mk-loan-balance">

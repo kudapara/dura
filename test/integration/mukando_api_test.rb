@@ -229,7 +229,7 @@ class MukandoApiTest < ActionDispatch::IntegrationTest
     assert_equal [ "Tsitsi", nil, true ], [ taken.dig("data", "keeper", "first_name"), taken.dig("data", "keeper_offer"), taken.dig("data", "you", "keeper") ]
   end
 
-  test "F5 by API: the share-out lines, a write-off every other member agrees to, finalise, receipts" do
+  test "F5 by API: the share-out lines, a loan write-off the other members agree to, finalise, receipts" do
     pay_month = lambda do |i|
       [ @chipo, @tsitsi, @rudo ].each { |u| e = contribute!(@group, @chipo, u, i, @cash); confirm!(e, u) if e.pending? }
     end
@@ -258,12 +258,12 @@ class MukandoApiTest < ActionDispatch::IntegrationTest
     assert_equal [ -400, 400, 6_600 ], lines["Rudo"].values_at("net_cents", "still_owes_cents", "loans_owed_cents")
     assert_equal 6_200, lines["Chipo"]["net_cents"]
     refused = api(:post, g("/share_out/finalise"), params: {})
-    assert_equal "Rudo still owes $4. Record what she pays, or a write-off everyone agrees to, first.", refused.dig("error", "message")
+    assert_equal "Rudo still owes $4. Record what she pays, or a write-off the group agrees to, first.", refused.dig("error", "message")
 
     off = api(:post, g("/entries"), params: { kind: "write_off", member_id: mid(@rudo), note: "Agreed at our meeting" })
     assert_response :created
     assert_equal [ "write_off", 400 ], off.dig("data", "entry").values_at("kind", "amount_cents")
-    assert_equal [ "Tsitsi" ], off.dig("data", "entry", "waiting_on").map { it["first_name"] }, "every other member; the keeper's own is implicit"
+    assert_equal [ "Tsitsi" ], off.dig("data", "entry", "waiting_on").map { it["first_name"] }, "a loan the pool lost comes off both other lines; the keeper's own is implicit"
     cid = api(:get, "/confirmations", as: "Tsitsi").dig("data", "waiting_for_you", 0, "id")
     api(:post, "/confirmations/#{cid}/confirm", as: "Tsitsi", params: {})
 

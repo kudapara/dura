@@ -18,14 +18,23 @@ module Mukando
   # The lines sum to the pool's cash for the cycle. A negative line is "still
   # owes $X": nothing is automated, and the keeper can't finalise until it is
   # settled (M19), either way:
-  #   (a) she pays: a repayment or a late contribution, recorded and confirmed;
-  #   (b) a write-off: the keeper records it and EVERY other active member
-  #       confirms it. Once confirmed, her line comes up to zero
-  #       (written_off_cents) and the same amount comes off the others'
-  #       positive lines in proportion to them, by largest remainder
-  #       (write_off_share_cents), so the lines still sum to the pool. A
-  #       write-off never counts for more than she still owes (if she pays
-  #       some afterwards, the others give up less).
+  #   (a) she pays: a loan repayment or a late round payment, recorded and
+  #       confirmed;
+  #   (b) a write-off the keeper records, agreed by the members who bear it.
+  #
+  # Who bears a write-off (M21, replacing M19's split):
+  #   - her own credits settle what she owes the POOL first (what is left on
+  #     her loans), then what she owes MEMBERS (round money for their
+  #     months), pro rata by largest remainder;
+  #   - the unpaid rest of each debt is borne by its creditor: round money
+  #     owed to a member comes off THAT member's line only; a pool debt comes
+  #     off the other members' positive lines in proportion, by largest
+  #     remainder.
+  # Once confirmed, her line comes up by written_off_cents (to zero for the
+  # whole of it) and each bearer's line goes down by write_off_share_cents,
+  # so the lines still sum to the pool. A write-off never counts for more
+  # than she still owes (if she pays some afterwards, the bearers give up
+  # less, in the same proportions).
   class ShareOut
     Line = Data.define(:member, :savings_in_cents, :interest_cents, :pot_due_cents, :round_due_in_cents,
       :loan_owed_cents, :round_owed_cents, :missed_savings_cents, :written_off_cents, :write_off_share_cents) do
@@ -36,18 +45,29 @@ module Mukando
       def to_h = super.except(:member).merge(member_id: member.id, net_cents: net_cents)
     end
 
+    # One thing a member owes at the share-out. creditor nil: the pool (what
+    # is left on her loans); otherwise the member whose month's round it is.
+    Debt = Data.define(:creditor, :month_index, :cents) do
+      def pool? = creditor.nil?
+    end
+
     attr_reader :cycle_book, :today
 
     # assume_confirmed: waiting write-off entries to count as if everyone had
     # confirmed them (to show each member what agreeing would mean).
-    def initialize(cycle_book, today = cycle_book.cycle.group.today, assume_confirmed: [])
-      @cycle_book, @today, @assume_confirmed = cycle_book, today, Array(assume_confirmed).map(&:id)
+    # assume_write_off: members whose whole debt counts as written off before
+    # anything is recorded (the keeper's preview on the share-out screen).
+    def initialize(cycle_book, today = cycle_book.cycle.group.today, assume_confirmed: [], assume_write_off: [])
+      @cycle_book, @today = cycle_book, today
+      @assume_confirmed = Array(assume_confirmed).map(&:id)
+      @assume_write_off = Array(assume_write_off).map(&:id)
     end
 
     # Write-offs recorded for this cycle that still stand, by status.
     def write_offs = cycle_book.entries.select { it.kind == "write_off" }
     def counted_write_offs = write_offs.select { it.confirmed? || @assume_confirmed.include?(it.id) }
     def waiting_write_offs = write_offs.select(&:waiting?)
+    def agreed_write_offs = write_offs.select(&:confirmed?)
 
     def cycle = cycle_book.cycle
 
@@ -59,15 +79,62 @@ module Mukando
     end
 
     def line_for(member) = lines.find { it.member.id == member.id }
+    def base_line_for(member) = base_lines.find { it.member.id == member.id }
     def total_cents = lines.sum(&:net_cents)
     def payable_lines = lines.select { it.net_cents.positive? }
+    def payable_cents = payable_lines.sum(&:net_cents)
     def owing_lines = lines.select { it.net_cents.negative? }
+    def owing_cents = owing_lines.sum(&:still_owes_cents)
 
     # What a member still owes, less a write-off already recorded for her
     # (waiting or confirmed): what a new write-off could cover.
     def write_off_room_cents(member)
-      base = base_lines.find { it.member.id == member.id } or return 0
-      [ [ -base.net_cents, 0 ].max - write_offs.select { it.member_id == member.id }.sum(&:amount_cents), 0 ].max
+      base = base_line_for(member) or return 0
+      [ base.still_owes_cents - write_offs.select { it.member_id == member.id }.sum(&:amount_cents), 0 ].max
+    end
+
+    # What she owes at the share-out, debt by debt (before any write-off):
+    # the pool (her loans), then round money by month, owed to its recipient.
+    def debts(member)
+      base = base_line_for(member) or return []
+      pool = base.loan_owed_cents.positive? ? [ Debt.new(creditor: nil, month_index: nil, cents: base.loan_owed_cents) ] : []
+      pool + round_owed[member.id].reject { |idx, _| my_months(member).include?(idx) }.map do |idx, cents|
+        Debt.new(creditor: participant(cycle.recipient(idx)&.id), month_index: idx, cents: cents)
+      end
+    end
+
+    # What her own credits leave unpaid of each debt: they settle the pool
+    # first, then the members pro rata (largest remainder). The unpaid parts
+    # sum to what she still owes.
+    def unpaid_debts(member)
+      base = base_line_for(member) or return []
+      pool, owed_to_members = debts(member).partition(&:pool?)
+      left = base.credits_cents
+      pool = pool.map { |d| paid = [ left, d.cents ].min; left -= paid; d.with(cents: d.cents - paid) }
+      paid = self.class.largest_remainder([ left, owed_to_members.sum(&:cents) ].min, owed_to_members.map(&:cents))
+      (pool + owed_to_members.each_with_index.map { |d, i| d.with(cents: d.cents - paid[i]) }).select { it.cents.positive? }
+    end
+
+    # Who gives up how much if `cents` of what she owes is written off
+    # (default: all of it): { member_id => cents }. Sums to `cents` unless a
+    # pool debt finds no positive line to come off.
+    def write_off_bearers(member, cents = base_line_for(member)&.still_owes_cents.to_i)
+      unpaid = unpaid_debts(member)
+      cents = [ cents, unpaid.sum(&:cents) ].min
+      return {} unless cents.positive?
+      parts = self.class.largest_remainder(cents, unpaid.map(&:cents))
+      sharing = base_lines.reject { it.member.id == member.id }
+      bearers = Hash.new(0)
+      unpaid.each_with_index do |debt, i|
+        next if parts[i].zero?
+        if debt.pool?
+          self.class.largest_remainder(parts[i], sharing.map { [ it.net_cents, 0 ].max })
+            .each_with_index { |c, j| bearers[sharing[j].member.id] += c }
+        else
+          bearers[debt.creditor.id] += parts[i]
+        end
+      end
+      bearers.select { |_, c| c.positive? }
     end
 
     # Before any write-off.
@@ -76,15 +143,14 @@ module Mukando
         members = cycle_book.participants
         savings = members.to_h { [ it.id, cycle_book.savings_in_cents(it.id) ] }
         interest = self.class.largest_remainder(interest_cents, members.map { savings[it.id] })
-        owed = members.to_h { [ it.id, cycle_book.round_owed_by_month(it.id, today) ] }
-        months = cycle_book.months.select { it.due_on <= today }
+        months = due_months
         members.each_with_index.map do |m, i|
-          my_months = months.select { it.recipient&.id == m.id }.map(&:index)
+          mine = my_months(m)
           Line.new(member: m, savings_in_cents: savings[m.id], interest_cents: interest[i],
-            pot_due_cents: months.select { my_months.include?(it.index) }.sum { it.pot_cents - it.paid_out_cents },
-            round_due_in_cents: owed.except(m.id).values.sum { |by_month| by_month.slice(*my_months).values.sum },
+            pot_due_cents: months.select { mine.include?(it.index) }.sum { it.pot_cents - it.paid_out_cents },
+            round_due_in_cents: round_owed.except(m.id).values.sum { |by_month| by_month.slice(*mine).values.sum },
             loan_owed_cents: cycle_book.loans_for(m.id).select(&:open?).sum(&:remaining_cents),
-            round_owed_cents: owed[m.id].reject { |idx, _| my_months.include?(idx) }.values.sum,
+            round_owed_cents: round_owed[m.id].reject { |idx, _| mine.include?(idx) }.values.sum,
             missed_savings_cents: cycle_book.savings_owed_cents(m.id, today), written_off_cents: 0, write_off_share_cents: 0)
         end
       end
@@ -104,17 +170,27 @@ module Mukando
     end
 
     private
+      def due_months = @due_months ||= cycle_book.months.select { it.due_on <= today }
+      def my_months(member) = due_months.select { it.recipient&.id == member.id }.map(&:index)
+      def participant(id) = cycle_book.participants.find { it.id == id }
+
+      def round_owed
+        @round_owed ||= cycle_book.participants.to_h { [ it.id, cycle_book.round_owed_by_month(it.id, today) ] }
+      end
+
       def apply_write_offs(base)
         forgiven = base.to_h do |line|
-          [ line.member.id, [ counted_write_offs.select { it.member_id == line.member.id }.sum(&:amount_cents), line.still_owes_cents ].min ]
+          counted = counted_write_offs.select { it.member_id == line.member.id }.sum(&:amount_cents)
+          counted = line.still_owes_cents if @assume_write_off.include?(line.member.id)
+          [ line.member.id, [ counted, line.still_owes_cents ].min ]
         end
-        total = forgiven.values.sum
-        return base if total.zero?
-        sharing = base.map { [ it.net_cents, 0 ].max }
-        shares = self.class.largest_remainder(total, sharing)
-        base.each_with_index.map do |line, i|
-          line.with(written_off_cents: forgiven[line.member.id], write_off_share_cents: shares[i])
+        return base if forgiven.values.sum.zero?
+        borne = Hash.new(0)
+        base.each do |line|
+          next unless forgiven[line.member.id].positive?
+          write_off_bearers(line.member, forgiven[line.member.id]).each { |id, c| borne[id] += c }
         end
+        base.map { it.with(written_off_cents: forgiven[it.member.id], write_off_share_cents: borne[it.member.id]) }
       end
 
       def earning_loans = cycle_book.loans.select { it.disbursement&.confirmed? }

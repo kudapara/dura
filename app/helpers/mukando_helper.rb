@@ -47,14 +47,36 @@ module MukandoHelper
     names.any? ? "Waiting for #{names.to_sentence}" : nil
   end
 
+  # M21: who agreed to a write-off (the keeper's own agreement is implicit).
+  def mukando_agreed_by(entry)
+    entry.confirmations.select(&:confirmed?).sort_by { [ it.decided_at, it.id ] }.map { it.member.display_name }.to_sentence
+  end
+
+  # M21 #4: what she'd pay, debt by debt: "a loan repayment" or "a late round
+  # payment to Chipo for month 2". debts: Mukando::ShareOut::Debt list.
+  def mukando_debt_words(debts)
+    loans, rounds = debts.partition(&:pool?)
+    words = loans.any? ? [ "a loan repayment" ] : []
+    rounds.group_by(&:creditor).each do |creditor, list|
+      months = list.map { it.month_index + 1 }.sort
+      words << "a late round payment to #{creditor&.display_name || "the recipient"} for #{"month".pluralize(months.size)} #{months.to_sentence}"
+    end
+    words.to_sentence(two_words_connector: " or ", last_word_connector: " or ")
+  end
+
   def mukando_location_options(locations, selected)
     options_for_select(locations.map { [ it.name, it.id ] }, selected)
   end
 
   # L-1 (R45): money lent, amount paid to the borrower and the flat rate,
   # always together; then Legal's P2 warning above 5.00% a year (C-1).
-  def mukando_loan_disclosure(loan)
-    lines = safe_join(loan.disclosure_lines.map { |k, v| tag.div(tag.span(k) + tag.b(v), class: "kv") })
+  # charge: true puts "Charge (the group's rule)" directly under the trio and
+  # lent_on: true adds "Lent on <date>" (M21 #6: loan check and loan page).
+  def mukando_loan_disclosure(loan, charge: false, lent_on: false)
+    pairs = loan.disclosure_lines
+    pairs += [ [ "Charge (the group's rule)", loan.group.format_money(loan.charge_cents) ] ] if charge
+    pairs += [ [ "Lent on", mukando_date(loan.lent_on) ] ] if lent_on
+    lines = safe_join(pairs.map { |k, v| tag.div(tag.span(k) + tag.b(v), class: "kv") })
     rows = tag.div(lines, class: "disclosure")
     loan.high_annual_rate? ? rows + mukando_loan_warning(loan) : rows
   end

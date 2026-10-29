@@ -17,6 +17,6 @@
   <% end %>
   <div class="kv total"><span><%= line.net_cents.negative? ? "Still owes" : "Share-out" %></span><b><%= g.format_money(line.net_cents.abs) %></b></div>
   <% if line.missed_savings_cents.positive? %>
-    <p class="small">Missed savings (<%= g.format_money(line.missed_savings_cents) %>) aren't taken off again: only savings actually paid in come back. There are no fines.</p>
+    <p class="small mk-missed-savings">Missed savings (<%= g.format_money(line.missed_savings_cents) %>) just don't come back. There's no other deduction and no fine.</p>
   <% end %>
 </div>

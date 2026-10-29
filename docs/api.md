@@ -373,7 +373,7 @@ Entry kinds for `POST /mukando/groups/:gid/entries`:
 | `repayment` | `loan_id`, `amount` (omit: everything left), `location_id` (where it went) |
 | `handover` | `amount`, `from_location_id`, `to_location_id` (both holders confirm) |
 | `share_out` | `member_id`, `location_id`, `amount`: re-recording a reversed share-out line after the cycle closed |
-| `write_off` | `member_id`, `note`: at share-out, what she still owes, let go by the group. Every other member must confirm it (people only) |
+| `write_off` | `member_id`, `note`: at share-out, what she still owes, let go by the group. The members who bear it confirm it (people only): round money she owes a member comes off that member's line; a loan the pool can't get back comes off the other positive lines in proportion |
 
 - **Rules.** A cycle has one month per member; each member pays `round` to
   that month's recipient and `savings` into the pool on the contribution

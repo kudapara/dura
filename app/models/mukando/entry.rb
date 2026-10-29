@@ -10,7 +10,7 @@ module Mukando
   #   share_out       from_location -> member   (cycle end, M8)
   #   reversal        undoes reverses_id; moves nothing itself
   #   write_off       what member still owes at share-out, forgiven by the
-  #                   group (M19); moves nothing, every other member confirms
+  #                   group (M19, M21); moves nothing; the members who bear it confirm
   #
   # Status: pending until every involved member confirms (R22, R23);
   # disputed if any disputes (flagged to the keeper, R24); reversed once the

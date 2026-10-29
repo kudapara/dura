@@ -30,8 +30,7 @@
       <%# Step 2 of a loan: the L-1 lines, and above 5% a year the P2 warning (C-1). %>
       <% loan = @loan_preview %>
       <h3 id="mk-loan-check">Check the loan to <%= loan.borrower_member.display_name %></h3>
-      <%= mukando_loan_disclosure(loan) %>
-      <div class="kv"><span>Charge (the group's rule)</span><b><%= gmoney(loan.charge_cents) %></b></div>
+      <%= mukando_loan_disclosure(loan, charge: true, lent_on: true) %>
       <div class="kv"><span>To repay by <%= mukando_date(loan.due_on) %></span><b><%= gmoney(loan.total_cents) %></b></div>
       <div class="kv"><span>From</span><b><%= @locations.find { it.id == @values[:location_id].to_i }&.label %></b></div>
       <p class="small">One charge, worked out now and never added to. Part payments any time before <%= mukando_date(loan.due_on) %>. There are no fines.

@@ -23,13 +23,16 @@
   <% when "share_out" %>
     <p class="small">Your share-out from the cycle. Saying yes confirms you received it.</p>
   <% when "write_off" %>
-    <%# M19: every other member agrees to a write-off, which comes off their share-outs. %>
+    <%# M21: the members who bear a write-off agree to it; each sees every line before and after. %>
     <% cycle_book = g.book.cycle(entry.cycle) %>
-    <% before = cycle_book.share_out.line_for(confirmation.member)&.net_cents.to_i %>
-    <% after = Mukando::ShareOut.new(cycle_book, assume_confirmed: [ entry ]).line_for(confirmation.member)&.net_cents.to_i %>
+    <% before_so = cycle_book.share_out %>
+    <% after_so = Mukando::ShareOut.new(cycle_book, assume_confirmed: [ entry ]) %>
+    <% before = before_so.line_for(confirmation.member)&.net_cents.to_i %>
+    <% after = after_so.line_for(confirmation.member)&.net_cents.to_i %>
     <p class="small mk-write-off-explain"><%= entry.member.display_name %> still owes <%= g.format_money(entry.amount_cents) %> at the share-out.
-      The keeper asks the group to let it go. If every member agrees, it comes off everyone else's share-out, in proportion to each share.
+      The keeper asks the members it would come off to let it go: round money she owes a member comes off that member's share-out, and a loan the pool can't get back comes off everyone else's, in proportion to each share.
       Yours would go from <%= g.format_money(before) %> to <%= g.format_money(after) %>. There are no fines either way.</p>
+    <%= render "mukando/share_outs/write_off_effect", before: before_so, after: after_so, me: confirmation.member %>
   <% end %>
   <% if entry.note.present? %><p class="small mk-said">Note: “<%= entry.note %>”</p><% end %>
   <% if entry.disputed? %><p class="small"><%= mukando_status(entry) %> Someone involved said it isn't right. The keeper will put it right.</p><% end %>

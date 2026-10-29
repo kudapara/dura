@@ -1,0 +1,14 @@
+<%# M21: every member's share-out line before and after a write-off, before anyone agrees.
+    before, after: Mukando::ShareOut; me: my member row. %>
+<% g = before.cycle.group %>
+<div class="mk-effect" role="table" aria-label="Share-outs before and after">
+  <div class="kv mk-effect-head" role="row"><span role="columnheader">Share-out</span><b role="columnheader">Now → if agreed</b></div>
+  <% before.lines.each do |line| %>
+    <% now, later = line.net_cents, after.line_for(line.member).net_cents %>
+    <% fmt = ->(c) { c.negative? ? "owes #{g.format_money(-c)}" : g.format_money(c) } %>
+    <div class="kv <%= "mk-effect-changed" if now != later %>" role="row" id="mk-effect-<%= line.member.id %>">
+      <span role="cell"><%= line.member.display_name %><%= " (you)" if line.member.id == me.id %></span>
+      <b role="cell"><% if now == later %><%= fmt.(now) %> <small class="role">no change</small><% else %><%= fmt.(now) %> → <%= fmt.(later) %><% end %></b>
+    </div>
+  <% end %>
+</div>

@@ -901,6 +901,16 @@ details.mk-share-today summary .role,details.mk-share-line summary .role{display
 details.mk-share-today[open] summary .role,details.mk-share-line[open] summary .role{text-decoration:none}
 .mk-share-line.owes{border-color:var(--neg)}
 .mk-share-line.owes summary b{color:var(--neg)}
+details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>summary.kv{border-bottom:0;padding-bottom:0}
+.mk-plan{margin-top:10px;padding-top:6px;border-top:1.5px solid var(--line-strong)}
+.mk-plan .small,.mk-write-off .small{margin:0 0 2px}
+.mk-written-off{margin:8px 0 0}
+.mk-write-off{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.mk-effect{margin:4px 0 10px}
+.mk-effect .kv b{text-align:right}
+.mk-effect-head{font-size:.78rem;color:var(--ink-soft)}
+.mk-effect-changed b{color:var(--ink)}
+.mk-short span,.mk-short b{color:var(--neg)}
 .mk-ways{padding-left:20px;margin:8px 0}
 .mk-ways li{margin:6px 0;line-height:1.4}
 .mk-write-off-form{margin-top:10px}

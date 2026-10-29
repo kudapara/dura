@@ -59,6 +59,10 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     assert_select ".disclosure .kv", text: /Amount paid to borrower\s*\$60/
     assert_select ".disclosure .kv", text: /Interest rate \(flat\)/
     assert_select ".mk-loan-warn[role=note]", text: p2("$60", "$6", "5 Jan 2027")
+    # M21 #6: the charge sits directly under the L-1 trio, then "Lent on".
+    assert_equal [ "Money lent", "Amount paid to borrower", "Interest rate (flat)", "Charge (the group's rule)", "Lent on" ],
+      css_select(".disclosure .kv span").map { it.text.strip }
+    assert_select ".disclosure .kv", text: /Lent on\s*10 Nov 2026/
 
     params[:record][:checked] = "1"
     assert_difference("Mukando::Loan.count", 1) { post mukando_group_record_path(@group), params: params }
@@ -68,6 +72,8 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     assert_select "body", text: /Recorded the \$60 loan to Rudo\. It counts once Rudo confirms it\./
     assert_select ".mk-pill", text: "Waiting for Rudo to confirm"
     assert_select ".mk-loan-warn", text: p2("$60", "$6", "5 Jan 2027")
+    assert_equal [ "Money lent", "Amount paid to borrower", "Interest rate (flat)", "Charge (the group's rule)", "Lent on" ],
+      css_select("#mk-loan-terms .disclosure .kv span").map { it.text.strip }
     assert_footer
 
     # C-1: the borrower's confirmation carries the lines and the warning.
@@ -205,7 +211,7 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     assert_select "#mk-share-today .mk-breakdown .kv", text: /Savings paid in/
   end
 
-  test "F5 on the web: the share-out preview, a negative line's two ways out, a write-off everyone agrees to, finalise, receipts" do
+  test "F5 on the web: the share-out preview, a negative line's two ways out, a write-off the group agrees to, finalise, receipts" do
     pay_month!(0)
     loan = Mukando::RecordLoan.call(group: @group, user: @chipo, member_id: mem(@group, @rudo).id, principal_cents: 6_000, location_id: @cash.id)
     confirm!(loan.disbursement, @rudo)
@@ -229,15 +235,27 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     assert_select "#mk-line-#{mem(@group, @rudo).id} .mk-breakdown .kv", text: /Left on her loan\s*−\$66/
     assert_select "#mk-owing h2", text: "Rudo still owes $4"
     assert_select "#mk-owing .mk-ways li", text: /She pays it\./
-    assert_select "#mk-owing .mk-ways li", text: /The group lets it go\..*every other member is asked to agree/
+    assert_select "#mk-way-pay", text: /records what she pays \(a loan repayment\) and she confirms it/
+    assert_select "#mk-owing .mk-ways li", text: /The group lets it go\..*a loan the pool can't get back comes off everyone else's.*she isn't asked/m
+    # M21 #2: no net "Share-out total"; what is payable, what the pool holds, and the gap.
+    assert_select "#mk-share-totals", text: /Share-out total/, count: 0
+    assert_select "#mk-share-totals .kv", text: /Payable to members\s*\$124/
+    assert_select "#mk-share-totals .kv", text: /The pool holds\s*\$120/
+    assert_select "#mk-short", text: /Short by \$4: what Rudo still owes/
+    assert_select "#mk-rounding", text: /Cents are rounded so the lines add up exactly/
+    assert_select "#mk-round-explained", text: "The round: the part of each payment that goes to that month's recipient."
+    assert_select ".hint", text: /plus any money still owed to her/
+    # M21: before anyone agrees, every line before and after.
+    assert_select "#mk-write-off-preview-#{mem(@group, @rudo).id} #mk-effect-#{mem(@group, @chipo).id}", text: /\$62 → \$60/
+    assert_select "#mk-write-off-preview-#{mem(@group, @rudo).id} #mk-effect-#{mem(@group, @rudo).id}", text: /owes \$4 → \$0/
     assert_select "#mk-finalise .mk-blockers li", text: "Someone still owes (see above)."
     post mukando_group_share_out_path(@group)
     follow_redirect!
-    assert_select "body", text: /Rudo still owes \$4\. Record what she pays, or a write-off everyone agrees to, first\./
+    assert_select "body", text: /Rudo still owes \$4\. Record what she pays, or a write-off the group agrees to, first\./
 
     post write_off_mukando_group_share_out_path(@group), params: { member_id: mem(@group, @rudo).id, note: "Agreed at our meeting" }
     follow_redirect!
-    assert_select "body", text: /Recorded the write-off of \$4 for Rudo\. It counts once every other member has agreed\./
+    assert_select "body", text: /Recorded the write-off of \$4 for Rudo\. It counts once Tsitsi agrees\./
     assert_select "#mk-write-offs-waiting", text: /\$4 for Rudo: Waiting for Tsitsi/
 
     sign_in_as @rudo
@@ -245,6 +263,8 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     sign_in_as @tsitsi
     get mukando_group_path(@group)
     assert_select "#mk-waiting .mk-write-off-explain", text: /Yours would go from \$62 to \$60\./
+    assert_select "#mk-waiting .mk-effect .kv", text: /Chipo\s*\$62 → \$60/
+    assert_select "#mk-waiting .mk-effect .kv", text: /Tsitsi \(you\)\s*\$62 → \$60/
     assert_select "#mk-waiting button", text: "I agree"
     patch mukando_confirmation_path(Mukando::Notices.waiting_for(@tsitsi).first), params: { decision: "confirm" }
 
@@ -252,6 +272,13 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     get mukando_group_share_out_path(@group)
     assert_select "#mk-line-#{mem(@group, @rudo).id} summary b", text: "$0"
     assert_select "#mk-line-#{mem(@group, @tsitsi).id} .mk-breakdown .kv", text: /Share of a write-off\s*−\$2/
+    assert_select "#mk-share-totals .mk-written-off", text: "$4 written off for Rudo, agreed by Tsitsi and Chipo."
+    assert_select "#mk-line-#{mem(@group, @rudo).id} .mk-written-off", text: "$4 written off, agreed by Tsitsi and Chipo."
+    assert_select "#mk-short", count: 0
+    # M21 #3: open by default on the ready screen, with the payment plan finalising will record.
+    assert_select "details.mk-share-line[open]", count: 3
+    assert_select "#mk-plan-#{mem(@group, @tsitsi).id} .kv", text: /Chipo cash → Tsitsi\s*\$60/
+    assert_select "#mk-plan-#{mem(@group, @rudo).id}", count: 0
     assert_select "#mk-finalise button:not([disabled])", text: "Finalise the share-out"
     post mukando_group_share_out_path(@group)
     follow_redirect!
@@ -265,6 +292,34 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     patch mukando_confirmation_path(Mukando::Notices.waiting_for(@tsitsi).first), params: { decision: "confirm" }
     get mukando_group_share_out_path(@group)
     assert_select "#mk-line-#{mem(@group, @tsitsi).id} .mk-pill", text: "Received"
+  end
+
+  test "M21 on the web: Rudo's unpaid round money to Chipo; option 1 names it, only Chipo bears the write-off" do
+    pay_month!(0)
+    confirm!(Mukando::RecordPayout.call(group: @group, user: @chipo, month_index: 0, location_id: @cash.id), @tsitsi)
+    travel_to Time.zone.local(2026, 12, 5, 12)
+    [ @chipo, @tsitsi ].each { |u| contribute!(@group, @chipo, u, 1, @cash).then { confirm!(it, u) if it.pending? } }
+    confirm!(contribute!(@group, @chipo, @rudo, 1, @cash, round_cents: 0, savings_cents: 2_000), @rudo) # misses Chipo's round
+    Mukando::RecordPayout.call(group: @group, user: @chipo, month_index: 1, location_id: @cash.id)
+    travel_to Time.zone.local(2027, 1, 5, 12)
+    pay_month!(2)
+    confirm!(Mukando::RecordPayout.call(group: @group, user: @chipo, month_index: 2, location_id: @cash.id), @rudo)
+
+    sign_in_as @chipo
+    get mukando_group_share_out_path(@group)
+    assert_select "#mk-line-#{mem(@group, @rudo).id} summary b", text: "Still owes $40"
+    assert_select "#mk-way-pay", text: /records what she pays \(a late round payment to Chipo for month 2\) and she confirms it/
+    assert_select "#mk-short", text: /Short by \$40: what Rudo still owes/
+    assert_select "#mk-write-off-preview-#{mem(@group, @rudo).id} #mk-effect-#{mem(@group, @tsitsi).id}", text: /no change/
+    assert_select "#mk-write-off-preview-#{mem(@group, @rudo).id} #mk-effect-#{mem(@group, @chipo).id}", text: /\$160 → \$120/
+
+    post write_off_mukando_group_share_out_path(@group), params: { member_id: mem(@group, @rudo).id }
+    follow_redirect!
+    assert_select "body", text: /Recorded the write-off of \$40 for Rudo\. Only you bear it, so it counts now\./
+    assert_empty Mukando::Notices.waiting_for(@tsitsi), "Tsitsi bears nothing, so she isn't asked"
+    assert_select "#mk-line-#{mem(@group, @rudo).id} .mk-written-off", text: "$40 written off, agreed by Chipo."
+    assert_select "#mk-line-#{mem(@group, @chipo).id} summary b", text: "$120"
+    assert_select "#mk-line-#{mem(@group, @tsitsi).id} summary b", text: "$60"
   end
 
   test "M12: the keeper hands the book over; the new keeper accepts" do

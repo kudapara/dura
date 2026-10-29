@@ -98,7 +98,7 @@ dura mukando record loan rudo 60 --from "chipo cash" --check           # the rat
 dura mukando record loan rudo 60 --from "chipo cash"
 dura mukando record repayment rudo 20 --into "chipo cash"
 dura mukando record handover 200 --from "chipo cash" --to ecocash      # both holders confirm
-dura mukando record write-off rudo --note "Agreed at our meeting"      # every other member must agree
+dura mukando record write-off rudo --note "Agreed at our meeting"      # the members who bear it must agree
 dura mukando reverse 41 --note "Wrong amount"                           # then record it again
 dura mukando keeper tsitsi                                              # offer the book; she accepts
 dura mukando share-out [finalise]                                       # finalise: from the last day
