@@ -44,7 +44,8 @@
       <% end %>
       <%= sheet_link "Change it", mukando_group_record_path(group, kind: "loan", record: @values.except(:checked)), class: "btn full" %>
     <% else %>
-    <%= form_with url: mukando_group_record_path(group), scope: :record, data: { turbo_frame: "_top", controller: "mk-record" } do %>
+    <%# A loan's first step renders the check page (no redirect), so it leaves Turbo. %>
+    <%= form_with url: mukando_group_record_path(group), scope: :record, data: { turbo_frame: "_top", controller: "mk-record", turbo: (false if @kind == "loan") }.compact do %>
       <%= hidden_field_tag :kind, @kind %>
       <% sym = group.currency_symbol %>
       <% who_name = nil %>
