@@ -29,7 +29,7 @@
       <details class="card mk-share-line <%= "owes" if line.net_cents.negative? %>" id="mk-line-<%= line.member.id %>" <%= "open" if @ready || line.net_cents.negative? %>>
         <summary class="kv"><span><%= line.member.display_name %><%= " (you)" if mine %><small class="role">How it's made up</small></span>
           <b><%= line.net_cents.negative? ? "Still owes #{gmoney(line.still_owes_cents)}" : gmoney(line.net_cents) %></b></summary>
-        <%= render "mukando/share_outs/breakdown", line: line, mine: mine %>
+        <%= render "mukando/share_outs/breakdown", line: line, share_out: @share_out, mine: mine %>
         <% @share_out.agreed_write_offs.select { it.member_id == line.member.id }.each do |w| %>
           <p class="small mk-written-off"><%= gmoney(line.written_off_cents) %> written off, agreed by <%= mukando_agreed_by(w) %>.</p>
         <% end %>

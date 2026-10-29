@@ -345,7 +345,7 @@ leaving and the CSV export of your records are on the web only.
 | GET | `/mukando/groups/:gid/position` | Your position: paid in (confirmed, waiting, disputed), owed, `owed_cleared_by_confirming`, your payout month, loans, `share_out_if_ended_today` with its breakdown |
 | GET | `/mukando/groups/:gid/rotation` | Every month: recipient, pot, paid out, each member's state (`paid`, `waiting`, `disputed`, `part`, `missing`, `not_due`); `swaps_waiting` |
 | GET | `/mukando/groups/:gid/entries` | The book, newest first. Filters: `status`, `kind`, `cycle`. Pages: `page`, `per_page` (max 100); `meta.total` |
-| GET | `/mukando/groups/:gid/entries/:id` | One entry with its `note` and `confirmations` (a dispute note shows to the keeper and to whoever wrote it) |
+| GET | `/mukando/groups/:gid/entries/:id` | One entry with its `note` and `confirmations`. The entry `note` shows to the keeper, the member who recorded it and the members asked to confirm it (`null` for everyone else); a dispute note shows to the keeper and to whoever wrote it |
 | POST | `/mukando/groups/:gid/entries` | Keeper. `kind` and its fields (below), `occurred_on` (`YYYY-MM-DD`, default today), `note`. `201` with `entry`, the `locations` it moved and the `pool` |
 | POST | `/mukando/groups/:gid/entries/:id/reverse` | Keeper. `note`. The entry stops counting; record the right one again |
 | GET | `/mukando/groups/:gid/locations` | Where the money is: each place's confirmed `balance`, `waiting_change`, `disputed_change`; `meta.pool_total` (they add up to it). `?include_archived=true` |

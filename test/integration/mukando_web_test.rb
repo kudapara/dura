@@ -50,9 +50,15 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
       post mukando_groups_path, params: { group: details }
     end
     assert_response :success
-    text = Mukando.consent_text(group_name: "Book club savers", keeper_name: "Nyasha")
+    text = Mukando.consent_text(group_name: "Book club savers", keeper_name: "Nyasha", version: Mukando::GROUP_START_CONSENT_VERSION)
+    assert_select "h1", "Start Book club savers"
     assert_select "label.tick", text: text["checkbox"]
-    assert_select "#mukando-agree li", text: /Group records are never sent to AI\./
+    assert_select "#mukando-agree li", text: /\AAs keeper, you record entries for the group\./
+    assert_select "#mukando-agree li", text: /\ADura never sends group records to AI\./
+    assert_select "#mukando-agree p", text: /\AYou're starting Book club savers/
+    assert_select "#mukando-agree a", "Change the details"
+    assert_select "input[type=submit][value=?]", "Agree and start the group"
+    assert_not_includes response.body, "invited you"
     assert_footer
 
     post mukando_groups_path, params: { group: details, confirming: "1" }
@@ -65,7 +71,7 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     assert_equal [ "ZAR", "R", 5 ], [ group.currency_code, group.currency_symbol, group.contribution_day ]
     assert_equal Consent::TERMS_VERSION, group.closed_circle_version
     assert_equal nyasha.id, group.keeper.user_id
-    assert_equal Mukando::GROUP_CONSENT_VERSION, group.keeper.consent_version
+    assert_equal Mukando::GROUP_START_CONSENT_VERSION, group.keeper.consent_version
     assert nyasha.reload.memberships.none?, "no household is made"
 
     follow_redirect!

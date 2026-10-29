@@ -20,7 +20,7 @@ mukando:
     • Members of %{group} will see your contributions, payouts, loans from the pool, repayments, payout turn and share-out, and any of the group's money you hold and where. They see you by first name. They never see your email address, your households or your private pocket.
     • Some members may live outside Zimbabwe, so your group records may be seen from other countries.
     • The keeper records entries for the group. You'll be asked to confirm or dispute every entry that involves you.
-    • Group records are never sent to AI.
+    • Dura never sends group records to AI. Members can read the group's book in Dura's app and with their own Dura access, for example in a tool or AI assistant they choose.
     • If you leave, withdraw this agreement or close your account, your past entries stay in the group's book so the members can settle what's owed. Once your cycle has closed, your name in them becomes "Former member".
     • You can withdraw this agreement at any time, free, by writing to privacy@muchiround.com, or by closing your Dura account. After that, nothing new is recorded about you, except what's needed to settle the cycle you're in.
   checkbox: "I agree that Kudapara Pty Ltd may store my records in %{group} and show them to its members, including members outside Zimbabwe, as described above and in the Privacy Notice (version 1.2), section 6A. I accept section 4 of the Terms of Use (version 1.1)."

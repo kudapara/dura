@@ -21,7 +21,7 @@ class MukandoGroupTest < ActiveSupport::TestCase
       assert_equal Consent::TERMS_VERSION, group.closed_circle_version
       assert_equal Time.current, group.closed_circle_confirmed_at
       assert group.keeper?(chipo)
-      assert_equal Mukando::GROUP_CONSENT_VERSION, group.keeper.consent_version
+      assert_equal Mukando::GROUP_START_CONSENT_VERSION, group.keeper.consent_version, "rulings 5.3A: the starter's own text"
       assert_equal [ chipo ], group.members.map(&:user)
     end
 

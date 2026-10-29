@@ -73,6 +73,23 @@ class MukandoLegalAndClosureTest < ActiveSupport::TestCase
     assert_match(/\AChipo invited you to Sisters circle, a savings group kept on Dura\./, copy["body"])
     assert_match(/may store my records in Sisters circle/, copy["checkbox"])
     assert_equal "Agree and join", copy["button"]
+    assert_match(/^• Dura never sends group records to AI\. Members can read the group's book/, copy["body"], "rulings 5.9 edit 1")
+  end
+
+  test "C-5 / rulings 5.3A: the person who starts a group stores the start id, time and IP; her copy is the start text" do
+    travel_to Time.zone.local(2026, 11, 2, 9)
+    nyasha = create_user("Nyasha")
+    group = Mukando::CreateGroup.call(user: nyasha, name: "Market traders", contribution_day: 5, closed_circle: true, group_consent: true, ip: "196.27.1.11")
+    keeper = group.keeper
+    assert_equal [ "dura-mukando-start-2026-10-29", Time.current, "196.27.1.11" ], [ keeper.consent_version, keeper.consented_at, keeper.consent_ip ]
+    copy = keeper.consent_copy
+    assert_equal [ "Start Market traders", "Agree and start the group", "Change the details" ], copy.values_at("heading", "button", "decline")
+    assert_match(/\AYou're starting Market traders, a savings group kept on Dura, and you'll be its keeper\./, copy["body"])
+    assert_no_match(/invited you/, copy["body"])
+    assert_equal Mukando.consent_text(group_name: "Market traders", keeper_name: "x")["checkbox"], copy["checkbox"], "the checkbox is 5.3's, word for word"
+    assert_not Mukando::Member.new(keeper.attributes.except("id").merge("consent_version" => "dura-consent-2026-10-29")).valid?
+  ensure
+    travel_back
   end
 
   # --- C-6: withdrawal mid-cycle ------------------------------------------------------
@@ -145,6 +162,25 @@ class MukandoLegalAndClosureTest < ActiveSupport::TestCase
     assert rudo.reload.pseudonymised?
     assert_equal "Former member 3", rudo.display_name
     assert rudo.left_at.present?
+    assert_equal "Former member 3 — cash", rudo_cash.reload.label, "C-12 (h): her name goes from the places she held"
+    assert_equal "Chipo — cash", cash.reload.label
+  end
+
+  test "rulings 5.3A / C-6: a keeper alone in her group who withdraws by privacy@ takes the group and its book with her" do
+    nyasha = create_user("Nyasha")
+    group = Mukando::CreateGroup.call(user: nyasha, name: "Just me", contribution_day: 5, closed_circle: true, group_consent: true)
+    location!(group, nyasha, nyasha, "Nyasha — cash")
+    require "rake"
+    Rails.application.load_tasks unless Rake::Task.task_defined?("mukando:withdraw")
+    out = capture_io do
+      ENV["MEMBER_ID"] = group.keeper.id.to_s
+      Rake::Task["mukando:withdraw"].execute
+    ensure
+      ENV.delete("MEMBER_ID")
+    end.first
+    assert_match(/"group_deleted":true/, out)
+    assert_not Mukando::Group.exists?(group.id)
+    assert_not Mukando::Location.exists?(group_id: group.id)
   end
 
   test "C-6: withdrawing core consent (closing the account) withdraws every group consent" do

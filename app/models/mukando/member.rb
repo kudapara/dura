@@ -14,6 +14,8 @@ module Mukando
 
     validates :position, numericality: { only_integer: true, greater_than: 0 }
     validates :consent_version, :consented_at, :joined_at, presence: true
+    # C-5 / rulings 5.3A: a joiner's id or the starter's id, nothing else.
+    validates :consent_version, inclusion: { in: Mukando::GROUP_CONSENT_VERSIONS }
 
     # Joined, not left, not withdrawn, not pseudonymised: may act, may be
     # recorded for, is in the next cycle.
@@ -38,9 +40,27 @@ module Mukando
 
     # leave: false keeps her in a running cycle (closure mid-cycle, C-6) so
     # the keeper can still record what settles it.
+    #
+    # C-12 (h): place labels are free text and often carry the holder's
+    # first name ("Rudo — EcoCash"), so her name goes from the labels of the
+    # places she held too ("Former member 3 — EcoCash"). Written with
+    # update_columns: the pseudonym's digits must not trip the 5.8 rule.
     def pseudonymise!(now: Time.current, leave: true)
-      update!(user_id: nil, pseudonym: "Former member #{position}", pseudonymised_at: now,
-        left_at: leave ? (left_at || now) : left_at)
+      transaction do
+        scrub_place_labels!(user&.display_name, "Former member #{position}")
+        update!(user_id: nil, pseudonym: "Former member #{position}", pseudonymised_at: now,
+          left_at: leave ? (left_at || now) : left_at)
+      end
     end
+
+    private
+      def scrub_place_labels!(name, pseudonym)
+        return if name.blank?
+        word = /(?<![[:alnum:]])#{Regexp.escape(name)}(?![[:alnum:]])/i
+        Mukando::Location.where(holder_member_id: id).find_each do |place|
+          scrubbed = place.label.gsub(word, pseudonym)
+          place.update_columns(label: scrubbed, updated_at: Time.current) if scrubbed != place.label
+        end
+      end
   end
 end

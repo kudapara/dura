@@ -58,7 +58,10 @@ module Mukando
       @swaps_for_me = @cycle ? @cycle.swaps.pending.where(with_member: me).includes(asked_by_member: :user).to_a : []
       @offer_for_me = group.keeper_offer_member_id == me.id
       @loans = @cycle_book ? @cycle_book.loans.reject(&:void?) : []
-      @share_out_line = @cycle_book.share_out.line_for(me) if @position
+      if @position
+        @share_out = @cycle_book.share_out
+        @share_out_line = @share_out.line_for(me)
+      end
     end
 
     private

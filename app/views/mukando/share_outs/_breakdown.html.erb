@@ -1,13 +1,16 @@
 <%# How one share-out line is made up (M8, M19; M20 #3). line: a Mukando::ShareOut::Line. %>
 <% g = group %>
+<% so = local_assigns[:share_out] %>
+<% off_by = so ? so.write_off_bearer_members(line.member).map(&:display_name) : [] %>
+<% owed_to = so ? so.round_creditors(line.member).map(&:display_name) : [] %>
 <% rows = [
   [ "Savings paid in", line.savings_in_cents, :+ ],
   [ "Share of the loan charges", line.interest_cents, :+ ],
   [ "Pot still due to #{local_assigns[:mine] ? "you" : line.member.display_name}", line.pot_due_cents, :+ ],
   [ "Round money others still owe #{local_assigns[:mine] ? "you" : "her"}", line.round_due_in_cents, :+ ],
-  [ "Written off by the group", line.written_off_cents, :+ ],
+  [ off_by.any? ? "Written off by #{off_by.to_sentence}" : "Written off by the group", line.written_off_cents, :+ ],
   [ "Left on #{local_assigns[:mine] ? "your" : "her"} loan", line.loan_owed_cents, :- ],
-  [ "Round money #{local_assigns[:mine] ? "you" : "she"} still owe#{"s" unless local_assigns[:mine]} others", line.round_owed_cents, :- ],
+  [ "Round money #{local_assigns[:mine] ? "you" : "she"} still owe#{"s" unless local_assigns[:mine]} #{owed_to.one? ? owed_to.first : "others"}", line.round_owed_cents, :- ],
   [ "Share of a write-off", line.write_off_share_cents, :- ]
 ] %>
 <div class="mk-breakdown">

@@ -3,7 +3,7 @@
 <% g = entry.group %>
 <div class="card mk-confirm" id="<%= dom_id(confirmation) %>">
   <% if local_assigns[:show_group] %><p class="small mk-group-name"><%= link_to g.name, mukando_group_path(g) %></p><% end %>
-  <p class="mk-what"><b><%= entry.label %></b>: <%= g.format_money(entry.amount_cents) %></p>
+  <p class="mk-what"><b><%= entry.kind == "write_off" ? "Write-off of what #{entry.member.display_name} still owes" : entry.label %></b>: <%= g.format_money(entry.amount_cents) %></p>
   <p class="small">
     <%= mukando_date(entry.occurred_on) %><%= " · #{mukando_where(entry)}" if mukando_where(entry) %>
     · recorded by <%= entry.recorded_by_member.display_name %>
@@ -29,8 +29,10 @@
     <% after_so = Mukando::ShareOut.new(cycle_book, assume_confirmed: [ entry ]) %>
     <% before = before_so.line_for(confirmation.member)&.net_cents.to_i %>
     <% after = after_so.line_for(confirmation.member)&.net_cents.to_i %>
+    <% rules = before_so.write_off_rules_for(entry.member, confirmation.member) %>
     <p class="small mk-write-off-explain"><%= entry.member.display_name %> still owes <%= g.format_money(entry.amount_cents) %> at the share-out.
-      The keeper asks the members it would come off to let it go: round money she owes a member comes off that member's share-out, and a loan the pool can't get back comes off everyone else's, in proportion to each share.
+      <% if rules.include?(:pool) %>This was a loan from the pool, so it comes off everyone else's share in proportion.<% end %>
+      <% if rules.include?(:round) %>This is round money she owes you, so it comes off your share only.<% end %>
       Yours would go from <%= g.format_money(before) %> to <%= g.format_money(after) %>. There are no fines either way.</p>
     <%= render "mukando/share_outs/write_off_effect", before: before_so, after: after_so, me: confirmation.member %>
   <% end %>
@@ -41,6 +43,9 @@
         class: "btn pri full", form: { class: "flat" } %>
   <details class="mk-dispute">
     <summary><%= no %></summary>
+    <% if entry.kind == "write_off" %>
+      <p class="small mk-write-off-no">If anyone says no, <%= entry.member.display_name %> still owes <%= g.format_money(entry.amount_cents) %> and nothing changes.</p>
+    <% end %>
     <%= form_with url: mukando_confirmation_path(confirmation), method: :patch do %>
       <%= hidden_field_tag :decision, "dispute" %>
       <label class="f" for="note_<%= confirmation.id %>"><%= entry.kind == "write_off" ? "Why not?" : "What's wrong?" %></label>

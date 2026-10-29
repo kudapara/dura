@@ -5,7 +5,8 @@ module Api
   #
   # Privacy (M11, C-9): members are first names and member ids only, never an
   # email, a user id or anything from a household. A dispute note is shown to
-  # the keeper (who has to put it right) and to the member who wrote it.
+  # the keeper (who has to put it right) and to the member who wrote it; an
+  # entry note to the keeper, its recorder and its confirmers (C-12 (c)).
   # Nothing here is ever handed to the AI.
   class MukandoSerializer
     attr_reader :group, :viewer
@@ -16,6 +17,15 @@ module Api
     end
 
     def keeper? = group.keeper_member_id == viewer&.id
+
+    # C-12 (c): an entry's note (reversal and write-off reasons included) goes
+    # only to the keeper, the member who recorded it and the members asked to
+    # confirm it, as on the web (the note is on the confirmation card).
+    # Everyone else gets note: null.
+    def sees_entry_note?(e)
+      return false unless viewer
+      keeper? || e.recorded_by_member_id == viewer.id || e.confirmations.any? { it.member_id == viewer.id }
+    end
 
     def money(cents) = group.format_money(cents)
 
@@ -132,7 +142,7 @@ module Api
       return data unless detail
 
       data.merge(
-        note: e.note,
+        note: (e.note if sees_entry_note?(e)),
         confirmations: e.confirmations.map do |c|
           row = { member: member(c.member), state: c.state, decided_at: c.decided_at&.iso8601 }
           row[:note] = c.note if keeper? || c.member_id == viewer&.id

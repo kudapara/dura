@@ -1,19 +1,18 @@
 <% content_for :title, "Start #{@values[:name]}" %>
-<%# The keeper gives the same group agreement every member gives (M9, C-5),
-    with the real group name. Legal 5.3's first paragraph ("X invited you")
-    doesn't fit the person starting the group, so it starts at "What you're
-    agreeing to"; the list and the checkbox are word for word. %>
-<% text = Mukando.consent_text(group_name: @values[:name], keeper_name: Current.user.display_name) %>
+<%# The person starting the group agrees to her own text (Legal rulings
+    5.3A, dura-mukando-start-2026-10-29), shown whole and word for word:
+    heading, body, checkbox, links, button and the way back. %>
+<% text = Mukando.consent_text(group_name: @values[:name], keeper_name: Current.user.display_name, version: Mukando::GROUP_START_CONSENT_VERSION) %>
 <div class="wrap page mukando" id="mukando-agree">
-  <%= back_link "Change the details", new_mukando_group_path %>
-  <h1>Your agreement for <%= @values[:name] %></h1>
+  <%= back_link text["decline"], new_mukando_group_path %>
+  <h1><%= text["heading"] %></h1>
   <%= form_with url: mukando_groups_path, data: { turbo: false, controller: "consent" } do %>
     <% @values.slice(:name, :contribution_day, :currency, :closed_circle).each do |k, v| %>
       <%= hidden_field_tag "group[#{k}]", v %>
     <% end %>
     <%= hidden_field_tag :confirming, "1" %>
     <section class="consent" aria-label="Group agreement">
-      <%= consent_body(text["body"].split("\n\n", 2).last) %>
+      <%= consent_body(text["body"]) %>
       <label class="tick" for="group_consent">
         <%= check_box_tag :group_consent, "1", false, data: { consent_target: "box", action: "consent#toggle" } %>
         <span><%= text["checkbox"] %></span>
@@ -21,7 +20,7 @@
       <p class="small consent-links"><%= consent_links(text["links"]) %></p>
     </section>
     <%= form_error @error %>
-    <%= submit_tag "Agree and start the group", class: "btn pri full", id: "group-create", disabled: true, data: { consent_target: "submit" } %>
+    <%= submit_tag text["button"], class: "btn pri full", id: "group-create", disabled: true, data: { consent_target: "submit" } %>
     <%= consent_hint %>
   <% end %>
   <%= mukando_footer %>

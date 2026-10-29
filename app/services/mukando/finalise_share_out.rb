@@ -7,8 +7,10 @@ module Mukando
   # and the cycle closes.
   #
   # Refused before the cycle's last day, while anything in the book is still
-  # waiting for confirmation, or while anyone's line is negative ("still
-  # owes"): nothing is automated for a debt (M8).
+  # waiting for confirmation, while an agreed write-off would now fall on
+  # other members than the ones who agreed to it (Nick, after 3b), or while
+  # anyone's line is negative ("still owes"): nothing is automated for a debt
+  # (M8).
   class FinaliseShareOut < Base
     attr_reader :group, :user
 
@@ -25,6 +27,10 @@ module Mukando
         raise Error, "Some entries are still waiting for confirmation. Settle them first." if book.waiting.any?
         cycle_book = book.cycle(cycle)
         share_out = cycle_book.share_out(today)
+        changed = share_out.agreed_write_offs.find { !share_out.same_bearers?(it) }
+        if changed
+          raise Error, "Shares changed since the write-off for #{changed.member.display_name} was agreed. Reverse it and record it again."
+        end
         if share_out.owing_lines.any?
           owing = share_out.owing_lines.map { "#{it.member.display_name} still owes #{fmt(it.still_owes_cents)}" }
           raise Error, "#{owing.to_sentence}. Record what she pays, or a write-off the group agrees to, first."

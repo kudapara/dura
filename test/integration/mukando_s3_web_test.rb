@@ -263,6 +263,11 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     sign_in_as @tsitsi
     get mukando_group_path(@group)
     assert_select "#mk-waiting .mk-write-off-explain", text: /Yours would go from \$62 to \$60\./
+    # Nick after 3b: the heading, only the rule that applies to her, and what a no means.
+    assert_select "#mk-waiting .mk-what b", "Write-off of what Rudo still owes"
+    assert_select "#mk-waiting .mk-write-off-explain", text: /This was a loan from the pool, so it comes off everyone else's share in proportion\./
+    assert_select "#mk-waiting .mk-write-off-explain", text: /round money she owes you/, count: 0
+    assert_select "#mk-waiting .mk-write-off-no", "If anyone says no, Rudo still owes $4 and nothing changes."
     assert_select "#mk-waiting .mk-effect .kv", text: /Chipo\s*\$62 → \$60/
     assert_select "#mk-waiting .mk-effect .kv", text: /Tsitsi \(you\)\s*\$62 → \$60/
     assert_select "#mk-waiting button", text: "I agree"
@@ -271,6 +276,7 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
     sign_in_as @chipo
     get mukando_group_share_out_path(@group)
     assert_select "#mk-line-#{mem(@group, @rudo).id} summary b", text: "$0"
+    assert_select "#mk-line-#{mem(@group, @rudo).id} .mk-breakdown .kv", text: /Written off by Tsitsi and Chipo\s*\+\$4/
     assert_select "#mk-line-#{mem(@group, @tsitsi).id} .mk-breakdown .kv", text: /Share of a write-off\s*−\$2/
     assert_select "#mk-share-totals .mk-written-off", text: "$4 written off for Rudo, agreed by Tsitsi and Chipo."
     assert_select "#mk-line-#{mem(@group, @rudo).id} .mk-written-off", text: "$4 written off, agreed by Tsitsi and Chipo."

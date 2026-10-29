@@ -137,6 +137,39 @@ module Mukando
       bearers.select { |_, c| c.positive? }
     end
 
+    # Who carries what was written off for her (her line's written_off_cents),
+    # for "Written off by Chipo" on her breakdown.
+    def write_off_bearer_members(member)
+      line = line_for(member) or return []
+      write_off_bearers(member, line.written_off_cents).keys.filter_map { participant(it) }
+    end
+
+    # The members she owes round money to (before any write-off), for
+    # "Round money she still owes Chipo".
+    def round_creditors(member) = debts(member).reject(&:pool?).map(&:creditor).compact.uniq(&:id)
+
+    # Which M21 rules decide what a write-off for `member` takes off
+    # `bearer`'s line: :pool (a loan, everyone else in proportion) and/or
+    # :round (round money she owes `bearer`, off her line only).
+    def write_off_rules_for(member, bearer)
+      unpaid_debts(member).filter_map do |debt|
+        if debt.pool? then :pool
+        elsif debt.creditor&.id == bearer.id then :round
+        end
+      end.uniq
+    end
+
+    # A write-off counts at finalise only if the members who would bear it
+    # NOW are the ones who were asked and agreed (its confirmation rows; the
+    # keeper's own is one of them). A late repayment or a reversal can move
+    # the lines after it was agreed, and then someone would carry a part she
+    # never agreed to: the keeper reverses it and records it again.
+    def same_bearers?(write_off)
+      member = participant(write_off.member_id) or return true
+      now = write_off_bearers(member, write_off.amount_cents).keys.select { participant(it)&.active? }
+      now.sort == write_off.confirmations.map(&:member_id).sort
+    end
+
     # Before any write-off.
     def base_lines
       @base_lines ||= begin

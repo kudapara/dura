@@ -1,12 +1,12 @@
 # Dura Terms of Use
 
-Version 1.0. Last updated {D Month 2026}.
+Version 1.1. Last updated {D Month 2026}.
 
 These terms are an agreement between you and **Kudapara Pty Ltd**, a company registered in South Africa (registration number 2021/1861529/07), 21 Aquila Roos Street, Sandton, Johannesburg, 2191, South Africa ("we", "us"). Kudapara Pty Ltd also runs Muchiround. By creating a Dura account or using Dura, you agree to these terms. Please read them. The parts that matter most are in **bold**.
 
 ## 1. What Dura is
 
-Dura helps a household plan and track its money with envelopes: what comes in, what goes into each envelope, what is spent, and what is saved. You can share a household with the people you live with, keep a private pocket that only you can see, scan receipts, and ask an AI money coach about your own records.
+Dura helps a household plan and track its money with envelopes: what comes in, what goes into each envelope, what is spent, and what is saved. You can share a household with the people you live with, keep a private pocket that only you can see, scan receipts, and ask an AI money coach about your own records. You can also keep the book of a savings group (mukando) with people outside your household.
 
 ## 2. Your account
 
@@ -32,13 +32,15 @@ Dura helps a household plan and track its money with envelopes: what comes in, w
 
 4.3 **Savings groups are run by their members.** Where Dura lets you record a savings group (mukando), the group decides its own rules, rate, payout order and keeper. A keeper records entries for the group by the members' agreement, not on our behalf. Members must confirm entries that involve them. Dura only shows what the group has recorded and confirmed.
 
-4.4 **Interest and the law.** You, your household or your group choose any interest rate, and you are responsible for making sure it is lawful where you live. In Zimbabwe, the law limits the interest any lender may charge, and interest above that limit may not be recoverable. Dura may show a warning but does not give legal or financial advice.
+4.4 **Interest and the law.** You, your household or your group choose any interest rate, and you are responsible for making sure it is lawful where you live. In Zimbabwe, the law limits the interest that any lender may charge, including a family member or a savings group. Interest above the limit cannot be recovered, the borrower can claim back what was paid above it, and charging it can be an offence for the lender. Dura shows the yearly equivalent of every rate and a warning above the limit, but it does not set rates or give legal or financial advice.
 
 4.5 **Only members.** A group may lend only to its own members, from its own members' contributions. You must not use Dura to run a group that takes money from, or lends to, the public, or that promises returns to people who are not members.
 
 4.6 **Records are not proof of payment.** Dura records what people enter and confirm. We do not check that any cash or transfer actually moved. Keep your own bank and mobile-money statements.
 
 4.7 **Disputes between household or group members** are for the members to resolve. We may suspend a household or group that breaks section 4.5 or these terms.
+
+4.8 **Keepers and members of a savings group.** Only people the keeper invites can join a group, and a group has at most 30 members. The keeper records entries for the group and must record only what actually happened. Members confirm or dispute the entries that involve them. Use what you see about other members only for the group's affairs, including in any tool you connect to Dura. You can leave a group before its first cycle starts or after a cycle has closed. You can withdraw your agreement or close your account at any time, and the Privacy Notice (section 6A) explains what then happens to your group entries.
 
 ## 5. The AI money coach and receipt reading
 

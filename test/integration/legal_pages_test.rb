@@ -8,7 +8,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get terms_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Terms of Use" }
-    assert_select ".legal-head p", "Version 1.0. Last updated 28 October 2026."
+    assert_select ".legal-head p", "Version 1.1. Last updated #{LegalDocument.find("terms").last_updated}."
     assert_select "h2#section-4-money-records-only", "4. Money records only"
     assert_select "strong", "Dura keeps records. It does not handle money."
     assert_includes response.body, "If any one member of a household has turned on AI"
@@ -24,7 +24,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get privacy_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Privacy Notice" }
-    assert_select ".legal-head p", "Version 1.1. Last updated #{LegalDocument.find("privacy").last_updated}."
+    assert_select ".legal-head p", "Version 1.2. Last updated #{LegalDocument.find("privacy").last_updated}."
     assert_select "h2#section-6-who-sees-your-information"
     assert_select "li strong", "Hetzner"
     assert_select "table", 2
@@ -33,9 +33,9 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=canonical][href=?]", privacy_url
   end
 
-  test "privacy notice leaves out the later-feature and GDPR inserts" do
+  test "privacy notice leaves out the GDPR inserts" do
     get privacy_path
-    [ "Savings groups (mukando)", "6A.", "United Kingdom", "European Union or", "GDPR" ].each do |text|
+    [ "United Kingdom", "European Union or", "GDPR" ].each do |text|
       assert_not_includes response.body, text
     end
   end
@@ -58,21 +58,36 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_includes Consent.text[:core][:terms_line], "Terms of Use (version #{Consent::TERMS_VERSION})"
   end
 
-  # Legal 4.13 C: each document has its own date. The Terms didn't change.
+  # Legal 4.13 C: each document has its own date (Terms 1.1 and Privacy 1.2
+  # both go live with savings groups).
   test "each document has its own last-updated date" do
-    assert_equal "28 October 2026", LegalDocument.find("terms").last_updated
-    assert_match(/\A\d{1,2} [A-Z][a-z]+ 2026\z/, LegalDocument.find("privacy").last_updated)
+    LegalDocument.all.each { assert_match(/\A\d{1,2} [A-Z][a-z]+ 2026\z/, it.last_updated, it.slug) }
     LegalDocument.all.each { assert_not_includes it.text, LegalDocument::DATE_PLACEHOLDER, it.slug }
   end
 
   # Version 1.1 (household loans, M-1): the P-1..P-9 changes are on the page.
   test "privacy notice version 1.1 covers loans from the piggy" do
     get privacy_path
-    assert_includes response.body, "What changed in version 1.1:"
+    assert_includes response.body, "Version 1.1 added loans from your household piggy."
     assert_select "li strong", "Loans from the piggy."
     assert_includes response.body, "your household sees the loan and your repayments, but still not your pocket"
     assert_includes response.body, "Household records (including loans from the piggy)"
     assert_includes response.body, "loans from its piggy that you asked for, approved or repaid"
+  end
+
+  # Mukando rulings 5.1 and 5.2 (with the 5.9 edits): Privacy 1.2 and Terms 1.1.
+  test "privacy notice 1.2 and terms 1.1 cover savings groups" do
+    get privacy_path
+    assert_includes response.body, "What changed in version 1.2:"
+    assert_select "h2#section-6a-savings-groups-mukando", "6A. Savings groups (mukando)"
+    assert_select "li strong", "Members' own tools."
+    assert_includes response.body, "Dura never sends group records to AI,"
+    assert_includes response.body, "Savings groups never use Dura&#39;s AI."
+    assert_not_includes response.body, "Group records are never sent to AI."
+    get terms_path
+    assert_includes response.body, "4.8 <strong>Keepers and members of a savings group.</strong>"
+    assert_includes response.body, "Use what you see about other members only for the group&#39;s affairs, including in any tool you connect to Dura."
+    assert_includes response.body, "including a family member or a savings group"
   end
 
   test "a signed-in person who has not agreed yet can still read them" do

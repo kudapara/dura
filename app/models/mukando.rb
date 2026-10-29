@@ -3,9 +3,10 @@
 # or writes a household, an envelope, a pocket or the household ledger (M1).
 #
 # Legal texts: the join consent is Legal's paste-exact file
-# config/consent/dura-mukando-2026-10-29.yml (C-5, rulings 5.3). The T-2
-# footer and T-4 / T-5 checkbox words (rulings 5.5) are placed on screens in
-# S2/S5; only their version ids live here.
+# config/consent/dura-mukando-2026-10-29.yml (C-5, rulings 5.3), the start
+# consent config/consent/dura-mukando-start-2026-10-29.yml (rulings 5.3A).
+# The T-2 footer and T-4 / T-5 checkbox words (rulings 5.5) are on the
+# screens; only their version ids live here.
 module Mukando
   def self.table_name_prefix = "mukando_"
 
@@ -21,6 +22,10 @@ module Mukando
 
   # C-5 / M9: the join consent, recorded per member with time and IP.
   GROUP_CONSENT_VERSION = "dura-mukando-2026-10-29".freeze
+  # Rulings 5.3A: the person who starts a group (its first keeper) agrees to
+  # her own text, so the stored id names the words she saw (3.6).
+  GROUP_START_CONSENT_VERSION = "dura-mukando-start-2026-10-29".freeze
+  GROUP_CONSENT_VERSIONS = [ GROUP_CONSENT_VERSION, GROUP_START_CONSENT_VERSION ].freeze
   # C-2 / T-5: the keeper's acknowledgement of a loan charge at cycle start.
   LOAN_CHARGE_ACK_VERSION = "dura-mukando-2026-10-29".freeze
 

@@ -151,6 +151,13 @@ class MukandoApiTest < ActionDispatch::IntegrationTest
     assert entry.reload.reversed?
   end
 
+  test "C-12 (c): an entry note goes to the keeper, its recorder and its confirmers; other members get null" do
+    entry = contribute!(@group, @chipo, @tsitsi, 0, @cash, note: "Paid at the clinic gate")
+    seen = %w[Chipo Tsitsi Rudo].to_h { [ it, api(:get, g("/entries/#{entry.id}"), as: it).dig("data", "note") ] }
+    assert_equal({ "Chipo" => "Paid at the clinic gate", "Tsitsi" => "Paid at the clinic gate", "Rudo" => nil }, seen)
+    assert_not api(:get, g("/entries"), as: "Rudo").to_json.include?("clinic gate"), "nor in the book"
+  end
+
   test "F4 by API: a loan is checked (dry run), recorded with L-1 lines and Legal's P2 warning, confirmed, repaid" do
     pay = ->(u) { e = contribute!(@group, @chipo, u, 0, @cash); confirm!(e, u) if e.pending? }
     [ @chipo, @tsitsi, @rudo ].each(&pay)

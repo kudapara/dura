@@ -25,7 +25,7 @@ module Mukando
           currency_symbol: @currency_symbol, time_zone: @time_zone,
           closed_circle_confirmed_at: now, closed_circle_version: Consent::TERMS_VERSION) # T-4: with the Terms version
         raise Error, group.errors.full_messages.to_sentence unless group.save
-        keeper = group.members.create!(user: @user, position: 1, consent_version: GROUP_CONSENT_VERSION,
+        keeper = group.members.create!(user: @user, position: 1, consent_version: GROUP_START_CONSENT_VERSION,
           consented_at: now, consent_ip: @ip, joined_at: now)
         group.update!(keeper: keeper)
         group

@@ -133,7 +133,7 @@ class MukandoLoanAndShareOutTest < ApplicationSystemTestCase
     using_session(:tsitsi) do
       sign_in_through_ui @tsitsi
       visit mukando_group_path(@group)
-      within("#mk-waiting .mk-confirm", text: "Write-off of what Rudo still owed") do
+      within("#mk-waiting .mk-confirm", text: "Write-off of what Rudo still owes") do
         assert_selector ".mk-write-off-explain", text: "Yours would go from $62 to $60."
         assert_selector ".mk-effect .kv", text: /Rudo\s*owes \$4 → \$0/
         assert_text "Agreed at our meeting"

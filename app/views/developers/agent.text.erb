@@ -68,7 +68,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 
 ## Savings groups (mukando)
 
-A savings group keeps its own book, apart from any household: never copy a group's money into household envelopes or the other way round. Its members are first names and member ids; the book is the group's, so use it only to answer the person you work for. Pick the group with `--group ID|NAME` when she is in more than one (API: `GET /mukando/groups`). Every answer carries `meta.records_only`: Dura keeps the records and never holds or moves the money; say so if asked.
+A savings group keeps its own book, apart from any household: never copy a group's money into household envelopes or the other way round. Its members are first names and member ids; the book is the group's, so use it only to answer the person you work for. Don't send other members' records anywhere else, post them, or keep them after the task. Pick the group with `--group ID|NAME` when she is in more than one (API: `GET /mukando/groups`). Every answer carries `meta.records_only`: Dura keeps the records and never holds or moves the money; say so if asked.
 
 | Job | CLI | API |
 |---|---|---|

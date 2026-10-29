@@ -12,9 +12,8 @@ module Mukando
   # loan_repayment entries, so an unconfirmed repayment never shrinks it (R23).
   class Loan < ApplicationRecord
     # L-3 / C-1: warn (never block) above 5.00% a year, compared before
-    # rounding (F-1c). M18: once Phase 1's fix is on main, point this at
-    # ::Loan's constant instead of keeping a second copy.
-    ANNUAL_WARNING_BPS = 500
+    # rounding (F-1c). M18: one threshold for Phase 1 and pool loans.
+    ANNUAL_WARNING_BPS = ::Loan::ANNUAL_WARNING_BPS
 
     belongs_to :group, class_name: "Mukando::Group", inverse_of: :loans
     belongs_to :cycle, class_name: "Mukando::Cycle", inverse_of: :loans
@@ -51,8 +50,11 @@ module Mukando
       monthly * 120_000
     end
 
+    # C-1 / M18: Phase 1's exact (whole-number, unrounded) test, with one
+    # payment of the total on the due date.
     def self.high_annual_rate?(principal_cents, charge_cents, months)
-      exact_annual_bps(principal_cents, charge_cents, months) > ANNUAL_WARNING_BPS
+      return false if charge_cents.to_i <= 0 || principal_cents.to_i <= 0
+      ::Loan.payments_exceed_warning?(principal_cents, Array.new([ months.to_i, 1 ].max - 1, 0) + [ principal_cents + charge_cents ])
     end
 
     def disbursement = entries.find { it.kind == "loan_out" } || entries.find_by(kind: "loan_out")
