@@ -11,9 +11,10 @@ module Mukando
   # void if the keeper reverses it. Repaid is the sum of CONFIRMED
   # loan_repayment entries, so an unconfirmed repayment never shrinks it (R23).
   class Loan < ApplicationRecord
-    # L-3: warn (never block) above this APR. Set from Harvey's F-1 ruling
-    # (H2); 60% until then (M7).
-    ANNUAL_WARNING_BPS = 6_000
+    # L-3 / C-1: warn (never block) above 5.00% a year, compared before
+    # rounding (F-1c). M18: once Phase 1's fix is on main, point this at
+    # ::Loan's constant instead of keeping a second copy.
+    ANNUAL_WARNING_BPS = 500
 
     belongs_to :group, class_name: "Mukando::Group", inverse_of: :loans
     belongs_to :cycle, class_name: "Mukando::Cycle", inverse_of: :loans
@@ -40,9 +41,18 @@ module Mukando
     # to a whole percent (half up). Equal to ::Loan.annual_equivalent_bps for
     # a one-month loan.
     def self.annual_equivalent_bps(principal_cents, charge_cents, months)
-      return 0 if charge_cents.to_i <= 0 || principal_cents.to_i <= 0
+      (exact_annual_bps(principal_cents, charge_cents, months) / 100).round(half: :up) * 100
+    end
+
+    # The APR in basis points before rounding (C-1 compares this).
+    def self.exact_annual_bps(principal_cents, charge_cents, months)
+      return 0.0 if charge_cents.to_i <= 0 || principal_cents.to_i <= 0
       monthly = ((principal_cents + charge_cents).to_f / principal_cents)**(1.0 / months) - 1
-      (monthly * 1200).round(half: :up) * 100
+      monthly * 120_000
+    end
+
+    def self.high_annual_rate?(principal_cents, charge_cents, months)
+      exact_annual_bps(principal_cents, charge_cents, months) > ANNUAL_WARNING_BPS
     end
 
     def disbursement = entries.find { it.kind == "loan_out" } || entries.find_by(kind: "loan_out")
@@ -69,7 +79,7 @@ module Mukando
 
     def months = self.class.months_between(lent_on, due_on)
     def annual_equivalent_bps = self.class.annual_equivalent_bps(principal_cents, charge_cents, months)
-    def high_annual_rate? = annual_equivalent_bps > ANNUAL_WARNING_BPS
+    def high_annual_rate? = self.class.high_annual_rate?(principal_cents, charge_cents, months)
     def overdue?(today = group.today) = open? && today > due_on
 
     # L-1: these three are always shown together, in every view and export.

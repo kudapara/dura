@@ -105,7 +105,10 @@ module Users
       raise OwnerMustTransfer, blockers if blockers.any?
       keeping = Mukando::Closure.keeper_blockers(user)
       raise KeeperMustHandOver, keeping if keeping.any?
-      Consents::Withdraw.call(user: user, kind: :core, ip: ip, user_agent: user_agent, now: now)
+      result = Consents::Withdraw.call(user: user, kind: :core, ip: ip, user_agent: user_agent, now: now)
+      # C-6: withdrawing core consent withdraws every group consent too.
+      Mukando::Member.active.where(user_id: user.id).find_each { Mukando::Withdraw.call(member: it, now: now) }
+      result
     end
 
     def self.close!(user, now: Time.current) = new(user, now:).close!

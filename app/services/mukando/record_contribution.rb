@@ -20,8 +20,12 @@ module Mukando
       def perform
         keeper!
         cycle = open_cycle!
-        member = participant!(cycle, @member_id)
+        member = participant!(cycle, @member_id, settling: true)
         raise Error, "Pick a month of this cycle." unless cycle.month_indexes.cover?(@month_index)
+        # C-6: after withdrawal only missed (already due) months can be settled.
+        if member.withdrawn? && cycle.due_on(@month_index) > today
+          raise Error, "#{member.display_name} has withdrawn from the group. Only months already due can be recorded for her."
+        end
         location = location!(@location_id)
         cycle_book = group.book.cycle(cycle)
         round_left = cycle_book.part_unrecorded_cents(member.id, @month_index, :round)

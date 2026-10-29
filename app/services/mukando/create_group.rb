@@ -7,7 +7,8 @@ module Mukando
     def self.call(...) = new(...).call
 
     def initialize(user:, name:, contribution_day:, closed_circle:, group_consent:, currency_code: "USD",
-                   currency_symbol: "$", time_zone: "Africa/Harare")
+                   currency_symbol: "$", time_zone: "Africa/Harare", ip: nil)
+      @ip = ip
       @user, @name, @contribution_day = user, name, contribution_day
       @closed_circle, @group_consent = closed_circle, group_consent
       @currency_code, @currency_symbol, @time_zone = currency_code, currency_symbol, time_zone
@@ -22,10 +23,10 @@ module Mukando
       ApplicationRecord.transaction do
         group = Group.new(name: @name, contribution_day: @contribution_day.to_i, currency_code: @currency_code,
           currency_symbol: @currency_symbol, time_zone: @time_zone,
-          closed_circle_confirmed_at: now, closed_circle_version: CLOSED_CIRCLE_VERSION)
+          closed_circle_confirmed_at: now, closed_circle_version: Consent::TERMS_VERSION) # T-4: with the Terms version
         raise Error, group.errors.full_messages.to_sentence unless group.save
         keeper = group.members.create!(user: @user, position: 1, consent_version: GROUP_CONSENT_VERSION,
-          consented_at: now, joined_at: now)
+          consented_at: now, consent_ip: @ip, joined_at: now)
         group.update!(keeper: keeper)
         group
       end

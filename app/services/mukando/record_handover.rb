@@ -18,8 +18,11 @@ module Mukando
         raise Error, "Pick two different places." if from.id == to.id
         amount = amount!(@amount_cents)
         covers!(from, amount)
+        # C-6: money can be moved away from a member who withdrew (settling
+        # custody), never to her.
+        active_member!(from.holder_member_id, settling: true)
+        active_member!(to.holder_member_id)
         holders = [ from.holder_member, to.holder_member ]
-        holders.each { raise Error, "#{it.display_name} has left the group." unless it.active? }
         record!(involved: holders, kind: "handover", cycle: cycle, amount_cents: amount, from_location: from,
           to_location: to, occurred_on: date!(@occurred_on), note: @note)
       end

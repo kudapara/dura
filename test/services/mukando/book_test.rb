@@ -171,7 +171,7 @@ class MukandoBookTest < ActiveSupport::TestCase
     assert_equal [ "Money lent", "$50" ], loan.disclosure_lines.first
     assert_equal [ "Amount paid to borrower", "$50" ], loan.disclosure_lines.second
     assert_equal [ "Interest rate (flat)", "10%, about 39% a year (APR)" ], loan.disclosure_lines.third
-    assert_not loan.high_annual_rate?
+    assert loan.high_annual_rate?, "C-1: 39% a year is above 5%"
 
     error = assert_raises(Mukando::Error) { Mukando::RecordRepayment.call(group: @group, user: @chipo, loan_id: loan.id, amount_cents: 100, location_id: @cash.id) }
     assert_equal "That loan isn't open.", error.message

@@ -24,7 +24,7 @@ module MukandoTestHelper
   # given (default: join order).
   def start_cycle!(group, keeper, round: 10_000, savings: 2_000, charge_bps: 1_000, month: Date.new(2026, 11, 1), order: nil)
     Mukando::StartCycle.call(group: group, user: keeper, round_cents: round, savings_cents: savings,
-      loan_charge_bps: charge_bps, month: month, order: order || group.active_members.pluck(:id))
+      loan_charge_bps: charge_bps, month: month, order: order || group.active_members.pluck(:id), loan_charge_acknowledged: true)
   end
 
   def location!(group, keeper, holder, label, kind: "cash")

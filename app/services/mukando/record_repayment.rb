@@ -17,7 +17,7 @@ module Mukando
         cycle = open_cycle!
         loan = cycle.loans.find_by(id: @loan_id) or raise Error, "That loan isn't in this cycle."
         raise Error, "That loan isn't open." unless loan.open?
-        borrower = active_member!(loan.borrower_member_id)
+        borrower = active_member!(loan.borrower_member_id, settling: true)
         amount = amount!(@amount_cents)
         if amount > loan.unrecorded_cents
           raise Error, "#{borrower.display_name} has #{fmt([ loan.unrecorded_cents, 0 ].max)} left to repay."

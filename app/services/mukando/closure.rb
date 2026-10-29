@@ -33,11 +33,12 @@ module Mukando
     # Returns counts only (it is logged).
     def close!
       deleted = pseudonymised = 0
-      Member.active.where(user_id: @user.id).includes(:group).find_each do |member|
+      Member.where(user_id: @user.id, pseudonymised_at: nil, left_at: nil).includes(:group).find_each do |member|
         group = member.group
         group.lock!
         others = group.active_members.where.not(id: member.id).order(:joined_at, :id)
         if others.none?
+          # Nobody left to keep the book for (C-7: the book goes with the group).
           group.destroy_book!
           deleted += 1
           next
@@ -45,7 +46,10 @@ module Mukando
         group.update!(keeper: others.first) if group.keeper_member_id == member.id
         group.update!(keeper_offer: nil, keeper_offered_at: nil) if group.keeper_offer_member_id == member.id
         group.invites.where(invited_by_member: member).delete_all
-        member.pseudonymise!(now: @now)
+        # C-6 / rulings 3.4(c): pseudonymised now, but still in a running
+        # cycle she is not "left", so her settling entries can be recorded.
+        member.update!(withdrawn_at: member.withdrawn_at || @now)
+        member.pseudonymise!(now: @now, leave: !group.open_cycle&.participant?(member))
         pseudonymised += 1
       end
       Invite.where(email: @user.email_address).delete_all

@@ -15,7 +15,7 @@ module Mukando
         keeper!
         @cycle.reload
         raise Error, "This cycle's share-out hasn't been finalised." unless @cycle.closed? && @cycle.share_out
-        member = active_member!(@member_id)
+        member = active_member!(@member_id, settling: true)
         line = @cycle.share_out["lines"].find { it["member_id"] == member.id }
         recorded = @cycle.entries.standing.where(kind: "share_out", member: member).sum(:amount_cents)
         left = line.to_h.fetch("net_cents", 0) - recorded

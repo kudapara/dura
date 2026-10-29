@@ -18,7 +18,7 @@ class MukandoGroupTest < ActiveSupport::TestCase
 
     assert_no_difference -> { Household.count } do
       group = Mukando::CreateGroup.call(**args, closed_circle: "1")
-      assert_equal Mukando::CLOSED_CIRCLE_VERSION, group.closed_circle_version
+      assert_equal Consent::TERMS_VERSION, group.closed_circle_version
       assert_equal Time.current, group.closed_circle_confirmed_at
       assert group.keeper?(chipo)
       assert_equal Mukando::GROUP_CONSENT_VERSION, group.keeper.consent_version

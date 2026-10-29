@@ -2,6 +2,9 @@ module Mukando
   # A person in a group (R19). She joined herself, with the group consent
   # (M9, D-3): nothing in the book can name a member row before it exists.
   #
+  # C-6: withdrawing consent is possible at any time (Mukando::Withdraw);
+  # leaving waits for the cycle to close (Mukando::Leave).
+  #
   # Members see each other's first names only, never emails (M11). After she
   # leaves (or closes her account) the row is pseudonymised: user_id goes and
   # her name becomes "Former member 3" everywhere in the book (M12, D-6).
@@ -12,10 +15,15 @@ module Mukando
     validates :position, numericality: { only_integer: true, greater_than: 0 }
     validates :consent_version, :consented_at, :joined_at, presence: true
 
-    # Joined, not left, not pseudonymised: may be recorded for, may act.
-    scope :active, -> { where(left_at: nil, pseudonymised_at: nil).where.not(user_id: nil) }
+    # Joined, not left, not withdrawn, not pseudonymised: may act, may be
+    # recorded for, is in the next cycle.
+    scope :active, -> { where(left_at: nil, pseudonymised_at: nil, withdrawn_at: nil).where.not(user_id: nil) }
 
-    def active? = left_at.nil? && pseudonymised_at.nil? && user_id.present?
+    def active? = left_at.nil? && pseudonymised_at.nil? && withdrawn_at.nil? && user_id.present?
+    # C-6: she withdrew her group consent (or is closing her account). Only
+    # entries that settle her current cycle may still name her.
+    def withdrawn? = withdrawn_at.present?
+    def settling_only? = withdrawn? && left_at.nil?
     def pseudonymised? = pseudonymised_at.present?
     def keeper? = group.keeper_member_id == id
 
@@ -25,8 +33,14 @@ module Mukando
 
     # D-6: the name goes, the records stay (other members' claims and the
     # share-out still need them).
-    def pseudonymise!(now: Time.current)
-      update!(user_id: nil, pseudonym: "Former member #{position}", pseudonymised_at: now, left_at: left_at || now)
+    # C-5: her copy of what she agreed to.
+    def consent_copy = Mukando.consent_text(group_name: group.name, keeper_name: group.keeper&.display_name.to_s, version: consent_version)
+
+    # leave: false keeps her in a running cycle (closure mid-cycle, C-6) so
+    # the keeper can still record what settles it.
+    def pseudonymise!(now: Time.current, leave: true)
+      update!(user_id: nil, pseudonym: "Former member #{position}", pseudonymised_at: now,
+        left_at: leave ? (left_at || now) : left_at)
     end
   end
 end

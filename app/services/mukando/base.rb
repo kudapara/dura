@@ -35,15 +35,22 @@ module Mukando
         group.open_cycle or raise Error, "#{group.name} has no cycle running."
       end
 
-      # R50 / D-3 / L-6: only a member who joined (and hasn't left) can be named.
-      def active_member!(id)
+      # R50 / D-3 / L-6: only a member who joined (and hasn't left) can be
+      # named. settling: true also allows a member who withdrew her consent
+      # (C-6), for the entries that settle her current cycle only.
+      def active_member!(id, settling: false)
         member = group.members.find_by(id: id)
-        raise Error, "That person isn't a member of #{group.name}." unless member&.active?
-        member
+        raise Error, "That person isn't a member of #{group.name}." unless member
+        return member if member.active?
+        if member.withdrawn? && member.left_at.nil?
+          return member if settling
+          raise Error, "#{member.display_name} has withdrawn from the group. Only entries that settle this cycle can name her."
+        end
+        raise Error, "That person isn't a member of #{group.name}."
       end
 
-      def participant!(cycle, id)
-        member = active_member!(id)
+      def participant!(cycle, id, settling: false)
+        member = active_member!(id, settling: settling)
         raise Error, "#{member.display_name} isn't part of this cycle." unless cycle.participant?(member)
         member
       end
@@ -76,7 +83,8 @@ module Mukando
       # confirmed at once, so an entry only she is involved in is confirmed.
       def record!(involved:, **attrs)
         entry = group.entries.create!({ occurred_on: today }.merge(attrs, recorded_by_member: actor))
-        involved.compact.uniq(&:id).each do |member|
+        # C-6: a member who withdrew is no longer asked to confirm anything.
+        involved.compact.uniq(&:id).select(&:active?).each do |member|
           mine = member.id == actor.id
           entry.confirmations.create!(member: member, state: mine ? "confirmed" : "pending", decided_at: (Time.current if mine))
         end

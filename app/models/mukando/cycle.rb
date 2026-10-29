@@ -28,6 +28,12 @@ module Mukando
 
     scope :open, -> { where(status: "open") }
 
+    # C-2 / P2 cycle-start text: the APR of a loan taken on the first day and
+    # due on the last (rulings 5.7, {apr_start}).
+    def start_annual_equivalent_bps
+      Loan.annual_equivalent_bps(100_00, Loan.charge_for(100_00, loan_charge_bps), Loan.months_between(starts_on, ends_on))
+    end
+
     def open? = status == "open"
     def closed? = status == "closed"
 
@@ -60,8 +66,8 @@ module Mukando
           (lending? ? " and #{fmt.(savings_cents)} into the savings pool." : ".")
       ]
       lines << if lending?
-        "Members can borrow from the savings pool. Each loan has one charge of " \
-          "#{::Loan.format_rate(loan_charge_bps)} of the amount borrowed and is repaid by #{ends_on.to_fs(:long)}."
+        # Legal's R20 plain-words line (rulings 5.7), word for word.
+        "Loans from the pool: #{::Loan.format_rate(loan_charge_bps)} of the amount borrowed, charged once, repaid by the end of the cycle."
       else
         "There is no savings pool, so no loans this cycle."
       end

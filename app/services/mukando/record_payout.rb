@@ -18,7 +18,7 @@ module Mukando
         cycle = open_cycle!
         raise Error, "Pick a month of this cycle." unless cycle.month_indexes.cover?(@month_index)
         recipient = cycle.recipient(@month_index)
-        raise Error, "#{recipient.display_name} has left the group." unless recipient.active?
+        active_member!(recipient.id, settling: true) # C-6: the payout due to her settles the cycle
         month = group.book.cycle(cycle).month(@month_index)
         amount = @amount_cents.nil? ? month.left_cents : amount!(@amount_cents)
         if amount <= 0 || amount > month.left_cents

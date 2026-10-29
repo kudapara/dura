@@ -2,15 +2,17 @@ module Mukando
   # Where money physically sits (K3, R28): cash held by a member, or a
   # member's own account, named by a label such as "Tsitsi — EcoCash".
   #
-  # D-4 / M10: a label, never an account, card or wallet number. Any run of
-  # DIGIT_RUN or more digits is refused, counting digits split by spaces,
-  # dashes, dots or slashes ("0772 123 456"). A last-four form ("CBZ …1234")
-  # has four digits and passes.
+  # D-4 / M10 / C-8 (rulings 5.8): a label, never an account, card or
+  # phone number, never an email address. One trailing last-four token
+  # (" …1234" or "...1234") is allowed; in the rest, more than 4 digits in
+  # total is refused, which catches spaced numbers like "0772 123 456".
   class Location < ApplicationRecord
     KINDS = %w[cash account].freeze
     LABEL_LIMIT = 40
-    DIGIT_RUN = 5
-    NUMBER_LIKE = /\d(?:[\s\-.\/]*\d){#{DIGIT_RUN - 1},}/
+    LAST_FOUR = /\s?(…|\.\.\.)\d{4}\z/
+    MAX_DIGITS = 4
+    LABEL_ERROR = "Use a short label, like 'Rudo — EcoCash' or 'Chipo — CBZ …1234'. " \
+      "Don't enter full account, card or phone numbers.".freeze
 
     belongs_to :group, class_name: "Mukando::Group", inverse_of: :locations
     belongs_to :holder_member, class_name: "Mukando::Member"
@@ -26,13 +28,15 @@ module Mukando
     def cash? = kind == "cash"
     def name = "#{label} (#{cash? ? "cash" : "account"}, held by #{holder_member.display_name})"
 
-    def self.number_like?(text) = text.to_s.match?(NUMBER_LIKE)
+    def self.number_like?(text)
+      rest = text.to_s.sub(LAST_FOUR, "")
+      rest.count("0-9") > MAX_DIGITS || rest.include?("@")
+    end
 
     private
       def label_is_not_a_number
         return unless self.class.number_like?(label)
-        errors.add(:label, "can't hold an account, card or phone number. Use a name like \"Tsitsi — EcoCash\" " \
-          "(the last four digits are fine)")
+        errors.add(:base, LABEL_ERROR)
       end
   end
 end

@@ -38,6 +38,8 @@ module Mukando
         cycle.update!(status: "closed", closed_at: Time.current, closed_by_member: actor,
           share_out: { "finalised_on" => today.iso8601, "interest_cents" => share_out.interest_cents,
                        "lines" => share_out.lines.map { it.to_h.stringify_keys } })
+        # C-7: a member who withdrew is pseudonymised once her cycle has closed.
+        cycle_book.participants.select(&:settling_only?).each { it.pseudonymised? ? it.update!(left_at: Time.current) : it.pseudonymise! }
         cycle
       end
 

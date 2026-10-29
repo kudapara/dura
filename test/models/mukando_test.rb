@@ -7,20 +7,18 @@ class MukandoModelsTest < ActiveSupport::TestCase
 
   # --- M10 / D-4: custody labels --------------------------------------------
 
-  test "M10: a location label refuses any run of 5+ digits, separators and all" do
+  test "C-8 (rulings 5.8): a label allows one trailing last-four token, at most 4 other digits, no @" do
     group, users = mukando_group!(%w[Chipo Tsitsi])
     holder = mem(group, users["Tsitsi"])
-    %w[12345 0772123456].each do |digits|
-      refute group.locations.new(holder_member: holder, kind: "account", label: "EcoCash #{digits}").valid?
-    end
-    [ "CBZ 1234 5678", "0772-123-456", "4111.1111.1111.1111", "Acc 123/45" ].each do |label|
-      location = group.locations.new(holder_member: holder, kind: "account", label: label)
-      refute location.valid?, label
-      assert_match(/can't hold an account, card or phone number/, location.errors.full_messages.to_sentence)
-    end
-    [ "Tsitsi — EcoCash", "Chipo — CBZ …1234", "Rudo — cash", "Nyasha — Monzo 2026" ].each do |label|
-      assert group.locations.new(holder_member: holder, kind: "account", label: label).valid?, label
-    end
+    label_ok = ->(label) { group.locations.new(holder_member: holder, kind: "account", label: label).valid? }
+    [ "Tsitsi — EcoCash", "Rudo — cash", "Chipo — CBZ …1234", "Chipo — CBZ ...1234", "Chipo — CBZ…1234",
+      "Nyasha — Monzo 2026", "Box 12 …5678" ].each { assert label_ok.(it), it }
+    [ "EcoCash 12345", "0772 123 456", "4000 1234 5678 9010", "CBZ 1234 5678", "Acc 123/45", "Chipo 12 …34567",
+      "…1234 Chipo 56789", "tsitsi@ecocash", "Rudo — 1234 …5678" ].each { refute label_ok.(it), it }
+    location = group.locations.new(holder_member: holder, kind: "account", label: "0772 123 456")
+    location.valid?
+    assert_equal [ "Use a short label, like 'Rudo — EcoCash' or 'Chipo — CBZ …1234'. Don't enter full account, card or phone numbers." ],
+      location.errors.full_messages
     refute group.locations.new(holder_member: holder, kind: "wallet", label: "Tsitsi").valid?, "kind is cash or account"
   end
 
@@ -29,7 +27,7 @@ class MukandoModelsTest < ActiveSupport::TestCase
     error = assert_raises(Mukando::Error) { location!(group, users["Tsitsi"], users["Tsitsi"], "Tsitsi — cash") }
     assert_equal "Only the keeper of Sisters circle can do that.", error.message
     error = assert_raises(Mukando::Error) { location!(group, users["Chipo"], users["Tsitsi"], "Tsitsi 0772 123 456", kind: "account") }
-    assert_match(/Label can't hold an account, card or phone number/, error.message)
+    assert_match(/Don't enter full account, card or phone numbers/, error.message)
     location = location!(group, users["Chipo"], users["Tsitsi"], "Tsitsi — EcoCash", kind: "account")
     assert_equal "Tsitsi — EcoCash (account, held by Tsitsi)", location.name
   end
@@ -73,7 +71,12 @@ class MukandoModelsTest < ActiveSupport::TestCase
     assert_equal 5_900, Mukando::Loan.annual_equivalent_bps(40_000, 4_000, 2)
     assert_equal 3_900, Mukando::Loan.annual_equivalent_bps(40_000, 4_000, 3)
     assert_equal 0, Mukando::Loan.annual_equivalent_bps(40_000, 0, 3)
-    assert_equal 6_000, Mukando::Loan::ANNUAL_WARNING_BPS, "60% until Harvey's F-1 ruling (M7)"
+    # C-1: warn above 5.00% a year, compared before rounding.
+    assert_equal 500, Mukando::Loan::ANNUAL_WARNING_BPS
+    assert_in_delta 500.0, Mukando::Loan.exact_annual_bps(100_000, 417, 1), 0.5
+    refute Mukando::Loan.high_annual_rate?(100_000, 416, 1), "4.99% a year"
+    assert Mukando::Loan.high_annual_rate?(100_000, 417, 1), "5.004% rounds to 5% but is above it"
+    assert_equal 500, Mukando::Loan.annual_equivalent_bps(100_000, 417, 1)
   end
 
   test "M7: a 100% charge is refused by the database too" do
@@ -99,7 +102,7 @@ class MukandoModelsTest < ActiveSupport::TestCase
     assert_equal [
       "4 months, one for each member, from November 05, 2026 to February 05, 2027.",
       "Each month on day 5, every member pays $120: $100 to that month's recipient and $20 into the savings pool.",
-      "Members can borrow from the savings pool. Each loan has one charge of 10% of the amount borrowed and is repaid by February 05, 2027.",
+      "Loans from the pool: 10% of the amount borrowed, charged once, repaid by the end of the cycle.",
       "A missed payment shows as owed. There are no fines.",
       "At the end, each member gets back her savings plus a share of the loan charges, in proportion to what she saved, less anything she still owes."
     ], cycle.rules_lines

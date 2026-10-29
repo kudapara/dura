@@ -2,13 +2,14 @@ module Mukando
   # M9 / R19 / R49 / D-3: accepting an invite. Works for a brand-new Dura
   # user with no household. She needs Dura's core consent and her own
   # explicit tick of the group consent, recorded with its version. Accepting
-  # deletes the invite (it held only her email). A cycle already running
+  # deletes the invite (it held only her email; C-4). The consent is stored
+  # with its version, time and IP address (C-5). A cycle already running
   # goes on without her; she is in the next one.
   class Join
     def self.call(...) = new(...).call
 
-    def initialize(token:, user:, group_consent:)
-      @token, @user, @group_consent = token, user, group_consent
+    def initialize(token:, user:, group_consent:, ip: nil)
+      @token, @user, @group_consent, @ip = token, user, group_consent, ip
     end
 
     def call
@@ -23,7 +24,7 @@ module Mukando
         raise Error, "#{group.name} already has #{Group::MAX_MEMBERS} members." if group.full?
         now = Time.current
         member = group.members.create!(user: @user, position: group.members.maximum(:position).to_i + 1,
-          consent_version: GROUP_CONSENT_VERSION, consented_at: now, joined_at: now)
+          consent_version: GROUP_CONSENT_VERSION, consented_at: now, consent_ip: @ip, joined_at: now)
         invite.destroy!
         member
       end

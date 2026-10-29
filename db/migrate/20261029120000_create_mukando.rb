@@ -35,9 +35,14 @@ class CreateMukando < ActiveRecord::Migration[8.1]
       t.references :group, null: false, foreign_key: { to_table: :mukando_groups, on_delete: :cascade }, index: false
       t.references :user, foreign_key: { on_delete: :nullify }
       t.integer :position, null: false
+      # C-5: the join consent's version, time and IP address.
       t.string :consent_version, null: false
       t.datetime :consented_at, null: false
+      t.string :consent_ip
       t.datetime :joined_at, null: false
+      # C-6: group consent withdrawn (or account closing). From then on only
+      # entries that settle the current cycle can name her.
+      t.datetime :withdrawn_at
       t.datetime :left_at
       t.string :pseudonym
       t.datetime :pseudonymised_at
@@ -77,6 +82,9 @@ class CreateMukando < ActiveRecord::Migration[8.1]
       t.date :starts_on, null: false
       t.integer :months, null: false
       t.string :status, null: false, default: "open"
+      # C-2 / T-5: the keeper's acknowledgement of a loan charge above 0.
+      t.datetime :loan_charge_acknowledged_at
+      t.string :loan_charge_acknowledged_version
       t.references :started_by_member, null: false, foreign_key: { to_table: :mukando_members }
       t.datetime :closed_at
       t.references :closed_by_member, foreign_key: { to_table: :mukando_members }
@@ -90,6 +98,9 @@ class CreateMukando < ActiveRecord::Migration[8.1]
     add_check_constraint :mukando_cycles, "round_cents > 0 AND savings_cents >= 0", name: "mukando_cycles_amounts"
     add_check_constraint :mukando_cycles, "loan_charge_bps BETWEEN 0 AND 10000", name: "mukando_cycles_charge_capped"
     add_check_constraint :mukando_cycles, "months BETWEEN 2 AND 30", name: "mukando_cycles_months"
+    add_check_constraint :mukando_cycles,
+      "loan_charge_bps = 0 OR (loan_charge_acknowledged_at IS NOT NULL AND loan_charge_acknowledged_version IS NOT NULL)",
+      name: "mukando_cycles_charge_acknowledged"
 
     create_table :mukando_turns do |t|
       t.references :cycle, null: false, foreign_key: { to_table: :mukando_cycles, on_delete: :cascade }, index: false
