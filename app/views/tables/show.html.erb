@@ -42,6 +42,7 @@
       <%= button_to icon("x"), loan_notice_path, method: :delete, aria: { label: "Dismiss loan requests" } %>
     </div>
   <% end %>
+  <%= render "mukando/shared/notices", waiting: @mukando_waiting, flagged: @mukando_flagged %>
   <% if @insight %>
     <div class="insight" id="<%= dom_id(@insight) %>">
       <%= icon "sparkle" %>

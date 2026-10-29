@@ -1,0 +1,17 @@
+<%# In-app notices (M14): confirmations waiting for me, disputes for a keeper. %>
+<% if waiting.any? || flagged.any? %>
+  <div class="insight mk-notice" id="mukando-notice" role="status">
+    <%= icon "handshake" %>
+    <div class="bd">
+      <% if waiting.any? %>
+        <p><b><%= pluralize(waiting.size, "entry") %> <%= waiting.one? ? "waits" : "wait" %> for you to confirm.</b>
+          <%= waiting.map { it.entry.group.name }.uniq.to_sentence %>. Nothing counts until you do.</p>
+      <% end %>
+      <% if flagged.any? %>
+        <p><b><%= pluralize(flagged.size, "entry was", plural: "entries were") %> disputed.</b>
+          Reverse <%= flagged.one? ? "it" : "them" %> and record what really happened.</p>
+      <% end %>
+      <%= link_to "Open Waiting for you", mukando_confirmations_path, class: "btn review" %>
+    </div>
+  </div>
+<% end %>

@@ -5,7 +5,8 @@ module ApplicationHelper
 
   # Bottom sheet when loaded into the "sheet" frame; a plain page otherwise
   # (direct visits, no-JS, system tests that open URLs directly).
-  def sheet(title: nil, &block)
+  # back: where the plain-page version links back to (mukando has no table).
+  def sheet(title: nil, back: [ "Back to the table", root_path ], &block)
     body = capture(&block)
     if turbo_frame_request?
       turbo_frame_tag("sheet") do
@@ -15,7 +16,7 @@ module ApplicationHelper
       end
     else
       tag.div(class: "wrap page") do
-        back_link("Back to the table", root_path) + (title ? tag.h1(title) : "".html_safe) + body
+        back_link(*back) + (title ? tag.h1(title) : "".html_safe) + body
       end
     end
   end

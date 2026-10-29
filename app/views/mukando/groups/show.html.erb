@@ -1,0 +1,138 @@
+<% content_for :title, group.name %>
+<div class="wrap page mukando" id="mukando-group">
+  <%= back_link "Mukando", mukando_root_path %>
+  <h1><%= group.name %></h1>
+  <p class="hint"><%= @keeper ? "You keep the book." : "#{group.keeper&.display_name} keeps the book." %>
+    Pay-in day: day <%= group.contribution_day %> of each month.</p>
+  <%= flash_messages %>
+
+  <% if @keeper %>
+    <%= sheet_link safe_join([ icon("plus"), "Record" ]), mukando_group_record_path(group), class: "btn pri full", id: "mk-record" %>
+  <% end %>
+
+  <%# Waiting for me (R22): answer right here. %>
+  <% if @waiting.any? %>
+    <section class="mk-waiting" id="mk-waiting" aria-label="Waiting for you">
+      <h2 class="sec">Waiting for you</h2>
+      <% @waiting.each do |c| %>
+        <%= render "mukando/confirmations/confirmation", confirmation: c, show_group: false %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%# R24: disputes go to the keeper, who reverses and records again. %>
+  <% if @flagged.any? %>
+    <section class="mk-flagged" id="mk-flagged" aria-label="Disputed">
+      <h2 class="sec">Disputed</h2>
+      <% @flagged.each do |entry| %>
+        <%= render "mukando/entries/flagged", entry: entry %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @cycle %>
+    <% m = @month %>
+    <div class="card mk-month" id="mk-this-month">
+      <h2><%= @cycle.current_month_index ? "This month" : "First month" %>: <%= mukando_month(@cycle, m.index) %></h2>
+      <div class="kv"><span>Pot goes to</span><b><%= m.recipient&.display_name %></b></div>
+      <div class="kv"><span>Pot so far (confirmed)</span><b><%= gmoney(m.pot_cents) %></b></div>
+      <% if m.paid_out_cents.positive? || m.payout_waiting_cents.positive? %>
+        <div class="kv"><span>Paid out</span><b><%= gmoney(m.paid_out_cents) %><%= " + #{gmoney(m.payout_waiting_cents)} waiting" if m.payout_waiting_cents.positive? %></b></div>
+      <% end %>
+      <ul class="mk-paid" aria-label="Who has paid">
+        <% m.rows.each do |row| %>
+          <% paid = m.paid_rows.include?(row) %>
+          <li class="<%= paid ? "paid" : "missing" %>">
+            <span><%= row.member.display_name %></span>
+            <% if paid %>
+              <span class="mk-pill ok">Paid</span>
+            <% elsif row.waiting_cents.positive? %>
+              <span class="mk-pill wait"><%= gmoney(row.waiting_cents) %> waiting for confirmation</span>
+            <% elsif row.paid_cents.positive? %>
+              <span class="mk-pill wait">Paid <%= gmoney(row.paid_cents) %> of <%= gmoney(@cycle.contribution_cents) %></span>
+            <% else %>
+              <span class="mk-pill bad">Missing</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+
+    <%# R32: her own position. %>
+    <% if @position %>
+      <% pos = @position %>
+      <div class="card mk-position" id="mk-position">
+        <h2>My position</h2>
+        <div class="kv"><span>I've paid in (confirmed)</span><b><%= gmoney(pos.contributed_cents) %></b></div>
+        <% if pos.contributed_waiting_cents.positive? %>
+          <div class="kv"><span>Waiting for my confirmation</span><b><%= gmoney(pos.contributed_waiting_cents) %></b></div>
+        <% end %>
+        <div class="kv"><span>I owe</span><b><%= pos.owed_cents.positive? ? gmoney(pos.owed_cents) : "Nothing" %></b></div>
+        <% if pos.loan_owed_cents.positive? %><div class="kv"><span>Left on my loan</span><b><%= gmoney(pos.loan_owed_cents) %></b></div><% end %>
+        <div class="kv"><span>My payout month</span><b><%= pos.payout_month_index ? mukando_month(@cycle, pos.payout_month_index) : "–" %></b></div>
+        <% if pos.payout_received_cents.positive? %><div class="kv"><span>I received</span><b><%= gmoney(pos.payout_received_cents) %></b></div><% end %>
+        <% if @cycle.lending? && pos.expected_share_out_cents %>
+          <div class="kv"><span>Share-out if the cycle ended today</span><b><%= gmoney(pos.expected_share_out_cents) %></b></div>
+        <% end %>
+        <p class="small">Missed payments show as owed. There are no fines.</p>
+      </div>
+    <% elsif me %>
+      <p class="note" id="mk-next-cycle">You joined after this cycle started, so you're in the next one.</p>
+    <% end %>
+  <% end %>
+
+  <%# K3 / R28 / R30: every dollar sits somewhere named; the places add up to the pool. %>
+  <div class="card mk-pool" id="mk-pool">
+    <h2>Where the money is</h2>
+    <% if @locations.any? %>
+      <% @locations.each do |location, confirmed, waiting| %>
+        <div class="kv"><span><%= location.label %><small class="role"><%= location.cash? ? "Cash" : "Account" %>, held by <%= location.holder_member.display_name %></small></span>
+          <b><%= gmoney(confirmed) %><% if waiting.nonzero? %><small class="role"><%= waiting.positive? ? "+" : "−" %><%= gmoney(waiting.abs) %> waiting</small><% end %></b></div>
+      <% end %>
+      <div class="kv total"><span>Pool (confirmed)</span><b><%= gmoney(@book.pool_total_cents) %></b></div>
+    <% else %>
+      <p class="note">No places yet. <%= @keeper ? "Add where the money is kept, like \"Rudo — EcoCash\" or cash with a member, from Record." : "The keeper adds them." %></p>
+    <% end %>
+  </div>
+
+  <% if @cycle %>
+    <details class="card mk-rules" id="mk-rules">
+      <summary><h2>The rules</h2></summary>
+      <ul><% @cycle.rules_lines.each do |line| %><li><%= line %></li><% end %></ul>
+      <h3 class="small">Payout order</h3>
+      <ol class="mk-order"><% @cycle.turns.includes(member: :user).each do |t| %><li><%= t.member.display_name %> · <%= mukando_date(t.due_on) %></li><% end %></ol>
+    </details>
+  <% elsif @keeper %>
+    <div class="card" id="mk-start">
+      <h2>Start a cycle</h2>
+      <% if @members.size >= Mukando::Group::MIN_MEMBERS %>
+        <p class="note">Set the amounts and the payout order. The rules stay fixed until the cycle ends.</p>
+        <%= link_to "Set the rules", new_mukando_group_cycle_path(group), class: "btn pri full" %>
+      <% else %>
+        <p class="note">A cycle needs at least <%= Mukando::Group::MIN_MEMBERS %> members. Invite them first.</p>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="note">No cycle is running. <%= group.keeper&.display_name %> starts one when everyone has joined.</p>
+  <% end %>
+
+  <div class="card" id="mk-members">
+    <h2>Members (<%= @members.size %>)</h2>
+    <p class="note"><%= @members.map(&:display_name).to_sentence %></p>
+    <%= link_to @keeper ? "Members & invites" : "Members", mukando_group_members_path(group), class: "btn full" %>
+  </div>
+
+  <% if @recent.any? %>
+    <section class="mk-book" id="mk-book" aria-label="The book">
+      <h2 class="sec">The book</h2>
+      <% @recent.each do |entry| %>
+        <div class="mk-entry">
+          <span class="bd"><%= entry.label %><br><span class="role"><%= mukando_date(entry.occurred_on) %><%= " · #{mukando_where(entry)}" if mukando_where(entry) %></span></span>
+          <span class="amt"><%= gmoney(entry.amount_cents) unless entry.reversal? %><br><%= mukando_status(entry) unless entry.reversal? %></span>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <%= mukando_footer %>
+</div>

@@ -32,7 +32,8 @@
   <body data-controller="sound" data-sound-url-value="<%= account_path %>">
     <%= yield %>
 
-    <% if authenticated? && Current.household %>
+    <%# Mukando pages have no household but use the sheet too (@sheet_host). %>
+    <% if authenticated? && (Current.household || @sheet_host) %>
       <div class="veil" data-controller="sheet" data-action="click->sheet#backdrop keydown@window->sheet#keydown">
         <div class="panel" role="dialog" aria-modal="true" aria-label="Sheet">
           <%= turbo_frame_tag "sheet", data: { sheet_target: "frame" } %>

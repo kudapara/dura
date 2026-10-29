@@ -1,0 +1,93 @@
+<%= sheet title: "Record", back: [ group.name, mukando_group_path(group) ] do %>
+  <div id="mk-record-sheet">
+  <% unless @kind %>
+    <p class="hint">What happened?</p>
+    <div class="mk-choices">
+      <% if @cycle %>
+        <%= sheet_link safe_join([ icon("money"), tag.span { safe_join([ tag.b("Someone paid in"), tag.small("A member's monthly contribution") ]) } ]),
+              mukando_group_record_path(group, kind: "contribution"), class: "mk-choice" %>
+        <%= sheet_link safe_join([ icon("handshake"), tag.span { safe_join([ tag.b("The pot was paid out"), tag.small("This month's recipient got the pot") ]) } ]),
+              mukando_group_record_path(group, kind: "payout"), class: "mk-choice" %>
+      <% else %>
+        <p class="note">Contributions and payouts can be recorded once a cycle is running.</p>
+      <% end %>
+      <%= sheet_link safe_join([ icon("bank"), tag.span { safe_join([ tag.b("Add where money is kept"), tag.small("Cash with a member, or a member's account") ]) } ]),
+            mukando_group_record_path(group, kind: "location"), class: "mk-choice" %>
+    </div>
+  <% else %>
+    <%= sheet_link safe_join([ icon("arrow-left"), "Something else" ]), mukando_group_record_path(group), class: "back" %>
+    <% if %w[contribution payout].include?(@kind) && @locations.empty? %>
+      <p class="note warn">First add where the money is kept: every dollar has to be somewhere named.</p>
+      <%= sheet_link "Add where money is kept", mukando_group_record_path(group, kind: "location"), class: "btn pri full" %>
+    <% else %>
+    <%= form_with url: mukando_group_record_path(group), scope: :record, data: { turbo_frame: "_top" } do %>
+      <%= hidden_field_tag :kind, @kind %>
+      <% sym = group.currency_symbol %>
+      <% case @kind %>
+      <% when "contribution" %>
+        <h3>Someone paid in</h3>
+        <label class="f" for="record_member_id">Who paid?</label>
+        <%= select_tag "record[member_id]", options_for_select(@participants.map { [ it.display_name, it.id ] }, @values[:member_id]),
+              id: "record_member_id", class: "inp", include_blank: "Pick a member", required: true %>
+        <label class="f" for="record_month_index">For which month?</label>
+        <%= select_tag "record[month_index]", options_for_select(@cycle.month_indexes.map { [ mukando_month(@cycle, it), it ] }, @month_index),
+              id: "record_month_index", class: "inp" %>
+        <div class="row">
+          <div><label class="f" for="record_round_amount">For the round</label>
+            <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
+              <%= money_input "record[round_amount]", @values.fetch(:round_amount, Money.to_input(@cycle.round_cents)), id: "record_round_amount", placeholder: "0" %></div></div>
+          <% if @cycle.lending? %>
+            <div><label class="f" for="record_savings_amount">Into savings</label>
+              <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
+                <%= money_input "record[savings_amount]", @values.fetch(:savings_amount, Money.to_input(@cycle.savings_cents)), id: "record_savings_amount", placeholder: "0" %></div></div>
+          <% end %>
+        </div>
+        <p class="small">The rule is <%= gmoney(@cycle.round_cents) %> for the round<%= " and #{gmoney(@cycle.savings_cents)} into savings" if @cycle.lending? %>. Part payments are fine; the rest shows as owed, with no fine.</p>
+        <label class="f" for="record_location_id">Where is the money now?</label>
+        <%= select_tag "record[location_id]", mukando_location_options(@locations, @values[:location_id]), id: "record_location_id", class: "inp", include_blank: "Pick a place", required: true %>
+      <% when "payout" %>
+        <h3>The pot was paid out</h3>
+        <label class="f" for="record_month_index">Which month's pot?</label>
+        <%= select_tag "record[month_index]", options_for_select(@cycle.month_indexes.map { [ "#{mukando_month(@cycle, it)}: #{@cycle.recipient(it)&.display_name}", it ] }, @month_index),
+              id: "record_month_index", class: "inp" %>
+        <% month = @cycle_book.month(@month_index) %>
+        <p class="small">Month <%= @month_index + 1 %>'s pot has <%= gmoney([ month.left_cents, 0 ].max) %> confirmed and not yet paid out. Only confirmed contributions can be paid out.</p>
+        <label class="f" for="record_amount">How much did <%= month.recipient&.display_name %> get?</label>
+        <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
+          <%= money_input "record[amount]", @values.fetch(:amount, (Money.to_input(month.left_cents) if month.left_cents.positive?)), id: "record_amount", placeholder: "0" %></div>
+        <label class="f" for="record_location_id">From where?</label>
+        <%= select_tag "record[location_id]", mukando_location_options(@locations, @values[:location_id]), id: "record_location_id", class: "inp", include_blank: "Pick a place", required: true %>
+      <% when "location" %>
+        <h3>Add where money is kept</h3>
+        <label class="f" for="record_holder_member_id">Who holds it?</label>
+        <%= select_tag "record[holder_member_id]", options_for_select(@members.map { [ it.display_name, it.id ] }, @values[:holder_member_id] || me.id),
+              id: "record_holder_member_id", class: "inp" %>
+        <fieldset class="bare">
+          <legend class="f">Cash or an account?</legend>
+          <div class="chips">
+            <% kind = @values[:location_kind].presence || "cash" %>
+            <label class="chip"><%= radio_button_tag "record[location_kind]", "cash", kind == "cash" %>Cash</label>
+            <label class="chip"><%= radio_button_tag "record[location_kind]", "account", kind == "account" %>Her account</label>
+          </div>
+        </fieldset>
+        <label class="f" for="record_label">Name it</label>
+        <%= text_field_tag "record[label]", @values[:label], id: "record_label", class: "inp", maxlength: Mukando::Location::LABEL_LIMIT, required: true,
+              placeholder: "e.g. Rudo — EcoCash" %>
+        <p class="small">A short label only, like "Rudo — EcoCash" or "Chipo — CBZ …1234". Never a full account, card or phone number, and never a PIN or password.</p>
+      <% end %>
+
+      <% if %w[contribution payout].include?(@kind) %>
+        <label class="f" for="record_occurred_on">When?</label>
+        <%= date_field_tag "record[occurred_on]", @values[:occurred_on].presence || group.today.iso8601, id: "record_occurred_on", class: "inp", max: group.today.iso8601 %>
+        <label class="f" for="record_note">Note (optional)</label>
+        <%= text_field_tag "record[note]", @values[:note], id: "record_note", class: "inp", maxlength: Mukando::Entry::NOTE_LIMIT %>
+        <p class="small">The member it involves is asked to confirm it. Until she does, it shows as waiting and isn't in the confirmed totals.</p>
+      <% end %>
+      <%= form_error @error %>
+      <button type="submit" class="btn pri full"><%= @kind == "location" ? "Add it" : "Record it" %></button>
+    <% end %>
+    <% end %>
+  <% end %>
+  </div>
+  <%= mukando_footer %>
+<% end %>

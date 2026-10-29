@@ -1,0 +1,27 @@
+<%# One entry asking me to confirm or dispute it (R22, M4). %>
+<% entry = confirmation.entry %>
+<% g = entry.group %>
+<div class="card mk-confirm" id="<%= dom_id(confirmation) %>">
+  <% if local_assigns[:show_group] %><p class="small mk-group-name"><%= link_to g.name, mukando_group_path(g) %></p><% end %>
+  <p class="mk-what"><b><%= entry.label %></b>: <%= g.format_money(entry.amount_cents) %></p>
+  <p class="small">
+    <%= mukando_date(entry.occurred_on) %><%= " · #{mukando_where(entry)}" if mukando_where(entry) %>
+    · recorded by <%= entry.recorded_by_member.display_name %>
+    <% if entry.kind == "contribution" && entry.savings_cents.positive? %>
+      <br><%= g.format_money(entry.round_cents) %> for the round, <%= g.format_money(entry.savings_cents) %> into savings
+    <% end %>
+  </p>
+  <% if entry.disputed? %><p class="small"><%= mukando_status(entry) %> Someone involved said it isn't right. The keeper will put it right.</p><% end %>
+  <%= button_to "Yes, that's right", mukando_confirmation_path(confirmation), method: :patch, params: { decision: "confirm" },
+        class: "btn pri full", form: { class: "flat" } %>
+  <details class="mk-dispute">
+    <summary>Something's wrong</summary>
+    <%= form_with url: mukando_confirmation_path(confirmation), method: :patch do %>
+      <%= hidden_field_tag :decision, "dispute" %>
+      <label class="f" for="note_<%= confirmation.id %>">What's wrong?</label>
+      <%= text_area_tag :note, nil, id: "note_#{confirmation.id}", class: "inp", rows: 2, maxlength: Mukando::Entry::NOTE_LIMIT, required: true,
+            placeholder: "e.g. I paid $100, not $120" %>
+      <button type="submit" class="btn full danger">Dispute it</button>
+    <% end %>
+  </details>
+</div>

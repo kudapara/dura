@@ -64,6 +64,8 @@
     <h2><%= pocket ? "You" : "People" %></h2>
     <% unless pocket %><%= link_to "Members & invitations", memberships_path, class: "btn full" %><% end %>
     <%= link_to "Your account & devices", account_path, class: "btn full" %>
+    <%# M14: Mukando from Settings too. %>
+    <%= link_to safe_join([ icon("users-three"), "Mukando (savings groups)" ]), mukando_root_path, class: "btn full", id: "settings-mukando" %>
     <% if Current.user.visa_linked? %>
       <p class="note" id="visa-status">Linked to Muchiround Visa. You can sign in with it.</p>
     <% elsif Visa.configured? %>

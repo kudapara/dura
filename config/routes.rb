@@ -19,6 +19,35 @@ Rails.application.routes.draw do
     post :accept, on: :member
   end
   resource :join, only: %i[new create]
+
+  # Mukando: savings groups across households (tmp/BRIEF.md M9, M13, M14).
+  # No household is needed: a brand-new Dura user can accept an invite and
+  # use her group without ever making a table. Groups load only through the
+  # signed-in person's own active membership (Mukando::BaseController).
+  namespace :mukando do
+    root "groups#index"
+    resources :groups, only: %i[new create show] do
+      resources :members, only: :index
+      resources :invites, only: %i[create destroy]
+      # Rules and payout order: the form, then the rules in plain words, then start.
+      resource :cycle, only: %i[new create] do
+        post :preview
+      end
+      # The keeper's single Record sheet (M14): what happened, then its form.
+      resource :record, only: %i[show create]
+      resources :entries, only: [] do
+        post :reverse, on: :member
+      end
+    end
+    # Waiting for me: every entry across my groups that asks me to confirm.
+    resources :confirmations, only: %i[index update]
+    # The emailed invite link (C-4/C-5): look, sign up or in, agree, join; or decline.
+    get "join/:token" => "joins#show", as: :join
+    post "join/:token/continue" => "joins#continue", as: :join_continue
+    post "join/:token" => "joins#create"
+    delete "join/:token" => "joins#destroy"
+  end
+
   resources :households, only: %i[new create update destroy] do
     post :switch, on: :member
     post :demo, on: :collection

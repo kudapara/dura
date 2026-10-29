@@ -1,0 +1,36 @@
+<% content_for :title, "Mukando" %>
+<div class="wrap page mukando" id="mukando-home">
+  <% if Current.user.memberships.any? %><%= back_link "Back to the table", root_path %><% end %>
+  <h1><%= icon "users-three" %>Mukando</h1>
+  <p class="hint">Savings groups, on the record. The keeper writes down who paid in, whose turn it is and where the money is; every member confirms what involves her.</p>
+  <%= flash_messages %>
+
+  <%= render "mukando/shared/notices", waiting: @waiting, flagged: @flagged %>
+
+  <% if @groups.any? %>
+    <section aria-label="Your groups">
+      <h2 class="sec">Your groups</h2>
+      <% @groups.each do |g| %>
+        <%= link_to mukando_group_path(g), class: "card mk-group-link" do %>
+          <b><%= g.name %></b>
+          <span class="small"><%= g.keeper&.user_id == Current.user.id ? "You keep the book" : "#{g.keeper&.display_name} keeps the book" %></span>
+        <% end %>
+      <% end %>
+    </section>
+  <% else %>
+    <div class="empty">
+      <h2>No groups yet</h2>
+      <p class="hint">Start one and invite the people you save with, or open the invite link a keeper emailed you.</p>
+    </div>
+  <% end %>
+
+  <%= link_to safe_join([ icon("plus"), "Start a group" ]), new_mukando_group_path, class: "btn pri full" %>
+  <% if Current.user.memberships.none? %>
+    <div class="card">
+      <h2>You</h2>
+      <%= link_to "Your account & devices", account_path, class: "btn full" %>
+      <%= link_to "Lay out a household table", new_household_path, class: "btn full ghost" %>
+    </div>
+  <% end %>
+  <%= mukando_footer %>
+</div>

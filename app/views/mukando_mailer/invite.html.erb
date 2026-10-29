@@ -1,0 +1,10 @@
+<%# Legal 5.6, word for word. %>
+<% content_for :preheader, "#{@inviter} invited you to join #{@group.name}, a savings group (mukando) kept on Dura." %>
+<%= email_p do %><%= @inviter %> invited you to join <strong><%= @group.name %></strong>, a savings group (mukando) kept on Dura.<% end %>
+<%= email_p "Dura keeps the group's records: who has paid in, whose turn it is, loans from the pool and where the money is. It never holds or moves money. The money stays with the members." %>
+<%= email_p "Nothing about you is recorded until you join and agree. If you join, the group's members will see your group records by your first name, never your email address." %>
+<%= email_p "Join #{@group.name}:" %>
+<%# The link itself, as in the text version (no button label: same words as 5.6). %>
+<%= email_p do %><%= link_to @url, @url, style: "color:#{EmailHelper::C[:accent]};word-break:break-all;" %><% end %>
+<%= email_note do %>The link works for 30 days. If you don't join, we delete this invitation and your email address. If you weren't expecting this, ignore it.<% end %>
+<%= email_small do %>How Dura uses your information: <%= link_to "Privacy Notice", privacy_url, style: "color:#{EmailHelper::C[:accent]};" %><% end %>
