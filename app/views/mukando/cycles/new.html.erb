@@ -1,0 +1,45 @@
+<% content_for :title, "Rules for #{group.name}" %>
+<div class="wrap page mukando" id="mukando-cycle-new">
+  <%= mukando_back group %>
+  <h1>Set the rules</h1>
+  <p class="hint">One month per member, so everyone receives the pot once. These rules stay fixed until the cycle ends; the next cycle can have new ones.</p>
+  <%= flash_messages %>
+  <% sym = group.currency_symbol %>
+  <%= form_with url: preview_mukando_group_cycle_path(group), scope: :cycle, data: { turbo: false } do %>
+    <label class="f" for="cycle_round_amount">Each month, each member pays the recipient</label>
+    <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
+      <%= money_input "cycle[round_amount]", @values[:round_amount], id: "cycle_round_amount", required: true, placeholder: "0" %></div>
+
+    <label class="f" for="cycle_savings_amount">and puts into the savings pool (0 for none)</label>
+    <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
+      <%= money_input "cycle[savings_amount]", @values[:savings_amount], id: "cycle_savings_amount", placeholder: "0" %></div>
+
+    <%# L-5: never pre-filled, never a "typical" or suggested charge. %>
+    <label class="f" for="cycle_loan_charge">Charge on loans from the pool (% of the amount, charged once)</label>
+    <div class="affix post">
+      <%= text_field_tag "cycle[loan_charge]", @values[:loan_charge], id: "cycle_loan_charge", class: "inp", inputmode: "decimal", autocomplete: "off" %>
+      <span aria-hidden="true">%</span>
+    </div>
+    <p class="small">Your group's own rule. Leave it empty for no charge. Loans need savings to lend from.</p>
+
+    <label class="f" for="cycle_month">First month</label>
+    <%= select_tag "cycle[month]", options_for_select(@months.map { [ "#{l(it, format: :month)} (pay-in on #{mukando_date(it.change(day: group.contribution_day))})", it.iso8601 ] }, @values[:month]),
+          id: "cycle_month", class: "inp" %>
+
+    <fieldset class="bare mk-order-pick">
+      <legend class="f">Payout order</legend>
+      <p class="small">Who receives the pot in which month. Two members can swap later if both agree.</p>
+      <% @members.each_with_index do |m, i| %>
+        <div class="member">
+          <label class="bd" for="order_<%= m.id %>"><%= m.display_name %></label>
+          <%= select_tag "cycle[order][#{m.id}]", options_for_select((1..@members.size).map { [ "Month #{it}", it ] }, (@values.dig(:order, m.id.to_s) || i + 1).to_i),
+                id: "order_#{m.id}", class: "inp" %>
+        </div>
+      <% end %>
+    </fieldset>
+
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Check the rules</button>
+  <% end %>
+  <%= mukando_footer %>
+</div>

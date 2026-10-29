@@ -13,6 +13,8 @@ class AccountClosuresController < ApplicationController
     @households = Current.user.households.real.order(:id)
     @blockers = Users::Closure.ownership_blockers(Current.user)
     @deleting = Users::Closure.sole_member_households(Current.user)
+    # M12: a keeper hands each group with other members over first.
+    @keeping = Mukando::Closure.keeper_blockers(Current.user)
   end
 
   def create

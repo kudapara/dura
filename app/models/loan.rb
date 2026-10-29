@@ -85,7 +85,15 @@ class Loan < ApplicationRecord
   # loan_form_controller.js#aprExceeds.
   def self.apr_exceeds_warning?(principal_cents, rate_bps, months)
     return false if rate_bps.to_i <= 0 || principal_cents.to_i <= 0 || months.to_i < 1
-    payments = Loans::Schedule.amounts(principal_cents + interest_for(principal_cents, rate_bps), months)
+    payments_exceed_warning?(principal_cents, Loans::Schedule.amounts(principal_cents + interest_for(principal_cents, rate_bps), months))
+  end
+
+  # The test above for any monthly payments (payments[i] falls due i + 1
+  # months after the money is paid out). A mukando pool loan is ONE payment
+  # of the total on its due date (M7, M18): [0, ..., 0, total].
+  def self.payments_exceed_warning?(principal_cents, payments)
+    return false if principal_cents.to_i <= 0 || payments.empty?
+    months = payments.size
     d = 120_000 # 12 months x 10_000 bps
     n = d + ANNUAL_WARNING_BPS
     value = payments.each_with_index.sum { |cents, i| cents * d**(i + 1) * n**(months - i - 1) }

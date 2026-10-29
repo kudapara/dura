@@ -1,0 +1,47 @@
+<% content_for :title, "Members of #{group.name}" %>
+<div class="wrap page mukando" id="mukando-members">
+  <%= mukando_back group %>
+  <h1>Members</h1>
+  <p class="hint">Members see each other by first name only, never an email address.</p>
+  <%= flash_messages %>
+
+  <div class="card">
+    <% @members.each do |m| %>
+      <div class="member">
+        <span class="bd"><%= m.display_name %><%= " (you)" if m.id == me.id %><br>
+          <span class="role"><%= m.keeper? ? "Keeper" : "Member" %> · joined <%= mukando_date(m.joined_at.in_time_zone(group.zone).to_date) %><%= " · in the next cycle" if @cycle && !@cycle.participant?(m) %></span></span>
+      </div>
+    <% end %>
+  </div>
+
+  <% if @keeper %>
+    <div class="card" id="mk-invite">
+      <h2>Invite someone</h2>
+      <% if group.full? %>
+        <p class="note"><%= group.name %> has <%= Mukando::Group::MAX_MEMBERS %> members, the most a group can have.</p>
+      <% else %>
+        <p class="note">Only people you invite can join. We email them a link that works for 30 days, and store nothing but the address until they join.</p>
+        <%= form_with url: mukando_group_invites_path(group), method: :post do %>
+          <label class="f" for="email">Their email address</label>
+          <%= email_field_tag :email, nil, id: "email", class: "inp", required: true, autocomplete: "off", placeholder: "name@example.com" %>
+          <button type="submit" class="btn pri full">Send invite</button>
+        <% end %>
+      <% end %>
+    </div>
+
+    <% if @invites.any? %>
+      <div class="card" id="mk-invites">
+        <h2>Invites waiting</h2>
+        <p class="small">Only you see these addresses. Each is deleted when the person joins or says no, when you cancel it, or 30 days after you sent it.</p>
+        <% @invites.each do |invite| %>
+          <div class="member">
+            <span class="bd"><%= invite.email %><br><span class="role">Link works until <%= mukando_date(invite.expires_at.in_time_zone(group.zone).to_date) %></span></span>
+            <span class="tools"><%= button_to "Cancel", mukando_group_invite_path(group, invite), method: :delete, class: "del",
+                  form: { data: { turbo_confirm: "Cancel the invite to #{invite.email}?" } } %></span>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+  <%= mukando_footer %>
+</div>

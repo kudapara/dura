@@ -1,0 +1,11 @@
+<%# R39 / M6: a swap someone asked me for. Both agree, or nothing changes. %>
+<% cycle = swap.cycle %>
+<% theirs = cycle.turns.find { it.member_id == swap.asked_by_member_id } %>
+<% mine = cycle.turns.find { it.member_id == swap.with_member_id } %>
+<div class="card mk-swap" id="<%= dom_id(swap) %>">
+  <p class="mk-what"><b><%= swap.asked_by_member.display_name %> asks to swap payout months with you</b></p>
+  <p class="small">You'd get the pot in <%= mukando_month(cycle, theirs.month_index) %> instead of <%= mukando_month(cycle, mine.month_index) %>.
+    <%= swap.asked_by_member.display_name %> would get it in <%= mukando_month(cycle, mine.month_index) %>.</p>
+  <%= button_to "Yes, swap", mukando_group_swap_path(cycle.group, swap), method: :patch, params: { answer: "accepted" }, class: "btn pri full", form: { class: "flat" } %>
+  <%= button_to "No, keep my month", mukando_group_swap_path(cycle.group, swap), method: :patch, params: { answer: "declined" }, class: "btn full", form: { class: "flat" } %>
+</div>

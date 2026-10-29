@@ -19,6 +19,55 @@ Rails.application.routes.draw do
     post :accept, on: :member
   end
   resource :join, only: %i[new create]
+
+  # Mukando: savings groups across households (tmp/BRIEF.md M9, M13, M14).
+  # No household is needed: a brand-new Dura user can accept an invite and
+  # use her group without ever making a table. Groups load only through the
+  # signed-in person's own active membership (Mukando::BaseController).
+  namespace :mukando do
+    root "groups#index"
+    resources :groups, only: %i[new create show] do
+      resources :members, only: :index
+      resources :invites, only: %i[create destroy]
+      # Rules and payout order: the form, then the rules in plain words, then start.
+      resource :cycle, only: %i[new create] do
+        post :preview
+      end
+      # The keeper's single Record sheet (M14): what happened, then its form.
+      resource :record, only: %i[show create]
+      resources :entries, only: [] do
+        post :reverse, on: :member
+      end
+      # Where the money is kept (K3, R28, R30): every place, its balance, archive.
+      resources :locations, only: :index do
+        post :archive, on: :member
+      end
+      # Pool loans (R26, R45, C-1): the loan page with L-1 lines and the P2 warning.
+      resources :loans, only: %i[index show]
+      # Payout order and turn swaps (R39, M6): both members agree.
+      resource :rotation, only: :show
+      resources :swaps, only: %i[create update]
+      # Share-out (F5, R27, M8, M19): preview, write-off, finalise.
+      resource :share_out, only: %i[show create] do
+        post :write_off
+      end
+      # Handing the keeper role over (M12): offer, accept/decline, withdraw.
+      resource :keeper, only: %i[show create update]
+      # Leaving and my records (R53, M12, C-5, C-6).
+      resource :membership, only: %i[show destroy] do
+        get :export
+        get :agreement
+      end
+    end
+    # Waiting for me: every entry across my groups that asks me to confirm.
+    resources :confirmations, only: %i[index update]
+    # The emailed invite link (C-4/C-5): look, sign up or in, agree, join; or decline.
+    get "join/:token" => "joins#show", as: :join
+    post "join/:token/continue" => "joins#continue", as: :join_continue
+    post "join/:token" => "joins#create"
+    delete "join/:token" => "joins#destroy"
+  end
+
   resources :households, only: %i[new create update destroy] do
     post :switch, on: :member
     post :demo, on: :collection
@@ -149,6 +198,43 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :tokens, only: %i[index create destroy]
       resource :me, only: :show, controller: "me"
+      # Mukando (savings groups, M15): a group keeps its own book, so these
+      # live outside /households.
+      scope "mukando", as: "mukando" do
+        resources :confirmations, only: :index, controller: "mukando_confirmations" do
+          member do
+            post :confirm
+            post :dispute
+          end
+        end
+        resources :groups, only: %i[index show], controller: "mukando_groups" do
+          member do
+            get :position
+            get :rotation
+          end
+          resources :entries, only: %i[index show create], controller: "mukando_entries" do
+            post :reverse, on: :member
+          end
+          resources :locations, only: %i[index create], controller: "mukando_locations" do
+            post :archive, on: :member
+          end
+          resources :loans, only: %i[index show], controller: "mukando_loans"
+          resources :swaps, only: :create, controller: "mukando_swaps" do
+            member do
+              post :accept
+              post :decline
+              post :cancel
+            end
+          end
+          resource :keeper, only: :create, controller: "mukando_keepers" do
+            post :accept
+            post :decline
+          end
+          resource :share_out, only: :show, controller: "mukando_share_outs" do
+            post :finalise
+          end
+        end
+      end
       resources :households, only: %i[index show] do
         resources :envelopes, only: %i[index show create update destroy] do
           put :order, on: :collection, action: :arrange

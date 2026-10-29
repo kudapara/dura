@@ -1,0 +1,32 @@
+<% content_for :title, "Where the money is: #{group.name}" %>
+<div class="wrap page mukando" id="mukando-locations">
+  <%= mukando_back group %>
+  <h1>Where the money is</h1>
+  <p class="hint">Every dollar sits in a named place: cash with a member, or a member's own account. The places add up to the pool.</p>
+  <%= flash_messages %>
+  <div class="card mk-pool">
+    <% if @rows.any? %>
+      <% @rows.each do |location, confirmed, pending, disputed| %>
+        <div class="mk-place <%= "archived" if location.archived_at %>" id="<%= dom_id(location) %>">
+          <div class="kv"><span><%= location.label %><small class="role"><%= location.cash? ? "Cash" : "Account" %>, held by <%= location.holder_member.display_name %><%= " · put away" if location.archived_at %></small></span>
+            <b><%= gmoney(confirmed) %><%= mukando_change_lines(pending, disputed) %></b></div>
+          <% if @keeper && location.archived_at.nil? && confirmed.zero? && pending.zero? && disputed.zero? %>
+            <%= button_to "Put away", archive_mukando_group_location_path(group, location), method: :post, class: "btn small", form: { class: "flat" } %>
+          <% end %>
+        </div>
+      <% end %>
+      <div class="kv total"><span>Pool (confirmed)</span><b><%= gmoney(@book.pool_total_cents) %></b></div>
+      <% if @book.pool_waiting_cents.nonzero? %><p class="small">Waiting or disputed entries aren't in these totals until everyone involved confirms them.</p><% end %>
+    <% else %>
+      <p class="note">No places yet.</p>
+    <% end %>
+  </div>
+  <% if @keeper %>
+    <%= sheet_link safe_join([ icon("plus"), "Add where money is kept" ]), mukando_group_record_path(group, kind: "location"), class: "btn pri full" %>
+    <% if @rows.count { it.first.archived_at.nil? } >= 2 && group.latest_cycle %>
+      <%= sheet_link "Record money changing hands", mukando_group_record_path(group, kind: "handover"), class: "btn full" %>
+    <% end %>
+    <p class="small">A place that holds nothing can be put away. It is never deleted, because past entries still name it.</p>
+  <% end %>
+  <%= mukando_footer %>
+</div>

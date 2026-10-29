@@ -8,6 +8,9 @@ class TablesController < ApplicationController
     @insight = Current.household.insights.visible.first
     @ai_notice_names = AiNotice.names_for(Current.membership)
     @loan_requests = LoanNotice.loans_for(Current.membership).to_a
+    # M14: in-app mukando notices are the signed-in person's own (never broadcast).
+    @mukando_waiting = Mukando::Notices.waiting_for(Current.user).to_a
+    @mukando_flagged = Mukando::Notices.flagged_for(Current.user).to_a
     @memberships = Current.user.memberships.includes(:household).to_a
     load_tour
   end

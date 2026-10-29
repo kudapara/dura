@@ -1,0 +1,46 @@
+<% content_for :title, "Join #{@group.name}" %>
+<div class="wrap">
+  <div class="auth consent mukando" id="mukando-join" data-controller="consent">
+    <p class="brand">Dura</p>
+    <%= flash_messages %>
+    <% if authenticated? && @text %>
+      <% if @already %>
+        <h1>You're already in <%= @group.name %></h1>
+        <%= link_to "Open #{@group.name}", mukando_group_path(@group), class: "btn pri full" %>
+      <% else %>
+        <%# Legal rulings 5.3 (C-5), word for word. Unticked; the button waits for the tick. %>
+        <%= form_with url: mukando_join_path(@invite.token), method: :post, data: { turbo: false } do %>
+          <section aria-labelledby="mk-join-title">
+            <h1 id="mk-join-title"><%= @text["heading"] %></h1>
+            <%= consent_body(@text["body"]) %>
+            <label class="tick" for="group_consent">
+              <%= check_box_tag :group_consent, "1", false, data: { consent_target: "box", action: "consent#toggle" } %>
+              <span><%= @text["checkbox"] %></span>
+            </label>
+            <p class="small consent-links"><%= consent_links(@text["links"]) %></p>
+          </section>
+          <%= form_error @error %>
+          <%= submit_tag @text["button"], class: "btn pri full", id: "mk-join-submit", disabled: true, data: { consent_target: "submit" } %>
+          <%= consent_hint %>
+        <% end %>
+        <%= button_to @text["decline"], mukando_join_path(@invite.token), method: :delete, class: "btn full ghost", id: "mk-join-decline",
+              form: { data: { turbo: false } } %>
+      <% end %>
+    <% else %>
+      <h1><%= @keeper_name %> invited you to <%= @group.name %></h1>
+      <p class="hint">A savings group (mukando) kept on Dura. Dura keeps the group's records; the money stays with the members. Nothing about you is recorded until you join and agree.</p>
+      <%= form_with url: mukando_join_continue_path(@invite.token), method: :post, data: { turbo: false } do %>
+        <% unless @existing_user %>
+          <label class="f" for="first_name">Your first name</label>
+          <%= text_field_tag :first_name, params[:first_name], id: "first_name", class: "inp", required: true, maxlength: 40, autocomplete: "given-name" %>
+          <p class="small">Members see you by your first name only.</p>
+        <% end %>
+        <%= form_error @error %>
+        <button type="submit" class="btn pri full" id="mk-join-continue">Continue</button>
+      <% end %>
+      <%= button_to "Not now", mukando_join_path(@invite.token), method: :delete, class: "btn full ghost", id: "mk-join-decline",
+            form: { data: { turbo: false } } %>
+    <% end %>
+    <%= mukando_footer %>
+  </div>
+</div>

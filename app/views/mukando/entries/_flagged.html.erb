@@ -1,0 +1,14 @@
+<%# R24: a disputed entry, for the keeper. She reverses it, then records what really happened. %>
+<div class="card mk-flag" id="<%= dom_id(entry, :flagged) %>">
+  <p class="mk-what"><b><%= entry.label %></b>: <%= entry.group.format_money(entry.amount_cents) %></p>
+  <p><%= mukando_status(entry) %></p>
+  <% entry.confirmations.select(&:disputed?).each do |c| %>
+    <p class="small mk-said"><%= c.member.display_name %> said: “<%= c.note %>”</p>
+  <% end %>
+  <p class="small">Nothing is changed in place. Reverse it, and the Record sheet opens with the same details so you can record what really happened.</p>
+  <%= form_with url: reverse_mukando_group_entry_path(entry.group, entry), method: :post do %>
+    <label class="f" for="reverse_note_<%= entry.id %>">Why are you reversing it? (optional)</label>
+    <%= text_field_tag :note, nil, id: "reverse_note_#{entry.id}", class: "inp", maxlength: Mukando::Entry::NOTE_LIMIT %>
+    <button type="submit" class="btn full">Reverse it</button>
+  <% end %>
+</div>

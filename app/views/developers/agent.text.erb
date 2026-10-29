@@ -1,6 +1,6 @@
 <% base = root_url.chomp("/") %>---
 name: dura
-description: Use when a person asks you to read or record household cash in Dura (envelopes, spends, cash-ins, IOUs, receipts, loans from the piggy). Runs the dura CLI or the Dura API with their token.
+description: Use when a person asks you to read or record household cash in Dura (envelopes, spends, cash-ins, IOUs, receipts, loans from the piggy) or their savings group (mukando). Runs the dura CLI or the Dura API with their token.
 ---
 
 # Dura for AI agents
@@ -56,7 +56,8 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 4. **Receipts:** nothing is deducted until you confirm. Show the person the lines and suggested envelopes first unless they've told you to confirm on their behalf.
 5. **Errors** come back as `{"error": {"code", "message"}}` (CLI: exit code 1, JSON on stdout). The message is written for people; pass it on. `ledger_error` means Dura refused the change, so nothing was written.
 6. **Loans:** never approve, forgive or set an interest rate on your own initiative; those are the person's decisions. Don't suggest a rate. When you describe a loan, give `money_lent`, `amount_paid_to_borrower` and `interest_rate_flat` together, with `annual_equivalent`.
-7. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
+7. **Savings groups (mukando) are people's decisions.** Never confirm or dispute an entry, accept or decline a turn swap, accept the keeper's book, record a write-off or finalise a share-out on your own initiative. Show the person what is waiting (`dura --json mukando waiting`) and act only on her answer for that one entry. See "Savings groups" below.
+8. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
 
 ## Reading
 
@@ -64,5 +65,24 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 - `dura --json month 2026-09` gives budget vs spent per envelope.
 - `dura --json ious` shows which envelope owes which.
 - `dura --json loans` lists loans from the piggy (`GET /households/:id/loans`); `dura --json loan phone` has the plan and history.
+
+## Savings groups (mukando)
+
+A savings group keeps its own book, apart from any household: never copy a group's money into household envelopes or the other way round. Its members are first names and member ids; the book is the group's, so use it only to answer the person you work for. Don't send other members' records anywhere else, post them, or keep them after the task. Pick the group with `--group ID|NAME` when she is in more than one (API: `GET /mukando/groups`). Every answer carries `meta.records_only`: Dura keeps the records and never holds or moves the money; say so if asked.
+
+| Job | CLI | API |
+|---|---|---|
+| Her groups, this month, her position | `dura --json mukando`, `dura --json mukando show`, `dura --json mukando position` | `GET /mukando/groups`, `GET /mukando/groups/:gid`, `GET /mukando/groups/:gid/position` |
+| The payout order, the book, the places, the loans | `dura --json mukando rotation`, `dura --json mukando book`, `dura --json mukando places`, `dura --json mukando loans` | `GET /mukando/groups/:gid/rotation`, `GET /mukando/groups/:gid/entries`, `GET /mukando/groups/:gid/locations`, `GET /mukando/groups/:gid/loans` |
+| What's waiting for her to confirm | `dura --json mukando waiting` | `GET /mukando/confirmations` |
+| Confirm or dispute, only with her answer for that entry | `dura mukando confirm 17`, `dura mukando dispute 17 "I paid $100"` | `POST /mukando/confirmations/:id/confirm` (`/dispute {note}`) |
+| Keeper: record a payment in, the pot paid out, a handover | `dura mukando record contribution tsitsi --month 1 --into "chipo cash"`, `dura mukando record payout --month 1 --from "chipo cash"`, `dura mukando record handover 200 --from "chipo cash" --to ecocash` | `POST /mukando/groups/:gid/entries {kind, ...}` |
+| Keeper: a pool loan (check first) and its repayments | `dura mukando record loan rudo 60 --from "chipo cash" --check`, then without `--check`; `dura mukando record repayment rudo 20 --into "chipo cash"` | `POST /mukando/groups/:gid/entries {kind: "loan", dry_run: true, ...}` |
+| Keeper: put a wrong entry right | `dura mukando reverse 41 --note "Wrong amount"`, then record it again | `POST /mukando/groups/:gid/entries/:id/reverse` |
+
+- Only the keeper records; anyone else gets `403 keeper_only`. Refusals are `422 mukando_error` with a message for people; pass it on.
+- An entry counts once everyone it involves confirms it. Report `status` and `waiting_on` from the response; never call waiting money confirmed.
+- Pool loans: show `money_lent`, `amount_paid_to_borrower` and `interest_rate_flat` together with `annual_equivalent`, and `rate_warning` word for word when it is there. Never suggest a charge: it is the group's rule, set when the cycle starts. Describe loans factually (what was lent, what is left, by when); never press anyone to pay.
+- Starting a group, inviting, joining, starting a cycle, leaving and exporting records happen in the app, by the person herself.
 
 Full docs: <%= developer_page_url("api") %> and <%= developer_page_url("cli") %>. Recipes (grocery run, weekly check-in, month end, importing history): <%= developer_page_url("recipes") %>.

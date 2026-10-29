@@ -1,0 +1,35 @@
+<% content_for :title, "Loan to #{@loan.borrower_member.display_name}" %>
+<% loan = @loan %>
+<div class="wrap page mukando" id="mukando-loan">
+  <%= back_link "Loans", mukando_group_loans_path(group) %>
+  <h1>Loan to <%= loan.borrower_member.display_name %></h1>
+  <p><%= mukando_loan_state(loan) %></p>
+  <%= flash_messages %>
+  <%# L-1 + C-1: always together, then the P2 warning above 5% a year. %>
+  <div class="card" id="mk-loan-terms">
+    <%= mukando_loan_disclosure(loan, charge: true, lent_on: true) %>
+    <div class="kv"><span>Total to repay</span><b><%= gmoney(loan.total_cents) %></b></div>
+    <div class="kv"><span>Due by</span><b><%= mukando_date(loan.due_on) %></b></div>
+  </div>
+  <div class="card" id="mk-loan-balance">
+    <h2>Repaid so far</h2>
+    <div class="kv"><span>Repaid (confirmed)</span><b><%= gmoney(loan.repaid_cents) %></b></div>
+    <% if loan.repayments_waiting_cents.positive? %><div class="kv"><span>Waiting for confirmation</span><b><%= gmoney(loan.repayments_waiting_cents) %></b></div><% end %>
+    <% if loan.settled_from_share_cents.positive? %><div class="kv"><span>Settled from her share-out</span><b><%= gmoney(loan.settled_from_share_cents) %></b></div><% end %>
+    <div class="kv total"><span>Left</span><b><%= gmoney([ loan.remaining_cents, 0 ].max) %></b></div>
+    <p class="small">Part payments any time before the share-out; whatever is left then comes off her share. Nothing is ever added for paying late.</p>
+    <% if @keeper && loan.open? %>
+      <%= sheet_link "Record a repayment", mukando_group_record_path(group, kind: "repayment", record: { loan_id: loan.id }), class: "btn pri full" %>
+    <% end %>
+  </div>
+  <section class="mk-book" aria-label="The loan's entries">
+    <h2 class="sec">Entries</h2>
+    <% @entries.each do |entry| %>
+      <div class="mk-entry">
+        <div class="mk-entry-top"><span class="bd"><%= entry.label %></span><span class="amt"><%= gmoney(entry.amount_cents) %></span></div>
+        <div class="mk-entry-sub"><span class="role"><%= mukando_date(entry.occurred_on) %><%= " · #{mukando_where(entry)}" if mukando_where(entry) %></span><%= mukando_status(entry) %></div>
+      </div>
+    <% end %>
+  </section>
+  <%= mukando_footer %>
+</div>

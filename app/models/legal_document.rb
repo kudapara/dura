@@ -10,15 +10,16 @@
 #
 # The only thing filled in here is the "Last updated" date: the files keep
 # Legal's {D Month 2026} placeholder, and each document's last_updated below
-# replaces it. Each document has its own date (Legal 4.13 C): the Terms are
-# still those of 28 October 2026; the Privacy Notice date is the day Version
-# 1.1 (household loans) goes live. Set it to the merge day.
+# replaces it. Each document has its own date (Legal 4.13 C): the day its
+# current version goes live. Terms 1.1 and Privacy 1.2 (savings groups, Legal
+# mukando rulings 5.1 and 5.2) go live with the mukando merge. Set both to
+# the merge day (Harare time).
 class LegalDocument
   DATE_PLACEHOLDER = "{D Month 2026}".freeze
 
   DOCS = {
     "terms" => { title: "Terms of Use", description: "The agreement between you and Kudapara Pty Ltd for using Dura.",
-                 last_updated: "28 October 2026", version: Consent::TERMS_VERSION },
+                 last_updated: "29 October 2026", version: Consent::TERMS_VERSION },
     "privacy" => { title: "Privacy Notice", description: "What Dura collects, why, who sees it, and your rights.",
                    last_updated: "29 October 2026", version: Consent::PRIVACY_VERSION }
   }.freeze

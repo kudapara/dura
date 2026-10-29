@@ -46,6 +46,30 @@ dura loans reschedule phone 6 --start 2026-12-01
 dura loans forgive phone 200 --note "Birthday"</code></pre>
 <p>A loan is its id or a unique part of its purpose. Nothing leaves the piggy until someone else approves, and you can borrow up to what the piggy holds in cash. The total is fixed when you ask: skipping or a new plan never adds to it. <code>dura table</code> shows what's lent out and which repayments are due; <code>dura undo</code> on a repayment's entry reopens it.</p>
 
+<h2 id="mukando">Savings groups (mukando)</h2>
+<pre><code>dura mukando                                        # your groups, the cycle, the pool
+dura mukando show                                   # this month, my position, where the money is, the rules
+dura mukando position
+dura mukando rotation                               # every month's recipient; swaps waiting
+dura mukando book --status pending
+dura mukando places
+dura mukando loans
+dura mukando waiting                                # what's waiting for you to confirm
+dura mukando confirm 17                             # people only: your own word
+dura mukando dispute 17 "I paid $100, not $120"     # people only
+dura mukando swap chipo                             # ask to swap payout months
+
+# the keeper
+dura mukando record contribution tsitsi --month 1 --into "chipo cash"
+dura mukando record payout --month 1 --from "chipo cash"
+dura mukando record loan rudo 60 --from "chipo cash" --check   # the rate lines; nothing saved
+dura mukando record repayment rudo 20 --into "chipo cash"
+dura mukando record handover 200 --from "chipo cash" --to ecocash
+dura mukando places add "Rudo — EcoCash" --holder rudo --kind account
+dura mukando reverse 41 --note "Wrong amount"
+dura mukando share-out finalise</code></pre>
+<p>A savings group keeps its own book, apart from your household. Pick it with <code>--group</code> (an id or part of its name) when you're in more than one. Members, places and loans take an id or a unique part of the name. The keeper records; each member confirms what involves her, and nothing counts until she does. <code>confirm</code>, <code>dispute</code>, <code>swap accept</code>, <code>keeper accept</code>, <code>record write-off</code> and <code>share-out finalise</code> are people's own decisions, never an agent's. Starting a group, inviting, joining and starting a cycle happen in the app.</p>
+
 <h2 id="receipts">Receipts</h2>
 <pre><code>dura scan slip.jpg --wait       # upload, then wait for the suggested envelopes
 dura receipt 12                 # check the lines

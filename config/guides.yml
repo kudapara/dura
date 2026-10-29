@@ -175,3 +175,18 @@
     a: No. They see the loan, its plan and each repayment, for example that Rudo repaid $50 for the phone, payment 4 of 12. They never see your pocket's balance or anything else in it.
   - q: Do I have to agree to anything again?
     a: No. The Privacy Notice is now version 1.1 because it describes loans from the piggy, but nobody is asked to agree again. Your agreement and your AI setting stay as they are.
+
+- slug: mukando-your-savings-group-on-the-record
+  title: 'Mukando: your savings group, on the record'
+  seo_title: 'Mukando: your savings group, on the record | Dura'
+  description: Keep your savings group's book on Dura. The keeper records, every member confirms, every dollar has a named place, and the share-out adds up to the cent.
+  category: Releases
+  summary: 'Savings groups (mukando): the round, savings, loans from the pool and the share-out, confirmed by every member, with Privacy Notice 1.2 and Terms 1.1.'
+  published: 2026-10-29
+  faq:
+  - q: Does Dura hold or move the group's money?
+    a: No. Dura only keeps your group's records. The money stays with your members, in the places the book names.
+  - q: Can the other members see my email address or my household?
+    a: 'No. They see you by first name and see your group records only: what you paid in, received, borrowed and repaid, your month, and any of the group''s money you hold. Never your email address, your households or your private pocket.'
+  - q: Do I have to agree to anything again?
+    a: No. The Privacy Notice is now version 1.2 and the Terms of Use version 1.1, but nobody is asked to agree again. You agree to a group's own agreement only when you start or join one.

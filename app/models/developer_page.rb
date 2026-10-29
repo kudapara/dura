@@ -13,10 +13,10 @@ class DeveloperPage
       description: "Make a Dura API token, read your household's table and record a spend with curl, then undo it. Five requests, ten minutes.",
       summary: "Token, table, spend, check, undo. Five requests with curl." },
     { slug: "cli", title: "The dura command line", nav: "CLI",
-      description: "Install the dura CLI, log in with a token and run your household's money from a terminal: spends, cash-ins, moves, IOUs, cash counts and receipts.",
+      description: "Install the dura CLI, log in with a token and run your household's money from a terminal: spends, cash-ins, moves, IOUs, cash counts, receipts and savings groups.",
       summary: "One Ruby file. Human output on a terminal, JSON for agents." },
     { slug: "api", title: "API reference", nav: "API reference",
-      description: "Every Dura API endpoint: authentication, money and date rules, idempotent retries, errors, envelopes, spends, cash-ins, moves, IOUs, entries and receipt scans.",
+      description: "Every Dura API endpoint: authentication, money and date rules, idempotent retries, errors, envelopes, spends, cash-ins, moves, IOUs, entries, receipt scans and savings groups.",
       summary: "Endpoints, objects, errors and the rules every client follows." },
     { slug: "recipes", title: "Recipes for agents", nav: "Recipes",
       description: "Ready-made jobs for an AI agent on Dura: the grocery run from receipts, a weekly money check-in, the month-end report, importing history and squaring up IOUs.",
@@ -32,7 +32,7 @@ class DeveloperPage
   end
 
   # Bump when the developer pages change meaningfully (sitemap lastmod).
-  UPDATED = Date.new(2026, 10, 10)
+  UPDATED = Date.new(2026, 10, 29)
 
   def initialize(slug:, title:, nav:, description:, summary:)
     @slug, @title, @nav, @description, @summary = slug, title, nav, description, summary

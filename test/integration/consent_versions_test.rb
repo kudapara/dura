@@ -1,10 +1,11 @@
 require "test_helper"
 
-# Legal 4.13 C / Nick N19: Privacy Notice Version 1.1 gives the consent text a
+# Legal 4.13 C / Nick N19: Privacy Notice Version 1.1 gave the consent text a
 # new id (dura-consent-2026-10-28c) only because the 5.1 checkbox names the
-# notice version. Grants of -28b (core AND ai) stay valid, so nobody is asked
-# again, API tokens keep working and household AI stays on. New grants and
-# withdrawals record -28c.
+# notice version. Legal's mukando rulings (sections 5.4 and 6) do the same for
+# Privacy 1.2 / Terms 1.1: dura-consent-2026-10-29. Grants of -28c and -28b
+# (core AND ai) stay valid, so nobody is asked again, API tokens keep working
+# and household AI stays on. New grants and withdrawals record -29.
 class ConsentVersionsTest < ActionDispatch::IntegrationTest
   OLD = "dura-consent-2026-10-28b".freeze
 
@@ -22,21 +23,40 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     user
   end
 
-  test "the versions: -28c is current, -28b is still accepted, the Terms stay 1.0 and the notice is 1.1" do
-    assert_equal "dura-consent-2026-10-28c", Consent::VERSION
-    assert_equal [ "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
-    assert_equal "1.1", Consent::VERSION_NAME
+  test "the versions: -29 is current, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.2" do
+    assert_equal "dura-consent-2026-10-29", Consent::VERSION
+    assert_equal [ "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
+    assert_equal "1.2", Consent::VERSION_NAME
+    assert_equal "1.1", Consent.version_name("dura-consent-2026-10-28c")
     assert_equal "1.0", Consent.version_name(OLD)
-    assert_equal "1.0", Consent::TERMS_VERSION
-    assert_equal "1.1", Consent::PRIVACY_VERSION
+    assert_equal "1.1", Consent::TERMS_VERSION
+    assert_equal "1.2", Consent::PRIVACY_VERSION
     Consent::ACCEPTED_VERSIONS.each { assert Consent.text(it)[:core][:checkbox].present? }
   end
 
   test "the -28c text differs from -28b only in the notice version the checkbox names" do
-    old, new = Consent.text(OLD), Consent.text(Consent::VERSION)
+    old, new = Consent.text(OLD), Consent.text("dura-consent-2026-10-28c")
     assert_equal old[:core][:checkbox].sub("(version 1.0)", "(version 1.1)"), new[:core][:checkbox]
     assert_includes new[:core][:checkbox], "Privacy Notice (version 1.1)."
     assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
+  end
+
+  test "rulings 5.4: the -29 text differs from -28c only in the notice and terms versions" do
+    old, new = Consent.text("dura-consent-2026-10-28c"), Consent.text(Consent::VERSION)
+    assert_equal old[:core][:checkbox].sub("(version 1.1)", "(version 1.2)"), new[:core][:checkbox]
+    assert_equal old[:core][:terms_line].sub("(version 1.0)", "(version 1.1)"), new[:core][:terms_line]
+    assert_includes new[:core][:checkbox], "Privacy Notice (version 1.2)."
+    assert_equal old.merge(core: old[:core].except(:checkbox, :terms_line)), new.merge(core: new[:core].except(:checkbox, :terms_line))
+  end
+
+  test "a -28c user is not asked again and keeps AI" do
+    @rudo.consents.create!(kind: "core", version: "dura-consent-2026-10-28c", granted_at: 2.days.ago, copy_via: "email")
+    @rudo.consents.create!(kind: "ai", version: "dura-consent-2026-10-28c", granted_at: 2.days.ago, copy_via: "email")
+    assert @rudo.core_consent?
+    assert @rudo.ai_consent?
+    sign_in_with_household @rudo, @household
+    get root_path
+    assert_response :success
   end
 
   test "a -28b user is not sent to the consent screen and keeps AI" do
@@ -86,21 +106,21 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to consent_path
   end
 
-  test "a new user grants -28c and the emailed copy names Privacy Notice version 1.1" do
+  test "a new user grants -29 and the emailed copy names Privacy Notice version 1.2" do
     sign_in_as @tendai
     get consent_path
-    assert_includes response.body, "Privacy Notice (version 1.1)."
+    assert_includes response.body, "Privacy Notice (version 1.2)."
     freeze_time do
       post consent_path, params: { core: "1", ai: "1" }
       assert_equal [ Consent::VERSION ], @tendai.consents.pluck(:version).uniq
       mail = ConsentsMailer.copy(@tendai, %w[core ai], Time.current)
-      assert_equal "Your Dura agreement (version dura-consent-2026-10-28c)", mail.subject
-      assert_includes mail.text_part.decoded, "Privacy Notice (version 1.1)."
+      assert_equal "Your Dura agreement (version dura-consent-2026-10-29)", mail.subject
+      assert_includes mail.text_part.decoded, "Privacy Notice (version 1.2)."
     end
-    assert_equal "1.0", @tendai.reload.terms_version
+    assert_equal "1.1", @tendai.reload.terms_version
   end
 
-  test "a -28b user who turns AI off and on again records -28c; the core grant stays -28b" do
+  test "a -28b user who turns AI off and on again records -29; the core grant stays -28b" do
     agree_to_old_text!(@rudo)
     sign_in_with_household @rudo, @household
     patch ai_consent_path, params: { enabled: "0" }
@@ -113,7 +133,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert @rudo.ai_consent?
   end
 
-  test "withdrawing the core agreement records -28c" do
+  test "withdrawing the core agreement records -29" do
     agree_to_old_text!(@tendai, ai: false)
     sign_in_with_household @tendai, @household
     delete consent_path

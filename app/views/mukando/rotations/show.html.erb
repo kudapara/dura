@@ -1,0 +1,53 @@
+<% content_for :title, "Payout order: #{group.name}" %>
+<div class="wrap page mukando" id="mukando-rotation">
+  <%= mukando_back group %>
+  <h1>Payout order</h1>
+  <%= flash_messages %>
+  <% if @cycle %>
+    <p class="hint">One month each. Two members can swap months when both agree; a month already paid out can't move.</p>
+    <%# R25: each member's month and, per month, who has paid. %>
+    <% @months.each do |m| %>
+      <div class="card mk-rot-month <%= "now" if m.index == @cycle.current_month_index %>" id="mk-month-<%= m.index %>">
+        <div class="kv"><span><%= mukando_month(@cycle, m.index) %></span><b><%= m.recipient&.display_name %><%= " (you)" if m.recipient&.id == me.id %></b></div>
+        <% if m.due_on <= group.today %>
+          <p class="small"><%= m.paid_rows.size %> of <%= m.rows.size %> paid<% if m.missing_rows.any? %>; still to come: <%= m.missing_rows.map { it.member.display_name }.to_sentence %><% end %>.
+            Pot <%= gmoney(m.pot_cents) %> confirmed, <%= gmoney(m.paid_out_cents) %> paid out.</p>
+        <% else %>
+          <p class="small">Not due yet.</p>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% mine_asked = @swaps.select { it.asked_by_member_id == me.id } %>
+    <% for_me = @swaps.select { it.with_member_id == me.id } %>
+    <% if for_me.any? %>
+      <h2 class="sec">Asked of you</h2>
+      <% for_me.each do |swap| %><%= render "mukando/rotations/swap_request", swap: swap %><% end %>
+    <% end %>
+    <% if mine_asked.any? %>
+      <h2 class="sec">You asked</h2>
+      <% mine_asked.each do |swap| %>
+        <div class="card" id="<%= dom_id(swap) %>">
+          <p class="small">Waiting for <%= swap.with_member.display_name %> to agree to swap months with you.</p>
+          <%= button_to "Cancel the request", mukando_group_swap_path(group, swap), method: :patch, params: { answer: "cancelled" }, class: "btn full", form: { class: "flat" } %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if @in_cycle && @others.any? %>
+      <div class="card" id="mk-ask-swap">
+        <h2>Swap months</h2>
+        <%= form_with url: mukando_group_swaps_path(group), method: :post do %>
+          <label class="f" for="with_member_id">Swap with</label>
+          <%= select_tag :with_member_id, options_for_select(@others.map { |o| [ "#{o.display_name}, #{mukando_month(@cycle, @cycle.turns.find { it.member_id == o.id }.month_index)}", o.id ] }),
+                id: "with_member_id", class: "inp", include_blank: "Pick a member", required: true %>
+          <p class="small">She is asked to agree. Nothing changes until she does.</p>
+          <button type="submit" class="btn pri full">Ask to swap</button>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="note">No cycle is running. The keeper sets the payout order when she starts one.</p>
+  <% end %>
+  <%= mukando_footer %>
+</div>

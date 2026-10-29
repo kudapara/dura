@@ -1,0 +1,21 @@
+<% content_for :title, "Loans: #{group.name}" %>
+<div class="wrap page mukando" id="mukando-loans">
+  <%= mukando_back group %>
+  <h1>Loans from the pool</h1>
+  <p class="hint">Members borrow from the savings, never the round money. One charge, set in the cycle's rules; repaid by the end of the cycle; no fines.</p>
+  <%= flash_messages %>
+  <% if @loans.any? %>
+    <div class="card">
+      <% @loans.each do |loan| %>
+        <%= link_to mukando_group_loan_path(group, loan), class: "mk-row-link" do %>
+          <span class="bd"><%= loan.borrower_member.display_name %> · <%= gmoney(loan.principal_cents) %>
+            <span class="role">Cycle <%= loan.cycle.number %> · lent <%= mukando_date(loan.lent_on) %> · <%= loan.open? ? "#{gmoney(loan.remaining_cents)} left" : "total #{gmoney(loan.total_cents)}" %></span></span>
+          <span class="pill-row"><%= mukando_loan_state(loan) %></span>
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="note">No loans yet.</p>
+  <% end %>
+  <%= mukando_footer %>
+</div>

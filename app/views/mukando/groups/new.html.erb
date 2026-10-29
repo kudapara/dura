@@ -1,0 +1,33 @@
+<% content_for :title, "Start a group" %>
+<div class="wrap page mukando" id="mukando-new">
+  <%= back_link "Mukando", mukando_root_path %>
+  <h1>Start a group</h1>
+  <p class="hint">You'll keep the group's book. Members join from an invite you send them; nobody else can.</p>
+  <%= flash_messages %>
+  <%= form_with url: mukando_groups_path, scope: :group, data: { turbo: false, controller: "consent" } do %>
+    <label class="f" for="group_name">Group name</label>
+    <%= text_field_tag "group[name]", @values[:name], id: "group_name", class: "inp", maxlength: Mukando::Group::NAME_LIMIT, required: true, placeholder: "e.g. Sisters circle" %>
+
+    <div class="row">
+      <div>
+        <label class="f" for="group_contribution_day">Pay-in day each month</label>
+        <%= select_tag "group[contribution_day]", options_for_select((1..28).to_a, @values[:contribution_day] || 1), id: "group_contribution_day", class: "inp" %>
+      </div>
+      <div>
+        <label class="f" for="group_currency">Currency</label>
+        <%= select_tag "group[currency]", options_for_select(Mukando::GroupsController::CURRENCIES.map { [ it[0], it[1] ] }, @values[:currency]), id: "group_currency", class: "inp" %>
+      </div>
+    </div>
+
+    <%# T-4 (Legal rulings 5.5), word for word; required, stored with its time and the Terms version. %>
+    <label class="tick" for="group_closed_circle">
+      <%= check_box_tag "group[closed_circle]", "1", @values[:closed_circle] == "1", id: "group_closed_circle", data: { consent_target: "box", action: "consent#toggle" } %>
+      <span>This group is only for people I invite. Members pay in their own money, and only members borrow from it. I won't use it to collect money from, or lend to, the public.</span>
+    </label>
+
+    <%= form_error @error %>
+    <%= submit_tag "Next", class: "btn pri full", id: "group-next", disabled: true, data: { consent_target: "submit" } %>
+    <%= consent_hint %>
+  <% end %>
+  <%= mukando_footer %>
+</div>

@@ -1,0 +1,34 @@
+<% content_for :title, "Check the rules" %>
+<%# R20: the rules on one screen in plain words, before anything is fixed. %>
+<div class="wrap page mukando" id="mukando-cycle-preview">
+  <%= mukando_back group %>
+  <h1>Check the rules</h1>
+  <p class="hint">Once the cycle starts these can't change until it ends.</p>
+  <div class="card mk-rules-plain" id="mk-rules-plain">
+    <h2>Cycle <%= @cycle.number %> of <%= group.name %></h2>
+    <ul><% @cycle.rules_lines.each do |line| %><li><%= line %></li><% end %></ul>
+    <h3 class="small">Payout order</h3>
+    <ol class="mk-order"><% @order.each do |turn, member| %><li><%= member.display_name %> · <%= mukando_date(@cycle.due_on(turn.month_index)) %></li><% end %></ol>
+  </div>
+
+  <%= form_with url: mukando_group_cycle_path(group), scope: :cycle, data: { turbo: false, controller: ("consent" if @charge_bps.positive?) } do %>
+    <% @values.except(:order).each do |k, v| %><%= hidden_field_tag "cycle[#{k}]", v %><% end %>
+    <% @values.fetch(:order, {}).each do |id, n| %><%= hidden_field_tag "cycle[order][#{id}]", n %><% end %>
+
+    <% if @charge_bps.positive? %>
+      <%# Legal rulings 5.7, P2 cycle-start text, word for word. %>
+      <p class="note warn rate-warn" role="note" id="mk-charge-note">A <%= Loan.format_rate(@charge_bps) %> charge works out to about <%= Loan.format_rate(@cycle.start_annual_equivalent_bps) %> a year for a loan taken at the start of the cycle, and more for loans taken later. Zimbabwe's law limits interest on any loan, including in a savings group, to 5% a year at present. Interest above that can't be enforced if a member disputes it. The charge is your group's choice. Dura doesn't set or advise on rates.</p>
+      <%# T-5 (rulings 5.5, C-2): required, stored with its time and version. %>
+      <label class="tick" for="loan_charge_acknowledged">
+        <%= check_box_tag :loan_charge_acknowledged, "1", false, data: { consent_target: "box", action: "consent#toggle" } %>
+        <span>I've read the note about this charge. It is our group's own rule, not Dura's.</span>
+      </label>
+    <% end %>
+
+    <%= submit_tag "Start the cycle", class: "btn pri full", id: "mk-start-cycle", disabled: @charge_bps.positive?,
+          data: (@charge_bps.positive? ? { consent_target: "submit" } : {}) %>
+    <% if @charge_bps.positive? %><%= consent_hint %><% end %>
+  <% end %>
+  <%= link_to "Change the rules", new_mukando_group_cycle_path(group, cycle: @values), class: "btn full ghost" %>
+  <%= mukando_footer %>
+</div>

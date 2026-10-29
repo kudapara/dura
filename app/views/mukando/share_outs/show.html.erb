@@ -1,0 +1,127 @@
+<% content_for :title, "Share-out: #{group.name}" %>
+<div class="wrap page mukando" id="mukando-share-out">
+  <%= mukando_back group %>
+  <h1>Share-out</h1>
+  <%= flash_messages %>
+  <% if @cycle %>
+    <p class="hint">Each member gets back her savings plus a share of the loan charges, in proportion to what she saved, plus any money still owed to her, less anything she still owes. Worked out from confirmed entries only.</p>
+    <p class="small" id="mk-round-explained">The round: the part of each payment that goes to that month's recipient.</p>
+    <% unless @ready %>
+      <p class="note" id="mk-share-early">This is what it would be if the cycle ended today. <%= @keeper ? "You" : group.keeper&.display_name %> can finalise it from <%= mukando_date(@cycle.ends_on) %>.</p>
+    <% end %>
+    <% owing = @share_out.owing_lines %>
+    <div class="card" id="mk-share-totals">
+      <div class="kv"><span>Loan charges the pool earned</span><b><%= gmoney(@share_out.interest_cents) %></b></div>
+      <div class="kv"><span>Payable to members</span><b><%= gmoney(@share_out.payable_cents) %></b></div>
+      <div class="kv"><span>The pool holds</span><b><%= gmoney(@book.pool_total_cents) %></b></div>
+      <% if owing.any? %>
+        <div class="kv total mk-short" id="mk-short"><span>Short by <%= gmoney(@share_out.owing_cents) %>: what <%= owing.map { it.member.display_name }.to_sentence %> still <%= owing.size == 1 ? "owes" : "owe" %></span><b><%= gmoney(@share_out.owing_cents) %></b></div>
+      <% end %>
+      <% @share_out.agreed_write_offs.each do |w| %>
+        <p class="small mk-written-off" id="mk-written-off-<%= w.id %>"><%= gmoney(@share_out.line_for(w.member)&.written_off_cents.to_i) %> written off for <%= w.member.display_name %>, agreed by <%= mukando_agreed_by(w) %>.</p>
+      <% end %>
+      <p class="small" id="mk-rounding">Cents are rounded so the lines add up exactly to the total.</p>
+    </div>
+
+    <% plan = @plan %>
+    <% @lines.each do |line| %>
+      <% mine = line.member.id == me.id %>
+      <details class="card mk-share-line <%= "owes" if line.net_cents.negative? %>" id="mk-line-<%= line.member.id %>" <%= "open" if @ready || line.net_cents.negative? %>>
+        <summary class="kv"><span><%= line.member.display_name %><%= " (you)" if mine %><small class="role">How it's made up</small></span>
+          <b><%= line.net_cents.negative? ? "Still owes #{gmoney(line.still_owes_cents)}" : gmoney(line.net_cents) %></b></summary>
+        <%= render "mukando/share_outs/breakdown", line: line, share_out: @share_out, mine: mine %>
+        <% @share_out.agreed_write_offs.select { it.member_id == line.member.id }.each do |w| %>
+          <p class="small mk-written-off"><%= gmoney(line.written_off_cents) %> written off, agreed by <%= mukando_agreed_by(w) %>.</p>
+        <% end %>
+        <% if plan && line.net_cents.positive? %>
+          <div class="mk-plan" id="mk-plan-<%= line.member.id %>">
+            <p class="small">Paid from</p>
+            <% plan.for(line.member).each do |pay| %>
+              <div class="kv"><span><%= pay.location.label %> → <%= line.member.display_name %></span><b><%= gmoney(pay.cents) %></b></div>
+            <% end %>
+          </div>
+        <% end %>
+      </details>
+    <% end %>
+
+    <%# M19 / M21: the two ways out of a negative line, in plain words. %>
+    <% if owing.any? %>
+      <div class="card mk-owing" id="mk-owing">
+        <h2><%= owing.map { "#{it.member.display_name} #{@ready ? "still owes" : "would still owe"} #{gmoney(it.still_owes_cents)}" }.to_sentence %></h2>
+        <p class="note">The share-out can't be finalised while anyone still owes, because the pool can't pay the others in full. There are two ways to settle it, and no fines either way:</p>
+        <ol class="mk-ways">
+          <% pays = owing.map { [ it.member, mukando_debt_words(@share_out.unpaid_debts(it.member)) ] } %>
+          <li id="mk-way-pay"><b><%= owing.one? ? "She pays it." : "They pay it." %></b> The keeper records what she pays
+            (<%= pays.one? ? pays.first.last : pays.map { |m, w| "#{m.display_name}: #{w}" }.join("; ") %>) and she confirms it.</li>
+          <li><b>The group lets it go.</b> The keeper records a write-off. Round money she owes a member comes off that member's share-out only; a loan the pool can't get back comes off everyone else's, in proportion to each share. The members who give something up are asked to agree; she isn't asked.</li>
+        </ol>
+        <% if @keeper && @ready %>
+          <% owing.each do |line| %>
+            <% room = @share_out.write_off_room_cents(line.member) %>
+            <% next unless room.positive? %>
+            <div class="mk-write-off" id="mk-write-off-preview-<%= line.member.id %>">
+              <p class="small">If the group writes off <%= gmoney(room) %> for <%= line.member.display_name %>:</p>
+              <%= render "mukando/share_outs/write_off_effect", before: @share_out, me: me,
+                    after: Mukando::ShareOut.new(@cycle_book, assume_write_off: [ line.member ]) %>
+              <%= form_with url: write_off_mukando_group_share_out_path(group), method: :post, class: "mk-write-off-form" do %>
+                <%= hidden_field_tag :member_id, line.member.id %>
+                <label class="f" for="write_off_note_<%= line.member.id %>">Note for the group (optional)</label>
+                <%= text_field_tag :note, nil, id: "write_off_note_#{line.member.id}", class: "inp", maxlength: Mukando::Entry::NOTE_LIMIT, placeholder: "e.g. Agreed at our meeting" %>
+                <button type="submit" class="btn full" id="mk-write-off-<%= line.member.id %>">Ask the group to write off <%= gmoney(room) %> for <%= line.member.display_name %></button>
+              <% end %>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @share_out.waiting_write_offs.any? %>
+      <div class="card" id="mk-write-offs-waiting">
+        <h2>Write-offs waiting</h2>
+        <% @share_out.waiting_write_offs.each do |w| %>
+          <p class="small"><%= gmoney(w.amount_cents) %> for <%= w.member.display_name %>: <%= w.disputed? ? "a member said no; the keeper can reverse it" : (mukando_waiting_on(w) || "waiting") %>.
+            It changes no one's share-out until they have agreed.</p>
+          <%= render "mukando/share_outs/write_off_effect", before: @share_out, me: me,
+                after: Mukando::ShareOut.new(@cycle_book, assume_confirmed: [ w ]) %>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @keeper %>
+      <div class="card" id="mk-finalise">
+        <h2>Finalise</h2>
+        <% blockers = [] %>
+        <% blockers << "It can be finalised from #{mukando_date(@cycle.ends_on)}." unless @ready %>
+        <% blockers << "#{@waiting_count} #{"entry".pluralize(@waiting_count)} still #{@waiting_count == 1 ? "waits" : "wait"} for confirmation." if @waiting_count.positive? %>
+        <% blockers << "Someone still owes (see above)." if owing.any? %>
+        <% if blockers.any? %>
+          <ul class="small mk-blockers"><% blockers.each do |b| %><li><%= b %></li><% end %></ul>
+        <% else %>
+          <p class="note">Each member is paid her line from the places shown on her card, and asked to confirm what she received. Then the cycle closes and its rules can't change.</p>
+        <% end %>
+        <%= button_to "Finalise the share-out", mukando_group_share_out_path(group), method: :post, class: "btn pri full", disabled: blockers.any?,
+              form: { class: "flat", data: { turbo_confirm: "Finalise the share-out and close the cycle?" } } %>
+      </div>
+    <% end %>
+  <% elsif @closed %>
+    <p class="hint">Cycle <%= @closed.number %>, finalised on <%= mukando_date(Date.iso8601(@closed.share_out["finalised_on"])) %>. Each member confirms what she received.</p>
+    <% @lines.each do |line| %>
+      <% person = @people[line["member_id"]] %>
+      <% paid = Array(@paid[line["member_id"]]) %>
+      <div class="card mk-share-line" id="mk-line-<%= line["member_id"] %>">
+        <div class="kv"><span><%= person&.display_name %><%= " (you)" if person&.id == me.id %></span><b><%= gmoney(line["net_cents"].to_i) %></b></div>
+        <% paid.each do |e| %>
+          <div class="mk-entry-sub"><span class="role"><%= gmoney(e.amount_cents) %> from <%= e.from_location.label %></span>
+            <%= e.confirmed? ? tag.span("Received", class: "mk-pill ok") : mukando_status(e) %></div>
+        <% end %>
+        <% if line["written_off_cents"].to_i.positive? && (w = @write_offs[line["member_id"]]) %>
+          <p class="small mk-written-off"><%= gmoney(line["written_off_cents"].to_i) %> written off, agreed by <%= mukando_agreed_by(w) %>.</p>
+        <% end %>
+        <% if line["net_cents"].to_i.positive? && paid.empty? %><p class="small">Nothing recorded for her yet.</p><% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="note">No cycle yet. The share-out is worked out at the end of a cycle.</p>
+  <% end %>
+  <%= mukando_footer %>
+</div>

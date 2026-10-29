@@ -23,6 +23,11 @@ production:
     class: CloseAccountsJob
     queue: default
     schedule: every hour at minute 40
+  # Legal D-3: unaccepted mukando invites go 30 days after they were sent.
+  mukando_purge_invites:
+    class: Mukando::PurgeInvitesJob
+    queue: default
+    schedule: every hour at minute 50
 
 development:
   ledger_verify:

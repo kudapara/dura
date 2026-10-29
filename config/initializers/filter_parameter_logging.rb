@@ -21,6 +21,10 @@ Rails.application.config.filter_parameters += [
   # reasons, coach questions, receipt lines and merchants.
   :note, :reason, :purpose, :content, :message, :lines, :merchant,
 
+  # Mukando: the loan charge a keeper sets, and custody labels (they may end
+  # in the last four digits of an account, C-8).
+  :charge, /\Alabel\z/i,
+
   # Stored API responses replay whole entries, notes included (F-2).
   :response_body
 ]

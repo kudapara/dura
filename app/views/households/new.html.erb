@@ -34,5 +34,7 @@
     <%= button_to "Play with a sample month", demo_households_path, class: "btn full" %>
     <%= link_to "I have a join code", new_join_path, class: "btn full" %>
     <% if Current.user.memberships.any? %><%= link_to "Back to my table", root_path, class: "btn full" %><% end %>
+    <%# Someone who only belongs to a savings group has no table, and doesn't need one. %>
+    <% if Mukando::Member.active.exists?(user_id: Current.user.id) %><%= link_to safe_join([ icon("users-three"), "My savings groups" ]), mukando_root_path, class: "btn full", id: "my-mukando" %><% end %>
   </div>
 </div>

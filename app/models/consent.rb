@@ -16,23 +16,26 @@ class Consent < ApplicationRecord
   # The consent text version that new grants and withdrawals record. Legal
   # owns the wording; bump this (and add the matching
   # config/consent/<version>.yml) whenever 5.1 or 5.2 changes.
-  VERSION = "dura-consent-2026-10-28c".freeze
-  # Grants of these versions still count as a yes (Legal 4.13 C: -28c only
-  # renames the notice version in the 5.1 checkbox, so -28b grants, core AND
-  # ai, stay valid and nobody is asked again). Dropping an old version from
-  # this list asks everyone who agreed to it again; only Legal decides that.
-  ACCEPTED_VERSIONS = [ VERSION, "dura-consent-2026-10-28b" ].freeze
+  VERSION = "dura-consent-2026-10-29".freeze
+  # Grants of these versions still count as a yes. Legal 4.13 C: -28c only
+  # renamed the notice version in the 5.1 checkbox. Legal mukando rulings
+  # section 6: -29 only names Privacy 1.2 and Terms 1.1 (savings groups get
+  # their own consent at join), so -28c and -28b grants, core AND ai, stay
+  # valid and nobody is asked again. Dropping an old version from this list
+  # asks everyone who agreed to it again; only Legal decides that.
+  ACCEPTED_VERSIONS = [ VERSION, "dura-consent-2026-10-28c", "dura-consent-2026-10-28b" ].freeze
   # What people see ("Version 1.1"). The raw id stays in the records, the
   # download and the small reference text.
   VERSION_NAMES = {
+    "dura-consent-2026-10-29" => "1.2",
     "dura-consent-2026-10-28c" => "1.1",
     "dura-consent-2026-10-28b" => "1.0"
   }.freeze
   VERSION_NAME = VERSION_NAMES.fetch(VERSION)
   # The Terms of Use, accepted with the same button (users.terms_version).
-  TERMS_VERSION = "1.0".freeze
+  TERMS_VERSION = "1.1".freeze
   # The Privacy Notice the current consent text names in its 5.1 checkbox.
-  PRIVACY_VERSION = "1.1".freeze
+  PRIVACY_VERSION = "1.2".freeze
 
   KINDS = %w[core ai].freeze
   COPY_VIA = %w[email screen].freeze

@@ -850,6 +850,411 @@ ALTER SEQUENCE public.memberships_id_seq OWNED BY public.memberships.id;
 
 
 --
+-- Name: mukando_confirmations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_confirmations (
+    id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    member_id bigint NOT NULL,
+    state character varying DEFAULT 'pending'::character varying NOT NULL,
+    note text,
+    decided_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_confirmations_state CHECK (((state)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'disputed'::character varying])::text[])))
+);
+
+
+--
+-- Name: mukando_confirmations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_confirmations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_confirmations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_confirmations_id_seq OWNED BY public.mukando_confirmations.id;
+
+
+--
+-- Name: mukando_cycles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_cycles (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    number integer NOT NULL,
+    round_cents bigint NOT NULL,
+    savings_cents bigint NOT NULL,
+    loan_charge_bps integer DEFAULT 0 NOT NULL,
+    starts_on date NOT NULL,
+    months integer NOT NULL,
+    status character varying DEFAULT 'open'::character varying NOT NULL,
+    loan_charge_acknowledged_at timestamp(6) without time zone,
+    loan_charge_acknowledged_version character varying,
+    started_by_member_id bigint NOT NULL,
+    closed_at timestamp(6) without time zone,
+    closed_by_member_id bigint,
+    share_out jsonb,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_cycles_amounts CHECK (((round_cents > 0) AND (savings_cents >= 0))),
+    CONSTRAINT mukando_cycles_charge_acknowledged CHECK (((loan_charge_bps = 0) OR ((loan_charge_acknowledged_at IS NOT NULL) AND (loan_charge_acknowledged_version IS NOT NULL)))),
+    CONSTRAINT mukando_cycles_charge_capped CHECK (((loan_charge_bps >= 0) AND (loan_charge_bps <= 10000))),
+    CONSTRAINT mukando_cycles_months CHECK (((months >= 2) AND (months <= 30))),
+    CONSTRAINT mukando_cycles_status CHECK (((status)::text = ANY ((ARRAY['open'::character varying, 'closed'::character varying])::text[])))
+);
+
+
+--
+-- Name: mukando_cycles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_cycles_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_cycles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_cycles_id_seq OWNED BY public.mukando_cycles.id;
+
+
+--
+-- Name: mukando_entries; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_entries (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    cycle_id bigint NOT NULL,
+    kind character varying NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    amount_cents bigint NOT NULL,
+    round_cents bigint DEFAULT 0 NOT NULL,
+    savings_cents bigint DEFAULT 0 NOT NULL,
+    member_id bigint,
+    month_index integer,
+    from_location_id bigint,
+    to_location_id bigint,
+    loan_id bigint,
+    recorded_by_member_id bigint NOT NULL,
+    reverses_id bigint,
+    occurred_on date NOT NULL,
+    note text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_entries_contribution_split CHECK ((((kind)::text <> 'contribution'::text) OR ((round_cents >= 0) AND (savings_cents >= 0) AND ((round_cents + savings_cents) = amount_cents)))),
+    CONSTRAINT mukando_entries_kind CHECK (((kind)::text = ANY ((ARRAY['contribution'::character varying, 'payout'::character varying, 'loan_out'::character varying, 'loan_repayment'::character varying, 'handover'::character varying, 'share_out'::character varying, 'reversal'::character varying, 'write_off'::character varying])::text[]))),
+    CONSTRAINT mukando_entries_locations CHECK (((((kind)::text = ANY ((ARRAY['contribution'::character varying, 'loan_repayment'::character varying])::text[])) AND (to_location_id IS NOT NULL) AND (from_location_id IS NULL)) OR (((kind)::text = ANY ((ARRAY['payout'::character varying, 'loan_out'::character varying, 'share_out'::character varying])::text[])) AND (from_location_id IS NOT NULL) AND (to_location_id IS NULL)) OR (((kind)::text = 'handover'::text) AND (from_location_id IS NOT NULL) AND (to_location_id IS NOT NULL) AND (from_location_id <> to_location_id)) OR (((kind)::text = 'reversal'::text) AND (from_location_id IS NULL) AND (to_location_id IS NULL) AND (reverses_id IS NOT NULL)) OR (((kind)::text = 'write_off'::text) AND (from_location_id IS NULL) AND (to_location_id IS NULL) AND (reverses_id IS NULL) AND (member_id IS NOT NULL)))),
+    CONSTRAINT mukando_entries_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT mukando_entries_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'disputed'::character varying, 'reversed'::character varying])::text[])))
+);
+
+
+--
+-- Name: mukando_entries_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_entries_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_entries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_entries_id_seq OWNED BY public.mukando_entries.id;
+
+
+--
+-- Name: mukando_groups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_groups (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    currency_code character varying DEFAULT 'USD'::character varying NOT NULL,
+    currency_symbol character varying DEFAULT '$'::character varying NOT NULL,
+    time_zone character varying DEFAULT 'Africa/Harare'::character varying NOT NULL,
+    contribution_day integer NOT NULL,
+    keeper_member_id bigint,
+    keeper_offer_member_id bigint,
+    keeper_offered_at timestamp(6) without time zone,
+    closed_circle_confirmed_at timestamp(6) without time zone NOT NULL,
+    closed_circle_version character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_groups_contribution_day CHECK (((contribution_day >= 1) AND (contribution_day <= 28)))
+);
+
+
+--
+-- Name: mukando_groups_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_groups_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_groups_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_groups_id_seq OWNED BY public.mukando_groups.id;
+
+
+--
+-- Name: mukando_invites; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_invites (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    email character varying NOT NULL,
+    token character varying NOT NULL,
+    invited_by_member_id bigint NOT NULL,
+    expires_at timestamp(6) without time zone NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: mukando_invites_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_invites_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_invites_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_invites_id_seq OWNED BY public.mukando_invites.id;
+
+
+--
+-- Name: mukando_loans; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_loans (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    cycle_id bigint NOT NULL,
+    borrower_member_id bigint NOT NULL,
+    principal_cents bigint NOT NULL,
+    charge_bps integer NOT NULL,
+    charge_cents bigint NOT NULL,
+    total_cents bigint NOT NULL,
+    lent_on date NOT NULL,
+    due_on date NOT NULL,
+    settled_from_share_cents bigint DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_loans_charge_capped CHECK ((((charge_bps >= 0) AND (charge_bps <= 10000)) AND ((charge_cents >= 0) AND (charge_cents <= principal_cents)))),
+    CONSTRAINT mukando_loans_principal_positive CHECK ((principal_cents > 0)),
+    CONSTRAINT mukando_loans_settled_range CHECK (((settled_from_share_cents >= 0) AND (settled_from_share_cents <= total_cents))),
+    CONSTRAINT mukando_loans_total_fixed CHECK ((total_cents = (principal_cents + charge_cents)))
+);
+
+
+--
+-- Name: mukando_loans_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_loans_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_loans_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_loans_id_seq OWNED BY public.mukando_loans.id;
+
+
+--
+-- Name: mukando_locations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_locations (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    holder_member_id bigint NOT NULL,
+    kind character varying NOT NULL,
+    label character varying NOT NULL,
+    archived_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_locations_kind CHECK (((kind)::text = ANY ((ARRAY['cash'::character varying, 'account'::character varying])::text[])))
+);
+
+
+--
+-- Name: mukando_locations_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_locations_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_locations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_locations_id_seq OWNED BY public.mukando_locations.id;
+
+
+--
+-- Name: mukando_members; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_members (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    user_id bigint,
+    "position" integer NOT NULL,
+    consent_version character varying NOT NULL,
+    consented_at timestamp(6) without time zone NOT NULL,
+    consent_ip character varying,
+    joined_at timestamp(6) without time zone NOT NULL,
+    withdrawn_at timestamp(6) without time zone,
+    left_at timestamp(6) without time zone,
+    pseudonym character varying,
+    pseudonymised_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_members_user_or_pseudonym CHECK (((user_id IS NOT NULL) OR (pseudonymised_at IS NOT NULL)))
+);
+
+
+--
+-- Name: mukando_members_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_members_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_members_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_members_id_seq OWNED BY public.mukando_members.id;
+
+
+--
+-- Name: mukando_swaps; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_swaps (
+    id bigint NOT NULL,
+    cycle_id bigint NOT NULL,
+    asked_by_member_id bigint NOT NULL,
+    with_member_id bigint NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    decided_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_swaps_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'accepted'::character varying, 'declined'::character varying, 'cancelled'::character varying])::text[]))),
+    CONSTRAINT mukando_swaps_two_members CHECK ((asked_by_member_id <> with_member_id))
+);
+
+
+--
+-- Name: mukando_swaps_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_swaps_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_swaps_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_swaps_id_seq OWNED BY public.mukando_swaps.id;
+
+
+--
+-- Name: mukando_turns; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mukando_turns (
+    id bigint NOT NULL,
+    cycle_id bigint NOT NULL,
+    member_id bigint NOT NULL,
+    month_index integer NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT mukando_turns_month_index CHECK ((month_index >= 0))
+);
+
+
+--
+-- Name: mukando_turns_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mukando_turns_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mukando_turns_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mukando_turns_id_seq OWNED BY public.mukando_turns.id;
+
+
+--
 -- Name: piggy_milestones; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1348,6 +1753,76 @@ ALTER TABLE ONLY public.memberships ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: mukando_confirmations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_confirmations ALTER COLUMN id SET DEFAULT nextval('public.mukando_confirmations_id_seq'::regclass);
+
+
+--
+-- Name: mukando_cycles id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_cycles ALTER COLUMN id SET DEFAULT nextval('public.mukando_cycles_id_seq'::regclass);
+
+
+--
+-- Name: mukando_entries id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries ALTER COLUMN id SET DEFAULT nextval('public.mukando_entries_id_seq'::regclass);
+
+
+--
+-- Name: mukando_groups id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_groups ALTER COLUMN id SET DEFAULT nextval('public.mukando_groups_id_seq'::regclass);
+
+
+--
+-- Name: mukando_invites id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_invites ALTER COLUMN id SET DEFAULT nextval('public.mukando_invites_id_seq'::regclass);
+
+
+--
+-- Name: mukando_loans id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_loans ALTER COLUMN id SET DEFAULT nextval('public.mukando_loans_id_seq'::regclass);
+
+
+--
+-- Name: mukando_locations id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_locations ALTER COLUMN id SET DEFAULT nextval('public.mukando_locations_id_seq'::regclass);
+
+
+--
+-- Name: mukando_members id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_members ALTER COLUMN id SET DEFAULT nextval('public.mukando_members_id_seq'::regclass);
+
+
+--
+-- Name: mukando_swaps id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_swaps ALTER COLUMN id SET DEFAULT nextval('public.mukando_swaps_id_seq'::regclass);
+
+
+--
+-- Name: mukando_turns id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_turns ALTER COLUMN id SET DEFAULT nextval('public.mukando_turns_id_seq'::regclass);
+
+
+--
 -- Name: piggy_milestones id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1584,6 +2059,94 @@ ALTER TABLE ONLY public.loans
 
 ALTER TABLE ONLY public.memberships
     ADD CONSTRAINT memberships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_confirmations mukando_confirmations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_confirmations
+    ADD CONSTRAINT mukando_confirmations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_cycles mukando_cycles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_cycles
+    ADD CONSTRAINT mukando_cycles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_entries mukando_entries_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT mukando_entries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_groups mukando_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_groups
+    ADD CONSTRAINT mukando_groups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_invites mukando_invites_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_invites
+    ADD CONSTRAINT mukando_invites_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_loans mukando_loans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_loans
+    ADD CONSTRAINT mukando_loans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_locations mukando_locations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_locations
+    ADD CONSTRAINT mukando_locations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_members mukando_members_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_members
+    ADD CONSTRAINT mukando_members_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_swaps mukando_swaps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_swaps
+    ADD CONSTRAINT mukando_swaps_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mukando_turns mukando_turns_one_member_per_month; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_turns
+    ADD CONSTRAINT mukando_turns_one_member_per_month UNIQUE (cycle_id, month_index) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: mukando_turns mukando_turns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_turns
+    ADD CONSTRAINT mukando_turns_pkey PRIMARY KEY (id);
 
 
 --
@@ -2108,6 +2671,265 @@ CREATE INDEX index_memberships_on_user_id ON public.memberships USING btree (use
 
 
 --
+-- Name: index_mukando_confirmations_on_entry_id_and_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_confirmations_on_entry_id_and_member_id ON public.mukando_confirmations USING btree (entry_id, member_id);
+
+
+--
+-- Name: index_mukando_confirmations_on_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_confirmations_on_member_id ON public.mukando_confirmations USING btree (member_id);
+
+
+--
+-- Name: index_mukando_cycles_on_closed_by_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_cycles_on_closed_by_member_id ON public.mukando_cycles USING btree (closed_by_member_id);
+
+
+--
+-- Name: index_mukando_cycles_on_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_cycles_on_group_id ON public.mukando_cycles USING btree (group_id);
+
+
+--
+-- Name: index_mukando_cycles_on_group_id_and_number; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_cycles_on_group_id_and_number ON public.mukando_cycles USING btree (group_id, number);
+
+
+--
+-- Name: index_mukando_cycles_on_started_by_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_cycles_on_started_by_member_id ON public.mukando_cycles USING btree (started_by_member_id);
+
+
+--
+-- Name: index_mukando_cycles_one_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_cycles_one_open ON public.mukando_cycles USING btree (group_id) WHERE ((status)::text = 'open'::text);
+
+
+--
+-- Name: index_mukando_entries_on_cycle_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_cycle_id ON public.mukando_entries USING btree (cycle_id);
+
+
+--
+-- Name: index_mukando_entries_on_cycle_id_and_kind_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_cycle_id_and_kind_and_status ON public.mukando_entries USING btree (cycle_id, kind, status);
+
+
+--
+-- Name: index_mukando_entries_on_from_location_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_from_location_id ON public.mukando_entries USING btree (from_location_id);
+
+
+--
+-- Name: index_mukando_entries_on_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_group_id ON public.mukando_entries USING btree (group_id);
+
+
+--
+-- Name: index_mukando_entries_on_loan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_loan_id ON public.mukando_entries USING btree (loan_id);
+
+
+--
+-- Name: index_mukando_entries_on_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_member_id ON public.mukando_entries USING btree (member_id);
+
+
+--
+-- Name: index_mukando_entries_on_recorded_by_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_recorded_by_member_id ON public.mukando_entries USING btree (recorded_by_member_id);
+
+
+--
+-- Name: index_mukando_entries_on_reverses_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_entries_on_reverses_id ON public.mukando_entries USING btree (reverses_id);
+
+
+--
+-- Name: index_mukando_entries_on_to_location_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_entries_on_to_location_id ON public.mukando_entries USING btree (to_location_id);
+
+
+--
+-- Name: index_mukando_entries_one_loan_out; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_entries_one_loan_out ON public.mukando_entries USING btree (loan_id) WHERE ((kind)::text = 'loan_out'::text);
+
+
+--
+-- Name: index_mukando_groups_on_keeper_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_groups_on_keeper_member_id ON public.mukando_groups USING btree (keeper_member_id);
+
+
+--
+-- Name: index_mukando_groups_on_keeper_offer_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_groups_on_keeper_offer_member_id ON public.mukando_groups USING btree (keeper_offer_member_id);
+
+
+--
+-- Name: index_mukando_invites_on_expires_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_invites_on_expires_at ON public.mukando_invites USING btree (expires_at);
+
+
+--
+-- Name: index_mukando_invites_on_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_invites_on_group_id ON public.mukando_invites USING btree (group_id);
+
+
+--
+-- Name: index_mukando_invites_on_group_id_and_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_invites_on_group_id_and_email ON public.mukando_invites USING btree (group_id, email);
+
+
+--
+-- Name: index_mukando_invites_on_invited_by_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_invites_on_invited_by_member_id ON public.mukando_invites USING btree (invited_by_member_id);
+
+
+--
+-- Name: index_mukando_invites_on_token; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_invites_on_token ON public.mukando_invites USING btree (token);
+
+
+--
+-- Name: index_mukando_loans_on_borrower_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_loans_on_borrower_member_id ON public.mukando_loans USING btree (borrower_member_id);
+
+
+--
+-- Name: index_mukando_loans_on_cycle_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_loans_on_cycle_id ON public.mukando_loans USING btree (cycle_id);
+
+
+--
+-- Name: index_mukando_loans_on_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_loans_on_group_id ON public.mukando_loans USING btree (group_id);
+
+
+--
+-- Name: index_mukando_locations_on_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_locations_on_group_id ON public.mukando_locations USING btree (group_id);
+
+
+--
+-- Name: index_mukando_locations_on_holder_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_locations_on_holder_member_id ON public.mukando_locations USING btree (holder_member_id);
+
+
+--
+-- Name: index_mukando_members_on_group_id_and_position; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_members_on_group_id_and_position ON public.mukando_members USING btree (group_id, "position");
+
+
+--
+-- Name: index_mukando_members_on_group_id_and_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_members_on_group_id_and_user_id ON public.mukando_members USING btree (group_id, user_id) WHERE (user_id IS NOT NULL);
+
+
+--
+-- Name: index_mukando_members_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_members_on_user_id ON public.mukando_members USING btree (user_id);
+
+
+--
+-- Name: index_mukando_swaps_on_asked_by_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_swaps_on_asked_by_member_id ON public.mukando_swaps USING btree (asked_by_member_id);
+
+
+--
+-- Name: index_mukando_swaps_on_cycle_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_swaps_on_cycle_id ON public.mukando_swaps USING btree (cycle_id);
+
+
+--
+-- Name: index_mukando_swaps_on_with_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_swaps_on_with_member_id ON public.mukando_swaps USING btree (with_member_id);
+
+
+--
+-- Name: index_mukando_turns_on_cycle_id_and_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_mukando_turns_on_cycle_id_and_member_id ON public.mukando_turns USING btree (cycle_id, member_id);
+
+
+--
+-- Name: index_mukando_turns_on_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_mukando_turns_on_member_id ON public.mukando_turns USING btree (member_id);
+
+
+--
 -- Name: index_piggy_milestones_on_envelope_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2354,6 +3176,22 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: mukando_locations fk_rails_13a3de56f7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_locations
+    ADD CONSTRAINT fk_rails_13a3de56f7 FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_entries fk_rails_16fa1c9f40; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_16fa1c9f40 FOREIGN KEY (reverses_id) REFERENCES public.mukando_entries(id);
+
+
+--
 -- Name: receipt_scans fk_rails_20c3923189; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2367,6 +3205,14 @@ ALTER TABLE ONLY public.receipt_scans
 
 ALTER TABLE ONLY public.cash_ins
     ADD CONSTRAINT fk_rails_2386a2d9c2 FOREIGN KEY (funding_source_id) REFERENCES public.funding_sources(id);
+
+
+--
+-- Name: mukando_groups fk_rails_28a6afe56b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_groups
+    ADD CONSTRAINT fk_rails_28a6afe56b FOREIGN KEY (keeper_member_id) REFERENCES public.mukando_members(id);
 
 
 --
@@ -2402,6 +3248,14 @@ ALTER TABLE ONLY public.cash_counts
 
 
 --
+-- Name: mukando_entries fk_rails_334cdfba66; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_334cdfba66 FOREIGN KEY (from_location_id) REFERENCES public.mukando_locations(id);
+
+
+--
 -- Name: cash_counts fk_rails_3363a73bd2; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2434,6 +3288,14 @@ ALTER TABLE ONLY public.loans
 
 
 --
+-- Name: mukando_turns fk_rails_3a6caceadd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_turns
+    ADD CONSTRAINT fk_rails_3a6caceadd FOREIGN KEY (cycle_id) REFERENCES public.mukando_cycles(id) ON DELETE CASCADE;
+
+
+--
 -- Name: loans fk_rails_3d4269c174; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2463,6 +3325,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 ALTER TABLE ONLY public.postings
     ADD CONSTRAINT fk_rails_454e1978be FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_entries fk_rails_4768f048fa; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_4768f048fa FOREIGN KEY (cycle_id) REFERENCES public.mukando_cycles(id);
 
 
 --
@@ -2514,11 +3384,27 @@ ALTER TABLE ONLY public.receipt_scan_items
 
 
 --
+-- Name: mukando_entries fk_rails_5a8894627d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_5a8894627d FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
+
+
+--
 -- Name: allowance_transfers fk_rails_5bea2bcefe; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.allowance_transfers
     ADD CONSTRAINT fk_rails_5bea2bcefe FOREIGN KEY (created_by_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_locations fk_rails_5d1f20eda8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_locations
+    ADD CONSTRAINT fk_rails_5d1f20eda8 FOREIGN KEY (holder_member_id) REFERENCES public.mukando_members(id);
 
 
 --
@@ -2586,11 +3472,27 @@ ALTER TABLE ONLY public.loan_events
 
 
 --
+-- Name: mukando_groups fk_rails_71f4b67928; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_groups
+    ADD CONSTRAINT fk_rails_71f4b67928 FOREIGN KEY (keeper_offer_member_id) REFERENCES public.mukando_members(id) ON DELETE SET NULL;
+
+
+--
 -- Name: sessions fk_rails_758836b4f0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT fk_rails_758836b4f0 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: mukando_entries fk_rails_76cbdb82be; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_76cbdb82be FOREIGN KEY (loan_id) REFERENCES public.mukando_loans(id);
 
 
 --
@@ -2602,6 +3504,14 @@ ALTER TABLE ONLY public.loans
 
 
 --
+-- Name: mukando_swaps fk_rails_7c329fb945; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_swaps
+    ADD CONSTRAINT fk_rails_7c329fb945 FOREIGN KEY (asked_by_member_id) REFERENCES public.mukando_members(id);
+
+
+--
 -- Name: invitations fk_rails_7c90338b97; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2610,11 +3520,43 @@ ALTER TABLE ONLY public.invitations
 
 
 --
+-- Name: mukando_members fk_rails_7f57d2c8f6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_members
+    ADD CONSTRAINT fk_rails_7f57d2c8f6 FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
+
+
+--
 -- Name: coach_messages fk_rails_8376f6bb18; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.coach_messages
     ADD CONSTRAINT fk_rails_8376f6bb18 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
+
+
+--
+-- Name: mukando_loans fk_rails_83d64a3fd2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_loans
+    ADD CONSTRAINT fk_rails_83d64a3fd2 FOREIGN KEY (cycle_id) REFERENCES public.mukando_cycles(id);
+
+
+--
+-- Name: mukando_entries fk_rails_859872b246; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_859872b246 FOREIGN KEY (member_id) REFERENCES public.mukando_members(id);
+
+
+--
+-- Name: mukando_entries fk_rails_85c2d9f831; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_85c2d9f831 FOREIGN KEY (to_location_id) REFERENCES public.mukando_locations(id);
 
 
 --
@@ -2658,6 +3600,22 @@ ALTER TABLE ONLY public.active_storage_variant_records
 
 
 --
+-- Name: mukando_cycles fk_rails_9b9483e738; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_cycles
+    ADD CONSTRAINT fk_rails_9b9483e738 FOREIGN KEY (closed_by_member_id) REFERENCES public.mukando_members(id);
+
+
+--
+-- Name: mukando_invites fk_rails_9d90d68691; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_invites
+    ADD CONSTRAINT fk_rails_9d90d68691 FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
+
+
+--
 -- Name: spends fk_rails_a23c76b196; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2682,11 +3640,35 @@ ALTER TABLE ONLY public.envelope_groups
 
 
 --
+-- Name: mukando_cycles fk_rails_ae4987096c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_cycles
+    ADD CONSTRAINT fk_rails_ae4987096c FOREIGN KEY (started_by_member_id) REFERENCES public.mukando_members(id);
+
+
+--
+-- Name: mukando_confirmations fk_rails_b282b199e3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_confirmations
+    ADD CONSTRAINT fk_rails_b282b199e3 FOREIGN KEY (entry_id) REFERENCES public.mukando_entries(id) ON DELETE CASCADE;
+
+
+--
 -- Name: weekly_digests fk_rails_b81375ba67; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.weekly_digests
     ADD CONSTRAINT fk_rails_b81375ba67 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_loans fk_rails_b8962678d1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_loans
+    ADD CONSTRAINT fk_rails_b8962678d1 FOREIGN KEY (borrower_member_id) REFERENCES public.mukando_members(id);
 
 
 --
@@ -2746,6 +3728,14 @@ ALTER TABLE ONLY public.spends
 
 
 --
+-- Name: mukando_swaps fk_rails_d6fde2a470; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_swaps
+    ADD CONSTRAINT fk_rails_d6fde2a470 FOREIGN KEY (with_member_id) REFERENCES public.mukando_members(id);
+
+
+--
 -- Name: invitations fk_rails_d799c974a1; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2754,11 +3744,27 @@ ALTER TABLE ONLY public.invitations
 
 
 --
+-- Name: mukando_confirmations fk_rails_de71db8cd5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_confirmations
+    ADD CONSTRAINT fk_rails_de71db8cd5 FOREIGN KEY (member_id) REFERENCES public.mukando_members(id);
+
+
+--
 -- Name: loan_instalments fk_rails_deb78ddcc3; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.loan_instalments
     ADD CONSTRAINT fk_rails_deb78ddcc3 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_loans fk_rails_deebbc221f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_loans
+    ADD CONSTRAINT fk_rails_deebbc221f FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
 
 
 --
@@ -2778,11 +3784,51 @@ ALTER TABLE ONLY public.funding_sources
 
 
 --
+-- Name: mukando_invites fk_rails_f163e34c32; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_invites
+    ADD CONSTRAINT fk_rails_f163e34c32 FOREIGN KEY (invited_by_member_id) REFERENCES public.mukando_members(id) ON DELETE CASCADE;
+
+
+--
 -- Name: loans fk_rails_f19bc514ad; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.loans
     ADD CONSTRAINT fk_rails_f19bc514ad FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_entries fk_rails_f1c0f3dab3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_entries
+    ADD CONSTRAINT fk_rails_f1c0f3dab3 FOREIGN KEY (recorded_by_member_id) REFERENCES public.mukando_members(id);
+
+
+--
+-- Name: mukando_cycles fk_rails_f364e337bd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_cycles
+    ADD CONSTRAINT fk_rails_f364e337bd FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_swaps fk_rails_f5686f8def; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_swaps
+    ADD CONSTRAINT fk_rails_f5686f8def FOREIGN KEY (cycle_id) REFERENCES public.mukando_cycles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: mukando_turns fk_rails_f75d0f2435; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_turns
+    ADD CONSTRAINT fk_rails_f75d0f2435 FOREIGN KEY (member_id) REFERENCES public.mukando_members(id);
 
 
 --
@@ -2802,6 +3848,14 @@ ALTER TABLE ONLY public.loan_events
 
 
 --
+-- Name: mukando_members fk_rails_fb7bca24a2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mukando_members
+    ADD CONSTRAINT fk_rails_fb7bca24a2 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: postings postings_entry_household_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2816,6 +3870,8 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261029130000'),
+('20261029120000'),
 ('20261029100000'),
 ('20261029090000'),
 ('20261028210000'),

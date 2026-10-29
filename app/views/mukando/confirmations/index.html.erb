@@ -1,0 +1,26 @@
+<% content_for :title, "Waiting for you" %>
+<div class="wrap page mukando" id="mukando-confirmations">
+  <%= back_link "Mukando", mukando_root_path %>
+  <h1>Waiting for you</h1>
+  <p class="hint">Entries the keeper recorded that involve you. Nothing counts in the group's totals until everyone involved says yes.</p>
+  <%= flash_messages %>
+  <% if @waiting.any? %>
+    <% @waiting.each do |c| %>
+      <%= render "mukando/confirmations/confirmation", confirmation: c, show_group: true %>
+    <% end %>
+  <% end %>
+  <% if @flagged.any? %>
+    <h2 class="sec">Disputed, in groups you keep</h2>
+    <% @flagged.each do |entry| %>
+      <p class="small mk-group-name"><%= link_to entry.group.name, mukando_group_path(entry.group) %></p>
+      <%= render "mukando/entries/flagged", entry: entry %>
+    <% end %>
+  <% end %>
+  <% if @waiting.empty? && @flagged.empty? %>
+    <div class="empty" id="mk-all-done">
+      <h2>All done</h2>
+      <p class="hint">Nothing is waiting for you.</p>
+    </div>
+  <% end %>
+  <%= mukando_footer %>
+</div>

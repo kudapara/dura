@@ -1,0 +1,31 @@
+<% content_for :title, "My records: #{group.name}" %>
+<div class="wrap page mukando" id="mukando-membership">
+  <%= mukando_back group %>
+  <h1>My records &amp; leaving</h1>
+  <%= flash_messages %>
+  <div class="card" id="mk-export">
+    <h2>My records</h2>
+    <p class="note">Every entry that names you or a place you hold, with your own answer to each, and your loans with what was lent, the flat rate and the yearly figure. Other members appear by first name only.</p>
+    <%= link_to safe_join([ icon("download-simple"), "Download my records (CSV)" ]), export_mukando_group_membership_path(group, format: :csv), class: "btn full", id: "mk-export-link", data: { turbo: false } %>
+    <%= link_to "What I agreed to when I joined", agreement_mukando_group_membership_path(group), class: "btn full", id: "mk-agreement-link" %>
+  </div>
+  <div class="card" id="mk-leave">
+    <h2>Leaving <%= group.name %></h2>
+    <% if @alone %>
+      <p class="note">You're the only member. Leaving closes <%= group.name %> and deletes its book.</p>
+      <%= button_to "Close the group", mukando_group_membership_path(group), method: :delete, class: "btn full danger", form: { data: { turbo_confirm: "Close #{group.name} and delete its book?" } } %>
+    <% elsif @keeper %>
+      <p class="note">Hand the book to another member first.</p>
+      <%= link_to "Hand over the book", mukando_group_keeper_path(group), class: "btn full" %>
+    <% elsif @in_cycle %>
+      <p class="note" id="mk-leave-later">You can leave once this cycle has closed (<%= mukando_date(@cycle.ends_on) %>), so everyone can settle what's owed.</p>
+    <% else %>
+      <p class="note">When you leave, your past entries stay in the book so the others can settle up, but your name in them becomes "Former member".</p>
+      <%= button_to "Leave the group", mukando_group_membership_path(group), method: :delete, class: "btn full danger", form: { data: { turbo_confirm: "Leave #{group.name}?" } } %>
+    <% end %>
+    <%# C-6: Legal's own words from the join agreement (5.3). %>
+    <% withdraw = me.consent_copy["body"].to_s.lines.find { it.start_with?("• You can withdraw") } %>
+    <% if withdraw %><p class="small" id="mk-withdraw"><%= withdraw.delete_prefix("• ").strip %></p><% end %>
+  </div>
+  <%= mukando_footer %>
+</div>
