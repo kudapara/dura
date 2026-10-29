@@ -13,6 +13,7 @@ module Mukando
     private
       def perform
         keeper!
+        @cycle.reload
         raise Error, "This cycle's share-out hasn't been finalised." unless @cycle.closed? && @cycle.share_out
         member = active_member!(@member_id)
         line = @cycle.share_out["lines"].find { it["member_id"] == member.id }
