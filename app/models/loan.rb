@@ -14,7 +14,7 @@ class Loan < ApplicationRecord
   STATUSES = %w[pending declined cancelled open closed].freeze
   MAX_MONTHS = 60
   MAX_RATE_BPS = 10_000 # 100% flat: total interest never exceeds the principal (L-2)
-  ANNUAL_WARNING_BPS = 6_000 # L-3: warn (never block) above 60% a year
+  ANNUAL_WARNING_BPS = 500 # L-3, Legal P1-1: warn (never block) above 5% a year
   PURPOSE_LIMIT = 60
 
   belongs_to :household
@@ -75,6 +75,23 @@ class Loan < ApplicationRecord
     (((lo + hi) / 2) * 1200).round(half: :up) * 100
   end
 
+  # Legal P1-1: is the schedule's APR above ANNUAL_WARNING_BPS, BEFORE it is
+  # rounded to a whole percent (5.4% shows as "about 5%" and still warns)?
+  # The APR is above the threshold exactly when the instalments, discounted
+  # at the threshold's monthly rate w/12, are worth more than the amount paid
+  # out. With 1 + w/12 = n/d that is
+  #   sum(c_i * d^(i+1) * n^(m-i-1)) > principal * n^m
+  # in whole numbers, so exactly 5.00% does not warn. Same test as
+  # loan_form_controller.js#aprExceeds.
+  def self.apr_exceeds_warning?(principal_cents, rate_bps, months)
+    return false if rate_bps.to_i <= 0 || principal_cents.to_i <= 0 || months.to_i < 1
+    payments = Loans::Schedule.amounts(principal_cents + interest_for(principal_cents, rate_bps), months)
+    d = 120_000 # 12 months x 10_000 bps
+    n = d + ANNUAL_WARNING_BPS
+    value = payments.each_with_index.sum { |cents, i| cents * d**(i + 1) * n**(months - i - 1) }
+    value > principal_cents * n**months
+  end
+
   # "10%", "2.5%", "12.75%".
   def self.format_rate(bps)
     "#{(BigDecimal(bps) / 100).to_s("F").sub(/\.0\z/, "")}%"
@@ -97,7 +114,9 @@ class Loan < ApplicationRecord
   def active? = open? || closed?
 
   def annual_equivalent_bps = self.class.annual_equivalent_bps(principal_cents, rate_bps, months)
-  def high_annual_rate? = annual_equivalent_bps > ANNUAL_WARNING_BPS
+  # Legal P1-3: the legal rate warning is for personal loans only. A joint
+  # loan is the household paying itself back, so it shows the APR line alone.
+  def high_annual_rate? = personal? && self.class.apr_exceeds_warning?(principal_cents, rate_bps, months)
 
   # Who asked for it can't approve it, cancel is theirs alone (D2).
   def approver?(user)

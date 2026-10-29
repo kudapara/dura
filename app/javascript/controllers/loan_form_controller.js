@@ -6,8 +6,9 @@ import { parse, format } from "lib/money"
 //   interest   = round(principal x rate), flat, half up
 //   instalment = floor(total / months); the last one takes the remainder
 //   APR        = the monthly rate that discounts the instalments back to the
-//                amount paid out, x 12, whole percent (L-3, N21); warned
-//                above 60%, never blocked
+//                amount paid out, x 12, whole percent (L-3, N21)
+//   warning    = personal loans only, when the APR BEFORE rounding is above
+//                5% a year (Legal P1-1..P1-3); never blocked
 // Dura suggests no rate (L-5): an empty rate is 0%. An amount over the
 // piggy's cash is flagged here and the button disabled; the server refuses
 // it too (N5).
@@ -66,9 +67,11 @@ export default class extends Controller {
       this.totalTarget.textContent = "–"
     }
 
-    this.warningTarget.hidden = !(apr > this.annualWarningValue)
-    this.warningTarget.textContent = this.warningTarget.hidden ? ""
-      : `That's about ${this.pct(apr)} a year, more than most lenders charge. You can still go ahead: it's your household's choice.`
+    const warn = !joint && valid && this.aprExceeds(principal, total, months)
+    this.warningTarget.hidden = !warn
+    this.warningTarget.textContent = warn
+      ? `That's about ${this.pct(apr)} a year. Zimbabwe's law limits interest on any loan, even between family, to 5% a year at present. Interest above that can't be enforced, and the borrower can claim back what was paid above it for two years. You can still go ahead: the rate is your household's own agreement. Dura doesn't set or advise on rates.`
+      : ""
   }
 
   // "Remove interest": back to 0%, closed again.
@@ -100,6 +103,22 @@ export default class extends Controller {
       if (value(mid) > principal) lo = mid; else hi = mid
     }
     return Math.round((lo + hi) / 2 * 1200) * 100
+  }
+
+  // Same test as Loan.apr_exceeds_warning?: is the APR, before rounding,
+  // above the warning rate w? With 1 + w/12 = n/d, the instalments
+  // discounted at w/12 are worth more than the principal exactly when
+  // sum(c_i * d^(i+1) * n^(m-i-1)) > principal * n^m, in whole numbers.
+  aprExceeds(principal, total, months) {
+    if (total <= principal) return false
+    const base = Math.floor(total / months)
+    const d = 120000n, n = d + BigInt(this.annualWarningValue), m = BigInt(months)
+    let value = 0n
+    for (let i = 0n; i < m; i++) {
+      const cents = BigInt(i === m - 1n ? total - base * (months - 1) : base)
+      value += cents * d ** (i + 1n) * n ** (m - i - 1n)
+    }
+    return value > BigInt(principal) * n ** m
   }
 
   pct(bps) { return `${parseFloat((bps / 100).toFixed(2))}%` }

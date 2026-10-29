@@ -103,6 +103,16 @@ class LoansApiTest < ActionDispatch::IntegrationTest
     assert_response :not_found, other.inspect
   end
 
+  test "Legal P1-1/P1-3: high_annual_rate is set on a personal loan above 5% a year, never on a joint one" do
+    assert_equal true, ask!["high_annual_rate"], "10% flat over 12 months is about 18% a year"
+    assert_equal false, ask!(rate: "0")["high_annual_rate"]
+    assert_equal false, ask!(amount_cents: 12_000, months: 1, rate: "0.42")["high_annual_rate"], "exactly 5.00%"
+    rounded = ask!(amount_cents: 10_000, months: 1, rate: "0.45")
+    assert_equal [ "5%", true ], rounded.values_at("annual_equivalent", "high_annual_rate"), "5.4% shows as about 5% and warns"
+    joint = ask!(token: @rudo_token, kind: "joint", amount: "2000", months: 12, rate: "10", destination_envelope_id: @groceries.id)
+    assert_equal [ "18%", false ], joint.values_at("annual_equivalent", "high_annual_rate")
+  end
+
   test "joint loan: any member repays from a household envelope; skip, reschedule, forgive, close" do
     asked = ask!(token: @rudo_token, kind: "joint", amount_cents: 30_000, months: 3, rate: nil,
       destination_envelope_id: @groceries.id, purpose: "Date night")
