@@ -18,7 +18,7 @@ module MukandoTestHelper
     user
   end
 
-  def mem(group, user) = group.member_for(user)
+  def mem(group, user) = group.members.find_by(user_id: user.id)
 
   # Rules: $100 round + $20 savings a month, 10% loan charge, payout order as
   # given (default: join order).

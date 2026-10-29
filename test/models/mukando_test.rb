@@ -12,9 +12,9 @@ class MukandoModelsTest < ActiveSupport::TestCase
     holder = mem(group, users["Tsitsi"])
     label_ok = ->(label) { group.locations.new(holder_member: holder, kind: "account", label: label).valid? }
     [ "Tsitsi — EcoCash", "Rudo — cash", "Chipo — CBZ …1234", "Chipo — CBZ ...1234", "Chipo — CBZ…1234",
-      "Nyasha — Monzo 2026", "Box 12 …5678" ].each { assert label_ok.(it), it }
+      "Nyasha — Monzo 2026", "Box 12 …5678", "Rudo — 1234 …5678" ].each { assert label_ok.(it), it }
     [ "EcoCash 12345", "0772 123 456", "4000 1234 5678 9010", "CBZ 1234 5678", "Acc 123/45", "Chipo 12 …34567",
-      "…1234 Chipo 56789", "tsitsi@ecocash", "Rudo — 1234 …5678" ].each { refute label_ok.(it), it }
+      "…1234 Chipo 56789", "tsitsi@ecocash", "Rudo 12345 …5678" ].each { refute label_ok.(it), it }
     location = group.locations.new(holder_member: holder, kind: "account", label: "0772 123 456")
     location.valid?
     assert_equal [ "Use a short label, like 'Rudo — EcoCash' or 'Chipo — CBZ …1234'. Don't enter full account, card or phone numbers." ],
