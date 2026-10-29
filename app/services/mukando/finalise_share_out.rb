@@ -27,7 +27,7 @@ module Mukando
         share_out = cycle_book.share_out(today)
         if share_out.owing_lines.any?
           owing = share_out.owing_lines.map { "#{it.member.display_name} still owes #{fmt(it.still_owes_cents)}" }
-          raise Error, "#{owing.to_sentence}. Record what she pays first."
+          raise Error, "#{owing.to_sentence}. Record what she pays, or a write-off everyone agrees to, first."
         end
         if share_out.total_cents > book.pool_total_cents
           raise Error, "The pool holds #{fmt(book.pool_total_cents)}, less than the share-out of #{fmt(share_out.total_cents)}."

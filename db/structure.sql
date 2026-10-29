@@ -959,8 +959,8 @@ CREATE TABLE public.mukando_entries (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT mukando_entries_contribution_split CHECK ((((kind)::text <> 'contribution'::text) OR ((round_cents >= 0) AND (savings_cents >= 0) AND ((round_cents + savings_cents) = amount_cents)))),
-    CONSTRAINT mukando_entries_kind CHECK (((kind)::text = ANY ((ARRAY['contribution'::character varying, 'payout'::character varying, 'loan_out'::character varying, 'loan_repayment'::character varying, 'handover'::character varying, 'share_out'::character varying, 'reversal'::character varying])::text[]))),
-    CONSTRAINT mukando_entries_locations CHECK (((((kind)::text = ANY ((ARRAY['contribution'::character varying, 'loan_repayment'::character varying])::text[])) AND (to_location_id IS NOT NULL) AND (from_location_id IS NULL)) OR (((kind)::text = ANY ((ARRAY['payout'::character varying, 'loan_out'::character varying, 'share_out'::character varying])::text[])) AND (from_location_id IS NOT NULL) AND (to_location_id IS NULL)) OR (((kind)::text = 'handover'::text) AND (from_location_id IS NOT NULL) AND (to_location_id IS NOT NULL) AND (from_location_id <> to_location_id)) OR (((kind)::text = 'reversal'::text) AND (from_location_id IS NULL) AND (to_location_id IS NULL) AND (reverses_id IS NOT NULL)))),
+    CONSTRAINT mukando_entries_kind CHECK (((kind)::text = ANY ((ARRAY['contribution'::character varying, 'payout'::character varying, 'loan_out'::character varying, 'loan_repayment'::character varying, 'handover'::character varying, 'share_out'::character varying, 'reversal'::character varying, 'write_off'::character varying])::text[]))),
+    CONSTRAINT mukando_entries_locations CHECK (((((kind)::text = ANY ((ARRAY['contribution'::character varying, 'loan_repayment'::character varying])::text[])) AND (to_location_id IS NOT NULL) AND (from_location_id IS NULL)) OR (((kind)::text = ANY ((ARRAY['payout'::character varying, 'loan_out'::character varying, 'share_out'::character varying])::text[])) AND (from_location_id IS NOT NULL) AND (to_location_id IS NULL)) OR (((kind)::text = 'handover'::text) AND (from_location_id IS NOT NULL) AND (to_location_id IS NOT NULL) AND (from_location_id <> to_location_id)) OR (((kind)::text = 'reversal'::text) AND (from_location_id IS NULL) AND (to_location_id IS NULL) AND (reverses_id IS NOT NULL)) OR (((kind)::text = 'write_off'::text) AND (from_location_id IS NULL) AND (to_location_id IS NULL) AND (reverses_id IS NULL) AND (member_id IS NOT NULL)))),
     CONSTRAINT mukando_entries_positive CHECK ((amount_cents > 0)),
     CONSTRAINT mukando_entries_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'disputed'::character varying, 'reversed'::character varying])::text[])))
 );
@@ -3870,6 +3870,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261029130000'),
 ('20261029120000'),
 ('20261029100000'),
 ('20261029090000'),

@@ -9,13 +9,15 @@ module Mukando
   #   handover        from_location -> to_location
   #   share_out       from_location -> member   (cycle end, M8)
   #   reversal        undoes reverses_id; moves nothing itself
+  #   write_off       what member still owes at share-out, forgiven by the
+  #                   group (M19); moves nothing, every other member confirms
   #
   # Status: pending until every involved member confirms (R22, R23);
   # disputed if any disputes (flagged to the keeper, R24); reversed once the
   # keeper reverses it. Only confirmed entries move confirmed balances. Rows
   # are never edited in place: the keeper reverses and re-records (D-8).
   class Entry < ApplicationRecord
-    KINDS = %w[contribution payout loan_out loan_repayment handover share_out reversal].freeze
+    KINDS = %w[contribution payout loan_out loan_repayment handover share_out reversal write_off].freeze
     STATUSES = %w[pending confirmed disputed reversed].freeze
     INFLOWS = %w[contribution loan_repayment].freeze
     OUTFLOWS = %w[payout loan_out share_out].freeze
@@ -73,6 +75,7 @@ module Mukando
       when "handover" then "Handover from #{from_location.label} to #{to_location.label}"
       when "share_out" then "Share-out to #{who}"
       when "reversal" then "Reversed: #{reverses.label}"
+      when "write_off" then "Write-off of what #{who} still owed"
       end
     end
   end
