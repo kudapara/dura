@@ -24,8 +24,11 @@ class Receipts::FetchMailJobTest < ActiveJob::TestCase
     def disconnect = nil
   end
 
+  # Fixed Date: Mail stamps the current time otherwise, so the "seen twice"
+  # copy built a second later has a different checksum and is stored again.
   def raw(to, id)
-    Mail.new(from: "a@example.org", to: to, subject: "r", body: "Bread 1.20", message_id: "<#{id}@example.org>").to_s
+    Mail.new(from: "a@example.org", to: to, subject: "r", body: "Bread 1.20", message_id: "<#{id}@example.org>",
+      date: Time.utc(2026, 10, 1, 9)).to_s
   end
 
   def with_env(vars)
