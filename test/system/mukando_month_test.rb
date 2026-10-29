@@ -30,7 +30,7 @@ class MukandoMonthTest < ApplicationSystemTestCase
       assert_button "Next", disabled: true
       find("label.tick").click
       click_on "Next"
-      assert_selector "h1", text: "Your agreement for Sisters circle"
+      assert_selector "h1", text: "Start Sisters circle"
       assert_button "Agree and start the group", disabled: true
       find("label[for=group_consent]").click
       click_on "Agree and start the group"
@@ -58,7 +58,7 @@ class MukandoMonthTest < ApplicationSystemTestCase
       check "core"
       click_on Consent.text[:core][:button]
       assert_selector "h1", text: "Join Sisters circle"
-      assert_text "Group records are never sent to AI."
+      assert_text "Dura never sends group records to AI."
       assert_button "Agree and join", disabled: true
       find("label[for=group_consent]").click
       click_on "Agree and join"
