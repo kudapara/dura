@@ -26,7 +26,8 @@ module LoansHelper
   end
 
   # L-1 + L-3 (N6): money lent, amount paid to borrower and the flat rate,
-  # always together, with the annual equivalent and the warning above 60%.
+  # always together, with the annual equivalent and, on a personal loan, the
+  # legal rate warning above 5% a year (Legal P1-1..P1-3).
   def loan_disclosure(loan)
     lines = safe_join(loan.disclosure_lines.map { |k, v| tag.div(tag.span(k) + tag.b(v), class: "kv") })
     return tag.div(lines, class: "disclosure") unless loan.high_annual_rate?
@@ -35,8 +36,10 @@ module LoansHelper
 
   def loan_rate_warning(annual_bps)
     tag.p(class: "note warn rate-warn", role: "note") do
-      "That's about #{Loan.format_rate(annual_bps)} a year, more than most lenders charge. " \
-        "You can still go ahead: it's your household's choice."
+      "That's about #{Loan.format_rate(annual_bps)} a year. Zimbabwe's law limits interest on any loan, " \
+        "even between family, to 5% a year at present. Interest above that can't be enforced, and the " \
+        "borrower can claim back what was paid above it for two years. You can still go ahead: the rate " \
+        "is your household's own agreement. Dura doesn't set or advise on rates."
     end
   end
 

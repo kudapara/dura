@@ -147,8 +147,9 @@ class LoansTest < ActiveSupport::TestCase
     assert_equal "10%, about 18% a year (APR)", loan.disclosure_lines.last.last
     assert_equal({ money_lent_cents: 200_000, amount_paid_to_borrower_cents: 200_000, interest_rate_flat_bps: 1_000, annual_equivalent_bps: 1_800 },
       loan.disclosure.slice(:money_lent_cents, :amount_paid_to_borrower_cents, :interest_rate_flat_bps, :annual_equivalent_bps))
-    assert_not loan.high_annual_rate?
-    assert request!(1_000, months: 2, rate: "10").high_annual_rate?, "79% APR warns, never blocks"
+    assert loan.high_annual_rate?, "18% APR is above 5% a year: warns, never blocks (Legal P1-1)"
+    assert loan.pending?
+    assert_not request!(200_000, months: 12, rate: "0").high_annual_rate?
 
     json = JSON.parse(Households::Export.new(@household).to_json)["loans"].first
     assert_equal %w[2000.00 2000.00 10.00 18.00],

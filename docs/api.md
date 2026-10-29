@@ -263,8 +263,8 @@ and `history`). Refusals are `422 ledger_error` with a message for people
 - **Disclosure.** Every loan carries `money_lent`, `amount_paid_to_borrower`
   and `interest_rate_flat` (show them together), plus `annual_equivalent`
   (the APR of the plan: the monthly rate that discounts the instalments back
-  to the amount paid out, × 12, rounded to a whole percent) and `high_annual_rate` (over 60% a year: warn, don't
-  block). Dura never suggests a rate and charges nothing.
+  to the amount paid out, × 12, rounded to a whole percent) and `high_annual_rate` (a personal loan whose APR, before rounding, is over 5% a
+  year: warn, don't block; always false for a joint loan). Dura never suggests a rate and charges nothing.
 - **Cash-in repayments.** The table's `loan_repayments_due`
   (`[{loan_id, label, household_id, due(_cents)}]`) lists what a cash-in into
   that book can repay now: a shared household's joint loans, or in your

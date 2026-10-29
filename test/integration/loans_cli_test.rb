@@ -59,6 +59,9 @@ class LoansCliTest < ActionDispatch::IntegrationTest
     assert_equal 0, code, err
     assert_match "Asked. Nothing leaves the piggy", out
     assert_match "Money lent $2000 · Amount paid to borrower $2000 · Interest rate (flat) 10%, about 18% a year (APR)", out
+    assert_match "That's about 18% a year. Zimbabwe's law limits interest on any loan, even between family, to 5% a year at present. " \
+      "Interest above that can't be enforced, and the borrower can claim back what was paid above it for two years. " \
+      "You can still go ahead: the rate is your household's own agreement. Dura doesn't set or advise on rates.", out
     loan = Loan.last
     assert_equal [ "personal", 200_000, 1_000, "New phone" ], [ loan.kind, loan.principal_cents, loan.rate_bps, loan.purpose ]
 

@@ -115,12 +115,54 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     assert_select "#loan_amount[value=?]", "9000"
   end
 
-  test "a high annual equivalent warns but does not block (L-3)" do
+  RATE_WARNING = "That's about {apr} a year. Zimbabwe's law limits interest on any loan, even between family, " \
+    "to 5% a year at present. Interest above that can't be enforced, and the borrower can claim back what was " \
+    "paid above it for two years. You can still go ahead: the rate is your household's own agreement. " \
+    "Dura doesn't set or advise on rates."
+
+  def warning(apr) = RATE_WARNING.sub("{apr}", apr)
+
+  test "Legal P1-1/P1-2: a personal loan above 5% a year warns, word for word, but does not block" do
     loan = request!(10_000, months: 2, rate: "20") # APR 157%
+    assert loan.pending?, "warn, never block"
+    sign_in_with_household(@rudo, @household)
+    get loan_path(loan)
+    assert_select "#loan_approval button", text: "Approve and pay out"
+    assert_select ".terms .kv", text: /Interest rate \(flat\)\s*20%, about 157% a year \(APR\)/
+    assert_select ".terms p.rate-warn[role=note]", text: warning("157%")
+    get loans_path
+    assert_select "#loan_#{loan.id} p.rate-warn[role=note]", text: warning("157%")
+  end
+
+  test "Legal P1-1: the boundary is the APR before rounding: 5.00% is quiet, 5.01% and 5.4% warn" do
+    quiet = request!(12_000, months: 1, rate: "0.42")  # 50c on $120 over a month: exactly 5.00%
+    just_over = request!(11_976, months: 1, rate: "0.42") # 50c on $119.76: 5.01%
+    rounded = request!(10_000, months: 1, rate: "0.45") # 45c on $100: 5.4%, shown as about 5%
+    sign_in_with_household(@rudo, @household)
+    get loan_path(quiet)
+    assert_select ".terms .kv", text: /0.42%, about 5% a year \(APR\)/
+    assert_select ".rate-warn", false
+    get loan_path(just_over)
+    assert_select ".terms .rate-warn", text: warning("5%")
+    get loan_path(rounded)
+    assert_select ".terms .kv", text: /0.45%, about 5% a year \(APR\)/
+    assert_select ".terms .rate-warn", text: warning("5%")
+  end
+
+  test "Legal P1-3: a joint loan shows the APR line with no warning: approval, loan page and list card" do
+    loan = request!(10_000, user: @rudo, kind: :joint, months: 2, rate: "20", destination_envelope_id: @groceries.id)
     sign_in_with_household(@tendai, @household)
     get loan_path(loan)
+    assert_select "#loan_approval button", text: "Approve and pay out"
     assert_select ".terms .kv", text: /Interest rate \(flat\)\s*20%, about 157% a year \(APR\)/
-    assert_select ".terms .rate-warn", text: /about 157% a year, more than most lenders charge/
+    assert_select ".rate-warn", false
+    get loans_path
+    assert_select "#loan_#{loan.id} .kv", text: /20%, about 157% a year \(APR\)/
+    assert_select ".rate-warn", false
+    approved!(loan, by: @tendai)
+    get loan_path(loan)
+    assert_select ".terms .kv", text: /20%, about 157% a year \(APR\)/
+    assert_select ".rate-warn", false
   end
 
   test "the approver sees the request on the table, can dismiss it, and approves from the loan page" do

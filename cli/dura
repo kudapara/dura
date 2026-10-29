@@ -716,7 +716,10 @@ module Dura
       def print_loan(l)
         say loan_line(l)
         say "  Money lent #{l["money_lent"]} · Amount paid to borrower #{l["amount_paid_to_borrower"]} · Interest rate (flat) #{l["interest_rate_flat_bps"].to_i.zero? ? "0% (no interest)" : "#{l["interest_rate_flat"]}, about #{l["annual_equivalent"]} a year (APR)"}"
-        say "  That's more than 60% a year. Check it's what you both meant." if l["high_annual_rate"]
+        # Legal P1-2: the same warning as the web (personal loans, APR above 5% a year).
+        say "  That's about #{l["annual_equivalent"]} a year. Zimbabwe's law limits interest on any loan, even between family, to 5% a year at present. " \
+            "Interest above that can't be enforced, and the borrower can claim back what was paid above it for two years. " \
+            "You can still go ahead: the rate is your household's own agreement. Dura doesn't set or advise on rates." if l["high_annual_rate"]
         say "  Total #{l["total"]} over #{l["months"]} month(s)#{", paid #{l["paid"]}" if l["paid_cents"].to_i.positive?}#{", forgiven #{l["forgiven"]}" if l["forgiven_cents"].to_i.positive?}"
         say "  You paid yourselves #{l["interest_paid"]} in interest instead of paying a lender." if l["status"] == "closed"
         Array(l["schedule"]).each do |r|

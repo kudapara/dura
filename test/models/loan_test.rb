@@ -33,7 +33,7 @@ class LoanTest < ActiveSupport::TestCase
     assert_nil Loan.parse_rate("-5")
   end
 
-  test "L-3 / N21: the annual equivalent is the APR of the schedule, and above 60% it warns" do
+  test "L-3 / N21: the annual equivalent is the APR of the schedule" do
     assert_equal 1_800, Loan.annual_equivalent_bps(200_000, 1_000, 12), "10% flat over 12 months is about 18% a year"
     assert_equal 11_500, Loan.annual_equivalent_bps(60_000, 2_500, 4), "25% over 4 months is about 115% a year"
     assert_equal 0, Loan.annual_equivalent_bps(200_000, 0, 12), "0% is 0%"
@@ -41,9 +41,37 @@ class LoanTest < ActiveSupport::TestCase
     assert_equal 120_000, Loan.annual_equivalent_bps(1_000, 10_000, 1), "the cap: 100% over a month"
     assert_equal "10%", Loan.format_rate(1_000)
     assert_equal "2.5%", Loan.format_rate(250)
-    assert Loan.new(principal_cents: 10_000, rate_bps: 1_000, months: 2).high_annual_rate?, "about 79% a year"
-    assert_not Loan.new(principal_cents: 200_000, rate_bps: 1_000, months: 12).high_annual_rate?
-    assert_not Loan.new(principal_cents: 200_000, rate_bps: 0, months: 1).high_annual_rate?
+  end
+
+  # Legal P1-1: the warning compares the APR before rounding, against 5% a year.
+  # One payment a month after payout: APR = 12 x interest / principal, exactly.
+  test "Legal P1-1: warn above 5.00% a year, compared before rounding" do
+    assert_equal 500, Loan::ANNUAL_WARNING_BPS
+    # $120 at 0.42% flat over 1 month: 50c interest, exactly 5.00% a year.
+    assert_equal 50, Loan.interest_for(12_000, 42)
+    assert_not Loan.apr_exceeds_warning?(12_000, 42, 1), "exactly 5.00% does not warn"
+    # $119.76 at 0.42%: 50c interest, 12 x 50 / 11,976 = 5.01% a year.
+    assert_equal 50, Loan.interest_for(11_976, 42)
+    assert Loan.apr_exceeds_warning?(11_976, 42, 1), "5.01% warns"
+    # $100 at 0.45%: 45c, 5.4% a year. Shown as "about 5%", and still warns.
+    assert_equal 500, Loan.annual_equivalent_bps(10_000, 45, 1)
+    assert_equal "5%", Loan.format_rate(Loan.annual_equivalent_bps(10_000, 45, 1))
+    assert Loan.apr_exceeds_warning?(10_000, 45, 1), "5.4% warns though it shows about 5%"
+    # Over several months too: 10% flat over 12 months is about 18% a year.
+    assert Loan.apr_exceeds_warning?(200_000, 1_000, 12)
+    assert_not Loan.apr_exceeds_warning?(200_000, 0, 12), "0% never warns"
+    assert_not Loan.apr_exceeds_warning?(200_000, 400, 60), "4% flat over 5 years is about 1.6% a year"
+  end
+
+  test "Legal P1-3: only a personal loan warns; a joint loan keeps the APR line alone" do
+    personal = Loan.new(kind: "personal", principal_cents: 10_000, rate_bps: 45, months: 1)
+    joint = Loan.new(kind: "joint", principal_cents: 10_000, rate_bps: 45, months: 1)
+    assert personal.high_annual_rate?
+    assert_not joint.high_annual_rate?
+    assert_equal "0.45%, about 5% a year (APR)", Loan.rate_line(joint.rate_bps, joint.annual_equivalent_bps)
+    assert_not Loan.new(kind: "personal", principal_cents: 12_000, rate_bps: 42, months: 1).high_annual_rate?
+    assert Loan.new(kind: "personal", principal_cents: 200_000, rate_bps: 1_000, months: 12).high_annual_rate?
+    assert_not Loan.new(kind: "joint", principal_cents: 200_000, rate_bps: 1_000, months: 12).high_annual_rate?
   end
 
   test "due dates fall on the household's month-start day" do
