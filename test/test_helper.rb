@@ -4,6 +4,7 @@ require "rails/test_help"
 require_relative "test_helpers/session_test_helper"
 require_relative "test_helpers/ledger_test_helper"
 require_relative "test_helpers/visa_test_helper"
+require_relative "test_helpers/mukando_test_helper"
 
 module ActiveSupport
   class TestCase
@@ -14,6 +15,7 @@ module ActiveSupport
     fixtures :all
 
     include LedgerTestHelper
+    include MukandoTestHelper
     include ActiveJob::TestHelper
   end
 end

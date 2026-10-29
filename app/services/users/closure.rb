@@ -29,7 +29,11 @@ module Users
   #      by first name, as the notice promises. The stand-in goes when the
   #      household is deleted (ON DELETE CASCADE).
   #   4. Their address is cut out of the text of receipts they emailed in.
-  #   5. Memberships, sessions and API tokens, invitations they sent and
+  #   5. Mukando (Mukando::Closure): her member rows are pseudonymised
+  #      ("Former member 3"), keeping the groups' books whole; a group with no
+  #      one else in it is deleted; a keeper role passes on (request! asks the
+  #      keeper to hand it over first).
+  #   6. Memberships, sessions and API tokens, invitations they sent and
   #      invitations addressed to them are deleted, then the user row (coach
   #      messages, weekly-digest and idempotency rows go with it by FK).
   #
@@ -59,9 +63,18 @@ module Users
     class OwnerMustTransfer < StandardError
       attr_reader :households
 
-      def initialize(households)
+      def initialize(households, message = nil)
         @households = households
-        super("Make another member the owner of #{households.map(&:name).to_sentence} first.")
+        super(message || "Make another member the owner of #{households.map(&:name).to_sentence} first.")
+      end
+    end
+
+    # The keeper of a mukando group that still has other members asked to
+    # close: she hands the role over first (M12). A subclass, so every
+    # "Close my account" path that shows OwnerMustTransfer shows this too.
+    class KeeperMustHandOver < OwnerMustTransfer
+      def initialize(groups)
+        super(groups, "Hand the keeper role of #{groups.map(&:name).to_sentence} to another member first.")
       end
     end
 
@@ -90,6 +103,8 @@ module Users
     def self.request!(user, ip: nil, user_agent: nil, now: Time.current)
       blockers = ownership_blockers(user)
       raise OwnerMustTransfer, blockers if blockers.any?
+      keeping = Mukando::Closure.keeper_blockers(user)
+      raise KeeperMustHandOver, keeping if keeping.any?
       Consents::Withdraw.call(user: user, kind: :core, ip: ip, user_agent: user_agent, now: now)
     end
 
@@ -115,20 +130,21 @@ module Users
       deleted = (self.class.sole_member_households(@user) + [ @user.pocket ]).compact
       deleted.each { |household| Households::DestroyJob.perform_now(household.id) }
 
-      stand_ins = User.transaction do
+      stand_ins, mukando = User.transaction do
         User.where(id: @user.id).lock.pick(:id) or raise ActiveRecord::RecordNotFound
         scrub_receipt_emails!
         cancel_loan_requests!
         made = repoint_records!
+        mukando = Mukando::Closure.close!(@user, now: @now)
         Invitation.where(invited_by_id: @user.id).or(Invitation.where(email: @user.email_address)).delete_all
         Session.where(user_id: @user.id).delete_all
         Membership.where(user_id: @user.id).delete_all
         User.where(id: @user.id).delete_all
-        made
+        [ made, mukando ]
       end
 
       summary = { user_id: @user.id, households_deleted: deleted.size, ownership_passed: passed.size,
-                  former_member_households: stand_ins }
+                  former_member_households: stand_ins, **mukando }
       Rails.logger.info({ event: "account.closed", **summary }.to_json)
       summary
     end
