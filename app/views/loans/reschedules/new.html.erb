@@ -1,0 +1,14 @@
+<%= sheet do %>
+  <h2>New plan</h2>
+  <p class="hint">Spread the <%= money(@loan.remaining_cents) %> left over new months. The total stays <%= money(@loan.total_cents) %>; there are no penalties.</p>
+  <%= form_with url: loan_reschedule_path(@loan), scope: :reschedule, data: { turbo_frame: "_top" } do %>
+    <div class="row">
+      <div><label class="f" for="reschedule_months">Months</label>
+        <%= number_field_tag "reschedule[months]", @values[:months], id: "reschedule_months", class: "inp", min: 1, max: Loan::MAX_MONTHS, inputmode: "numeric", required: true %></div>
+      <div><label class="f" for="reschedule_start_on">Next payment</label>
+        <%= select_tag "reschedule[start_on]", loan_start_options(Current.household, selected: @values[:start_on].presence || @loan.next_due&.due_on), id: "reschedule_start_on", class: "inp" %></div>
+    </div>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Save the new plan</button>
+  <% end %>
+<% end %>

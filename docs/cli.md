@@ -46,6 +46,26 @@ dura undo 22
 dura month 2026-09
 ```
 
+Loans from the piggy (another member approves before any cash moves; a loan
+is its id or a unique part of its purpose):
+
+```sh
+dura loans ask 2000 --months 12 New phone         # personal: lands in your private pocket
+dura loans ask 300 --months 3 --joint --into groceries Date night
+dura loans ask 2000 --months 12 --rate 10 Phone   # flat interest, only if agreed; default 0
+dura loans [--status pending|open|behind|closed|declined|cancelled]
+dura loan phone                                   # plan and history
+dura loans approve phone --note "Go for it"       # or: decline (--note), cancel (your own request)
+dura loans repay phone                            # what's due now; personal loans from your pocket
+dura loans repay date 100 --from groceries        # joint loans: from a household envelope
+dura cash-in 600 --split groceries=500 --repay date=100
+dura loans skip phone
+dura loans reschedule phone 6 --start 2026-12-01  # the total never changes
+dura loans forgive phone 200 --note Birthday      # anyone but the borrower
+```
+
+`dura table` shows what's lent out and which repayments are due.
+
 Receipts:
 
 ```sh
@@ -92,3 +112,7 @@ bottom; the order is the same for everyone in the household),
   response rather than doing the arithmetic.
 - Use a key derived from the source for writes you might repeat, e.g.
   `--idempotency-key "grocery-2026-10-10-peanut-butter"`.
+- Loans: approving, declining, forgiving and the interest rate are the
+  person's decisions; never make them on your own, and never suggest a rate.
+  Describe a loan with `money_lent`, `amount_paid_to_borrower` and
+  `interest_rate_flat` together, plus `annual_equivalent`.

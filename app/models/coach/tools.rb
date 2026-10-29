@@ -105,7 +105,9 @@ module Coach
       def execute
         piggy = @household.piggy or return { error: "No piggy bank." }
         since = 90.days.ago
-        fed = @household.postings.joins(:entry).where(account_type: "Envelope", account_id: piggy.id.to_s, entries: { occurred_at: since.. }).sum(:amount_cents)
+        # Loan payouts and repayments aren't saving (N1): leave them out.
+        fed = @household.postings.joins(:entry).where(account_type: "Envelope", account_id: piggy.id.to_s, entries: { occurred_at: since.. })
+          .where.not(entries: { kind: "loan" }).sum(:amount_cents)
         first = @household.entries.minimum(:occurred_at) || Time.current
         months = [ [ (Time.current - [ first, since ].max) / 30.days, 1 ].max, 3 ].min
         monthly = (fed / months).round

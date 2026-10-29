@@ -14,13 +14,13 @@
     <p class="small consent-ref">Reference: <%= @core.version %></p>
     <details class="consent-read">
       <%= consent_read_summary %>
-      <h3><%= @text[:core][:heading] %></h3>
-      <%= consent_body(@text[:core][:body]) %>
-      <p><b><%= icon "check-circle" %> <%= @text[:core][:checkbox] %></b></p>
+      <h3><%= @agreed_text[:core][:heading] %></h3>
+      <%= consent_body(@agreed_text[:core][:body]) %>
+      <p><b><%= icon "check-circle" %> <%= @agreed_text[:core][:checkbox] %></b></p>
       <% if @ai_on %>
-        <h3><%= @text[:ai][:heading] %></h3>
-        <%= consent_body(@text[:ai][:body]) %>
-        <p><b><%= icon "check-circle" %> <%= @text[:ai][:checkbox] %></b></p>
+        <h3><%= @agreed_ai_text[:ai][:heading] %></h3>
+        <%= consent_body(@agreed_ai_text[:ai][:body]) %>
+        <p><b><%= icon "check-circle" %> <%= @agreed_ai_text[:ai][:checkbox] %></b></p>
       <% end %>
     </details>
     <%= link_to safe_join([ icon("download-simple"), "Download a copy" ]), copy_consent_path, class: "btn full", data: { turbo: false } %>

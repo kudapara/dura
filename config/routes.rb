@@ -62,6 +62,22 @@ Rails.application.routes.draw do
   # The signed-in user's private pocket (a solo book). Opening it creates it.
   resource :pocket, only: :show
   resources :cash_ins, only: %i[new create]
+  # Loans from the piggy (tmp/BRIEF.md N8/N9): the Loans screen, a request,
+  # its approval, and the open loan's repay / skip / reschedule / forgive.
+  resources :loans, only: %i[index show new create] do
+    member do
+      post :approve
+      post :decline
+      post :cancel
+      post :skip
+    end
+    scope module: :loans do
+      resources :repayments, only: %i[new create]
+      resource :reschedule, only: %i[new create]
+      resource :forgiveness, only: %i[new create]
+    end
+  end
+  resource :loan_notice, only: :destroy
   resources :settlements, only: %i[new create]
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
@@ -147,6 +163,17 @@ Rails.application.routes.draw do
         resources :settlements, only: :create
         resources :cash_counts, only: :create
         resources :allowances, only: :create
+        resources :loans, only: %i[index show create] do
+          member do
+            post :approve
+            post :decline
+            post :cancel
+            post :repay
+            post :skip
+            post :reschedule
+            post :forgive
+          end
+        end
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
         end

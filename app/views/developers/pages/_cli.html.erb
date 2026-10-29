@@ -29,6 +29,23 @@ dura undo 22
 dura month 2026-09</code></pre>
 <p>Also: <code>envelopes</code>, <code>envelopes add Pharmacy --budget 40 --emoji 💊</code>, <code>envelopes edit pharm --budget 45</code>, <code>envelopes archive pharmacy</code>, <code>envelopes order gas groceries transport airtime</code> (the whole list, top to bottom; everyone in the household sees the same order), <code>groups</code>, <code>groups add Bills</code>, <code>groups order bills kids fun</code>, <code>groups delete bills</code> (its envelopes become ungrouped, never archived), <code>envelopes edit rent --group bills</code> or <code>--no-group</code>, <code>envelope transport</code>, <code>ious</code>, <code>sources</code>, <code>members</code>, <code>tokens</code>, <code>logout --revoke</code>, and <code>dura api GET /households</code> for anything else. <code>dura help spend</code> shows a command's options.</p>
 
+<h2 id="loans">Loans from the piggy</h2>
+<pre><code>dura loans ask 2000 --months 12 New phone            # a personal loan: lands in your private pocket
+dura loans ask 300 --months 3 --joint --into groceries Date night
+dura loans ask 2000 --months 12 --rate 10 Phone      # flat interest, only if you both agreed it
+dura loans                                           # pending, open, behind, closed (--status behind)
+dura loan phone                                      # the plan and the history
+dura loans approve phone --note "Go for it"          # another member; the cash moves now
+dura loans decline phone --note "Not this month"
+dura loans cancel phone                              # your own pending request
+dura loans repay phone                               # what's due now (personal: from your pocket)
+dura loans repay date 100 --from groceries           # joint: from a household envelope
+dura cash-in 600 --split groceries=500 --repay date=100
+dura loans skip phone
+dura loans reschedule phone 6 --start 2026-12-01
+dura loans forgive phone 200 --note "Birthday"</code></pre>
+<p>A loan is its id or a unique part of its purpose. Nothing leaves the piggy until someone else approves, and you can borrow up to what the piggy holds in cash. The total is fixed when you ask: skipping or a new plan never adds to it. <code>dura table</code> shows what's lent out and which repayments are due; <code>dura undo</code> on a repayment's entry reopens it.</p>
+
 <h2 id="receipts">Receipts</h2>
 <pre><code>dura scan slip.jpg --wait       # upload, then wait for the suggested envelopes
 dura receipt 12                 # check the lines

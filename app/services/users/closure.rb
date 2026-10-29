@@ -40,12 +40,18 @@ module Users
     CLOSE_AFTER = 29.days
     CONSENT_RETENTION = 3.years
     FORMER_MEMBER_DOMAIN = "former-members.dura.invalid".freeze
-    # Every table that names who made a household record (all NOT NULL).
+    # Every column that names who made or holds a household record. Their FKs
+    # don't cascade, so a column missing here fails the closure. Loans keep
+    # their borrower, requester and approver as the stand-in (N12, N18).
     REFERENCES = [
       [ "Entry", :created_by_id ],
       [ "CashCount", :counted_by_id ],
       [ "ReceiptScan", :user_id ],
-      [ "AllowanceTransfer", :created_by_id ]
+      [ "AllowanceTransfer", :created_by_id ],
+      [ "Loan", :requested_by_id ],
+      [ "Loan", :borrower_id ],
+      [ "Loan", :decided_by_id ],
+      [ "LoanEvent", :actor_id ]
     ].freeze
 
     # An owner asked to close while a shared household still needs them.
@@ -111,6 +117,7 @@ module Users
       stand_ins = User.transaction do
         User.where(id: @user.id).lock.pick(:id) or raise ActiveRecord::RecordNotFound
         scrub_receipt_emails!
+        cancel_loan_requests!
         made = repoint_records!
         Invitation.where(invited_by_id: @user.id).or(Invitation.where(email: @user.email_address)).delete_all
         Session.where(user_id: @user.id).delete_all
@@ -151,6 +158,15 @@ module Users
           email_address: "former-#{SecureRandom.hex(12)}@#{FORMER_MEMBER_DOMAIN}",
           password: SecureRandom.base58(32), disabled_at: @now,
           weekly_digest_opted_out_at: @now, news_opted_out_at: @now)
+      end
+
+      # A request nobody approved yet goes with the person who asked. Open
+      # loans stay: the household keeps them under the stand-in.
+      def cancel_loan_requests!
+        Loan.pending.where(requested_by_id: @user.id).find_each do |loan|
+          loan.update!(status: "cancelled", cancelled_at: @now)
+          loan.events.create!(household_id: loan.household_id, actor_id: @user.id, kind: "cancelled")
+        end
       end
 
       # Emailed-in receipts keep their text for the household, minus the

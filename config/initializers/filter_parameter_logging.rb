@@ -15,11 +15,11 @@ Rails.application.config.filter_parameters += [
   # goal_name. `cash` is anchored so cash_envelope_id and the cash_in wrapper
   # (whose ids help when debugging) stay readable; its money fields are
   # filtered one by one.
-  :amount, :_cents, :electronic, /\Acash\z/i, :splits, :counted, :monthly_budget, :goal,
+  :amount, :_cents, :principal, :electronic, /\Acash\z/i, :splits, :repayments, :rate, :counted, :monthly_budget, :goal,
 
   # Free text people write about their money: entry notes, cash-count
   # reasons, coach questions, receipt lines and merchants.
-  :note, :reason, :content, :message, :lines, :merchant,
+  :note, :reason, :purpose, :content, :message, :lines, :merchant,
 
   # Stored API responses replay whole entries, notes included (F-2).
   :response_body

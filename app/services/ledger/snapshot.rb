@@ -62,6 +62,13 @@ module Ledger
         entries: { occurred_at: range, kind: %w[cash_in move settle] }).sum(:amount_cents).to_i
     end
 
+    # N2 / R13: what open loans still owe the piggy (principal + interest).
+    # Shown next to the piggy's cash, never added to it: milestones and goal
+    # progress (piggy_pct) use the cash only (R14, AE4).
+    def lent_out_cents
+      @lent_out_cents ||= household.loans.outstanding.includes(:household).sum(&:remaining_cents)
+    end
+
     def ious
       @ious ||= Ious::Calculator.new(household).call.select { |i| by_id[i.debtor_id] && by_id[i.creditor_id] }
     end

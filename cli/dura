@@ -26,7 +26,7 @@ require "time"
 require "socket"
 
 module Dura
-  VERSION = "1.1.0"
+  VERSION = "1.2.0"
   CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
   DEFAULT_URL = "https://dura.muchiround.com"
 
@@ -163,8 +163,10 @@ module Dura
       "envelope" => "envelope REF  One envelope with its recent activity",
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
-      "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--electronic N] [--source S] [--note N] [--date D]",
+      "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--repay LOAN=AMOUNT ...] [--electronic N] [--source S] [--note N] [--date D]",
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
+      "loans" => "loans [--status pending|open|behind|closed|declined|cancelled] | loans ask AMOUNT --months N [PURPOSE] [--joint --into ENVELOPE] [--rate PERCENT] [--start YYYY-MM-DD] | loans approve LOAN [--note N] | loans decline LOAN [--note N] | loans cancel LOAN | loans repay LOAN [AMOUNT] [--from ENVELOPE] [--note N] | loans skip LOAN | loans reschedule LOAN MONTHS [--start YYYY-MM-DD] | loans forgive LOAN AMOUNT [--note N]  Loans from the piggy; another member approves before any cash moves",
+      "loan" => "loan LOAN  One loan with its plan and history (LOAN: id or part of its purpose)",
       "move" => "move FROM TO AMOUNT [--note N]",
       "settle" => "settle DEBTOR CREDITOR [AMOUNT]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
@@ -494,6 +496,8 @@ module Dura
           say "#{d["name"]} — month from #{d.dig("month", "starts_at")[0, 10]}"
           say "Cash in envelopes #{t["cash_in_envelopes"]} · piggy #{t["piggy"]} · spent #{t["spent_this_month"]} this month"
           say "Exchange cost this month #{t["exchange_cost_this_month"]}" if t["exchange_cost_this_month_cents"].to_i.positive?
+          say "Lent out from the piggy #{t["lent_out"]}, coming back: `dura loans`" if t["lent_out_cents"].to_i.positive?
+          Array(d["loan_repayments_due"]).each { |r| say "Due now: repay piggy #{r["due"]} for #{r["label"]} (cash-in --repay #{r["loan_id"]}=AMOUNT)" }
           say
           print_envelopes(d["envelopes"])
           if d["ious"].any?
@@ -638,22 +642,35 @@ module Dura
 
       def cmd_cash_in
         splits = []
+        repays = []
         body = {}
         options do |o|
           o.on("--split ENVELOPE=AMOUNT", "Repeat for each envelope") { |v| splits << v }
+          o.on("--repay LOAN=AMOUNT", "Repay a piggy loan from this cash (see `dura table`)") { |v| repays << v }
           o.on("--electronic AMOUNT", "What left the bank/wallet (defaults to the cash)") { |v| body[:electronic] = v }
           o.on("--source SOURCE", "Funding source (defaults to the first one)") { |v| body[:funding_source_id] = source_id(v) }
           o.on("--note NOTE") { |v| body[:note] = v }
           o.on("--date DATE") { |v| body[:occurred_at] = v }
         end
         body[:cash] = arg!("cash amount")
-        raise UsageError, "Add at least one --split ENVELOPE=AMOUNT." if splits.empty?
+        raise UsageError, "Add at least one --split ENVELOPE=AMOUNT or --repay LOAN=AMOUNT." if splits.empty? && repays.empty?
         body[:splits] = splits.map do |s|
           name, amount = s.split("=", 2)
           raise UsageError, "Splits look like --split groceries=50" if amount.to_s.empty?
           { envelope_id: envelope_id(name), amount: amount }
         end
-        emit(client.post(hh("/cash_ins"), body)) { |d| print_write(d) }
+        unless repays.empty?
+          due = client.get(hh)["data"]["loan_repayments_due"].map { |r| { "id" => r["loan_id"], "label" => r["label"] } }
+          body[:repayments] = repays.map do |r|
+            ref, amount = r.split("=", 2)
+            raise UsageError, "Repayments look like --repay phone=183.33" if amount.to_s.empty?
+            { loan_id: match(due, ref, "loan with a repayment due here", name_key: "label")["id"], amount: amount }
+          end
+        end
+        emit(client.post(hh("/cash_ins"), body)) do |d|
+          print_write(d)
+          Array(d["repayments"]).each { |r| say "  Repaid #{r["amount"]} on #{r["label"]}: #{r["remaining"]} left#{" (closed)" if r["status"] == "closed"}" }
+        end
       end
 
       def cmd_allowance
@@ -672,6 +689,154 @@ module Dura
         payload = { member_id: member_id(member), amount: amount, envelope_id: envelope_id(budget || from) }
         payload[:paid_from_envelope_id] = envelope_id(from) if budget
         emit(client.post(hh("/allowances"), payload.merge(body))) { |d| print_write(d) }
+      end
+
+      # --- Loans from the piggy ---------------------------------------------------
+
+      def loans_list
+        @loans_list ||= client.get(hh("/loans"))["data"]
+      end
+
+      # A loan by id or a unique part of its purpose ("phone").
+      def loan_id(ref) = match(loans_list, ref, "loan", name_key: "label")["id"]
+
+      def lpath(ref, action = nil) = hh("/loans/#{loan_id(ref)}#{"/#{action}" if action}")
+
+      def loan_line(l)
+        state = l["behind"] ? "behind" : l["status"]
+        who = l["kind"] == "personal" ? l["borrower_name"] : "the household"
+        line = "##{l["id"]} #{l["label"]} — #{who}, #{state}"
+        line += ", #{l["remaining"]} of #{l["total"]} left" if l["status"] == "open"
+        line += ", next #{l.dig("next_due", "amount")} on #{l.dig("next_due", "due_on")}" if l["next_due"]
+        line
+      end
+
+      # L-1 / L-3: the three always go together, with the annual equivalent.
+      def print_loan(l)
+        say loan_line(l)
+        say "  Money lent #{l["money_lent"]} · Amount paid to borrower #{l["amount_paid_to_borrower"]} · Interest rate (flat) #{l["interest_rate_flat"]}, about #{l["annual_equivalent"]} a year (APR)"
+        say "  That's more than 60% a year. Check it's what you both meant." if l["high_annual_rate"]
+        say "  Total #{l["total"]} over #{l["months"]} month(s)#{", paid #{l["paid"]}" if l["paid_cents"].to_i.positive?}#{", forgiven #{l["forgiven"]}" if l["forgiven_cents"].to_i.positive?}"
+        say "  You paid yourselves #{l["interest_paid"]} in interest instead of paying a lender." if l["status"] == "closed"
+        Array(l["schedule"]).each do |r|
+          mark = r["outstanding_cents"].zero? ? "✓" : " "
+          say format("  %s %2d. %s  %10s%s", mark, r["position"], r["due_on"], r["amount"], r["outstanding_cents"].zero? || r["paid_cents"].zero? ? "" : "  (#{r["outstanding"]} to go)")
+        end
+        Array(l["history"]).each { |e| say "  · #{e["at"][0, 10]} #{e["summary"]}#{": #{e["note"]}" if e["note"]}" }
+        can = l["you_can"].select { |_, v| v }.keys
+        say "  You can: #{can.join(", ")}" if can.any?
+      end
+
+      def cmd_loan
+        emit(client.get(lpath(arg!("loan")))) { |l| print_loan(l) }
+      end
+
+      def cmd_loans
+        case @argv.first
+        when "ask", "request", "borrow" then @argv.shift; loan_ask
+        when "approve", "decline" then loan_decision(@argv.shift)
+        when "cancel", "skip" then loan_simple(@argv.shift)
+        when "repay" then @argv.shift; loan_repay
+        when "reschedule" then @argv.shift; loan_reschedule
+        when "forgive" then @argv.shift; loan_forgive
+        else
+          status = nil
+          options { |o| o.on("--status STATUS", "pending, open, behind, closed, declined, cancelled") { |v| status = v } }
+          emit(client.get(hh("/loans"), status: status)) do |list|
+            next say("No loans. Ask with: dura loans ask 200 --months 4 Phone") if list.empty?
+            list.each { |l| say loan_line(l) }
+          end
+        end
+      end
+
+      def loan_ask
+        body = { kind: "personal" }
+        into = nil
+        options do |o|
+          o.on("--months N", "1-60") { |v| body[:months] = v }
+          o.on("--joint", "The household borrows (repaid from household envelopes)") { body[:kind] = "joint" }
+          o.on("--into ENVELOPE", "Joint loans: the envelope the cash goes into") { |v| into = v }
+          o.on("--rate PERCENT", "Flat interest over the whole loan (default 0)") { |v| body[:rate] = v }
+          o.on("--start DATE", "First payment month (default and earliest: the first month start after today)") { |v| body[:start_on] = v }
+        end
+        body[:amount] = arg!("amount")
+        body[:purpose] = @argv.join(" ") unless @argv.empty?
+        @argv.clear
+        raise UsageError, "Say over how many months: --months N." unless body[:months]
+        raise UsageError, "A joint loan needs --into ENVELOPE." if body[:kind] == "joint" && into.nil?
+        body[:destination_envelope_id] = envelope_id(into) if into
+        emit(client.post(hh("/loans"), body)) do |l|
+          say(l["status"] == "pending" ? "✓ Asked. Nothing leaves the piggy until another member approves." : "✓ #{l["money_lent"]} left the piggy (you're the only member).")
+          print_loan(l)
+        end
+      end
+
+      def loan_decision(action)
+        ref = arg!("loan")
+        note = nil
+        options { |o| o.on("--note NOTE") { |v| note = v } }
+        emit(client.post(lpath(ref, action), { note: note }.compact)) do |l|
+          say(action == "approve" ? "✓ Approved. #{l["money_lent"]} left the piggy." : "✓ Declined. Nothing moved.")
+          print_loan(l)
+        end
+      end
+
+      def loan_simple(action)
+        emit(client.post(lpath(arg!("loan"), action))) do |l|
+          say(action == "cancel" ? "✓ Request cancelled. Nothing moved." : "✓ Skipped. The plan ends a month later; the total is the same.")
+          print_loan(l)
+        end
+      end
+
+      def loan_repay
+        ref = arg!("loan")
+        loan = loans_list.find { |l| l["id"] == loan_id(ref) }
+        body = {}
+        from = nil
+        options do |o|
+          o.on("--from ENVELOPE", "Household envelope (joint) or your pocket envelope (personal)") { |v| from = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+          o.on("--date DATE") { |v| body[:occurred_at] = v }
+        end
+        body[:amount] = @argv.shift if @argv.first
+        if from
+          body[:from_envelope_id] = loan["kind"] == "personal" ? pocket_envelope_id(from) : envelope_id(from)
+        elsif loan["kind"] == "joint"
+          raise UsageError, "Say which envelope pays: --from ENVELOPE."
+        end
+        emit(client.post(lpath(loan["id"], "repay"), body)) do |d|
+          print_write(d)
+          l = d["loan"]
+          say(l["status"] == "closed" ? "  That's the whole loan: it's closed." : "  #{l["remaining"]} left on #{l["label"]}.")
+        end
+      end
+
+      # Your private pocket's envelopes (personal loans are repaid from there).
+      def pocket_envelope_id(ref)
+        pocket = client.get("/households")["data"].find { |h| h["private"] } or raise(UsageError, "You have no private pocket.")
+        match(client.get("/households/#{pocket["id"]}/envelopes")["data"], ref, "pocket envelope")["id"]
+      end
+
+      def loan_reschedule
+        ref = arg!("loan")
+        start = nil
+        options { |o| o.on("--start DATE", "First payment month of the new plan") { |v| start = v } }
+        months = arg!("months")
+        emit(client.post(lpath(ref, "reschedule"), { months: months, start_on: start }.compact)) do |l|
+          say "✓ New plan. The total is the same: #{l["total"]}."
+          print_loan(l)
+        end
+      end
+
+      def loan_forgive
+        ref = arg!("loan")
+        note = nil
+        options { |o| o.on("--note NOTE") { |v| note = v } }
+        amount = arg!("amount")
+        emit(client.post(lpath(ref, "forgive"), { amount: amount, note: note }.compact)) do |l|
+          say "✓ Forgave #{amount}.#{" Nothing is left: the loan is closed." if l["status"] == "closed"}"
+          print_loan(l)
+        end
       end
 
       def cmd_move

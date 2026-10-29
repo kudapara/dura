@@ -24,6 +24,15 @@ module EntriesHelper
       amount = posting&.amount_cents.to_i
       EntryRow.new("ph:calculator", "Count adjustment: #{name.(posting&.account_id)}", "#{date}, #{source.note.to_s.delete_prefix("Cash count: ")}",
         "#{amount.positive? ? "+" : "-"}#{fmt.(amount.abs)}", amount.positive? ? "pos" : "neg")
+    when "loan"
+      # Piggy loans (tmp/BRIEF-ledger.md): the note says what it was ("Tendai
+      # repaid the piggy: Phone, 4 of 12"); a personal loan's other side is
+      # External:loans, so only this book's envelope legs are shown.
+      amount = source.envelope_postings.map(&:amount_cents).max_by(&:abs).to_i.abs
+      signed = context ? source.amount_for(context) : nil
+      text = signed ? "#{signed.negative? ? "-" : "+"}#{fmt.(signed.abs)}" : fmt.(amount)
+      EntryRow.new("ph:piggy-bank", source.note.presence || "Piggy loan", "#{date}, piggy loan", text,
+        signed.nil? ? "" : signed.negative? ? "neg" : "pos")
     else
       from = source.envelope_postings.find { |p| p.amount_cents.negative? }
       to = source.envelope_postings.find { |p| p.amount_cents.positive? }

@@ -5,7 +5,10 @@
     <%= render "tables/pig_svg", pct: snapshot.piggy_pct %>
     <div class="pigtext">
       <h3><%= piggy.name %></h3>
-      <p><%= household.format_money(piggy.balance_cents) %><% if piggy.goal_cents.positive? %> of <%= household.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% else %> saved<% end %></p>
+      <p><%= household.format_money(piggy.balance_cents) %><% if household.loans? && snapshot.lent_out_cents.positive? %> in cash<% end %><% if piggy.goal_cents.positive? %> of <%= household.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% else %> saved<% end %></p>
+      <%# R13 / N2: lent out is shown next to the cash, never added to it. %>
+      <% lent = household.loans? ? snapshot.lent_out_cents : 0 %>
+      <% if lent.positive? %><p class="lent">Lent out <%= household.format_money(lent) %>, coming back</p><% end %>
       <p>Tap to feed the pig</p>
     </div>
   </a>

@@ -30,10 +30,8 @@ module ConsentsHelper
     consent.granted_at.utc.strftime("%-d %B %Y at %H:%M UTC")
   end
 
-  # "1.0" for the current text; an older row shows its raw id.
-  def consent_version_name(version)
-    version == Consent::VERSION ? Consent::VERSION_NAME : version
-  end
+  # "1.1" for -28c, "1.0" for -28b; an unknown id shows as it is.
+  def consent_version_name(version) = Consent.version_name(version)
 
   # "Read the text": looks like a link with a chevron, opens the agreed text.
   def consent_read_summary

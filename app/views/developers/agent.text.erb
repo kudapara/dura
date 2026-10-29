@@ -1,6 +1,6 @@
 <% base = root_url.chomp("/") %>---
 name: dura
-description: Use when a person asks you to read or record household cash in Dura (envelopes, spends, cash-ins, IOUs, receipts). Runs the dura CLI or the Dura API with their token.
+description: Use when a person asks you to read or record household cash in Dura (envelopes, spends, cash-ins, IOUs, receipts, loans from the piggy). Runs the dura CLI or the Dura API with their token.
 ---
 
 # Dura for AI agents
@@ -41,6 +41,10 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | Put the envelopes in a new order (same for everyone; list them all, not the piggy) | `dura envelopes order gas groceries transport airtime` | `PUT /households/:id/envelopes/order {envelope_ids}` (`409 arrangement_stale`: re-read and retry) |
 | Group envelopes into named sections (same for everyone) | `dura groups add Bills`, then `dura envelopes edit rent --group bills` | `POST /households/:id/envelope_groups {name}`, then `PATCH /households/:id/envelopes/:eid {group_id}` |
 | Reorder groups, or delete one (its envelopes stay, ungrouped) | `dura groups order bills kids fun`, `dura groups delete bills` | `PUT /households/:id/envelope_groups/order {groups, ungrouped_envelope_ids}`, `DELETE /households/:id/envelope_groups/:gid` |
+| Ask to borrow from the piggy (another member must approve) | `dura loans ask 2000 --months 12 Phone` (`--joint --into groceries` for the household) | `POST /households/:id/loans {kind, amount, months, purpose}` |
+| Approve, decline or cancel a loan request | `dura loans approve phone` | `POST /households/:id/loans/:lid/approve` (`/decline`, `/cancel`) |
+| Repay a loan | `dura loans repay phone`, or on payday `dura cash-in 600 --split groceries=500 --repay phone=100` | `POST /households/:id/loans/:lid/repay {amount, from_envelope_id}`, or `repayments` on a cash-in |
+| Skip a month, new plan, forgive | `dura loans skip phone`, `dura loans reschedule phone 6`, `dura loans forgive phone 200` | `POST /households/:id/loans/:lid/skip` (`/reschedule {months}`, `/forgive {amount}`) |
 | Undo anything | `dura undo 22` | `POST /households/:id/entries/22/reverse` |
 | A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
 
@@ -51,12 +55,14 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 3. **Undo, don't delete.** Entries are immutable. If you got one wrong, undo it and record it again, then tell the person both entry numbers.
 4. **Receipts:** nothing is deducted until you confirm. Show the person the lines and suggested envelopes first unless they've told you to confirm on their behalf.
 5. **Errors** come back as `{"error": {"code", "message"}}` (CLI: exit code 1, JSON on stdout). The message is written for people; pass it on. `ledger_error` means Dura refused the change, so nothing was written.
-6. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
+6. **Loans:** never approve, forgive or set an interest rate on your own initiative; those are the person's decisions. Don't suggest a rate. When you describe a loan, give `money_lent`, `amount_paid_to_borrower` and `interest_rate_flat` together, with `annual_equivalent`.
+7. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
 
 ## Reading
 
 - `dura --json entries --envelope groceries --month 2026-10` lists activity (API: `GET /households/:id/entries`, filters `envelope_id`, `kind`, `month`, `since`, `until`, `page`, `per_page`).
 - `dura --json month 2026-09` gives budget vs spent per envelope.
 - `dura --json ious` shows which envelope owes which.
+- `dura --json loans` lists loans from the piggy (`GET /households/:id/loans`); `dura --json loan phone` has the plan and history.
 
 Full docs: <%= developer_page_url("api") %> and <%= developer_page_url("cli") %>. Recipes (grocery run, weekly check-in, month end, importing history): <%= developer_page_url("recipes") %>.

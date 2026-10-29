@@ -22,8 +22,31 @@ module Households
               e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", p.amount_cents / 100.0) ]
           end
         end
+        loans_csv(csv)
       end
     end
+
+    LOAN_CSV_HEADER = %w[loan_id kind borrower purpose status money_lent amount_paid_to_borrower interest_rate_flat_percent
+      apr_percent total paid forgiven left start_on months].freeze
+
+    # N23: a loans section after the entries (a blank line, then its own
+    # header), one row per loan with the L-1 trio and the APR. The borrower
+    # is a first name or "household"; nothing from anyone's pocket.
+    def loans_csv(csv)
+      loans = @household.loans.includes(:borrower, :events, :instalments).order(:id).to_a
+      return if loans.empty?
+      csv << []
+      csv << LOAN_CSV_HEADER
+      loans.each do |loan|
+        csv << [ loan.id, loan.kind, loan.personal? ? loan.borrower.display_name : "household", loan.purpose, loan.status,
+          dollars(loan.principal_cents), dollars(loan.principal_cents), percent(loan.rate_bps), percent(loan.annual_equivalent_bps),
+          dollars(loan.total_cents), dollars(loan.paid_cents), dollars(loan.forgiven_cents),
+          dollars(loan.active? ? loan.remaining_cents : 0), loan.start_on.iso8601, loan.months ]
+      end
+    end
+
+    def dollars(cents) = format("%.2f", cents / 100.0)
+    def percent(bps) = format("%.2f", bps / 100.0)
 
     def to_json(*)
       {
@@ -43,8 +66,29 @@ module Households
           }.compact
         end,
         cash_counts: @household.cash_counts.order(:id).map { |c| c.slice(:envelope_id, :counted_cents, :expected_cents, :reason, :entry_id, :created_at) },
-        stamps: @household.stamps.pluck(:key)
+        stamps: @household.stamps.pluck(:key),
+        loans: loans
       }.to_json
+    end
+
+    # L-1 (N6): money lent, amount paid to the borrower and the flat rate,
+    # together, with the annual equivalent (L-3). Members' first names only;
+    # nothing from anyone's pocket.
+    def loans
+      @household.loans.includes(:requested_by, :borrower, :events, :instalments).order(:id).map do |loan|
+        {
+          id: loan.id, kind: loan.kind, status: loan.status, purpose: loan.purpose,
+          borrower: loan.borrower_name, requested_by: loan.requested_by.display_name,
+          money_lent: format("%.2f", loan.principal_cents / 100.0),
+          amount_paid_to_borrower: format("%.2f", loan.principal_cents / 100.0),
+          interest_rate_flat_percent: format("%.2f", loan.rate_bps / 100.0),
+          annual_equivalent_percent: format("%.2f", loan.annual_equivalent_bps / 100.0),
+          total: format("%.2f", loan.total_cents / 100.0), months: loan.months,
+          paid: format("%.2f", loan.paid_cents / 100.0), forgiven: format("%.2f", loan.forgiven_cents / 100.0),
+          schedule: loan.schedule.rows.map { |r| { position: r.position, due_on: r.due_on.iso8601, amount: format("%.2f", r.amount_cents / 100.0) } },
+          history: loan.events.map { |e| { at: e.created_at.iso8601, kind: e.kind, by: e.actor.display_name, summary: e.summary, note: e.note }.compact }
+        }
+      end
     end
   end
 end

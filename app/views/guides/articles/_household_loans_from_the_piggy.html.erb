@@ -1,0 +1,51 @@
+<%# Release note. Facts from the feat/household-loans PR, config/legal/privacy.md (Version 1.1), docs/cli.md and the code. FAQ text is also in config/guides.yml for the FAQ schema: keep both in sync. %>
+<p>When the household needs cash before payday, it can now borrow from its own piggy instead of a lender. One member can borrow for themselves, or the household can borrow for an envelope. Another member approves before any cash moves, the total is fixed when it's approved, and every repayment goes back into the piggy. The <a href="/privacy">Privacy Notice</a> is now version 1.1 because it describes these loans. Nobody is asked to agree again.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Lend from the piggy.</strong> Tap the piggy on the table. Under "Feed it" there are two new buttons: "Lend from the piggy" and "Loans".</li>
+<li><strong>Two kinds of loan.</strong> "Me, to my pocket" puts the cash in your private pocket, and you repay from your pocket. "The household" moves the cash into the envelope you choose, and the household repays from its envelopes.</li>
+<li><strong>Another member approves.</strong> Every loan starts as a request. The other members see it on the table with a "Review the request" button, and on the Loans screen. One of them taps "Approve and pay out" or "Decline", with a note if they like. You can cancel your own request while it waits. In a household with one member there is no one to ask, so the cash moves when you save.</li>
+<li><strong>Interest is up to you, and off by default.</strong> A loan is 0% unless you tap "Add interest (optional)". Interest is flat: a percentage of the amount, charged once, and never more than the amount itself. Next to it Dura shows what that is as a yearly rate (APR), and warns you if it's over 60% a year. It never suggests a rate, and it charges nothing.</li>
+<li><strong>The agreement on one card.</strong> Every loan shows "Money lent", "Amount paid to borrower" and "Interest rate (flat)" together, then the interest, the total to repay and the monthly payment. The total is fixed. Paying early, skipping a month or a new plan never changes it, and there are no penalties.</li>
+<li><strong>Cash and lent out, side by side.</strong> The piggy shows its cash and, under it, "Lent out ... coming back". Goals and milestones count the cash only.</li>
+<li><strong>Repay when the money comes in.</strong> When you cash in, each payment that is due shows as its own row, "Repay piggy" and the loan's name. "Fill to budget" covers these rows first. You can lower or remove a row. You can also tap "Repay" on the loan's page at any time.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>On the table, tap the piggy, then "Lend from the piggy".</li>
+<li>Under "Who is borrowing?" choose "Me, to my pocket" or "The household". For the household, pick the envelope that gets the cash.</li>
+<li>Fill in "How much?", "What for? (optional)", "Months to repay" (1 to 60) and "First payment". The first payment can be the next month start at the earliest.</li>
+<li>Check the preview: money lent, interest rate, monthly payment and total to repay. Then tap "Ask to borrow".</li>
+<li>Another member opens the request from the table, reads it and taps "Approve and pay out" or "Decline". Dura checks again that the piggy has the cash.</li>
+<li>Repay at your next cash-in, or with "Repay" on the loan's page. When the loan is paid off, it shows how much interest you paid yourselves instead of paying a lender.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>You can borrow only what the piggy has in cash, checked when you ask and again when it's approved.</li>
+<li>On a loan's page, any member can tap "Skip a month" or "New plan" to move the payments. The other members can tap "Forgive" to let some or all of what's left go: anyone but the borrower, or for a household loan, anyone but the member who asked for it.</li>
+<li>Every request, approval, decline, payout, repayment, skip, new plan and forgiveness is in the loan's History, with who did it and when.</li>
+<li>Made a mistake? Undo a repayment from the entry list like any entry, and the payment is due again. A payout can be undone only while nothing has been repaid, and that cancels the loan.</li>
+<li>Loan payouts and repayments are not spending or income, so your budgets, money in and "saved this month" stay true.</li>
+<li>For a personal loan, the other members see the loan, its plan and each repayment, but never your pocket's balance or anything else in it.</li>
+<li>Exports include your loans: the CSV has a loans section, and the JSON lists every loan and its plan.</li>
+<li>The <a href="/privacy">Privacy Notice</a> is now version 1.1. It adds loans from the piggy to what we collect, who sees it and how long we keep it (sections 1, 2, 4, 5, 6 and 8). Nothing else changed, and nobody is asked to agree again. The Terms of Use stay at version 1.0.</li>
+<li>Apps and agents can ask for, repay, skip and reschedule loans with <code>dura loans</code> and the API. Approving, forgiving and choosing a rate are for people to decide, so an agent should leave them to you.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/privacy">Privacy Notice</a>: section 6 covers who sees a loan, and section 8 how long it is kept.</li>
+<li><a href="/terms">Terms of Use</a>: section 4 says Dura keeps records and never lends or holds money.</li>
+<li><a href="/developers/cli">The dura command line</a>: the <code>dura loans</code> commands.</li>
+<li><a href="/developers/api">API reference</a>: the loans endpoints.</li>
+<li><a href="/guides/private-pockets-and-allowances">Private pockets and allowances</a>: where a personal loan lands.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Can the other members see my private pocket if I borrow?</h3>
+<p>No. They see the loan, its plan and each repayment, for example that Rudo repaid $50 for the phone, payment 4 of 12. They never see your pocket's balance or anything else in it.</p>
+<h3>Do I have to agree to anything again?</h3>
+<p>No. The Privacy Notice is now version 1.1 because it describes loans from the piggy, but nobody is asked to agree again. Your agreement and your AI setting stay as they are.</p>

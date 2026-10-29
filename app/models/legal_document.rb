@@ -4,46 +4,52 @@
 # (legal/deliverables/2026-10-28-dura-terms-privacy-v1.md in the company repo,
 # sections 3 and 4; not the 4.12 inserts or the section 6 GDPR insert). Change
 # nothing in those files without Legal. A wording change is a new version:
-# bump the "Version" line in the file and Consent::TERMS_VERSION together, and
-# everyone is asked to agree again.
+# bump the "Version" line in the file and the document's constant in Consent
+# (TERMS_VERSION or PRIVACY_VERSION). Whether people are asked to agree again
+# is Legal's call (Consent::ACCEPTED_VERSIONS).
 #
 # The only thing filled in here is the "Last updated" date: the files keep
-# Legal's {D Month 2026} placeholder, and LAST_UPDATED replaces it. Set
-# LAST_UPDATED to the go-live date (e.g. "30 October 2026") when this merges.
+# Legal's {D Month 2026} placeholder, and each document's last_updated below
+# replaces it. Each document has its own date (Legal 4.13 C): the Terms are
+# still those of 28 October 2026; the Privacy Notice date is the day Version
+# 1.1 (household loans) goes live. Set it to the merge day.
 class LegalDocument
-  LAST_UPDATED = "28 October 2026".freeze
   DATE_PLACEHOLDER = "{D Month 2026}".freeze
 
   DOCS = {
-    "terms" => { title: "Terms of Use", description: "The agreement between you and Kudapara Pty Ltd for using Dura." },
-    "privacy" => { title: "Privacy Notice", description: "What Dura collects, why, who sees it, and your rights." }
+    "terms" => { title: "Terms of Use", description: "The agreement between you and Kudapara Pty Ltd for using Dura.",
+                 last_updated: "28 October 2026", version: Consent::TERMS_VERSION },
+    "privacy" => { title: "Privacy Notice", description: "What Dura collects, why, who sees it, and your rights.",
+                   last_updated: "29 October 2026", version: Consent::PRIVACY_VERSION }
   }.freeze
 
   Heading = Data.define(:id, :text)
 
-  attr_reader :slug, :title, :description
+  attr_reader :slug, :title, :description, :last_updated, :expected_version
 
   def self.all = DOCS.keys.map { find(it) }
 
   def self.find(slug)
     slug = slug.to_s
     raise ActiveRecord::RecordNotFound, "No legal document #{slug}" unless DOCS.key?(slug)
-    new(slug, **DOCS.fetch(slug))
+    attrs = DOCS.fetch(slug)
+    new(slug, title: attrs[:title], description: attrs[:description], last_updated: attrs[:last_updated], expected_version: attrs[:version])
   end
 
-  def initialize(slug, title:, description:)
-    @slug, @title, @description = slug, title, description
+  def initialize(slug, title:, description:, last_updated:, expected_version:)
+    @slug, @title, @description, @last_updated, @expected_version = slug, title, description, last_updated, expected_version
   end
 
   def to_param = slug
 
   # The pasted text with the go-live date filled in.
   def source
-    File.read(Rails.root.join("config/legal/#{slug}.md")).gsub(DATE_PLACEHOLDER, LAST_UPDATED)
+    File.read(Rails.root.join("config/legal/#{slug}.md")).gsub(DATE_PLACEHOLDER, last_updated)
   end
 
-  # "1.0", read from the "Version 1.0." line so the page and the consent
-  # record can be checked against each other (Consent::TERMS_VERSION).
+  # "1.1", read from the "Version 1.1." line so the page and the consent
+  # record can be checked against each other (expected_version, which is
+  # Consent::TERMS_VERSION or Consent::PRIVACY_VERSION).
   def version = source[/^Version (\d+(?:\.\d+)*)\./, 1]
 
   # The title and the "Version 1.0. Last updated ..." line, shown as the page

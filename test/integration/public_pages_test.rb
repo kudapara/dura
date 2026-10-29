@@ -41,7 +41,8 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     hrefs = css_select("section.shelf-releases a.shelf-item").map { |a| a["href"] }
     assert_equal Guide.releases.map { |g| guide_path(g) }, hrefs
     assert_equal Guide.releases.map(&:published).sort.reverse, Guide.releases.map(&:published)
-    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs.first, "same date as release 8, but newer"
+    assert_equal guide_path("household-loans-from-the-piggy"), hrefs.first
+    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs.second, "same date as release 8, but newer"
     assert_select "section.shelf-releases .shelf-meta time[datetime=?]", "2026-10-28", text: "28 October 2026"
     assert_equal [ "Money basics", "Using Dura", "Make it fun", "What's new" ], css_select("section.shelf h2").map(&:text)
     ordinary = css_select("section.shelf:not(.shelf-releases) a.shelf-item").map { |a| a["href"] }

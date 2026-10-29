@@ -20,6 +20,7 @@ class Household < ApplicationRecord
   has_many :insights
   has_many :receipt_scans
   has_many :weekly_digests
+  has_many :loans
 
   # A private pocket is a solo household owned by one user (an allowance book,
   # say). Same tenancy as any household, but nobody else can join it and it
@@ -44,6 +45,9 @@ class Household < ApplicationRecord
   # Allowances are paid from a real shared household only: never from a
   # pocket, and never from the sample household (its money isn't real).
   def allowances? = !pocket? && !demo?
+
+  # Loans come from the one piggy of a real shared household (N5).
+  def loans? = !pocket? && !demo?
 
   # Entries that moved cash in or out of the envelope, or were budgeted to it
   # (a spend paid with another envelope's cash still counts against its budget).

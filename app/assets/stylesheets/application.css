@@ -783,3 +783,71 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .export-row .btn{flex:none;min-width:72px}
 #agreement-withdraw .tick{background:transparent}
 .insight.ai-notice button{width:44px;height:44px}
+/* Loans from the piggy (tmp/BRIEF.md S2) */
+.split[hidden]{display:none}
+.split.repay{background:color-mix(in srgb,var(--pig) 16%,transparent);border-radius:var(--r-sm);padding:7px 0 7px 8px;margin-bottom:2px}
+.pigslot p.lent{font-family:var(--ui);color:color-mix(in srgb,var(--ink-soft) 80%,transparent);font-size:.9rem;margin-top:2px}
+.stage-meta .lent{margin-top:4px}
+.acts.two{grid-template-columns:repeat(2,1fr)}
+.insight.loan-notice{border-color:var(--pig-d)}
+.insight.loan-notice > .ico{color:var(--pig-d)}
+.insight.loan-notice .bd{flex:1}
+.insight.loan-notice p + p{margin-top:8px}
+.insight.loan-notice button{width:44px;height:44px}
+.loans .sec{font-family:var(--hand);font-size:1.35rem;font-weight:700;margin:26px 2px 0}
+.loans details.not-taken summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.loan-card{display:block;color:inherit;text-decoration:none;transition:border-color .2s var(--ease)}
+.loan-card:hover{border-color:var(--line-strong)}
+.loan-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.loan-head .lt{font-family:var(--hand);font-size:1.3rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.loan-card .small{margin:4px 0 6px}
+.lpill{display:inline-block;flex:none;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:700;border:1.5px solid var(--line-strong);color:var(--ink-soft);white-space:nowrap;vertical-align:1px}
+.lpill.open{border-color:var(--accent);color:var(--accent)}
+.lpill.wait{border-color:var(--kraft-d);color:var(--warn)}
+.lpill.behind{background:var(--neg);border-color:var(--neg);color:var(--sheet)}
+.lpill.closed{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.disclosure{margin:4px 0}
+.disclosure .kv{font-size:.88rem;padding:4px 0}
+.disclosure .kv b{text-align:right}
+.loan-progress{display:flex;gap:8px;margin:10px 0 4px}
+.loan-progress > div{flex:1;min-width:0;background:var(--table);border-radius:var(--r-sm);padding:7px 9px}
+.loan-progress span{display:block;font-size:.72rem;color:var(--ink-soft);font-weight:600}
+.loan-progress b{font-size:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rate-warn{border-left:3px solid var(--warn);padding-left:8px}
+.loan-detail .hint .lpill{margin-left:4px}
+.loan-detail .approval{border:1.5px solid var(--pig-d)}
+.loan-detail .approval h2{font-size:1.15rem;line-height:1.3}
+.loan-detail .approval .row .btn{margin:0}
+.loan-acts{margin-top:14px}
+.loan-acts form{display:contents}
+.loan-acts a.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.closed-line{font-family:var(--hand);font-size:1.25rem;line-height:1.35;margin:4px 0 6px}
+.schedule td,.schedule th{text-align:left!important}
+.schedule tr.paid td,.schedule tr.forgiven td{color:var(--ink-soft)}
+.schedule tr.behind td:last-child{color:var(--neg);font-weight:700}
+.history li{align-items:flex-start}
+.history .t{white-space:normal;font-weight:600}
+.add-interest{margin-top:12px;border:1.5px dashed var(--line-strong);border-radius:var(--r-md);padding:0 12px}
+.add-interest summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.add-interest[open]{padding-bottom:12px}
+.add-interest label.f{margin-top:0}
+.card.preview{background:var(--table);margin-top:16px}
+[data-loan-form-target=destination][hidden]{display:none}
+.loan-acts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+/* Loans 2b: request form affixes, hidden preview rows, plan states, cash-in repay row */
+.affix{position:relative;display:flex;align-items:center}
+.affix > span{position:absolute;top:0;bottom:0;display:flex;align-items:center;color:var(--ink-soft);font-weight:700;pointer-events:none}
+.affix.pre > span{left:12px;font-size:1.5rem}
+.affix.pre .inp{padding-left:32px}
+.affix.post > span{right:14px;font-size:1rem}
+.affix.post .inp{padding-right:34px}
+.preview .kv[hidden],.err[hidden]{display:none}
+.add-interest .btn.ghost{margin-top:10px;min-height:44px}
+.schedule tr.next td{font-weight:700}
+.schedule tr.upcoming td:last-child{color:var(--ink-soft)}
+.loan-notice .btn.review{margin-top:10px;min-height:44px;width:auto;height:auto;padding:8px 16px;border:1.5px solid var(--pig-d);background:var(--sheet);color:var(--ink);font-weight:700;border-radius:var(--r-md)}
+.split.repay .nm{min-width:0;font-family:var(--hand)}
+.split.repay .need{display:flex;align-items:center;gap:2px}
+.split.repay .need .del{flex:none;min-width:40px;min-height:36px;margin:-6px 0 -8px}
+.loan-notice .btn.review{display:inline-flex}
+.split.repay .nm .ln{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

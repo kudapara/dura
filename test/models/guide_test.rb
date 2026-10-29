@@ -1,8 +1,8 @@
 require "test_helper"
 
 class GuideTest < ActiveSupport::TestCase
-  test "fourteen guides, unique slugs, each with a body partial" do
-    assert_equal 14, Guide.all.size
+  test "fifteen guides, unique slugs, each with a body partial" do
+    assert_equal 15, Guide.all.size
     assert_equal Guide.all.map(&:slug).uniq, Guide.all.map(&:slug)
     Guide.all.each { |guide| assert guide.source.present?, guide.slug }
   end
@@ -53,9 +53,9 @@ class GuideTest < ActiveSupport::TestCase
   test "releases: newest first after the reading-order guides, with previous and next" do
     releases = Guide.releases
     slugs = releases.map(&:slug)
-    assert_equal 9, releases.size
+    assert_equal 10, releases.size
     assert_equal releases.map(&:published).sort.reverse, releases.map(&:published)
-    assert_equal "dura-news-controls-and-closing-your-account", slugs.first
+    assert_equal "household-loans-from-the-piggy", slugs.first
     assert_equal "dura-1-0-your-households-cash-table", slugs.last
     assert_equal Guide.all.reject(&:release?).map(&:slug) + slugs, Guide.all.map(&:slug), "guides keep reading order, releases go last"
     assert_equal [ "Money basics", "Money basics", "Using Dura", "Using Dura", "Make it fun" ], Guide.all.reject(&:release?).map(&:category)
@@ -71,10 +71,10 @@ class GuideTest < ActiveSupport::TestCase
 
   test "releases on the same date: the one further down guides.yml is the newer, so links stay stable" do
     slugs = Guide.releases.map(&:slug)
-    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs.first(2)
-    nine, eight = Guide.find(slugs[0]), Guide.find(slugs[1])
+    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs[1, 2]
+    nine, eight = Guide.find(slugs[1]), Guide.find(slugs[2])
     assert_equal nine.published, eight.published
-    assert_nil nine.next_release
+    assert_equal slugs[0], nine.next_release.slug
     assert_equal eight.slug, nine.previous_release.slug
     assert_equal nine.slug, eight.next_release.slug
     assert_equal "arrange-your-table-styles-order-and-groups", eight.previous_release.slug
@@ -92,6 +92,17 @@ class GuideTest < ActiveSupport::TestCase
       assert_operator release.source.scan(%r{href="/(guides|developers|terms|privacy)}).size, :>=, 2, "#{release.slug} links deeper"
     end
     Guide.all.each { |guide| assert guide.related.none?(&:release?), guide.slug }
+  end
+
+  # N20 / Legal L-M1e: release 10 tells people the Privacy Notice is now
+  # version 1.1, links it, and says nobody is asked to agree again.
+  test "release 10 announces Privacy Notice version 1.1 without asking anyone again" do
+    ten = Guide.releases.first
+    assert_equal "Household loans from the piggy", ten.title
+    assert_includes ten.text, "The Privacy Notice is now version 1.1"
+    assert_includes ten.text, "Nobody is asked to agree again"
+    assert_includes ten.source, 'href="/privacy"'
+    assert_equal "dura-news-controls-and-closing-your-account", ten.previous_release.slug
   end
 
   test "faq is optional" do

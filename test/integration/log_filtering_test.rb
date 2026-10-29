@@ -68,7 +68,9 @@ class LogFilteringTest < ActionDispatch::IntegrationTest
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     params = {
       "entry" => { "note" => "x", "amount" => "5" }, "message" => { "content" => "z" }, "password" => "p",
-      "cash_in" => { "funding_source_id" => "3", "electronic" => "10", "cash" => "9", "note" => "n", "splits" => { "4" => "9" } },
+      "cash_in" => { "funding_source_id" => "3", "electronic" => "10", "cash" => "9", "note" => "n", "splits" => { "4" => "9" },
+        "repayments" => { "7" => "40" } },
+      "loan" => { "kind" => "joint", "amount" => "2000", "rate" => "10", "purpose" => "Phone", "destination_envelope_id" => "4" },
       "spend" => { "amount" => "5", "note" => "n", "cash_envelope_id" => "4", "receipt_signed_id" => "s" },
       "cash_count" => { "counted" => "5", "reason" => "lost" },
       "receipt" => { "lines" => [ { "name" => "Bread", "amount" => "1" } ], "paid_with" => "4" },
@@ -80,7 +82,9 @@ class LogFilteringTest < ActionDispatch::IntegrationTest
     assert_equal "[FILTERED]", f.dig("entry", "note")
     assert_equal "[FILTERED]", f.dig("entry", "amount")
     assert_equal "[FILTERED]", f["message"]
-    %w[electronic cash note splits].each { |k| assert_equal "[FILTERED]", f.dig("cash_in", k), k }
+    %w[electronic cash note splits repayments].each { |k| assert_equal "[FILTERED]", f.dig("cash_in", k), k }
+    %w[amount rate purpose].each { |k| assert_equal "[FILTERED]", f.dig("loan", k), k }
+    assert_equal "4", f.dig("loan", "destination_envelope_id")
     %w[amount note].each { |k| assert_equal "[FILTERED]", f.dig("spend", k), k }
     %w[counted reason].each { |k| assert_equal "[FILTERED]", f.dig("cash_count", k), k }
     assert_equal "[FILTERED]", f.dig("receipt", "lines")

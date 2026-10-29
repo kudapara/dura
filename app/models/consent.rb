@@ -8,19 +8,31 @@
 #
 # Append-only: every grant or withdrawal is a new row (a DB trigger refuses
 # UPDATE), so the table is the audit trail. A person's current answer for a
-# kind is their latest row; it counts only if it is a grant of the CURRENT
-# version, so changing the text (a new VERSION) asks everyone again.
+# kind is their latest row; it counts only if it is a grant of an ACCEPTED
+# version (the current one, plus older ones Legal has said stay valid).
 #
 # Writes go through Consents::Grant and Consents::Withdraw only.
 class Consent < ApplicationRecord
-  # The consent text version. Legal owns the wording; bump this (and add the
-  # matching config/consent/<version>.yml) whenever 5.1 or 5.2 changes.
-  VERSION = "dura-consent-2026-10-28b".freeze
-  # What people see ("Version 1.0"). The raw VERSION id stays in the records,
-  # the download and small reference text. Bump both together.
-  VERSION_NAME = "1.0".freeze
-  # The Terms of Use and Privacy Notice accepted with the same button.
+  # The consent text version that new grants and withdrawals record. Legal
+  # owns the wording; bump this (and add the matching
+  # config/consent/<version>.yml) whenever 5.1 or 5.2 changes.
+  VERSION = "dura-consent-2026-10-28c".freeze
+  # Grants of these versions still count as a yes (Legal 4.13 C: -28c only
+  # renames the notice version in the 5.1 checkbox, so -28b grants, core AND
+  # ai, stay valid and nobody is asked again). Dropping an old version from
+  # this list asks everyone who agreed to it again; only Legal decides that.
+  ACCEPTED_VERSIONS = [ VERSION, "dura-consent-2026-10-28b" ].freeze
+  # What people see ("Version 1.1"). The raw id stays in the records, the
+  # download and the small reference text.
+  VERSION_NAMES = {
+    "dura-consent-2026-10-28c" => "1.1",
+    "dura-consent-2026-10-28b" => "1.0"
+  }.freeze
+  VERSION_NAME = VERSION_NAMES.fetch(VERSION)
+  # The Terms of Use, accepted with the same button (users.terms_version).
   TERMS_VERSION = "1.0".freeze
+  # The Privacy Notice the current consent text names in its 5.1 checkbox.
+  PRIVACY_VERSION = "1.1".freeze
 
   KINDS = %w[core ai].freeze
   COPY_VIA = %w[email screen].freeze
@@ -40,8 +52,9 @@ class Consent < ApplicationRecord
 
   def grant? = granted_at.present?
   def withdrawal? = withdrawn_at.present?
-  def current_version? = version == VERSION
-  # This row, as someone's latest, means "yes, to the text in force now".
+  # A version whose grants still count (the current one or an accepted older one).
+  def current_version? = ACCEPTED_VERSIONS.include?(version)
+  # This row, as someone's latest, means "yes, to a text still in force".
   def active? = grant? && current_version?
 
   # The latest row per user for a kind, as a relation of consents.
@@ -55,7 +68,7 @@ class Consent < ApplicationRecord
   # Ids of users whose current answer for this kind is yes. A subquery, so it
   # is evaluated by the database at the moment it is used (no cached flags).
   def self.active_user_ids(kind)
-    latest(kind).where.not(granted_at: nil).where(version: VERSION).select(:user_id)
+    latest(kind).where.not(granted_at: nil).where(version: ACCEPTED_VERSIONS).select(:user_id)
   end
 
   # The person's latest row for this kind, or nil.
@@ -67,6 +80,9 @@ class Consent < ApplicationRecord
     return false unless user&.persisted?
     latest_for(user, kind)&.active? || false
   end
+
+  # "1.1" for a known version; anything else shows its raw id.
+  def self.version_name(version) = VERSION_NAMES.fetch(version.to_s, version.to_s)
 
   # The exact wording for a version, from config/consent/<version>.yml.
   def self.text(version = VERSION)

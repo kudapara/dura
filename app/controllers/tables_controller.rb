@@ -7,6 +7,7 @@ class TablesController < ApplicationController
     @snapshot = Ledger::Snapshot.new(Current.household)
     @insight = Current.household.insights.visible.first
     @ai_notice_names = AiNotice.names_for(Current.membership)
+    @loan_requests = LoanNotice.loans_for(Current.membership).to_a
     @memberships = Current.user.memberships.includes(:household).to_a
     load_tour
   end

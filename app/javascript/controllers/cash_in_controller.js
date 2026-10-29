@@ -4,6 +4,8 @@ import { sfx } from "controllers/sound_controller"
 
 // Cash in (prototype cashInSheet): live exchange cost, "every note has a home",
 // Fill to budget, Rest to piggy. Save stays disabled until splits == cash.
+// "Repay piggy" rows (piggy loans, N3) are splits too: they come first in
+// the form, so Fill to budget covers them first; x removes one for this time.
 export default class extends Controller {
   static targets = [ "electronic", "cash", "fx", "split", "left", "submit" ]
 
@@ -33,6 +35,16 @@ export default class extends Controller {
       left -= give
     })
     this.update(); sfx("tick")
+  }
+
+  skipRepay(event) {
+    event.preventDefault()
+    const row = event.currentTarget.closest(".split")
+    const input = row.querySelector("input")
+    input.value = ""
+    input.dataset.need = 0
+    row.hidden = true
+    this.update()
   }
 
   rest(event) {

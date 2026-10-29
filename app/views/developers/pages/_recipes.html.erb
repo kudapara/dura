@@ -37,6 +37,14 @@ dura cash-in 480 --electronic 500 --source payoneer \
   --split groceries=120 --split transport=60 --split school=50 --split piggy=250</code></pre>
 <p>The $20 difference is recorded as this month's exchange cost. The splits have to add up to the cash, and Dura refuses the cash-in if they don't.</p>
 
+<h2 id="piggy-loans">Payday with a loan from the piggy</h2>
+<p><strong>Tell your agent:</strong> "We borrowed from the piggy for the fridge. On payday, cash in, repay whatever's due first, then fill the envelopes."</p>
+<pre><code>dura --json table          # loan_repayments_due: what each loan needs now
+dura --idempotency-key "payday-2026-11-fridge" cash-in 480 --electronic 500 --source payoneer \
+  --repay fridge=100 --split groceries=120 --split transport=60 --split piggy=200
+dura --json loan fridge    # what's left, and the next due date</code></pre>
+<p>The repayment rides on the cash-in, so both are recorded or neither is. Approving, forgiving and the interest rate stay with the people: an agent asks, it doesn't decide.</p>
+
 <h2 id="square-up">Square up the IOUs</h2>
 <p><strong>Tell your agent:</strong> "Settle any IOUs where the borrowing envelope has the cash to pay back."</p>
 <pre><code>dura --json ious
