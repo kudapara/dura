@@ -9,14 +9,14 @@
       <span class="mark-word">Dura</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
-      <a href="<%= home ? "#together" : "#{root_path}#together" %>">How it works</a>
+      <a href="<%= home ? "#table" : "#{root_path}#table" %>">The table</a>
       <a href="<%= home ? "#receipts" : "#{root_path}#receipts" %>">Receipts</a>
       <%= link_to "Guides", guides_path, aria: { current: (controller_name == "guides" ? "page" : nil) } %>
       <%= link_to "Developers", developers_path, aria: { current: (controller_name == "developers" ? "page" : nil) } %>
     </nav>
     <div class="nav-cta">
       <%= link_to "Sign in", new_session_path, class: "link" %>
-      <%= link_to "Start your table", new_registration_path, class: "btn btn-sm" %>
+      <a class="btn btn-sm" href="<%= home ? "#install" : "#{root_path}#install" %>"><%= icon "download-simple" %>Get Dura</a>
     </div>
   </div>
 </header>
