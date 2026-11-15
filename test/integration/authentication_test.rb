@@ -11,7 +11,7 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
   test "signed-out visitors get the public landing page at the root" do
     get root_path
     assert_response :success
-    assert_select "h1", text: /Two of you\.\s*One table\./
+    assert_select "h1", text: /Stop guessing\s+what's left\s+in the house\./
     assert_select "a[href='#{new_registration_path}']", minimum: 2
     assert_select "a[href='#{new_session_path}']", minimum: 1
     assert_select ".tbl", 0

@@ -90,6 +90,7 @@ p{margin:0;text-wrap:pretty}
 .hero{padding:clamp(24px,5vw,64px) 0 clamp(48px,7vw,96px)}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:clamp(36px,5vw,80px);align-items:center}
 .hero h1{font-size:clamp(2.6rem,1.2rem + 4.4vw,4.9rem);line-height:.98;letter-spacing:-.035em;font-weight:700}
+.hero h1 span{display:block}
 .hero h1 em{font-style:normal;color:var(--accent);font-weight:800}
 .lede{margin-top:24px;max-width:34ch;font-size:clamp(1.08rem,1rem + .4vw,1.26rem);line-height:1.5;color:var(--ink-2)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
