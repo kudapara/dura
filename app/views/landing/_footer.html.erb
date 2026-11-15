@@ -1,25 +1,9 @@
-<%# Public footer: the install panel, guide links and sign in. %>
+<%# Public footer: guide links, legal and sign in. The install panel lives in the page's #install section. %>
 <footer class="foot">
   <div class="shell">
-    <section class="get-app" aria-labelledby="get-app-title" data-controller="install" data-announce="true">
-      <span class="get-app-ico" aria-hidden="true"><%= image_tag "/icon-192.png", alt: "", width: 56, height: 56 %></span>
-      <div class="get-app-bd">
-        <h2 id="get-app-title">Dura on your phone, no app store needed</h2>
-        <p>Install it straight from your browser. It opens full screen from your home screen, like any other app.</p>
-        <ol class="install-ios" data-install-target="ios" hidden id="install-ios-foot">
-          <li><span class="install-n">1</span><span>Tap <b>Share</b> <%= icon "export", label: "the Share icon", css: "install-glyph" %> in Safari's toolbar.</span></li>
-          <li><span class="install-n">2</span><span>Scroll down and tap <b>Add to Home Screen</b> <%= icon "plus-square", label: "the Add to Home Screen icon", css: "install-glyph" %>.</span></li>
-          <li><span class="install-n">3</span><span>Tap <b>Add</b>. Then sign in from your home screen.</span></li>
-        </ol>
-        <p class="get-app-note" hidden data-install-target="other">On your phone, open <b><%= request.host %></b> and choose <b>Install app</b> or <b>Add to Home screen</b> from the browser menu. On an iPhone, use Safari's <b>Share</b> button, then <b>Add to Home Screen</b>.</p>
-        <p class="get-app-note" hidden data-install-target="done"><%= icon "check-circle" %>Dura is installed on this device.</p>
-      </div>
-      <button type="button" class="btn get-app-btn" hidden data-install-target="action" data-action="install#install" aria-controls="install-ios-foot"><%= icon "download-simple" %>Install Dura</button>
-    </section>
-
     <div class="foot-in">
       <span class="mark mark-sm"><span class="mark-glyph" aria-hidden="true"><%= icon "money" %></span><span class="mark-word">Dura</span></span>
-      <p>A Muchiround product.</p>
+      <p>A Muchiround product<span class="foot-copy">© <%= Time.current.year %> Muchiround LLC</span></p>
       <nav aria-label="Footer">
         <%= link_to "Guides", guides_path %>
         <%= link_to "Developers", developers_path %>
