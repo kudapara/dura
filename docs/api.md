@@ -284,7 +284,7 @@ and `history`). Refusals are `422 ledger_error` with a message for people
 
 | Method | Path | |
 |---|---|---|
-| GET | `/households/:hid/entries` | Newest first. Filters: `envelope_id`, `kind` (`cash_in`, `spend`, `move`, `settle`, `adjustment`, `loan`), `member_id`, `month=YYYY-MM`, `since`, `until`, `include_undone=true`. Pages: `page`, `per_page` (max 100); `meta.next_page` is null on the last page |
+| GET | `/households/:hid/entries` | Newest first. Filters: `envelope_id`, `kind` (`cash_in`, `spend`, `move`, `settle`, `adjustment`, `loan`, `write_off`), `member_id`, `month=YYYY-MM`, `since`, `until`, `include_undone=true`. Pages: `page`, `per_page` (max 100); `meta.next_page` is null on the last page |
 | GET | `/households/:hid/entries/:id` | |
 | PATCH | `/households/:hid/entries/:id` | Change a live spend's `amount` and/or `note`. Entries are immutable, so this reverses the spend and records a new one: **the id changes** (`replaced_entry_id` in the answer) |
 | POST | `/households/:hid/entries/:id/reverse` | Undo any entry (writes a mirror entry). An undo can't be undone |

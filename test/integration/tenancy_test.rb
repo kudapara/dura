@@ -91,6 +91,14 @@ class TenancyTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "write-offs cannot reference another household's envelopes" do
+    get new_write_off_path(debtor_id: @their_groceries.id, creditor_id: env(@theirs, "Transport").id)
+    assert_response :not_found
+    post write_offs_path, params: { write_off: { debtor_id: @their_groceries.id,
+      creditor_id: env(@theirs, "Transport").id, amount: "1" } }
+    assert_response :not_found
+  end
+
   test "envelope filter in activity cannot probe another household" do
     get entries_path(envelope_id: @their_groceries.id)
     assert_response :not_found

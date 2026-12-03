@@ -190,3 +190,12 @@
     a: 'No. They see you by first name and see your group records only: what you paid in, received, borrowed and repaid, your month, and any of the group''s money you hold. Never your email address, your households or your private pocket.'
   - q: Do I have to agree to anything again?
     a: No. The Privacy Notice is now version 1.2 and the Terms of Use version 1.1, but nobody is asked to agree again. You agree to a group's own agreement only when you start or join one.
+
+- slug: forgiving-a-debt-between-envelopes
+  title: Forgiving a debt between envelopes
+  seo_title: Forgiving a debt between envelopes | Dura
+  description: Let go of an IOU between two envelopes without moving cash. Forgive all or part of it, see it in Activity, and undo it if you change your mind.
+  category: Releases
+  summary: 'Envelope IOUs can now be forgiven, in part or in full, with a record of who let it go and an undo.'
+  published: 2026-12-03
+  faq: []

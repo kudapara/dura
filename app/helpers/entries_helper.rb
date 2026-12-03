@@ -33,6 +33,12 @@ module EntriesHelper
       text = signed ? "#{signed.negative? ? "-" : "+"}#{fmt.(signed.abs)}" : fmt.(amount)
       EntryRow.new("ph:piggy-bank", source.note.presence || "Piggy loan", "#{date}, piggy loan", text,
         signed.nil? ? "" : signed.negative? ? "neg" : "pos")
+    when "write_off"
+      # A memo entry: no cash moved, so the amount carries no sign and an undo
+      # leaves it alone.
+      w = source.write_off
+      EntryRow.new("ph:handshake", "#{name.(w&.debtor_envelope_id)} forgiven",
+        "#{date}, debt to #{name.(w&.creditor_envelope_id)} let go", fmt.(w&.amount_cents.to_i), "")
     else
       from = source.envelope_postings.find { |p| p.amount_cents.negative? }
       to = source.envelope_postings.find { |p| p.amount_cents.positive? }
@@ -47,6 +53,8 @@ module EntriesHelper
     end
 
     return row unless entry.reversal?
-    EntryRow.new("ph:arrow-counter-clockwise", "Undo: #{row.title}", "#{date}, undone", row.amount.start_with?("-") ? row.amount.delete_prefix("-") : "-#{row.amount.delete_prefix("+")}", "")
+    undo = row.amount
+    undo = undo.start_with?("-") ? undo.delete_prefix("-") : "-#{undo.delete_prefix("+")}" if undo.start_with?("-", "+")
+    EntryRow.new("ph:arrow-counter-clockwise", "Undo: #{row.title}", "#{date}, undone", undo, "")
   end
 end

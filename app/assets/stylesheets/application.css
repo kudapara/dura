@@ -76,6 +76,7 @@ p{text-wrap:pretty}
 .iou b{font-family:var(--hand);font-size:1.05rem}
 .iou .ico{font-size:1.2rem;color:var(--kraft-d)}
 .iou .settle{border:0;background:var(--kraft);color:var(--marker);border-radius:var(--r-sm);padding:0 14px;min-height:40px;font-weight:700;display:inline-flex;align-items:center;text-decoration:none;transition:background-color .2s var(--ease)}
+.iou .forgive{border:0;background:none;color:var(--ink-soft);padding:0 4px;min-height:40px;font-weight:700;display:inline-flex;align-items:center;text-decoration:underline}
 @media (hover:hover){.iou .settle:hover{background:var(--kraft-l)}}
 
 /* table of envelopes */

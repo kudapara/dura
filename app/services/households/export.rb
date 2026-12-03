@@ -8,7 +8,8 @@ module Households
     end
 
     def entries
-      @entries ||= @household.entries.includes(:postings, :created_by, :spend, cash_in: :funding_source).order(:occurred_at, :id).to_a
+      @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, { reversed_entry: :write_off },
+        cash_in: :funding_source).order(:occurred_at, :id).to_a
     end
 
     def to_csv
@@ -16,6 +17,14 @@ module Households
       CSV.generate do |csv|
         csv << %w[entry_id occurred_at kind recorded_by note voided_at reversal_of account amount]
         entries.each do |e|
+          # A write-off has no postings, so it gets its own memo row: the pair it
+          # forgave and the amount (negative on the undo).
+          w = e.write_off || e.reversed_entry&.write_off
+          if w
+            account = "forgiven:#{names[w.debtor_envelope_id]} -> #{names[w.creditor_envelope_id]}"
+            csv << [ e.id, e.occurred_at.in_time_zone(@household.zone).iso8601, e.kind, e.created_by.display_name, e.note,
+              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", (e.write_off ? w.amount_cents : -w.amount_cents) / 100.0) ]
+          end
           e.postings.sort_by(&:id).each do |p|
             account = p.account_type == "Envelope" ? "envelope:#{names[p.account_id.to_i]}" : "external:#{p.account_id}"
             csv << [ e.id, e.occurred_at.in_time_zone(@household.zone).iso8601, e.kind, e.created_by.display_name, e.note,
@@ -61,6 +70,7 @@ module Households
             id: e.id, kind: e.kind, occurred_at: e.occurred_at.iso8601, recorded_by: e.created_by.display_name, note: e.note,
             voided_at: e.voided_at&.iso8601, reversed_entry_id: e.reversed_entry_id,
             spend: e.spend&.slice(:budget_envelope_id, :cash_envelope_id, :amount_cents, :category),
+            write_off: e.write_off&.slice(:debtor_envelope_id, :creditor_envelope_id, :amount_cents),
             cash_in: e.cash_in && { funding_source: e.cash_in.funding_source.name, electronic_cents: e.cash_in.electronic_cents, cash_cents: e.cash_in.cash_cents },
             postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents) }
           }.compact

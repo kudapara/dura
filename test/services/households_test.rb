@@ -28,4 +28,28 @@ class HouseholdsServicesTest < ActiveSupport::TestCase
     csv = CSV.parse(Households::Export.new(household).to_csv, headers: true)
     assert_equal 0, csv.sum { Money.parse(it["amount"]) }
   end
+
+  test "export carries a forgiveness, and its undo" do
+    household = create_household
+    groceries, transport = env(household, "Groceries"), env(household, "Transport")
+    cash_in!(household, { transport => 1_000 })
+    spend!(household, groceries, 500, cash: transport)
+    entry = Ledger::WriteOff.call(household: household, user: owner_of(household), debtor_id: groceries.id,
+      creditor_id: transport.id)
+
+    csv = CSV.parse(Households::Export.new(household).to_csv, headers: true)
+    row = csv.find { it["entry_id"] == entry.id.to_s }
+    assert_equal "write_off", row["kind"]
+    assert_equal "forgiven:Groceries -> Transport", row["account"]
+    assert_equal "5.00", row["amount"]
+
+    data = JSON.parse(Households::Export.new(household).to_json)
+    json = data["entries"].find { it["id"] == entry.id }
+    assert_equal 500, json["write_off"]["amount_cents"]
+    assert_equal groceries.id, json["write_off"]["debtor_envelope_id"]
+
+    Ledger::Reverse.call(household: household, user: owner_of(household), entry_id: entry.id)
+    undo = CSV.parse(Households::Export.new(household).to_csv, headers: true).find { it["kind"] == "write_off" && it["reversal_of"].present? }
+    assert_equal "-5.00", undo["amount"]
+  end
 end

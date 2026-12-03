@@ -4,6 +4,7 @@
     <div class="iou">
       <%= icon "link-simple" %>
       <span class="txt"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b> <%= household.format_money(iou.amount_cents) %></span>
+      <a class="forgive" href="<%= new_write_off_path(debtor_id: iou.debtor_id, creditor_id: iou.creditor_id) %>" data-turbo-frame="sheet">Forgive</a>
       <a class="settle" href="/settlements/new?debtor_id=<%= iou.debtor_id %>&creditor_id=<%= iou.creditor_id %>" data-turbo-frame="sheet">Settle</a>
     </div>
   <% end %>

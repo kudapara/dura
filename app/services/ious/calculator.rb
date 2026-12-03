@@ -22,6 +22,13 @@ module Ious
           AND e.kind = 'settle'
           AND e.voided_at IS NULL
           AND e.reversed_entry_id IS NULL
+        UNION ALL
+        SELECT w.debtor_envelope_id, w.creditor_envelope_id, -w.amount_cents
+        FROM write_offs w
+        JOIN entries e ON e.id = w.entry_id
+        WHERE w.household_id = :household_id
+          AND e.voided_at IS NULL
+          AND e.reversed_entry_id IS NULL
       ), netted AS (
         SELECT LEAST(debtor_id, creditor_id) AS lo, GREATEST(debtor_id, creditor_id) AS hi,
                SUM(CASE WHEN debtor_id < creditor_id THEN amount ELSE -amount END) AS net
