@@ -77,7 +77,7 @@ module Ledger
         return "undid an entry" if @entry.reversal?
         { "cash_in" => "cashed in and stuffed the envelopes", "spend" => "added a spend",
           "move" => "moved cash", "settle" => "squared up an IOU", "adjustment" => "counted the cash",
-          "loan" => "recorded a piggy loan" }.fetch(@entry.kind, "made a change")
+          "loan" => "recorded a piggy loan", "write_off" => "forgave a debt" }.fetch(@entry.kind, "made a change")
       end
   end
 end

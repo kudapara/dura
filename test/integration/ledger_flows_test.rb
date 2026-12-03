@@ -69,6 +69,37 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_equal 3_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
   end
 
+  test "forgive an IOU through the controller, then undo it" do
+    cash_in!(@household, { @groceries => 12_000, @transport => 6_000 })
+    spend!(@household, @groceries, 3_500, cash: @transport)
+
+    get new_write_off_path(debtor_id: @groceries.id, creditor_id: @transport.id)
+    assert_response :success
+
+    post write_offs_path, headers: FRAME,
+      params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "20", note: "Moving on" } }
+    assert_response :success
+    assert_includes response.body, "owes <b>Transport</b> $15"
+    assert_equal 1_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
+
+    entry = @household.entries.find_by!(kind: "write_off")
+    assert_equal "Moving on", entry.note
+    post reverse_entry_path(entry), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    assert_response :success
+    assert_equal 3_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
+  end
+
+  test "forgiving more than is owed re-renders the sheet with the error" do
+    cash_in!(@household, { @transport => 6_000 })
+    spend!(@household, @groceries, 3_500, cash: @transport)
+
+    post write_offs_path, headers: FRAME,
+      params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "40" } }
+    assert_response :unprocessable_entity
+    assert_includes response.body, "only owes Transport $35"
+    assert_equal 3_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
+  end
+
   test "editing a spend amount" do
     cash_in!(@household, { @groceries => 12_000 })
     entry = spend!(@household, @groceries, 3_500)

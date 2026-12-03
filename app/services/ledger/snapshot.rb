@@ -46,6 +46,14 @@ module Ledger
 
     def exchange_cost_cents = exchange_cost_for(range)
 
+    # R9: what was forgiven this month. Write-offs move no cash, so this is
+    # shown on its own, never folded into a balance.
+    def forgiven_cents
+      @forgiven_cents ||= household.write_offs.joins(:entry)
+        .where(entries: { voided_at: nil, occurred_at: range })
+        .sum(:amount_cents).to_i
+    end
+
     def exchange_cost_for(r)
       household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: r })
         .sum("cash_ins.electronic_cents - cash_ins.cash_cents").to_i

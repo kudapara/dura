@@ -128,6 +128,7 @@ Rails.application.routes.draw do
   end
   resource :loan_notice, only: :destroy
   resources :settlements, only: %i[new create]
+  resources :write_offs, only: %i[new create]
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
   end

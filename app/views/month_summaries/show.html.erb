@@ -27,5 +27,6 @@
     <div class="kv"><span>Cashed in (electronic)</span><b><%= money(@snapshot.electronic_cents) %></b></div>
     <div class="kv"><span>Exchange cost</span><b><%= money(@snapshot.exchange_cost_cents) %><% if @snapshot.electronic_cents.positive? %> (<%= number_to_percentage(@snapshot.exchange_cost_cents * 100.0 / @snapshot.electronic_cents, precision: 1) %>)<% end %></b></div>
     <div class="kv"><span>Saved into the piggy</span><b><%= money(@snapshot.saved_cents) %></b></div>
+    <div class="kv"><span>Forgiven</span><b><%= money(@snapshot.forgiven_cents) %></b></div>
   </div>
 </div>

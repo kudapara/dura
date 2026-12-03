@@ -43,6 +43,9 @@ class Envelope < ApplicationRecord
   def archive!
     raise Ledger::Error, "Empty it first: move its cash to another envelope." unless balance_cents.zero?
     raise Ledger::Error, "The piggy bank can't be archived." if piggy?
+    if Ious::Calculator.new(household).call.any? { |iou| [ iou.debtor_id, iou.creditor_id ].include?(id) }
+      raise Ledger::Error, "Settle or forgive what it owes or is owed first."
+    end
     update!(archived_at: Time.current)
   end
 

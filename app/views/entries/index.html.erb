@@ -14,7 +14,7 @@
     </select>
     <select name="kind" class="inp" aria-label="Kind">
       <option value="">Everything</option>
-      <% { "cash_in" => "Cash in", "spend" => "Spends", "move" => "Moves", "settle" => "Settles", "adjustment" => "Count adjustments" }.each do |k, label| %>
+      <% { "cash_in" => "Cash in", "spend" => "Spends", "move" => "Moves", "settle" => "Settles", "write_off" => "Forgiven", "adjustment" => "Count adjustments" }.each do |k, label| %>
         <option value="<%= k %>" <%= "selected" if @filters["kind"] == k %>><%= label %></option>
       <% end %>
     </select>

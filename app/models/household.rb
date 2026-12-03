@@ -13,6 +13,7 @@ class Household < ApplicationRecord
   has_many :postings
   has_many :cash_ins
   has_many :spends
+  has_many :write_offs
   has_many :cash_counts
   has_many :stamps
   has_many :piggy_milestones

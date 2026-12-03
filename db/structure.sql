@@ -397,7 +397,7 @@ CREATE TABLE public.entries (
     receipt_extraction jsonb,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying])::text[])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying])::text[])))
 );
 
 
@@ -1606,6 +1606,43 @@ ALTER SEQUENCE public.weekly_digests_id_seq OWNED BY public.weekly_digests.id;
 
 
 --
+-- Name: write_offs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.write_offs (
+    id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    debtor_envelope_id bigint NOT NULL,
+    creditor_envelope_id bigint NOT NULL,
+    amount_cents bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT write_offs_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT write_offs_two_envelopes CHECK ((debtor_envelope_id <> creditor_envelope_id))
+);
+
+
+--
+-- Name: write_offs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.write_offs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: write_offs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.write_offs_id_seq OWNED BY public.write_offs.id;
+
+
+--
 -- Name: action_mailbox_inbound_emails id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1883,6 +1920,13 @@ ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_
 --
 
 ALTER TABLE ONLY public.weekly_digests ALTER COLUMN id SET DEFAULT nextval('public.weekly_digests_id_seq'::regclass);
+
+
+--
+-- Name: write_offs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.write_offs ALTER COLUMN id SET DEFAULT nextval('public.write_offs_id_seq'::regclass);
 
 
 --
@@ -2227,6 +2271,14 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.weekly_digests
     ADD CONSTRAINT weekly_digests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: write_offs write_offs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.write_offs
+    ADD CONSTRAINT write_offs_pkey PRIMARY KEY (id);
 
 
 --
@@ -3098,6 +3150,34 @@ CREATE UNIQUE INDEX index_weekly_digests_once_per_week ON public.weekly_digests 
 
 
 --
+-- Name: index_write_offs_on_creditor_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_write_offs_on_creditor_envelope_id ON public.write_offs USING btree (creditor_envelope_id);
+
+
+--
+-- Name: index_write_offs_on_debtor_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_write_offs_on_debtor_envelope_id ON public.write_offs USING btree (debtor_envelope_id);
+
+
+--
+-- Name: index_write_offs_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_write_offs_on_entry_id ON public.write_offs USING btree (entry_id);
+
+
+--
+-- Name: index_write_offs_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_write_offs_on_household_id ON public.write_offs USING btree (household_id);
+
+
+--
 -- Name: consents consents_no_update; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -3480,6 +3560,14 @@ ALTER TABLE ONLY public.mukando_groups
 
 
 --
+-- Name: write_offs fk_rails_7388cd6bc1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.write_offs
+    ADD CONSTRAINT fk_rails_7388cd6bc1 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sessions fk_rails_758836b4f0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3616,11 +3704,27 @@ ALTER TABLE ONLY public.mukando_invites
 
 
 --
+-- Name: write_offs fk_rails_9dd3d66fa7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.write_offs
+    ADD CONSTRAINT fk_rails_9dd3d66fa7 FOREIGN KEY (debtor_envelope_id) REFERENCES public.envelopes(id);
+
+
+--
 -- Name: spends fk_rails_a23c76b196; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.spends
     ADD CONSTRAINT fk_rails_a23c76b196 FOREIGN KEY (cash_envelope_id) REFERENCES public.envelopes(id);
+
+
+--
+-- Name: write_offs fk_rails_a96a080b96; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.write_offs
+    ADD CONSTRAINT fk_rails_a96a080b96 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
 
 
 --
@@ -3677,6 +3781,14 @@ ALTER TABLE ONLY public.mukando_loans
 
 ALTER TABLE ONLY public.households
     ADD CONSTRAINT fk_rails_bce0fdc98b FOREIGN KEY (pocket_owner_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: write_offs fk_rails_bd75763095; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.write_offs
+    ADD CONSTRAINT fk_rails_bd75763095 FOREIGN KEY (creditor_envelope_id) REFERENCES public.envelopes(id);
 
 
 --
@@ -3870,6 +3982,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261203120000'),
 ('20261029130000'),
 ('20261029120000'),
 ('20261029100000'),
