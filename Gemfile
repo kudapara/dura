@@ -36,7 +36,10 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.0"
+# image_processing 2.x leaves its backends to the app; keep the ones 1.x brought in.
+gem "mini_magick"
+gem "ruby-vips"
 
 # AI money coach
 gem "ruby_llm"
