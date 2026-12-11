@@ -72,7 +72,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 ## Reading
 
 - `dura --json entries --envelope groceries --month 2026-10` lists activity (API: `GET /households/:id/entries`, filters `envelope_id`, `kind`, `month`, `since`, `until`, `page`, `per_page`).
-- `dura --json month 2026-09` gives budget vs spent per envelope.
+- `dura --json month 2026-09` gives budget vs spent per envelope; `dura --json recap 2026-09` (or `--year 2026`) is the period in review: money in, spent, saved, top envelopes, stamps earned and the best streak (`GET /households/:id/recap?month=...` or `?year=...`).
 - `dura --json ious` shows which envelope owes which.
 - `dura --json loans` lists loans from the piggy (`GET /households/:id/loans`); `dura --json loan phone` has the plan and history.
 - `dura --json bills` gives this month's committed, paid and still due, and every due date grouped (`GET /households/:id/bills`). A bill is a plan: paying a due date records a spend, and nothing moves otherwise.

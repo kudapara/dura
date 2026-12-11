@@ -135,6 +135,7 @@ it on its own retries.
 | GET | `/households/:id` | **The table**: totals (incl. `lent_out`: what open loans still owe the piggy, not counted in `piggy`), every envelope (balance, budget, spent, needs), IOUs, receipts to check, streak, `loan_repayments_due` |
 | GET | `/households/:hid/members` | People in the household (first name, role) |
 | GET | `/households/:hid/month_summary?month=YYYY-MM` | Budget vs spent per envelope, exchange cost, saved |
+| GET | `/households/:hid/recap?month=YYYY-MM` (or `?year=YYYY`) | The month or year in review: cash in, spent, saved, exchange cost, top envelopes, stamps earned, best streak, piggy progress |
 | GET | `/households/:hid/ious` | Which envelope owes which |
 
 ### Envelopes

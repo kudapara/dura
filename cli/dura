@@ -184,6 +184,7 @@ module Dura
       "undo" => "undo ID  Reverse an entry",
       "ious" => "Which envelope owes which",
       "month" => "month [YYYY-MM]  Budget vs spent per envelope",
+      "recap" => "recap [YYYY-MM | --year YYYY]  The month or year in review: came in, spent, saved, top envelopes, stamps",
       "sources" => "sources | sources add NAME | sources archive REF  Funding sources",
       "members" => "People in the household",
       "receipts" => "receipts [--status S]  Receipt scans waiting to be checked",
@@ -1636,6 +1637,19 @@ module Dura
           d["envelopes"].each do |e|
             say format("  %-24s spent %-10s of %-10s left %s%s", [ e["emoji"], e["name"] ].compact.join(" "), e["spent"], e["monthly_budget"], e["left"], e["budget_state"] ? "  [#{e["budget_state"]}]" : "")
           end
+        end
+      end
+
+      def cmd_recap
+        year = nil
+        options { |o| o.on("--year YYYY", "A whole year instead of a month") { |v| year = v } }
+        query = year ? { year: year } : { month: @argv.shift }.compact
+        emit(client.get(hh("/recap"), query)) do |d|
+          say "#{d.dig("period", "label")}: came in #{d["cash_in"]}, spent #{d["spent"]}, saved #{d["saved"]}, exchange cost #{d["exchange_cost"]}"
+          say "Entries #{d["entries"]}, best streak #{d["best_streak"]} days"
+          d["top_envelopes"].each { |e| say "  #{[ e["emoji"], e["name"] ].compact.join(" ")}: #{e["spent"]} (#{e["share_pct"]}%)" }
+          say "Stamps: #{d["stamps"].map { |s| s["name"] }.join(", ")}" if d["stamps"].any?
+          say "Piggy: #{d.dig("piggy", "balance")} of #{d.dig("piggy", "goal")} (#{d.dig("piggy", "progress_pct")}%)" if d["piggy"]
         end
       end
 

@@ -43,4 +43,5 @@
     <div class="kv"><span>Saved into the piggy</span><b><%= money(@snapshot.saved_cents) %></b></div>
     <div class="kv"><span>Forgiven</span><b><%= money(@snapshot.forgiven_cents) %></b></div>
   </div>
+  <p class="foot-link"><%= link_to "Share this month's recap", recap_path(month: @snapshot.range.begin.strftime("%Y-%m")) %></p>
 </div>

@@ -45,6 +45,8 @@ dura edit 18 --amount 70.50                       # change a spend (new entry id
 dura edit 22 --note "Uniform top-up"              # a move's note (same entry id)
 dura undo 22
 dura month 2026-09
+dura recap 2026-09                               # the month in review: came in, spent, saved, stamps
+dura recap --year 2026                          # the whole year
 ```
 
 Loans from the piggy (another member approves before any cash moves; a loan

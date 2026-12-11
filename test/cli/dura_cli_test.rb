@@ -53,6 +53,29 @@ class DuraCliTest < ActiveSupport::TestCase
     end
   end
 
+  test "recap asks for a month or a year and prints the figures" do
+    data = {
+      "period" => { "label" => "2026-12" },
+      "cash_in" => "$250", "spent" => "$60", "saved" => "$40", "exchange_cost" => "$25",
+      "entries" => 3, "best_streak" => 4,
+      "top_envelopes" => [ { "name" => "Groceries", "emoji" => "🛒", "spent" => "$60", "share_pct" => 100 } ],
+      "stamps" => [ { "name" => "First stuffing" } ],
+      "piggy" => { "balance" => "$40", "goal" => "$400", "progress_pct" => 10 }
+    }
+    client = FakeClient.new("GET /households/9/recap" => { "data" => data })
+    @config.save(token: "x", household_id: 9)
+
+    code, out, err = run_cli("--human", "--household", "9", "recap", "2026-12", client: client)
+    assert_equal 0, code, err
+    assert_match "2026-12: came in $250", out
+    assert_match "Groceries: $60 (100%)", out
+    assert_match "Stamps: First stuffing", out
+    assert_equal [ [ "GET", "/households/9/recap", { month: "2026-12" } ] ], client.requests
+
+    run_cli("--household", "9", "recap", "--year", "2026", client: client)
+    assert_equal [ "GET", "/households/9/recap", { year: "2026" } ], client.requests.last
+  end
+
   test "envelope names: exact, unique prefix, unique substring, id, piggy" do
     cli = cli_with_envelopes
     assert_equal 1, cli.send(:envelope_id, "groceries")

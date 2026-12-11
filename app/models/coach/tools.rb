@@ -200,7 +200,40 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders ].freeze
+    # The recap page's numbers as a tool: one month or one year at a glance.
+    class MonthRecap < Base
+      description "The month or year in review: money in, spent and saved, top envelopes, stamps earned and the best streak."
+      parameter :month, type: :string, description: "A month as YYYY-MM, or a year as YYYY. Omit for this month.", required: false
+
+      def execute(month: nil)
+        kind = :month
+        at = Time.current
+        if month.present?
+          if month.to_s.match?(/\A\d{4}\z/)
+            kind = :year
+            at = @household.zone.local(month.to_i, 6, 1)
+          elsif (range = month_range(month))
+            at = range.begin + 1.hour
+          else
+            return { error: "Use YYYY-MM for a month or YYYY for a year." }
+          end
+        end
+        summary = Recaps::Summary.new(@household, kind: kind, at: at)
+        {
+          period: summary.short_label,
+          cash_in: money(summary.cash_in_cents),
+          spent: money(summary.spent_cents),
+          saved_to_piggy: money(summary.saved_cents),
+          exchange_cost: money(summary.exchange_cents),
+          entries: summary.entries_count,
+          top_envelopes: summary.top_envelopes.map { |top| { name: top.envelope.name, spent: money(top.spent_cents), share_pct: top.share_pct } },
+          stamps_earned: summary.stamps.map(&:name),
+          best_streak_days: summary.best_streak
+        }
+      end
+    end
+
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders, MonthRecap ].freeze
 
     def self.for(household, visible_user_ids: nil, user: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user) }
   end

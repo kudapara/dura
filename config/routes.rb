@@ -208,6 +208,9 @@ Rails.application.routes.draw do
     resources :messages, only: :create, module: :coaches
   end
   resource :month_summary, only: :show
+  # The month or year in review, and the JSON behind its share card.
+  resource :recap, only: :show
+  get "recap/card" => "recaps#card", as: :card_recap
   resource :export, only: :show
   resource :settings, only: :show
   resource :count_everything, only: :show, controller: "count_everything"
@@ -328,6 +331,7 @@ Rails.application.routes.draw do
         end
         resources :ious, only: :index
         resource :month_summary, only: :show
+        resource :recap, only: :show
         resources :members, only: :index
         # Bills: committed payments with due dates. Paying one records a
         # normal spend from the bill's envelope (the ledger stays the truth).
