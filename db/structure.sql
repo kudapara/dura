@@ -421,6 +421,39 @@ ALTER SEQUENCE public.entries_id_seq OWNED BY public.entries.id;
 
 
 --
+-- Name: entry_note_edits; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.entry_note_edits (
+    id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    previous_note text,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: entry_note_edits_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.entry_note_edits_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: entry_note_edits_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.entry_note_edits_id_seq OWNED BY public.entry_note_edits.id;
+
+
+--
 -- Name: envelope_groups; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1713,6 +1746,13 @@ ALTER TABLE ONLY public.entries ALTER COLUMN id SET DEFAULT nextval('public.entr
 
 
 --
+-- Name: entry_note_edits id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entry_note_edits ALTER COLUMN id SET DEFAULT nextval('public.entry_note_edits_id_seq'::regclass);
+
+
+--
 -- Name: envelope_groups id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2015,6 +2055,14 @@ ALTER TABLE ONLY public.consents
 
 ALTER TABLE ONLY public.entries
     ADD CONSTRAINT entries_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: entry_note_edits entry_note_edits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entry_note_edits
+    ADD CONSTRAINT entry_note_edits_pkey PRIMARY KEY (id);
 
 
 --
@@ -2475,6 +2523,27 @@ CREATE UNIQUE INDEX index_entries_on_id_and_household_id ON public.entries USING
 --
 
 CREATE INDEX index_entries_on_reversed_entry_id ON public.entries USING btree (reversed_entry_id);
+
+
+--
+-- Name: index_entry_note_edits_on_entry_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_entry_note_edits_on_entry_id_and_created_at ON public.entry_note_edits USING btree (entry_id, created_at);
+
+
+--
+-- Name: index_entry_note_edits_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_entry_note_edits_on_household_id ON public.entry_note_edits USING btree (household_id);
+
+
+--
+-- Name: index_entry_note_edits_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_entry_note_edits_on_user_id ON public.entry_note_edits USING btree (user_id);
 
 
 --
@@ -3328,6 +3397,14 @@ ALTER TABLE ONLY public.cash_counts
 
 
 --
+-- Name: entry_note_edits fk_rails_3200ef5041; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entry_note_edits
+    ADD CONSTRAINT fk_rails_3200ef5041 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
+
+
+--
 -- Name: mukando_entries fk_rails_334cdfba66; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3413,6 +3490,14 @@ ALTER TABLE ONLY public.postings
 
 ALTER TABLE ONLY public.mukando_entries
     ADD CONSTRAINT fk_rails_4768f048fa FOREIGN KEY (cycle_id) REFERENCES public.mukando_cycles(id);
+
+
+--
+-- Name: entry_note_edits fk_rails_486b9539fa; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entry_note_edits
+    ADD CONSTRAINT fk_rails_486b9539fa FOREIGN KEY (user_id) REFERENCES public.users(id);
 
 
 --
@@ -3533,6 +3618,14 @@ ALTER TABLE ONLY public.loans
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT fk_rails_6701ef4166 FOREIGN KEY (former_member_of_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: entry_note_edits fk_rails_674c50e3ed; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entry_note_edits
+    ADD CONSTRAINT fk_rails_674c50e3ed FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -3982,6 +4075,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211120000'),
 ('20261203120000'),
 ('20261029130000'),
 ('20261029120000'),

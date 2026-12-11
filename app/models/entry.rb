@@ -1,5 +1,8 @@
 class Entry < ApplicationRecord
   KINDS = %w[cash_in spend move settle adjustment loan write_off].freeze
+  # Kinds whose memo can be corrected in place: they have no amount to revise,
+  # so unlike a spend they are never reversed just to fix a note.
+  NOTE_EDITABLE_KINDS = %w[move settle write_off].freeze
   # "loans": the other side of a personal loan crossing between a household
   # and a pocket (tmp/BRIEF-ledger.md). Neither income nor a spend.
   EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment loans].freeze
@@ -13,6 +16,7 @@ class Entry < ApplicationRecord
   has_one :spend, dependent: :delete
   has_one :write_off, dependent: :delete
   has_one :cash_count
+  has_many :note_edits, class_name: "EntryNoteEdit", dependent: :delete_all
 
   has_one_attached :receipt do |a|
     a.variant :thumb, resize_to_fill: [ 120, 120 ], format: :webp
@@ -35,6 +39,7 @@ class Entry < ApplicationRecord
   def voided? = voided_at.present?
   def reversal? = reversed_entry_id.present?
   def reversible? = !voided? && !reversal?
+  def note_editable? = reversible? && NOTE_EDITABLE_KINDS.include?(kind)
 
   def amount_for(envelope)
     postings.select { |p| p.account_type == "Envelope" && p.account_id == envelope.id.to_s }.sum(&:amount_cents)

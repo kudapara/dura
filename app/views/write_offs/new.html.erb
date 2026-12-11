@@ -7,8 +7,8 @@
     <label class="f" for="write_off_amount">Amount</label>
     <%= money_input "write_off[amount]", @amount, id: "write_off_amount", required: true %>
     <p class="note">Up to <%= money(@owed) %>. A smaller amount leaves the rest owing.</p>
-    <label class="f" for="write_off_note">Why (optional)</label>
-    <input class="inp" id="write_off_note" name="write_off[note]" maxlength="500" value="<%= @note %>">
+    <label class="f" for="write_off_note">What for?</label>
+    <%= text_field_tag "write_off[note]", @note, id: "write_off_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
     <button type="submit" class="btn pri full">Let it go</button>
   <% end %>

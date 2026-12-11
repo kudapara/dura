@@ -29,6 +29,7 @@ class MovesController < ApplicationController
       @targets = @snapshot.envelopes.reject { |e| e.id == @envelope.id }
       @to_id = params[:move] ? move_params[:to_id] : params[:to_id]
       @amount = move_params[:amount] if params[:move]
+      @note = move_params[:note] if params[:move]
     end
 
     def move_params

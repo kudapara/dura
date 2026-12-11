@@ -4,8 +4,14 @@
 <li id="<%= dom_id(entry) %>" class="<%= "voided" if entry.voided? %>">
   <span class="ic" aria-hidden="true"><%= row.icon.start_with?("ph:") ? icon(row.icon.delete_prefix("ph:")) : row.icon %></span>
   <span class="bd">
-    <div class="t"><%= row.title %></div>
-    <div class="d"><%= row.sub %></div>
+    <%# A real button with aria-expanded: the row text is clamped until it is
+        opened, by tap, Enter or Space. Rows whose text already fits are left
+        as plain text by the controller (no tab stop for a no-op toggle). %>
+    <button type="button" class="xp" aria-expanded="false" data-controller="expand" data-action="expand#toggle">
+      <span class="t"><%= row.title %></span>
+      <span class="d"><%= row.sub %></span>
+      <% if row.note.present? %><span class="d n"><%= row.note %></span><% end %>
+    </button>
     <div class="who">by <%= entry.created_by.display_name %><%= " · undone" if entry.voided? %></div>
   </span>
   <% if entry.receipt.attached? %>
@@ -17,6 +23,8 @@
   <% if entry.reversible? %>
     <% if entry.kind == "spend" && entry.spend&.category != Ledger::PayAllowance::CATEGORY %>
       <a class="del" href="<%= edit_entry_path(entry) %>" data-turbo-frame="sheet" aria-label="Edit"><%= icon "pencil-simple" %></a>
+    <% elsif entry.note_editable? %>
+      <a class="del" href="<%= edit_entry_path(entry) %>" data-turbo-frame="sheet" aria-label="Edit note"><%= icon "pencil-simple" %></a>
     <% end %>
     <form action="<%= reverse_entry_path(entry) %>" method="post" data-turbo-confirm="Undo this entry? Balances will be recalculated.">
       <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>">
