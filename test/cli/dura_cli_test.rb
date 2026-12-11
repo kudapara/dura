@@ -245,6 +245,43 @@ class DuraCliTest < ActiveSupport::TestCase
     assert_equal "not_found", JSON.parse(out).dig("error", "code")
   end
 
+  test "income add needs a date, and says so as a usage error" do
+    @config.save(token: "dura_x", household_id: 9)
+    code, _out, err = run_cli("income", "add", "Salary", "1200", client: FakeClient.new({}))
+    assert_equal 2, code
+    assert_match(/Missing --on/, err)
+  end
+
+  test "income plan prints the plan figures and warns, never a balance" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new("GET /households/9/plan" => { "data" => {
+      "month" => { "starts_on" => "2026-12-01", "ends_on" => "2026-12-31" },
+      "expected_income" => { "expected" => "$200", "received" => "$0", "still_expected" => "$200" },
+      "bills" => { "committed" => "$300", "still_due" => "$300" },
+      "left_after_commitments" => "-$100", "plan_not_balance" => true,
+      "warnings" => [ { "code" => "over_committed", "message" => "Bills are more than income." } ]
+    } })
+    code, out, _err = run_cli("--human", "income", "plan", client: client)
+    assert_equal 0, code
+    assert_match(/not a balance/, out)
+    assert_match(/Left after commitments\s+-\$100/, out)
+    assert_match(/Bills are more than income/, out)
+  end
+
+  test "income payday prints the suggested split" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new("GET /households/9/payday_plan" => { "data" => {
+      "payday_on" => "2026-12-25", "allocated" => "$100", "unallocated" => "$0",
+      "lines" => [ { "envelope_name" => "Groceries", "amount" => "$60", "reason" => "bill" },
+                   { "envelope_name" => "Piggy bank", "amount" => "$40", "reason" => "piggy" } ]
+    } })
+    code, out, _err = run_cli("--human", "income", "payday", "100", client: client)
+    assert_equal 0, code
+    assert_match(/Payday plan for 2026-12-25/, out)
+    assert_match(/Groceries\s+\$60\s+bill/, out)
+    assert_equal [ "GET", "/households/9/payday_plan", { cash: "100" } ], client.requests.last
+  end
+
   test "config file is private" do
     @config.save(token: "dura_secret", url: "https://dura.example")
     assert_equal "600", format("%o", File.stat(@config.path).mode & 0o777)

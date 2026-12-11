@@ -7,7 +7,9 @@
 # February and the 31st again in March). The household's month_start_day only
 # decides which month an occurrence is counted in (Household#month_range).
 class Bill < ApplicationRecord
-  REPEATS = %w[none weekly monthly yearly].freeze
+  include RepeatSchedule
+
+  REPEATS = RepeatSchedule::REPEATS
   NAME_LENGTH = 60
 
   belongs_to :household
@@ -29,42 +31,13 @@ class Bill < ApplicationRecord
   scope :ordered, -> { order(:due_on, :id) }
 
   def archived? = archived_at.present?
-  def repeating? = repeat != "none"
+  def repeat_anchor = due_on
 
   # The form's amount field, in currency units. Money.parse turns "12.50"
   # into cents; an unparseable value leaves amount_cents nil (or as given).
   def amount = amount_cents && Money.to_input(amount_cents)
   def amount=(value)
     self.amount_cents = Money.parse(value.to_s)
-  end
-
-  # The nth due date, counting the first (due_on) as 0. Keeps the anchor day,
-  # so month ends never drift (31 Jan -> 28 Feb -> 31 Mar).
-  def occurrence_date(n)
-    case repeat
-    when "weekly" then due_on + 7 * n
-    when "monthly" then anchored_month(n)
-    when "yearly" then anchored_month(12 * n)
-    else
-      raise ArgumentError, "a bill that doesn't repeat has one due date" if n.positive?
-      due_on
-    end
-  end
-
-  # Due dates in from..to, inclusive. Cheap enough to walk: a weekly bill is
-  # 52 steps a year and only active bills are walked.
-  def due_dates_between(from, to)
-    return [] if due_on > to || from > to
-    dates = []
-    n = 0
-    loop do
-      date = occurrence_date(n)
-      break if date > to
-      dates << date if date >= from
-      n += 1
-      break if repeat == "none"
-    end
-    dates
   end
 
   # What is still promised from this bill in a range, ignoring payments: the
@@ -74,14 +47,6 @@ class Bill < ApplicationRecord
   end
 
   private
-    def anchored_month(months)
-      month = due_on.month - 1 + months
-      year = due_on.year + month / 12
-      month = month % 12 + 1
-      day = [ due_on.day, Date.new(year, month, -1).day ].min
-      Date.new(year, month, day)
-    end
-
     def envelope_in_household
       return if envelope.nil? || envelope.household_id == household_id
       errors.add(:envelope, "must be one of this household's envelopes")

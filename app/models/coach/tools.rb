@@ -143,6 +143,31 @@ module Coach
       end
     end
 
+    class Plan < Base
+      description "This month's plan: expected income, bills still due, what is left after commitments, warnings, and (when an amount is given) a suggested payday split."
+      parameter :amount, type: :number, description: "Cash that just arrived, to suggest a split for.", required: false
+
+      def execute(amount: nil)
+        month = Planning::Month.new(@household).prepare!
+        data = {
+          month_starting: month.month_dates.begin.iso8601,
+          expected_income: money(month.expected_cents), received: money(month.received_cents),
+          still_expected: money(month.still_expected_cents), bills_still_due: money(month.bills_due_cents),
+          left_after_commitments: money(month.left_after_commitments_cents),
+          plan_not_balance: true, warnings: month.warnings.map { |w| w[:message] }
+        }
+        if amount.present?
+          plan = Planning::Payday.new(@household, cash_cents: (amount.to_f * 100).round).call
+          data[:payday_plan] = {
+            payday_on: plan[:payday_on].iso8601,
+            lines: plan[:lines].map { |l| { envelope: l.name, amount: money(l.amount_cents), reason: l.reason.to_s } },
+            unallocated: money(plan[:unallocated_cents])
+          }
+        end
+        data
+      end
+    end
+
     class MyReminders < Base
       description "The person's bill reminder settings and this household's calendar feed status. Never returns the calendar URL itself."
 
@@ -157,7 +182,7 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, BillsDue, MyReminders ].freeze
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, BillsDue, Plan, MyReminders ].freeze
 
     def self.for(household, visible_user_ids: nil, user: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user) }
   end

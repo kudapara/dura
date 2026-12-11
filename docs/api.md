@@ -309,6 +309,35 @@ month's `totals` are `committed`, `paid`, `still_due` and `carried_over`
 `month_start_day`; monthly and yearly due dates keep the day you picked (the
 31st becomes the 28th in February and the 31st again in March).
 
+### Expected income and the month plan
+
+Money the household knows is coming (a salary, a client payment), with a
+funding source, an amount and expected dates. Like bills it is a **plan**:
+nothing moves until the cash-in is recorded. Recording a cash-in marks an
+expected date received when exactly one date fits (same funding source,
+within 14 days); otherwise link one by hand. Every write takes an
+`Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/expected_incomes` | Active incomes and the open pay dates near today |
+| POST | `/households/:hid/expected_incomes` | `name` (1-60), `amount`, `funding_source_id`, `expected_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note` |
+| GET | `/households/:hid/expected_incomes/:id` | The income and its pay dates |
+| PATCH | `/households/:hid/expected_incomes/:id` | Any of the above |
+| DELETE | `/households/:hid/expected_incomes/:id` | Archive. Received dates keep pointing at their cash-ins |
+| GET | `/households/:hid/expected_incomes/:iid/occurrences` | Every pay date of the income |
+| POST | `/households/:hid/expected_incomes/:iid/occurrences/:id/receive` | `entry_id`: the cash-in that arrived. Nothing moves |
+| DELETE | `/households/:hid/expected_incomes/:iid/occurrences/:id/receive` | Unlink it |
+| GET | `/households/:hid/plan` | The month's `expected_income`, `bills`, `left_after_commitments` and `warnings` (`?month=YYYY-MM`) |
+| GET | `/households/:hid/payday_plan` | `?cash=120.50`: the suggested split (`lines`: envelope, amount, `reason` `bill`/`budget`/`piggy`) |
+
+`left_after_commitments` is expected income minus bills still due: a plan,
+not a balance (`plan_not_balance: true`). Warning `code`s are stable:
+`over_committed` and `bill_before_income`. A pay date is `received` only while
+its cash-in is live, so undoing the cash-in reopens it. The payday split is
+plain Ruby arithmetic, the same for every surface; the coach may explain it,
+never compute it.
+
 ### Bill reminders and the calendar feed
 
 A nudge before a bill is due, by email and (for the installed app) web push:
@@ -493,6 +522,14 @@ one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), pai
 remaining(_cents), state, skipped, overdue}]`. `GET /households/:hid/bills` adds
 `month {starts_on, ends_on}`, `totals {committed(_cents), paid(_cents), still_due(_cents),
 carried_over(_cents)}` and `occurrences {overdue, due_soon, later, paid, skipped}`.
+
+**Expected income**: `id, name, amount(_cents), funding_source_id, funding_source_name,
+expected_on, repeat, note, archived`; one income adds `occurrences [{id, expected_income_id,
+expected_income_name, expected_on, amount(_cents), received, overdue, received_entry_id}]`.
+A plan adds `month {starts_on, ends_on}, expected_income {expected(_cents), received(_cents),
+still_expected(_cents)}, bills {committed(_cents), still_due(_cents)}, left_after_commitments(_cents),
+plan_not_balance, warnings [{code, message}]`. A payday plan adds `payday_on, allocated(_cents),
+unallocated(_cents), lines [{envelope_id, envelope_name, reason, amount(_cents)}]`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),
 lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_ids, error`.

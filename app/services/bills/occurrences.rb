@@ -24,7 +24,7 @@ module Bills
             created_at: now, updated_at: now }
         end
       end
-      BillOccurrence.insert_all(rows, unique_by: %i[bill_id due_on]) if rows.any?
+      QuietSql.call { BillOccurrence.insert_all(rows, unique_by: %i[bill_id due_on]) } if rows.any?
     end
   end
 end

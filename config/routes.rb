@@ -168,6 +168,20 @@ Rails.application.routes.draw do
       end
     end
   end
+  # Expected income: money the household knows is coming. Also a plan: the
+  # cash-in moves the money, and matching it answers "did it arrive?".
+  resources :expected_incomes, except: :destroy do
+    post :archive, on: :member
+    resources :occurrences, only: :update, controller: "expected_income_occurrences" do
+      member do
+        post :receive
+        delete :receive, action: :unreceive
+      end
+    end
+  end
+  # The suggested payday split for an amount (JSON). Plain Ruby arithmetic in
+  # Planning::Payday; the coach may explain it, it never computes it.
+  get "payday_plan" => "payday_plans#show", as: :payday_plan
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
   end
@@ -327,6 +341,18 @@ Rails.application.routes.draw do
             end
           end
         end
+        resources :expected_incomes, only: %i[index show create update destroy] do
+          resources :occurrences, only: :index, controller: "expected_income_occurrences" do
+            member do
+              post :receive
+              delete :receive, action: :unreceive
+            end
+          end
+        end
+        # The month's plan (expected income vs bills still due) and the
+        # suggested payday split. Both are read-only.
+        resource :plan, only: :show, controller: "plans"
+        get "payday_plan" => "payday_plans#show"
         resources :receipt_scans, only: %i[index show create destroy] do
           post :confirm, on: :member
         end

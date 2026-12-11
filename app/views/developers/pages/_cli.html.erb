@@ -61,6 +61,17 @@ dura bills archive rent                             # its history stays
 dura bill rent                                      # the plan and every due date</code></pre>
 <p>A bill is a plan, not money: nothing leaves an envelope until you pay it, and paying records an ordinary spend from the bill's envelope (undo the spend and the due date reopens). A bill is its id or a unique part of its name; a due date can be picked by its own id as <code>dura bills</code> lists it.</p>
 
+<h2 id="expected-income">Expected income</h2>
+<pre><code>dura income                                         # expected incomes, open pay dates, this month's plan
+dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly
+dura income add "Client payment" 300 --on 2026-12-18 --note "Invoice 42"
+dura income edit salary --amount 1300 --on 2026-12-24
+dura income received 12 --entry 41                   # link the cash-in that arrived (nothing moves)
+dura income plan --month 2026-12                  # expected, received, bills still due, left after commitments
+dura income payday 200                              # suggested split: bills first, then budgets, rest to piggy
+dura income archive salary                          # its history stays</code></pre>
+<p>Expected income is a plan, like bills: the cash-in moves the money, and a cash-in marks a pay date received only when exactly one fits (same source, within 14 days) or when you link it. <code>plan</code> is a plan figure, never a balance; <code>payday</code> only suggests, and the cash-in form is what records a split.</p>
+
 <h2 id="reminders">Bill reminders and the calendar feed</h2>
 <pre><code>dura reminders                                      # on/off, how early, time of day, push devices
 dura reminders on                                   # or off (email and push together)

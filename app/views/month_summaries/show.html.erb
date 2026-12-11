@@ -24,6 +24,20 @@
     </table>
   </div>
   <div class="card">
+    <h2 class="sec">Left after commitments</h2>
+    <p class="hint">A plan, not a balance: what you expect to come in this month, minus the bills still due.</p>
+    <div class="kv"><span>Expected income</span><b><%= money(@plan.expected_cents) %></b></div>
+    <div class="kv"><span>Received so far</span><b><%= money(@plan.received_cents) %></b></div>
+    <div class="kv"><span>Bills still due</span><b><%= money(@plan.bills_due_cents) %></b></div>
+    <div class="kv"><span><%= plan_label %></span><b><%= money(@plan.left_after_commitments_cents) %></b></div>
+    <% @plan.warnings.each do |warning| %>
+      <p class="note warn"><%= warning[:message] %></p>
+    <% end %>
+    <% unless @plan.planning? %>
+      <p class="small"><%= link_to "Add the income you expect", expected_incomes_path %> and this figure tells you what is left after the bills.</p>
+    <% end %>
+  </div>
+  <div class="card">
     <div class="kv"><span>Cashed in (electronic)</span><b><%= money(@snapshot.electronic_cents) %></b></div>
     <div class="kv"><span>Exchange cost</span><b><%= money(@snapshot.exchange_cost_cents) %><% if @snapshot.electronic_cents.positive? %> (<%= number_to_percentage(@snapshot.exchange_cost_cents * 100.0 / @snapshot.electronic_cents, precision: 1) %>)<% end %></b></div>
     <div class="kv"><span>Saved into the piggy</span><b><%= money(@snapshot.saved_cents) %></b></div>

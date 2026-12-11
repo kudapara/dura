@@ -34,7 +34,11 @@ module Ledger
         add_posting(entry, "External", "exchange_cost", @electronic_cents - @cash_cents)
         envelopes.each { |e| add_posting(entry, "Envelope", e.id, splits[e.id.to_s]) }
         entry.build_cash_in(household: household, funding_source: source, electronic_cents: @electronic_cents, cash_cents: @cash_cents)
-        save_and_apply!(entry)
+        saved = save_and_apply!(entry)
+        # It may answer an expected pay date. Matching never moves money and
+        # never fails the cash-in (ExpectedIncomes::Match).
+        ExpectedIncomes::Match.auto_apply(household, saved)
+        saved
       end
   end
 end

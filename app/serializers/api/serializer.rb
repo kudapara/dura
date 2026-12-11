@@ -141,6 +141,57 @@ module Api
 
     def bill_occurrences(list) = list.map { |o| bill_occurrence(o) }
 
+    # --- Expected income (the plan, not money) -------------------------------
+
+    def expected_income(e)
+      {
+        id: e.id, name: e.name, funding_source_id: e.funding_source_id, funding_source_name: e.funding_source.name,
+        repeat: e.repeat, expected_on: e.expected_on.iso8601, archived: e.archived?, note: e.note,
+        **amount(:amount, e.amount_cents)
+      }
+    end
+
+    def expected_incomes(list) = list.map { |e| expected_income(e) }
+
+    # One expected date. received comes from the linked cash-in, so an undone
+    # cash-in shows as not received again.
+    def expected_income_occurrence(o)
+      {
+        id: o.id, expected_income_id: o.expected_income_id, expected_income_name: o.expected_income.name,
+        expected_on: o.expected_on.iso8601, received: o.received?, overdue: o.overdue?,
+        received_entry_id: o.received? ? o.received_entry_id : nil,
+        **amount(:amount, o.amount_cents)
+      }
+    end
+
+    def expected_income_occurrences(list) = list.map { |o| expected_income_occurrence(o) }
+
+    # The month as a plan: expected income against bills still due.
+    def plan(month)
+      {
+        month: { starts_on: month.month_dates.begin.iso8601, ends_on: month.month_dates.end.iso8601 },
+        expected_income: {
+          **amount(:expected, month.expected_cents), **amount(:received, month.received_cents),
+          **amount(:still_expected, month.still_expected_cents)
+        },
+        bills: { **amount(:committed, month.bills_committed_cents), **amount(:still_due, month.bills_due_cents) },
+        **amount(:left_after_commitments, month.left_after_commitments_cents),
+        plan_not_balance: true,
+        warnings: month.warnings
+      }
+    end
+
+    def payday(plan)
+      {
+        payday_on: plan[:payday_on].iso8601,
+        **amount(:allocated, plan[:allocated_cents]),
+        **amount(:unallocated, plan[:unallocated_cents]),
+        lines: plan[:lines].map do |l|
+          { envelope_id: l.envelope_id, envelope_name: l.name, reason: l.reason, **amount(:amount, l.amount_cents) }
+        end
+      }
+    end
+
     def funding_source(f)
       { id: f.id, name: f.name, archived: f.archived_at.present? }
     end

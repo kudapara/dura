@@ -139,6 +139,22 @@ dura bills archive rent                               # its history stays
 dura bill rent                                        # the plan and every due date
 ```
 
+Expected income: money you know is coming. Also a plan: nothing moves until
+the cash-in is recorded, and matching a cash-in to a pay date marks it
+received. `plan` is the month's figure (a plan, not a balance) and `payday`
+suggests how to split cash that just arrived.
+
+```sh
+dura income                                           # expected incomes, open pay dates, this month's plan
+dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly
+dura income add "Client payment" 300 --on 2026-12-18 --note "Invoice 42"
+dura income edit salary --amount 1300 --on 2026-12-24
+dura income received 12 --entry 41                     # link the cash-in that arrived (nothing moves)
+dura income plan --month 2026-12                      # expected, received, bills still due, left after commitments
+dura income payday 200                                # suggested split: bills first, then budgets, rest to piggy
+dura income archive salary                            # its history stays
+```
+
 Bill reminders and the calendar feed. Reminders are your own settings (they
 follow you across households); the calendar URL is private to one household,
 so treat it like a password.

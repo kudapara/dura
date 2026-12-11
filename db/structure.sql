@@ -684,6 +684,84 @@ ALTER SEQUENCE public.envelopes_id_seq OWNED BY public.envelopes.id;
 
 
 --
+-- Name: expected_income_occurrences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.expected_income_occurrences (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    expected_income_id bigint NOT NULL,
+    received_entry_id bigint,
+    expected_on date NOT NULL,
+    amount_cents bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT expected_income_occurrences_amount_positive CHECK ((amount_cents > 0))
+);
+
+
+--
+-- Name: expected_income_occurrences_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.expected_income_occurrences_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: expected_income_occurrences_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.expected_income_occurrences_id_seq OWNED BY public.expected_income_occurrences.id;
+
+
+--
+-- Name: expected_incomes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.expected_incomes (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    funding_source_id bigint NOT NULL,
+    created_by_id bigint NOT NULL,
+    name character varying NOT NULL,
+    amount_cents bigint NOT NULL,
+    expected_on date NOT NULL,
+    repeat character varying DEFAULT 'none'::character varying NOT NULL,
+    note text,
+    archived_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT expected_incomes_amount_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT expected_incomes_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
+    CONSTRAINT expected_incomes_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))
+);
+
+
+--
+-- Name: expected_incomes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.expected_incomes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: expected_incomes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.expected_incomes_id_seq OWNED BY public.expected_incomes.id;
+
+
+--
 -- Name: funding_sources; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1990,6 +2068,20 @@ ALTER TABLE ONLY public.envelopes ALTER COLUMN id SET DEFAULT nextval('public.en
 
 
 --
+-- Name: expected_income_occurrences id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_income_occurrences ALTER COLUMN id SET DEFAULT nextval('public.expected_income_occurrences_id_seq'::regclass);
+
+
+--
+-- Name: expected_incomes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_incomes ALTER COLUMN id SET DEFAULT nextval('public.expected_incomes_id_seq'::regclass);
+
+
+--
 -- Name: funding_sources id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2344,6 +2436,22 @@ ALTER TABLE ONLY public.envelopes
 
 
 --
+-- Name: expected_income_occurrences expected_income_occurrences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_income_occurrences
+    ADD CONSTRAINT expected_income_occurrences_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: expected_incomes expected_incomes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_incomes
+    ADD CONSTRAINT expected_incomes_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: funding_sources funding_sources_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2597,6 +2705,13 @@ ALTER TABLE ONLY public.weekly_digests
 
 ALTER TABLE ONLY public.write_offs
     ADD CONSTRAINT write_offs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_on_household_id_expected_on_58da125d63; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_household_id_expected_on_58da125d63 ON public.expected_income_occurrences USING btree (household_id, expected_on);
 
 
 --
@@ -2975,6 +3090,62 @@ CREATE INDEX index_envelopes_on_household_id_and_position ON public.envelopes US
 --
 
 CREATE UNIQUE INDEX index_envelopes_one_piggy_per_household ON public.envelopes USING btree (household_id) WHERE ((kind)::text = 'piggy'::text);
+
+
+--
+-- Name: index_expected_income_occurrences_on_expected_income_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expected_income_occurrences_on_expected_income_id ON public.expected_income_occurrences USING btree (expected_income_id);
+
+
+--
+-- Name: index_expected_income_occurrences_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expected_income_occurrences_on_household_id ON public.expected_income_occurrences USING btree (household_id);
+
+
+--
+-- Name: index_expected_income_occurrences_on_income_and_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_expected_income_occurrences_on_income_and_date ON public.expected_income_occurrences USING btree (expected_income_id, expected_on);
+
+
+--
+-- Name: index_expected_income_occurrences_on_received_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expected_income_occurrences_on_received_entry_id ON public.expected_income_occurrences USING btree (received_entry_id);
+
+
+--
+-- Name: index_expected_incomes_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expected_incomes_on_created_by_id ON public.expected_incomes USING btree (created_by_id);
+
+
+--
+-- Name: index_expected_incomes_on_funding_source_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expected_incomes_on_funding_source_id ON public.expected_incomes USING btree (funding_source_id);
+
+
+--
+-- Name: index_expected_incomes_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expected_incomes_on_household_id ON public.expected_incomes USING btree (household_id);
+
+
+--
+-- Name: index_expected_incomes_on_household_id_and_archived_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_expected_incomes_on_household_id_and_archived_at ON public.expected_incomes USING btree (household_id, archived_at);
 
 
 --
@@ -3728,6 +3899,14 @@ ALTER TABLE ONLY public.piggy_milestones
 
 
 --
+-- Name: expected_income_occurrences fk_rails_1254c5f8b0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_income_occurrences
+    ADD CONSTRAINT fk_rails_1254c5f8b0 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: allowance_transfers fk_rails_131b244625; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4160,6 +4339,14 @@ ALTER TABLE ONLY public.invitations
 
 
 --
+-- Name: expected_income_occurrences fk_rails_7c98fb2981; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_income_occurrences
+    ADD CONSTRAINT fk_rails_7c98fb2981 FOREIGN KEY (received_entry_id) REFERENCES public.entries(id) ON DELETE SET NULL;
+
+
+--
 -- Name: mukando_members fk_rails_7f57d2c8f6; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4280,6 +4467,14 @@ ALTER TABLE ONLY public.write_offs
 
 
 --
+-- Name: expected_incomes fk_rails_a0dd734e2b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_incomes
+    ADD CONSTRAINT fk_rails_a0dd734e2b FOREIGN KEY (funding_source_id) REFERENCES public.funding_sources(id) ON DELETE CASCADE;
+
+
+--
 -- Name: spends fk_rails_a23c76b196; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4312,11 +4507,27 @@ ALTER TABLE ONLY public.envelope_groups
 
 
 --
+-- Name: expected_incomes fk_rails_ac67cd6dc0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_incomes
+    ADD CONSTRAINT fk_rails_ac67cd6dc0 FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
 -- Name: mukando_cycles fk_rails_ae4987096c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.mukando_cycles
     ADD CONSTRAINT fk_rails_ae4987096c FOREIGN KEY (started_by_member_id) REFERENCES public.mukando_members(id);
+
+
+--
+-- Name: expected_incomes fk_rails_aeb0437a5e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_incomes
+    ADD CONSTRAINT fk_rails_aeb0437a5e FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -4357,6 +4568,14 @@ ALTER TABLE ONLY public.weekly_digests
 
 ALTER TABLE ONLY public.mukando_loans
     ADD CONSTRAINT fk_rails_b8962678d1 FOREIGN KEY (borrower_member_id) REFERENCES public.mukando_members(id);
+
+
+--
+-- Name: expected_income_occurrences fk_rails_bca9c36d7e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expected_income_occurrences
+    ADD CONSTRAINT fk_rails_bca9c36d7e FOREIGN KEY (expected_income_id) REFERENCES public.expected_incomes(id) ON DELETE CASCADE;
 
 
 --
@@ -4574,6 +4793,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211160000'),
 ('20261211150000'),
 ('20261211130000'),
 ('20261211120000'),
