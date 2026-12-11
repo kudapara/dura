@@ -50,6 +50,8 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
 | A bill (what you've committed to pay, with a due date) | `dura bills add Rent 800 --due 2026-12-01 --envelope rent --repeat monthly` | `POST /households/:id/bills {name, amount, envelope_id, due_on, repeat}` |
 | Pay a bill's due date (records a normal spend) | `dura bills pay rent`, part: `dura bills pay rent 200` | `POST /households/:id/bills/:bid/occurrences/:oid/pay {amount}` |
+| Turn bill nudges on or off, or set how early | `dura reminders off`, `dura reminders days 5`, `dura reminders time 07:30` | `PATCH /reminder_settings {enabled, days_before, at}` |
+| The private calendar feed of bill due dates | `dura calendar`, `dura calendar rotate`, `dura calendar revoke` | `GET /households/:id/calendar_feed`, `POST .../rotate`, `POST .../revoke` |
 
 ## House rules
 
@@ -69,6 +71,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 - `dura --json ious` shows which envelope owes which.
 - `dura --json loans` lists loans from the piggy (`GET /households/:id/loans`); `dura --json loan phone` has the plan and history.
 - `dura --json bills` gives this month's committed, paid and still due, and every due date grouped (`GET /households/:id/bills`). A bill is a plan: paying a due date records a spend, and nothing moves otherwise.
+- `dura --json reminders` gives the person's reminder settings (`GET /reminder_settings`); the calendar feed URL is `dura --json calendar` (`GET /households/:id/calendar_feed`). That URL is a credential: only show it when the person asks for it, and never paste it into a shared place.
 
 ## Savings groups (mukando)
 

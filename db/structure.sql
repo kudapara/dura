@@ -303,6 +303,45 @@ ALTER SEQUENCE public.bill_payments_id_seq OWNED BY public.bill_payments.id;
 
 
 --
+-- Name: bill_reminders; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bill_reminders (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    bill_occurrence_id bigint NOT NULL,
+    channel character varying NOT NULL,
+    kind character varying NOT NULL,
+    sent_at timestamp(6) without time zone,
+    snoozed_on date,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bill_reminders_channel CHECK (((channel)::text = ANY ((ARRAY['email'::character varying, 'push'::character varying])::text[]))),
+    CONSTRAINT bill_reminders_kind CHECK (((kind)::text = ANY ((ARRAY['early'::character varying, 'one_day'::character varying, 'day'::character varying])::text[])))
+);
+
+
+--
+-- Name: bill_reminders_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bill_reminders_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bill_reminders_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bill_reminders_id_seq OWNED BY public.bill_reminders.id;
+
+
+--
 -- Name: bills; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -972,6 +1011,9 @@ CREATE TABLE public.memberships (
     receipt_email_token character varying,
     ai_notice_seen_at timestamp(6) without time zone,
     loan_notice_seen_at timestamp(6) without time zone,
+    calendar_feed_token character varying,
+    calendar_feed_revoked_at timestamp(6) without time zone,
+    calendar_show_amounts boolean DEFAULT false NOT NULL,
     CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
 );
 
@@ -1694,6 +1736,10 @@ CREATE TABLE public.users (
     closure_requested_at timestamp(6) without time zone,
     news_opted_out_at timestamp(6) without time zone,
     former_member_of_id bigint,
+    bill_reminder_opted_out_at timestamp(6) without time zone,
+    bill_reminder_days_before integer DEFAULT 3 NOT NULL,
+    bill_reminder_at character varying DEFAULT '08:00'::character varying NOT NULL,
+    CONSTRAINT users_bill_reminder_days_before CHECK (((bill_reminder_days_before >= 1) AND (bill_reminder_days_before <= 14))),
     CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
@@ -1715,6 +1761,42 @@ CREATE SEQUENCE public.users_id_seq
 --
 
 ALTER SEQUENCE public.users_id_seq OWNED BY public.users.id;
+
+
+--
+-- Name: web_push_subscriptions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.web_push_subscriptions (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    endpoint text NOT NULL,
+    endpoint_digest character varying NOT NULL,
+    p256dh character varying NOT NULL,
+    auth character varying NOT NULL,
+    user_agent character varying,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: web_push_subscriptions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.web_push_subscriptions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: web_push_subscriptions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.web_push_subscriptions_id_seq OWNED BY public.web_push_subscriptions.id;
 
 
 --
@@ -1835,6 +1917,13 @@ ALTER TABLE ONLY public.bill_occurrences ALTER COLUMN id SET DEFAULT nextval('pu
 --
 
 ALTER TABLE ONLY public.bill_payments ALTER COLUMN id SET DEFAULT nextval('public.bill_payments_id_seq'::regclass);
+
+
+--
+-- Name: bill_reminders id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_reminders ALTER COLUMN id SET DEFAULT nextval('public.bill_reminders_id_seq'::regclass);
 
 
 --
@@ -2090,6 +2179,13 @@ ALTER TABLE ONLY public.users ALTER COLUMN id SET DEFAULT nextval('public.users_
 
 
 --
+-- Name: web_push_subscriptions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.web_push_subscriptions ALTER COLUMN id SET DEFAULT nextval('public.web_push_subscriptions_id_seq'::regclass);
+
+
+--
 -- Name: weekly_digests id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2165,6 +2261,14 @@ ALTER TABLE ONLY public.bill_occurrences
 
 ALTER TABLE ONLY public.bill_payments
     ADD CONSTRAINT bill_payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bill_reminders bill_reminders_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_reminders
+    ADD CONSTRAINT bill_reminders_pkey PRIMARY KEY (id);
 
 
 --
@@ -2472,6 +2576,14 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: web_push_subscriptions web_push_subscriptions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.web_push_subscriptions
+    ADD CONSTRAINT web_push_subscriptions_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: weekly_digests weekly_digests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2625,6 +2737,41 @@ CREATE INDEX index_bill_payments_on_entry_id ON public.bill_payments USING btree
 --
 
 CREATE INDEX index_bill_payments_on_household_id ON public.bill_payments USING btree (household_id);
+
+
+--
+-- Name: index_bill_reminders_on_bill_occurrence_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_reminders_on_bill_occurrence_id ON public.bill_reminders USING btree (bill_occurrence_id);
+
+
+--
+-- Name: index_bill_reminders_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_reminders_on_household_id ON public.bill_reminders USING btree (household_id);
+
+
+--
+-- Name: index_bill_reminders_on_occurrence_user_channel_kind; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_bill_reminders_on_occurrence_user_channel_kind ON public.bill_reminders USING btree (bill_occurrence_id, user_id, channel, kind);
+
+
+--
+-- Name: index_bill_reminders_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_reminders_on_user_id ON public.bill_reminders USING btree (user_id);
+
+
+--
+-- Name: index_bill_reminders_on_user_id_and_snoozed_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_reminders_on_user_id_and_snoozed_on ON public.bill_reminders USING btree (user_id, snoozed_on);
 
 
 --
@@ -3447,6 +3594,20 @@ CREATE UNIQUE INDEX index_users_on_visa_sub ON public.users USING btree (visa_su
 
 
 --
+-- Name: index_web_push_subscriptions_on_endpoint_digest; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_web_push_subscriptions_on_endpoint_digest ON public.web_push_subscriptions USING btree (endpoint_digest);
+
+
+--
+-- Name: index_web_push_subscriptions_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_web_push_subscriptions_on_user_id ON public.web_push_subscriptions USING btree (user_id);
+
+
+--
 -- Name: index_weekly_digests_on_user_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3591,6 +3752,14 @@ ALTER TABLE ONLY public.mukando_entries
 
 
 --
+-- Name: bill_reminders fk_rails_1c111a9f75; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_reminders
+    ADD CONSTRAINT fk_rails_1c111a9f75 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: receipt_scans fk_rails_20c3923189; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3612,6 +3781,14 @@ ALTER TABLE ONLY public.bills
 
 ALTER TABLE ONLY public.cash_ins
     ADD CONSTRAINT fk_rails_2386a2d9c2 FOREIGN KEY (funding_source_id) REFERENCES public.funding_sources(id);
+
+
+--
+-- Name: bill_reminders fk_rails_262a76ac1f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_reminders
+    ADD CONSTRAINT fk_rails_262a76ac1f FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -3644,6 +3821,14 @@ ALTER TABLE ONLY public.cash_counts
 
 ALTER TABLE ONLY public.idempotency_keys
     ADD CONSTRAINT fk_rails_2c7ffe458e FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: bill_reminders fk_rails_2d06547076; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_reminders
+    ADD CONSTRAINT fk_rails_2d06547076 FOREIGN KEY (bill_occurrence_id) REFERENCES public.bill_occurrences(id) ON DELETE CASCADE;
 
 
 --
@@ -4135,6 +4320,14 @@ ALTER TABLE ONLY public.mukando_cycles
 
 
 --
+-- Name: web_push_subscriptions fk_rails_b006f28dac; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.web_push_subscriptions
+    ADD CONSTRAINT fk_rails_b006f28dac FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: mukando_confirmations fk_rails_b282b199e3; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4381,6 +4574,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211150000'),
 ('20261211130000'),
 ('20261211120000'),
 ('20261203120000'),

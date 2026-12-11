@@ -5,9 +5,12 @@ module Coach
     class Base < RubyLLM::Tool
       # visible_user_ids: nil shows every member's notes; a list (household
       # background AI, Legal 5.6 Q-7) leaves out notes by anyone else.
-      def initialize(household, visible_user_ids: nil)
+      # user: the person asking (nil for background work) when a tool is about
+      # their own settings rather than the household's records.
+      def initialize(household, visible_user_ids: nil, user: nil)
         @household = household
         @visible_user_ids = visible_user_ids
+        @user = user
         super()
       end
 
@@ -140,8 +143,22 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, BillsDue ].freeze
+    class MyReminders < Base
+      description "The person's bill reminder settings and this household's calendar feed status. Never returns the calendar URL itself."
 
-    def self.for(household, visible_user_ids: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids) }
+      def execute
+        return { error: "No person is asking." } unless @user
+        membership = @household.memberships.find_by(user_id: @user.id)
+        {
+          reminders: { enabled: @user.bill_reminders_subscribed?, days_before: @user.bill_reminder_days_before,
+                       at: @user.bill_reminder_at, push_devices: @user.web_push_subscriptions.count },
+          calendar_feed: membership ? { active: membership.calendar_feed_active?, show_amounts: membership.calendar_show_amounts } : nil
+        }
+      end
+    end
+
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, BillsDue, MyReminders ].freeze
+
+    def self.for(household, visible_user_ids: nil, user: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user) }
   end
 end

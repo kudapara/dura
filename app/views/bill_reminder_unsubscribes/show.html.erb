@@ -1,0 +1,16 @@
+<% content_for :title, "Bill reminders" %>
+<div class="wrap auth">
+  <p class="brand">Dura</p>
+  <% if @user %>
+    <h1 class="h-sm">Stop bill reminders?</h1>
+    <p class="hint">You'll stop getting nudges before a bill is due, by email and on your phone. You can turn them back on in Settings.</p>
+    <%= form_with url: bill_reminder_unsubscribe_path, method: :post, data: { turbo: false } do %>
+      <%= hidden_field_tag :token, @token %>
+      <button type="submit" class="btn pri full">Unsubscribe</button>
+    <% end %>
+  <% else %>
+    <h1 class="h-sm">That link doesn't work</h1>
+    <p class="hint">It may have been copied wrongly. You can turn bill reminders off in Settings once you sign in.</p>
+    <%= link_to "Sign in", new_session_path, class: "btn full" %>
+  <% end %>
+</div>

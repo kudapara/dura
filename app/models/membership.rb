@@ -19,6 +19,34 @@ class Membership < ApplicationRecord
 
   def owner? = role == "owner"
 
+  # The private calendar feed: a signed token per membership, no secret
+  # stored. Revoking stamps calendar_feed_revoked_at (the token embeds it, so
+  # every old URL stops working) and rotating makes a new token.
+  generates_token_for :calendar_feed do
+    [ calendar_feed_token, calendar_feed_revoked_at&.to_f ]
+  end
+
+  def calendar_feed_active? = calendar_feed_token.present? && calendar_feed_revoked_at.nil?
+
+  def ensure_calendar_feed_token!
+    regenerate_calendar_feed_token! if calendar_feed_token.blank?
+    self
+  end
+
+  def regenerate_calendar_feed_token!
+    update!(calendar_feed_token: SecureRandom.urlsafe_base64(18), calendar_feed_revoked_at: nil)
+  end
+
+  def revoke_calendar_feed!
+    update!(calendar_feed_revoked_at: Time.current) if calendar_feed_token.present?
+  end
+
+  def calendar_feed_token_param = generate_token_for(:calendar_feed)
+
+  def self.find_by_calendar_feed_token(token)
+    find_by_token_for(:calendar_feed, token.to_s)
+  end
+
   # Private forwarding address for receipts: receipts+<token>@<RECEIPTS_DOMAIN>.
   # The token is the secret; regenerating it retires the old address.
   def receipt_email_address

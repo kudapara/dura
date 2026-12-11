@@ -28,7 +28,7 @@ module Coach
         model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
       .with_instructions(system_prompt)
       .with_instructions("Household data (JSON):\n#{Context.new(household, visible_user_ids: visible).to_json}", append: true)
-      .with_tools(*Tools.for(household, visible_user_ids: visible))
+      .with_tools(*Tools.for(household, visible_user_ids: visible, user: user))
       .with_temperature(0.3)
   end
 

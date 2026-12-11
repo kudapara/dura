@@ -139,6 +139,22 @@ dura bills archive rent                               # its history stays
 dura bill rent                                        # the plan and every due date
 ```
 
+Bill reminders and the calendar feed. Reminders are your own settings (they
+follow you across households); the calendar URL is private to one household,
+so treat it like a password.
+
+```sh
+dura reminders                                        # on/off, how early, time of day, push devices
+dura reminders on                                     # or off (email and push together)
+dura reminders days 5                                 # the first nudge, 1-14 days before
+dura reminders time 07:30                             # read in each household's own time zone
+dura reminders test                                   # one email and one push now
+dura calendar                                         # the private .ics URL
+dura calendar amounts on                              # put amounts in the events (off by default)
+dura calendar rotate                                  # a new URL; the old one stops working
+dura calendar revoke                                  # stop the feed for good
+```
+
 Also: `envelopes [--all]`, `envelopes add NAME --budget 40 --emoji 💊`,
 `envelopes edit REF --budget 45`, `envelopes archive REF`, `envelope REF`,
 `envelopes order gas groceries transport airtime` (every envelope, top to

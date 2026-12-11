@@ -1,0 +1,12 @@
+<% content_for :title, "Bill reminder" %>
+<div class="wrap auth">
+  <p class="brand">Dura</p>
+  <% if @snoozed %>
+    <h1 class="h-sm">Snoozed</h1>
+    <p class="hint">We'll nudge you about <%= @bill.name %> again tomorrow.</p>
+  <% else %>
+    <h1 class="h-sm">Already handled</h1>
+    <p class="hint">This nudge was already snoozed or sent. Open Dura to see <%= @bill.name %>.</p>
+  <% end %>
+  <%= link_to "Open Dura", root_path, class: "btn full" %>
+</div>

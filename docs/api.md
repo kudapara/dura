@@ -309,6 +309,35 @@ month's `totals` are `committed`, `paid`, `still_due` and `carried_over`
 `month_start_day`; monthly and yearly due dates keep the day you picked (the
 31st becomes the 28th in February and the 31st again in March).
 
+### Bill reminders and the calendar feed
+
+A nudge before a bill is due, by email and (for the installed app) web push:
+"how early" days before, the day before, and on the day while it is unpaid.
+These are **your** settings, not the household's: one switch covers every
+household you belong to, and the time of day is read in each household's own
+time zone. Every email carries a one-click unsubscribe link.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `push_devices` |
+| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at` |
+| POST | `/reminder_settings/test` | `household_id` (optional). Sends one email and one push now, nothing is claimed |
+| POST | `/push_subscriptions` | `endpoint`, `keys: { p256dh, auth }` from the browser's `PushSubscription` |
+| DELETE | `/push_subscriptions` | `endpoint`. Forgets that device |
+
+The calendar feed is a private, revocable `.ics` URL per membership, for
+Google Calendar, Apple Calendar or anything that reads iCalendar: bill due
+dates as all-day events. The URL is a credential, so anyone who has it can
+read the household's bills; it is only ever returned to the member. Titles
+carry the bill name, and amounts are only in it when you turn them on.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/calendar_feed` | `active`, `show_amounts`, `url` |
+| PATCH | `/households/:hid/calendar_feed` | `show_amounts` (`true` / `false`) |
+| POST | `/households/:hid/calendar_feed/rotate` | A new URL; the old one stops working |
+| POST | `/households/:hid/calendar_feed/revoke` | Stop the feed. Every old URL is dead |
+
 ### Activity
 
 | Method | Path | |

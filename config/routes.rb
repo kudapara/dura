@@ -87,6 +87,30 @@ Rails.application.routes.draw do
   get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe
   post "digest/unsubscribe" => "digest_unsubscribes#create"
   resource :digest_subscription, only: :update
+  # Bill reminders: one-click unsubscribe (signed token, no sign-in; POST also
+  # takes RFC 8058 one-click), the Settings controls, the "send me a test"
+  # button, push subscriptions for this PWA install, and the snooze link a
+  # push notification carries.
+  get "bill_reminders/unsubscribe" => "bill_reminder_unsubscribes#show", as: :bill_reminder_unsubscribe
+  post "bill_reminders/unsubscribe" => "bill_reminder_unsubscribes#create"
+  get "bill_reminders/snooze/:token" => "bill_reminder_actions#snooze", as: :bill_reminder_snooze
+  resource :bill_reminders, only: :update do
+    # "as:" because a "test_"-prefixed helper would be collected as a test
+    # method by Minitest in mailer tests that include url_helpers.
+    post :test, as: :send_test
+  end
+  resources :push_subscriptions, only: %i[create destroy]
+  # The private calendar feed (bills as all-day events). The token is the
+  # secret: no sign-in, and revoking it in Settings kills every old URL.
+  # The token is a signed base64 string, so the segment must allow dots
+  # (the ".ics" suffix) instead of letting the ":token" default split them off.
+  get "calendar/:token" => "calendar_feeds#feed", as: :calendar_feed_file, format: false,
+    constraints: { token: %r{[^/]+} }
+  # Settings controls for that feed: amounts on/off, a new URL, revoke.
+  resource :calendar_feed, only: :update, controller: "calendar_feeds" do
+    post :rotate
+    post :revoke
+  end
   # Dura news (product announcements, Legal E-8): the same pair.
   get "news/unsubscribe" => "news_unsubscribes#show", as: :news_unsubscribe
   post "news/unsubscribe" => "news_unsubscribes#create"
@@ -214,6 +238,15 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :tokens, only: %i[index create destroy]
       resource :me, only: :show, controller: "me"
+      # Bill reminders are the person's, not a household's: one switch covers
+      # every household they belong to. The time of day is read in each
+      # household's own zone. Push subscriptions are one PWA install each.
+      resource :reminder_settings, only: %i[show update], controller: "reminder_settings" do
+        # "as:" because a "test_"-prefixed helper would be collected as a test
+        # method by Minitest in mailer tests that include url_helpers.
+        post :test, as: :send_test
+      end
+      resources :push_subscriptions, only: %i[create destroy]
       # Mukando (savings groups, M15): a group keeps its own book, so these
       # live outside /households.
       scope "mukando", as: "mukando" do
@@ -296,6 +329,11 @@ Rails.application.routes.draw do
         end
         resources :receipt_scans, only: %i[index show create destroy] do
           post :confirm, on: :member
+        end
+        # The private calendar feed of bill due dates (one per membership).
+        resource :calendar_feed, only: %i[show update], controller: "calendar_feeds" do
+          post :rotate
+          post :revoke
         end
       end
     end

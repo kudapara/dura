@@ -164,6 +164,8 @@ module Dura
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
       "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
       "bill" => "bill REF  One bill with its due dates",
+      "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders test  Bill nudges by email and push, before a bill is due",
+      "calendar" => "calendar | calendar amounts on|off | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--repay LOAN=AMOUNT ...] [--electronic N] [--source S] [--note N] [--date D]",
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
@@ -762,6 +764,70 @@ module Dura
           print_envelopes([ e ])
           say
           print_entries(e["recent_entries"])
+        end
+      end
+
+      # Bill reminders and the calendar feed: settings that follow the person
+      # across households (the API's /reminder_settings), plus one household's
+      # private calendar URL.
+      def cmd_reminders
+        case @argv.first
+        when "on" then @argv.shift; reminders_update(enabled: true)
+        when "off" then @argv.shift; reminders_update(enabled: false)
+        when "days" then @argv.shift; reminders_update(days_before: arg!("days"))
+        when "time" then @argv.shift; reminders_update(at: arg!("time"))
+        when "test"
+          @argv.shift
+          emit(client.post("/reminder_settings/test", household_id: household_id)) do |d|
+            channels = [ ("email" if d.dig("channels", "email")), ("push" if d.dig("channels", "push")) ].compact
+            say "✓ Test sent (#{channels.empty? ? "no channel is set up yet" : channels.join(" + ")})."
+          end
+        else
+          emit(client.get("/reminder_settings")) do |d|
+            say "Bill reminders: #{d["enabled"] ? "on" : "off"} · #{d["days_before"]} days before, at #{d["at"]} (each household's own time zone)"
+            say "  Push devices: #{d["push_devices"]}"
+          end
+        end
+      end
+
+      def reminders_update(body)
+        emit(client.patch("/reminder_settings", body)) do |d|
+          say "✓ Bill reminders: #{d["enabled"] ? "on" : "off"} · #{d["days_before"]} days before, at #{d["at"]}"
+        end
+      end
+
+      def cmd_calendar
+        case @argv.first
+        when "amounts"
+          @argv.shift
+          choice = arg!("on|off")
+          raise UsageError, "calendar amounts takes on or off." unless %w[on off].include?(choice)
+          wanted = choice == "on"
+          emit(client.patch(hh("/calendar_feed"), show_amounts: wanted)) do |d|
+            say "✓ Amounts are #{d["show_amounts"] ? "in" : "out of"} the calendar feed."
+            say "  #{d["url"]}" if d["url"]
+          end
+        when "rotate"
+          @argv.shift
+          emit(client.post(hh("/calendar_feed/rotate"))) do |d|
+            say "✓ New calendar URL. The old one stopped working."
+            say "  #{d["url"]}" if d["url"]
+          end
+        when "revoke"
+          @argv.shift
+          emit(client.post(hh("/calendar_feed/revoke"))) do |d|
+            say "✓ Calendar feed stopped. Every old URL is dead."
+          end
+        else
+          emit(client.get(hh("/calendar_feed"))) do |d|
+            if d["active"]
+              say "Calendar feed: #{d["show_amounts"] ? "with amounts" : "titles only"}"
+              say "  #{d["url"]}"
+              say "  Anyone with this link can read the bills. `dura calendar revoke` stops it."
+            else
+              say "Calendar feed is off. `dura calendar rotate` starts a new one."
+            end
+          end
         end
       end
 

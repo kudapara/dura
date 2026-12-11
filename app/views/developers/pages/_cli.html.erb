@@ -61,6 +61,18 @@ dura bills archive rent                             # its history stays
 dura bill rent                                      # the plan and every due date</code></pre>
 <p>A bill is a plan, not money: nothing leaves an envelope until you pay it, and paying records an ordinary spend from the bill's envelope (undo the spend and the due date reopens). A bill is its id or a unique part of its name; a due date can be picked by its own id as <code>dura bills</code> lists it.</p>
 
+<h2 id="reminders">Bill reminders and the calendar feed</h2>
+<pre><code>dura reminders                                      # on/off, how early, time of day, push devices
+dura reminders on                                   # or off (email and push together)
+dura reminders days 5                               # the first nudge, 1-14 days before
+dura reminders time 07:30                           # read in each household's own time zone
+dura reminders test                                 # one email and one push now
+dura calendar                                       # the private .ics URL
+dura calendar amounts on                            # put amounts in the events (off by default)
+dura calendar rotate                                # a new URL; the old one stops working
+dura calendar revoke                                # stop the feed for good</code></pre>
+<p>Reminders are your own settings and follow you across households. The calendar URL is private to one household: treat it like a password. Titles carry the bill name; amounts are only in it when you turn them on.</p>
+
 <h2 id="mukando">Savings groups (mukando)</h2>
 <pre><code>dura mukando                                        # your groups, the cycle, the pool
 dura mukando show                                   # this month, my position, where the money is, the rules
