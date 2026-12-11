@@ -17,7 +17,8 @@ module Households
             color: Envelope::COLORS[i % Envelope::COLORS.size], position: i + 1)
         end
         household.envelopes.create!(name: "Piggy bank", kind: "piggy", color: Envelope::PIGGY_COLOR, position: 1000,
-          goal_cents: @goal_cents.to_i.positive? ? @goal_cents : 30_000, goal_name: @goal_name.presence || "Emergency fund")
+          goal_cents: @goal_cents.to_i.positive? ? @goal_cents : 30_000, goal_name: @goal_name.presence || "Emergency fund",
+          goal_set_on: household.today)
         FundingSource::DEFAULTS.each { |n| household.funding_sources.create!(name: n) }
         household
       end

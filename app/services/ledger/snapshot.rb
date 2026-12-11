@@ -81,6 +81,26 @@ module Ledger
       @ious ||= Ious::Calculator.new(household).call.select { |i| by_id[i.debtor_id] && by_id[i.creditor_id] }
     end
 
+    # Bills (the plan, not money): what this month's due dates still expect out
+    # of each envelope. Occurrences are materialised by the caller
+    # (Bills::Occurrences); this only reads rows that exist.
+    def bills_promised
+      @bills_promised ||= household.bill_occurrences.includes(:bill, payments: :entry)
+        .where(due_on: range.begin.to_date..(range.end.to_date - 1))
+        .reject(&:skipped?)
+        .group_by { |o| o.bill.envelope_id }
+        .transform_values { |os| os.sum(&:remaining_cents) }
+    end
+
+    def promised_cents(envelope) = bills_promised[envelope.id].to_i
+
+    # Unpaid bill occurrences in the next week, for the strip on the table.
+    def bills_due_soon
+      @bills_due_soon ||= household.bill_occurrences.includes(:bill, payments: :entry)
+        .where(due_on: household.today..(household.today + 7)).ordered
+        .select { |o| o.open? && !o.bill.archived? }
+    end
+
     # Money still needed to cover the month's budget (prototype "needs X").
     def need_cents(envelope)
       return 0 if envelope.piggy? || !envelope.budget?

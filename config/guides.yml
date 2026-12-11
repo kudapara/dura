@@ -199,3 +199,25 @@
   summary: 'Envelope IOUs can now be forgiven, in part or in full, with a record of who let it go and an undo.'
   published: 2026-12-03
   faq: []
+
+- slug: savings-goals-with-a-date
+  title: Savings goals with a target and a date
+  seo_title: 'Savings goals with a target and a date | Dura'
+  description: Give any envelope or the piggy a savings goal with a target and an optional date. See what to put in a month to get there, and whether you are ahead or behind.
+  category: Releases
+  summary: 'A savings goal on any envelope or the piggy: progress, the monthly amount to land on the date, and ahead or behind.'
+  published: 2026-12-11
+  faq: []
+
+- slug: monthly-and-yearly-recap
+  title: 'Your month and year in review, ready to share'
+  seo_title: 'Month and year recap | Dura'
+  description: See your month or year on one page, and share it as a picture in Dura's style. Amounts and the household name stay off the card unless you turn them on.
+  category: Releases
+  summary: 'A recap page for every month and year, with a share card that hides amounts by default.'
+  published: 2026-12-11
+  faq:
+  - q: Does the shared picture show how much money I have?
+    a: Not unless you turn it on. The card starts with percentages and counts, such as how much of the month's budget you spent and how many stamps you earned. "Include amounts" adds the dollar figures, and "Include household name" adds your household's name.
+  - q: Can my partner see my private pocket in the recap?
+    a: No. A household's recap only reads the household's own entries. Your private pocket has a separate recap, and its card is only made when you share from inside the pocket.

@@ -8,6 +8,7 @@ class MonthSummariesController < ApplicationController
       Time.current
     end
     @snapshot = Ledger::Snapshot.new(Current.household, at: at)
+    @plan = Planning::Month.new(Current.household, at: at).prepare!
     @envelopes = Current.household.envelopes.where(kind: "envelope")
       .where("archived_at IS NULL OR archived_at >= ?", @snapshot.range.begin).ordered
     @prev = (@snapshot.range.begin - 1.day).strftime("%Y-%m")

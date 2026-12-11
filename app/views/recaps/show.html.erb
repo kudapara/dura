@@ -1,0 +1,103 @@
+<% content_for :title, @summary.month? ? "#{@summary.label} recap" : "#{@summary.label} in review" %>
+<div class="wrap page">
+  <%= back_link "Back to the table", root_path %>
+
+  <h1><%= @summary.month? ? "#{@summary.label} recap" : "#{@summary.label} in review" %></h1>
+  <p class="hint"><%= l(@summary.range.begin.to_date, format: :short) %> to <%= l((@summary.range.end - 1.day).to_date, format: :short) %>.</p>
+
+  <nav class="pager" aria-label="Periods">
+    <%= link_to safe_join([ icon("arrow-left"), "Previous" ]), recap_path(@summary.prev_param) %>
+    <% if (next_param = @summary.next_param) %>
+      <%= link_to safe_join([ "Next", icon("arrow-right") ]), recap_path(next_param) %>
+    <% end %>
+  </nav>
+
+  <div class="chips recap-tabs">
+    <%= link_to "Month", recap_path(month: @summary.month? ? @summary.short_label : Time.current.strftime("%Y-%m")), class: "chip #{"on" if @summary.month?}" %>
+    <%= link_to "Year", recap_path(year: @summary.year), class: "chip #{"on" if @summary.year?}" %>
+  </div>
+
+  <% if @summary.empty? %>
+    <div class="card">
+      <p class="hint">Nothing recorded in this period yet. Make an entry and the recap fills itself.</p>
+    </div>
+  <% end %>
+
+  <div class="card">
+    <h2>Money</h2>
+    <div class="kv"><span>Came in</span><b><%= money(@summary.cash_in_cents) %></b></div>
+    <div class="kv"><span>Spent</span><b><%= money(@summary.spent_cents) %></b></div>
+    <div class="kv"><span>Saved to the piggy</span><b><%= money(@summary.saved_cents) %></b></div>
+    <div class="kv"><span>Exchange cost</span><b><%= money(@summary.exchange_cents) %></b></div>
+    <% if @summary.forgiven_cents.positive? %>
+      <div class="kv"><span>Forgiven between envelopes</span><b><%= money(@summary.forgiven_cents) %></b></div>
+    <% end %>
+  </div>
+
+  <% if @summary.top_envelopes.any? %>
+    <div class="card">
+      <h2>Where it went</h2>
+      <ul class="recap-bars">
+        <% @summary.top_envelopes.each do |top| %>
+          <li>
+            <div class="recap-bar-head">
+              <span><%= top.envelope.label %></span>
+              <b><%= money(top.spent_cents) %> · <%= top.share_pct %>%</b>
+            </div>
+            <div class="meter"><i style="width:<%= [ top.share_pct, 100 ].min %>%"></i></div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="card">
+    <h2>Stamps earned</h2>
+    <% if @summary.stamps.any? %>
+      <ul class="stampgrid">
+        <% @summary.stamps.each_with_index do |stamp, i| %>
+          <li class="stamp got" style="--r:<%= [ -2.5, 1.5, -1, 2, -1.5, 1 ][i % 6] %>deg">
+            <span class="stamp-in">
+              <span class="e" aria-hidden="true"><%= stamp.emoji %></span>
+              <span class="nm"><%= stamp.name %></span>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="hint">No new stamps this <%= @summary.month? ? "month" : "year" %>.</p>
+    <% end %>
+  </div>
+
+  <div class="card">
+    <div class="kv"><span>Best streak</span><b><%= pluralize(@summary.best_streak, "day") %></b></div>
+    <div class="kv"><span>Entries recorded</span><b><%= @summary.entries_count %></b></div>
+    <% if @summary.piggy %>
+      <div class="kv"><span>Piggy progress</span><b><%= (100 * @summary.piggy_pct).round %>% of <%= money(@summary.piggy_goal_cents) %></b></div>
+    <% end %>
+  </div>
+
+  <div class="card recap-share"
+       data-controller="recap"
+       data-recap-card-value="<%= json_escape(@summary.card.to_json) %>"
+       data-recap-card-url-value="<%= card_recap_path(@summary.param) %>"
+       data-recap-period-value="<%= @summary.short_label %>">
+    <h2>Share it</h2>
+    <p class="hint">The card starts with percentages and counts. Amounts and the household name stay off unless you turn them on here.</p>
+
+    <div class="chips" role="radiogroup" aria-label="Card shape">
+      <label class="chip"><input type="radio" name="recap-size" value="story" data-action="recap#sizeChanged" checked> Story</label>
+      <label class="chip"><input type="radio" name="recap-size" value="square" data-action="recap#sizeChanged"> Square</label>
+    </div>
+    <div class="chips">
+      <label class="chip"><input type="checkbox" data-recap-target="amounts" data-action="recap#toggle"> Include amounts</label>
+      <label class="chip"><input type="checkbox" data-recap-target="name" data-action="recap#toggle"> Include household name</label>
+    </div>
+
+    <canvas class="recap-canvas" data-recap-target="canvas" width="1080" height="1920"
+      aria-label="Preview of the share card"></canvas>
+
+    <button type="button" class="btn full" data-action="recap#share">Share the card</button>
+    <p class="hint" data-recap-target="status" role="status" aria-live="polite"></p>
+  </div>
+</div>

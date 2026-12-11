@@ -40,13 +40,15 @@
           <% if need.positive? %><br><span class="need">needs <%= money(need) %> to cover the month</span><% end %></label>
         <%= text_field_tag "cash_in[splits][#{envelope.id}]", @values.dig(:splits, envelope.id.to_s), id: "split_#{envelope.id}",
               class: "inp", inputmode: "decimal", placeholder: "0", autocomplete: "off",
-              data: { cash_in_target: "split", need: need, piggy: envelope.piggy? } %>
+              data: { cash_in_target: "split", need: need, piggy: envelope.piggy?, envelope: envelope.id } %>
       </div>
     <% end %>
     <div class="row mt-sm">
       <button type="button" class="btn" data-action="cash-in#fill">Fill to budget</button>
       <button type="button" class="btn" data-action="cash-in#rest">Rest to piggy</button>
+      <button type="button" class="btn" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>">Payday plan</button>
     </div>
+    <p class="note" data-cash-in-target="payday" aria-live="polite"></p>
     <p class="note" data-cash-in-target="left" aria-live="polite"></p>
     <%= form_error @error %>
     <button type="submit" class="btn pri full" data-cash-in-target="submit" disabled>Stuff the envelopes</button>

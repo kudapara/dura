@@ -6,6 +6,22 @@
   </div>
   <label class="f" for="envelope_monthly_budget">Monthly budget</label>
   <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{Current.household.currency_symbol}0" %>
+  <fieldset class="bare">
+    <legend class="f">Savings goal (optional)</legend>
+    <label class="f" for="envelope_goal_name">Saving for</label>
+    <%= text_field_tag "envelope[goal_name]", envelope.goal_name, id: "envelope_goal_name", class: "inp", maxlength: 60, placeholder: "e.g. School fees" %>
+    <div class="row">
+      <div>
+        <label class="f" for="envelope_goal">Target</label>
+        <%= money_input "envelope[goal]", Money.to_input(envelope.goal_cents), id: "envelope_goal" %>
+      </div>
+      <div>
+        <label class="f" for="envelope_goal_due_on">By (optional)</label>
+        <%= date_field_tag "envelope[goal_due_on]", envelope.goal_due_on, id: "envelope_goal_due_on", class: "inp" %>
+      </div>
+    </div>
+    <p class="note">Leave the target empty for no goal. Changing it resets the 25/50/75/100% milestones.</p>
+  </fieldset>
   <% groups = Current.household.envelope_groups.ordered %>
   <% if groups.any? && !envelope.piggy? %>
     <%= f.label :envelope_group_id, "Group", class: "f" %>

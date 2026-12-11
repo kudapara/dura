@@ -55,6 +55,28 @@ class TenancyTest < ActionDispatch::IntegrationTest
     assert_not @their_entry.reload.voided?
   end
 
+  test "cannot read or receive another household's expected income" do
+    their_income = @theirs.expected_incomes.create!(name: "Their salary", amount_cents: 9_000,
+      expected_on: Date.new(2026, 12, 25), repeat: "none",
+      funding_source: @theirs.funding_sources.first, created_by: owner_of(@theirs))
+    ExpectedIncomes::Occurrences.ensure_for(@theirs, from: Date.new(2026, 12, 25), to: Date.new(2026, 12, 25))
+    occurrence = their_income.occurrences.first
+
+    [ expected_income_path(their_income), edit_expected_income_path(their_income) ].each do |path|
+      get path
+      assert_response :not_found, "#{path} leaked"
+    end
+    post archive_expected_income_path(their_income)
+    assert_response :not_found
+    post receive_expected_income_occurrence_path(their_income, occurrence), params: { entry_id: @their_entry.id }
+    assert_response :not_found
+    assert_not occurrence.reload.received?
+
+    get expected_incomes_path
+    assert_response :success
+    assert_no_match "Their salary", response.body
+  end
+
   test "cannot switch into, update or delete a household you don't belong to" do
     post switch_household_path(@theirs)
     assert_response :not_found

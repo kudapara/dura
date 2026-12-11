@@ -28,6 +28,11 @@ production:
     class: Mukando::PurgeInvitesJob
     queue: default
     schedule: every hour at minute 50
+  # Bill reminders: each person's own time of day, read in the household's zone.
+  bill_reminders:
+    class: BillReminderSchedulerJob
+    queue: default
+    schedule: every 5 minutes
 
 development:
   ledger_verify:

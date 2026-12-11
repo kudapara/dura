@@ -27,8 +27,10 @@ dura entries --envelope groceries --month 2026-10
 dura edit 18 --amount 70.50                   # a spend: new entry id
 dura edit 22 --note "Uniform top-up"          # a move's note: same id
 dura undo 22
-dura month 2026-09</code></pre>
-<p>Also: <code>envelopes</code>, <code>envelopes add Pharmacy --budget 40 --emoji 💊</code>, <code>envelopes edit pharm --budget 45</code>, <code>envelopes archive pharmacy</code>, <code>envelopes order gas groceries transport airtime</code> (the whole list, top to bottom; everyone in the household sees the same order), <code>groups</code>, <code>groups add Bills</code>, <code>groups order bills kids fun</code>, <code>groups delete bills</code> (its envelopes become ungrouped, never archived), <code>envelopes edit rent --group bills</code> or <code>--no-group</code>, <code>envelope transport</code>, <code>ious</code>, <code>sources</code>, <code>members</code>, <code>tokens</code>, <code>logout --revoke</code>, and <code>dura api GET /households</code> for anything else. <code>dura help spend</code> shows a command's options.</p>
+dura month 2026-09
+dura recap 2026-09                  # the month in review: came in, spent, saved, stamps
+dura recap --year 2026             # the whole year</code></pre>
+<p>Also: <code>envelopes</code>, <code>envelopes add Pharmacy --budget 40 --emoji 💊</code>, <code>envelopes edit pharm --budget 45</code>, <code>envelopes archive pharmacy</code>, <code>envelopes order gas groceries transport airtime</code> (the whole list, top to bottom; everyone in the household sees the same order), <code>groups</code>, <code>groups add Bills</code>, <code>groups order bills kids fun</code>, <code>groups delete bills</code> (its envelopes become ungrouped, never archived), <code>envelopes edit rent --group bills</code> or <code>--no-group</code>, <code>envelopes edit school --goal 500 --goal-name "School fees" --goal-due 2027-01-15</code> (a savings goal on any envelope, the piggy included; <code>--no-goal</code> clears it), <code>envelope transport</code>, <code>ious</code>, <code>sources</code>, <code>members</code>, <code>tokens</code>, <code>logout --revoke</code>, and <code>dura api GET /households</code> for anything else. <code>dura help spend</code> shows a command's options.</p>
 
 <h2 id="loans">Loans from the piggy</h2>
 <pre><code>dura loans ask 2000 --months 12 New phone            # a personal loan: lands in your private pocket
@@ -46,6 +48,43 @@ dura loans skip phone
 dura loans reschedule phone 6 --start 2026-12-01
 dura loans forgive phone 200 --note "Birthday"</code></pre>
 <p>A loan is its id or a unique part of its purpose. Nothing leaves the piggy until someone else approves, and you can borrow up to what the piggy holds in cash. The total is fixed when you ask: skipping or a new plan never adds to it. <code>dura table</code> shows what's lent out and which repayments are due; <code>dura undo</code> on a repayment's entry reopens it.</p>
+
+<h2 id="bills">Bills</h2>
+<pre><code>dura bills                                          # this month: committed, paid, still due
+dura bills add Rent 800 --due 2026-12-01 --envelope rent --repeat monthly
+dura bills add "School fees" 120 --due 2026-12-05 --envelope school --note "Term 3"
+dura bills pay rent                                 # pays the oldest due date; records a spend
+dura bills pay rent 200                             # part payment
+dura bills skip rent                                # not this time
+dura bills unskip rent
+dura bills match rent 41                            # link a spend you already recorded
+dura bills edit rent --amount 850 --due 2027-01-01  # the plan; future due dates follow
+dura bills archive rent                             # its history stays
+dura bill rent                                      # the plan and every due date</code></pre>
+<p>A bill is a plan, not money: nothing leaves an envelope until you pay it, and paying records an ordinary spend from the bill's envelope (undo the spend and the due date reopens). A bill is its id or a unique part of its name; a due date can be picked by its own id as <code>dura bills</code> lists it.</p>
+
+<h2 id="expected-income">Expected income</h2>
+<pre><code>dura income                                         # expected incomes, open pay dates, this month's plan
+dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly
+dura income add "Client payment" 300 --on 2026-12-18 --note "Invoice 42"
+dura income edit salary --amount 1300 --on 2026-12-24
+dura income received 12 --entry 41                   # link the cash-in that arrived (nothing moves)
+dura income plan --month 2026-12                  # expected, received, bills still due, left after commitments
+dura income payday 200                              # suggested split: bills first, then budgets, rest to piggy
+dura income archive salary                          # its history stays</code></pre>
+<p>Expected income is a plan, like bills: the cash-in moves the money, and a cash-in marks a pay date received only when exactly one fits (same source, within 14 days) or when you link it. <code>plan</code> is a plan figure, never a balance; <code>payday</code> only suggests, and the cash-in form is what records a split.</p>
+
+<h2 id="reminders">Bill reminders and the calendar feed</h2>
+<pre><code>dura reminders                                      # on/off, how early, time of day, push devices
+dura reminders on                                   # or off (email and push together)
+dura reminders days 5                               # the first nudge, 1-14 days before
+dura reminders time 07:30                           # read in each household's own time zone
+dura reminders test                                 # one email and one push now
+dura calendar                                       # the private .ics URL
+dura calendar amounts on                            # put amounts in the events (off by default)
+dura calendar rotate                                # a new URL; the old one stops working
+dura calendar revoke                                # stop the feed for good</code></pre>
+<p>Reminders are your own settings and follow you across households. The calendar URL is private to one household: treat it like a password. Titles carry the bill name; amounts are only in it when you turn them on.</p>
 
 <h2 id="mukando">Savings groups (mukando)</h2>
 <pre><code>dura mukando                                        # your groups, the cycle, the pool

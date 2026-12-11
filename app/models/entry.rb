@@ -13,6 +13,7 @@ class Entry < ApplicationRecord
   has_one :reversal, class_name: "Entry", foreign_key: :reversed_entry_id
   has_many :postings, dependent: :delete_all, inverse_of: :entry
   has_one :cash_in, dependent: :delete
+  has_one :received_expected_income, class_name: "ExpectedIncomeOccurrence", foreign_key: :received_entry_id, dependent: :nullify
   has_one :spend, dependent: :delete
   has_one :write_off, dependent: :delete
   has_one :cash_count

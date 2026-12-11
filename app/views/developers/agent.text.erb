@@ -41,6 +41,8 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | Pay a member their allowance (cash lands in their private pocket) | `dura allowance kuda 25 --from fun` | `POST /households/:id/allowances {member_id, amount, envelope_id}` |
 | Put the envelopes in a new order (same for everyone; list them all, not the piggy) | `dura envelopes order gas groceries transport airtime` | `PUT /households/:id/envelopes/order {envelope_ids}` (`409 arrangement_stale`: re-read and retry) |
 | Group envelopes into named sections (same for everyone) | `dura groups add Bills`, then `dura envelopes edit rent --group bills` | `POST /households/:id/envelope_groups {name}`, then `PATCH /households/:id/envelopes/:eid {group_id}` |
+| A savings goal on an envelope (one per envelope, the piggy included) | `dura envelopes edit school --goal 500 --goal-name "School fees" --goal-due 2027-01-15` | `PATCH /households/:id/envelopes/:eid {goal, goal_name, goal_due_on}` (`goal: 0` clears it) |
+| Contribute to a goal | an ordinary move into the envelope: `dura move groceries school 50` | `POST /households/:id/moves {from_envelope_id, to_envelope_id, amount}` |
 | Reorder groups, or delete one (its envelopes stay, ungrouped) | `dura groups order bills kids fun`, `dura groups delete bills` | `PUT /households/:id/envelope_groups/order {groups, ungrouped_envelope_ids}`, `DELETE /households/:id/envelope_groups/:gid` |
 | Ask to borrow from the piggy (another member must approve) | `dura loans ask 2000 --months 12 Phone` (`--joint --into groceries` for the household) | `POST /households/:id/loans {kind, amount, months, purpose}` |
 | Approve, decline or cancel a loan request | `dura loans approve phone` | `POST /households/:id/loans/:lid/approve` (`/decline`, `/cancel`) |
@@ -48,6 +50,13 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | Skip a month, new plan, forgive | `dura loans skip phone`, `dura loans reschedule phone 6`, `dura loans forgive phone 200` | `POST /households/:id/loans/:lid/skip` (`/reschedule {months}`, `/forgive {amount}`) |
 | Undo anything | `dura undo 22` | `POST /households/:id/entries/22/reverse` |
 | A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
+| A bill (what you've committed to pay, with a due date) | `dura bills add Rent 800 --due 2026-12-01 --envelope rent --repeat monthly` | `POST /households/:id/bills {name, amount, envelope_id, due_on, repeat}` |
+| Pay a bill's due date (records a normal spend) | `dura bills pay rent`, part: `dura bills pay rent 200` | `POST /households/:id/bills/:bid/occurrences/:oid/pay {amount}` |
+| Expected income (money you know is coming) | `dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly` | `POST /households/:id/expected_incomes {name, amount, funding_source_id, expected_on, repeat}` |
+| Mark a pay date received by a cash-in | `dura income received 12 --entry 41` | `POST /households/:id/expected_incomes/:iid/occurrences/:oid/receive {entry_id}` |
+| The month plan, or a suggested payday split | `dura income plan`, `dura income payday 200` | `GET /households/:id/plan`, `GET /households/:id/payday_plan?cash=200` |
+| Turn bill nudges on or off, or set how early | `dura reminders off`, `dura reminders days 5`, `dura reminders time 07:30` | `PATCH /reminder_settings {enabled, days_before, at}` |
+| The private calendar feed of bill due dates | `dura calendar`, `dura calendar rotate`, `dura calendar revoke` | `GET /households/:id/calendar_feed`, `POST .../rotate`, `POST .../revoke` |
 
 ## House rules
 
@@ -63,9 +72,12 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 ## Reading
 
 - `dura --json entries --envelope groceries --month 2026-10` lists activity (API: `GET /households/:id/entries`, filters `envelope_id`, `kind`, `month`, `since`, `until`, `page`, `per_page`).
-- `dura --json month 2026-09` gives budget vs spent per envelope.
+- `dura --json month 2026-09` gives budget vs spent per envelope; `dura --json recap 2026-09` (or `--year 2026`) is the period in review: money in, spent, saved, top envelopes, stamps earned and the best streak (`GET /households/:id/recap?month=...` or `?year=...`).
 - `dura --json ious` shows which envelope owes which.
 - `dura --json loans` lists loans from the piggy (`GET /households/:id/loans`); `dura --json loan phone` has the plan and history.
+- `dura --json bills` gives this month's committed, paid and still due, and every due date grouped (`GET /households/:id/bills`). A bill is a plan: paying a due date records a spend, and nothing moves otherwise.
+- `dura --json income` lists expected incomes and open pay dates; `dura --json income plan` gives this month's expected income, bills still due and what is left after commitments (`GET /households/:id/plan`). That figure is a plan, not a balance: say so. A payday split (`GET /households/:id/payday_plan?cash=...`) is only a suggestion.
+- `dura --json reminders` gives the person's reminder settings (`GET /reminder_settings`); the calendar feed URL is `dura --json calendar` (`GET /households/:id/calendar_feed`). That URL is a credential: only show it when the person asks for it, and never paste it into a shared place.
 
 ## Savings groups (mukando)
 

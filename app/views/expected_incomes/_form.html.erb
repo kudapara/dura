@@ -1,0 +1,34 @@
+<%= sheet(title: @income.new_record? ? "Add expected income" : "Edit #{@income.name}") do %>
+  <p class="hint">Money you know is coming. Nothing moves until the cash-in is recorded.</p>
+  <%= form_with model: @income, data: { turbo_frame: "_top" } do |f| %>
+    <label class="f" for="expected_income_name">What is it?</label>
+    <%= f.text_field :name, id: "expected_income_name", class: "inp", maxlength: ExpectedIncome::NAME_LENGTH, required: true,
+          placeholder: "Salary, client payment, rent…" %>
+
+    <label class="f" for="expected_income_amount">How much?</label>
+    <%= f.text_field :amount, id: "expected_income_amount", class: "inp money", inputmode: "decimal", autocomplete: "off",
+          required: true, placeholder: "#{Current.household.currency_symbol}0" %>
+
+    <label class="f" for="expected_income_funding_source_id">Where does it come from?</label>
+    <%= f.select :funding_source_id, @sources.map { |s| [ s.name, s.id ] },
+          { include_blank: "Pick a source" }, id: "expected_income_funding_source_id", class: "inp" %>
+
+    <div class="row">
+      <div>
+        <label class="f" for="expected_income_expected_on">First expected date</label>
+        <%= f.date_field :expected_on, id: "expected_income_expected_on", class: "inp", required: true %>
+      </div>
+      <div>
+        <label class="f" for="expected_income_repeat">Repeats</label>
+        <%= f.select :repeat, RepeatSchedule::REPEATS.map { |r| [ bill_repeat_label(r), r ] }, {}, id: "expected_income_repeat", class: "inp" %>
+      </div>
+    </div>
+    <p class="small">Monthly and yearly keep the day you pick: the 31st becomes the 28th in February and the 31st again in March.</p>
+
+    <label class="f" for="expected_income_note">Note (optional)</label>
+    <%= f.text_area :note, id: "expected_income_note", class: "inp", rows: 2, maxlength: 1000, placeholder: "Who pays it, what it's for…" %>
+
+    <%= form_error @income.errors.full_messages.to_sentence.presence %>
+    <button type="submit" class="btn pri full"><%= @income.new_record? ? "Add it" : "Save" %></button>
+  <% end %>
+<% end %>

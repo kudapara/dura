@@ -7,7 +7,7 @@ import { sfx } from "controllers/sound_controller"
 // "Repay piggy" rows (piggy loans, N3) are splits too: they come first in
 // the form, so Fill to budget covers them first; x removes one for this time.
 export default class extends Controller {
-  static targets = [ "electronic", "cash", "fx", "split", "left", "submit" ]
+  static targets = [ "electronic", "cash", "fx", "split", "left", "payday", "submit" ]
 
   connect() { this.update() }
 
@@ -45,6 +45,29 @@ export default class extends Controller {
     input.dataset.need = 0
     row.hidden = true
     this.update()
+  }
+
+  // Payday plan: ask the server for the suggested split (bills due before the
+  // next payday, then budget shortfalls, rest to the piggy) and fill the
+  // envelope inputs. It only suggests: nothing is recorded until the form is
+  // submitted.
+  async payday(event) {
+    event.preventDefault()
+    const cash = this.cash()
+    if (!(cash > 0)) { this.paydayTarget.textContent = "Enter the cash you have first."; return }
+    const url = new URL(event.currentTarget.dataset.paydayUrl, window.location.origin)
+    url.searchParams.set("cash", (cash / 100).toFixed(2))
+    const data = await (await fetch(url, { headers: { Accept: "application/json" } })).json()
+    if (!data.lines) { this.paydayTarget.textContent = data.error || "No plan yet."; return }
+    const byEnvelope = new Map(data.lines.map(l => [ String(l.envelope_id), l.amount_cents ]))
+    this.splitTargets.forEach(input => {
+      const id = input.dataset.envelope
+      if (!id) return
+      input.value = toInput(byEnvelope.get(String(id)) || 0)
+    })
+    this.paydayTarget.textContent = `Suggested for payday ${data.payday_on}: ` +
+      (data.lines.length ? data.lines.map(l => `${l.name} ${format(l.amount_cents)}`).join(", ") : "nothing to plan")
+    this.update(); sfx("tick")
   }
 
   rest(event) {

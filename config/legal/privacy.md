@@ -1,10 +1,10 @@
 # Dura Privacy Notice
 
-Version 1.2. Last updated {D Month 2026}.
+Version 1.3. Last updated {D Month 2026}.
 
 Dura is run by **Kudapara Pty Ltd**, a company registered in South Africa (registration number 2021/1861529/07), 21 Aquila Roos Street, Sandton, Johannesburg, 2191, South Africa ("we", "us"). We decide how your information in Dura is used. Contact our privacy lead at privacy@muchiround.com, or write to the address above. This notice explains what Dura collects, why, who sees it, and your rights.
 
-**What changed in version 1.2:** we added savings groups (mukando) (sections 1, 2, 3, 4, 5, 6, 7 and 8, and a new section 6A). Nothing else changed. Version 1.1 added loans from your household piggy.
+**What changed in version 1.3:** we added bills with due dates, bill reminders by email and on your phone, a private calendar link, expected income, savings goals with a date, and the month and year recap (sections 1, 2, 4, 6, 7, 8 and 10). Nothing else changed. Version 1.2 added savings groups (mukando). Version 1.1 added loans from your household piggy.
 
 ## 1. The short version
 
@@ -13,6 +13,7 @@ Dura is run by **Kudapara Pty Ltd**, a company registered in South Africa (regis
 - **Your household sees your shared records. Only you see your private pocket.** If you borrow from your household's piggy, your household sees the loan and your repayments, but still not your pocket. We do not sell your information, and we do not use it for advertising.
 - **A savings group (mukando) has its own book.** If you join one, its members see the group's records about you by your first name: what you pay in, what you receive, borrow and repay, your payout turn, and any of the group's money you hold. They never see your email address, your households or your private pocket. **Dura never sends group records to AI,** but members can read the group's book with tools they choose (section 6A).
 - **The AI coach and receipt reading are optional and send records to AI companies outside Zimbabwe and South Africa.** You use them only if you turn AI on yourself. **But if any one member of your household turns AI on, the household's weekly check-in and emailed receipts are read by AI, and that includes your entries.** Settings shows you who has turned it on.
+- **Reminders and calendar links are yours to control.** Bill reminders come by email, and on your phone only if you allow notifications. The service that delivers a notification cannot read it. A calendar link you create works like a password: anyone who has it can read that household's bills.
 
 ## 2. What we collect
 
@@ -25,6 +26,9 @@ Dura is run by **Kudapara Pty Ltd**, a company registered in South Africa (regis
 - **Receipts.** Photos, screenshots, PDFs and receipt emails you add or forward to your private receipt address, and the lines, shop, date and total read from them. Receipt emails without an attachment are stored encrypted.
 - **The coach.** The questions you ask it, its answers, and the weekly check-ins it writes for your household.
 - **Your settings.** Things like sounds, table layout, whether you have seen the tour, and whether you want the weekly email.
+- **Bills and plans.** The bills you record: name, amount, due date, how often it repeats, the envelope it is paid from, a note if you write one, and who made it. The due dates Dura works out from them, the payments you match to a due date, expected income and the dates you expect it, savings goals and their dates, and the month and year recaps made from these records.
+- **Bill reminders.** Your reminder settings (whether to remind you, how many days before, and the time of day), a log of each reminder sent to you (the bill, whether by email or phone, and when), and, if you allow notifications on a device, that device's push address, the keys Dura uses to encrypt a message to it, and your browser type. The push service delivers the message but cannot read it; it sees that a message was sent to that device and when. A notification shows on your device's screen, where someone near you may see it.
+- **Your calendar link.** One private calendar link for each household you belong to, if you make one, and whether amounts are shown in it. The link is a credential: it is kept as a token on your membership, and anyone who opens it can read that household's bills.
 - **Your agreement.** When you agreed to these terms and to this notice, and to join any savings group, which versions, and the IP address you agreed from.
 
 ## 3. Sensitive information and your agreement
@@ -45,6 +49,8 @@ You can **withdraw your agreement at any time, free of charge,** in Settings or 
 | Sign you in and keep your account safe, limit abuse, stop break-in attempts | Account, sign-in records | Our agreement with you, and our legitimate interest in keeping Dura secure |
 | The AI coach, weekly check-ins and receipt reading | The records described in section 5 | Your separate agreement to AI features (section 5). For a household's weekly check-in and emailed receipts, the agreement of the household member who turned AI on (section 5) |
 | The weekly email (on unless you switch it off) | Name, email, your household's summary and check-in | Our agreement with you. Every weekly email has a one-click unsubscribe link |
+| Bill reminders by email, and by push if you allow it (the email is on unless you switch it off) | Name, email address, bills and due dates, reminder settings, device push details | Our agreement with you. You can switch reminders off in Settings, and every reminder email has a one-click unsubscribe. Push is sent only if you allow notifications on that device |
+| A private calendar of bill due dates, if you ask for one | Bill names, due dates, and amounts only if you turn them on | Your request: the link is a credential you create, and you can replace or stop it in Settings |
 | News about Dura (now and then) | Name, email | Our legitimate interest in telling customers about the product they use. Every email has a link to stop them |
 | Check that the books add up (a nightly check) | Money records | Our agreement with you |
 | Answer your questions and complaints, and meet our legal duties | What you send us, and what we need to answer | Our agreement with you and our legal obligations |
@@ -72,10 +78,14 @@ These features are optional, and you can turn AI on or off for yourself at any t
 - **Loans from the piggy.** Every member of the household sees every loan from its piggy: who asked for it, who approved, declined or cancelled it and any note they added, the amount, the interest rate, the repayment plan, and every repayment, skipped month, new schedule and amount forgiven, with who did it and when. **For a personal loan, the money goes into the borrower's private pocket and is repaid from it. The other members see the loan and each repayment (for example "Rudo repaid $50, Phone, 4 of 12"), but never the pocket's balance or anything else in it.**
 - **Members of a savings group** see the group's book: every member's contributions, payouts, loans from the pool, repayments, payout turn and share-out, where the group's money is kept and who holds it, and who recorded and confirmed each entry. They see members by first name. **They never see your email address, your households' records or your private pocket.** While an invitation is waiting, only the keeper who sent it sees the email address it went to.
 - **Tools you connect with an API token** see what your account can see, until you revoke the token.
+- **Anyone with your calendar link.** It is a credential: a calendar app, and anyone you send it to, can read that household's bills, and the amounts if you turned them on, until you make a new link or stop the feed.
 - **Our service providers**, which handle information only on our instructions:
   - **Hetzner** hosts our servers, database, file storage and email server in Finland.
   - **OpenRouter and the AI model providers** in section 5, for the coach and receipt reading only.
   - **Muchiround Visa**, which we also run, if you sign in with it. Your Dura records are not sent to Visa or to any other Muchiround app.
+  - **Your browser's push service** (for example Google's, Mozilla's or Apple's), which delivers notifications to your device. A message is encrypted to your device, so it cannot read it, but it sees the device's address and when a message was sent.
+  - **Your calendar provider** (for example Google Calendar or Apple Calendar), which keeps the copy of the feed you add to it.
+- **A recap you share** leaves Dura as a picture only when you share it; amounts and your household's name are off unless you turn them on.
 - **Authorities**, only where the law requires it, or to protect someone's safety or our legal rights.
 
 ## 6A. Savings groups (mukando)
@@ -94,15 +104,19 @@ A savings group has its own book, kept apart from every household. Dura keeps th
 
 **Dura's servers are in Finland, in the European Union.** The AI providers in section 5 may process requests in other countries, including the United States. **If you are in Zimbabwe or South Africa, your information is therefore transferred outside your country.** If you are in a savings group with members who live outside Zimbabwe, they see the group's records about you from where they are (section 6A). We do this to provide the service you asked for and with your agreement (sections 3 and 5). We choose providers that protect information to a standard similar to the law where you live.
 
+**Push notifications and calendar links can leave your country too.** The push service your browser uses, and the calendar app you add a link to, may process your information outside Zimbabwe and South Africa. A push message is encrypted to your device. A calendar link is read by the calendar app you give it to.
+
 ## 8. How long we keep it
 
 | Information | How long |
 |---|---|
-| Household records (including loans from the piggy), receipts and coach check-ins | While the household exists. When its owner deletes it, its records and files are deleted at once. Backup copies are overwritten within 14 days. |
+| Household records (including loans from the piggy, bills, expected income and goal dates), receipts and coach check-ins | While the household exists. When its owner deletes it, its records and files are deleted at once. Backup copies are overwritten within 14 days. |
 | Your private pocket | While your account is open |
 | Coach conversations | We keep your 20 most recent messages in each household and delete older ones as you go |
 | Raw receipt emails | Deleted 30 days after they arrive. What was read from them stays with the receipt. |
 | Sign-in records | Until you sign out of that device or revoke that token |
+| Bill reminders and push subscriptions | A push subscription stays until you turn notifications off on that device, sign out, the browser drops it or your account closes. A log of reminders sent stays with the bill and is deleted with it or its household. |
+| Your calendar link | While you are a member of the household and the feed is not stopped. It stops working when you make a new link, stop the feed, or leave the household. |
 | Invitations | The invitee's email address stays with the invitation after it is accepted or expires (it expires after 7 days) |
 | Savings-group records | While the group exists. A member's past entries stay with the group after they leave, withdraw their agreement or close their account, under "Former member" and a number once their cycle has closed (section 6A) |
 | Savings-group invitations | Deleted when accepted or declined, or 30 days after they were sent |
@@ -111,11 +125,11 @@ A savings group has its own book, kept apart from every household. Dura keeps th
 
 ## 9. Keeping it safe
 
-Dura uses HTTPS everywhere. Passwords are stored only in scrambled form, notes and receipt emails are stored encrypted, receipt files are kept in private storage and opened only through links that expire after 5 minutes, and each household's and each savings group's records are kept apart from every other household's and group's. If a breach puts your information at risk, we will tell the regulator and, where the risk is high, tell you, as the law requires.
+Dura uses HTTPS everywhere. Passwords are stored only in scrambled form, notes and receipt emails are stored encrypted, receipt files are kept in private storage and opened only through links that expire after 5 minutes, and each household's and each savings group's records are kept apart from every other household's and group's. If a breach puts your information at risk, we will tell the regulator and, where the risk is high, tell you, as the law requires. Push messages are encrypted to your device. A calendar link is the one thing you must guard like a password: anyone with it can read the bills it covers.
 
 ## 10. Your rights
 
-You can ask us what we hold about you and get a copy, and ask us to correct it, delete it, or stop using it. You can also object to how we use it and withdraw your agreement (section 3). You can export your household's records yourself in Settings, and switch off the weekly email and your own AI setting yourself. For anything else, write to **privacy@muchiround.com**. We will reply within 30 days and may need to confirm your identity first.
+You can ask us what we hold about you and get a copy, and ask us to correct it, delete it, or stop using it. You can also object to how we use it and withdraw your agreement (section 3). You can export your household's records yourself in Settings, and switch off the weekly email and your own AI setting yourself. You can switch bill reminders off, turn notifications off on a device, make a new calendar link or stop the feed yourself in Settings. For anything else, write to **privacy@muchiround.com**. We will reply within 30 days and may need to confirm your identity first.
 
 If you are not happy with our answer, you can complain to:
 - in Zimbabwe: POTRAZ, the Data Protection Authority;

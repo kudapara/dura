@@ -26,5 +26,9 @@ Rails.application.config.filter_parameters += [
   :charge, /\Alabel\z/i,
 
   # Stored API responses replay whole entries, notes included (F-2).
-  :response_body
+  :response_body,
+
+  # Web push: the endpoint is a capability URL for one device, and its keys
+  # are that device's secret half of the encryption.
+  :endpoint, :p256dh, :auth
 ]

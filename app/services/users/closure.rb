@@ -57,7 +57,9 @@ module Users
       [ "Loan", :requested_by_id ],
       [ "Loan", :borrower_id ],
       [ "Loan", :decided_by_id ],
-      [ "LoanEvent", :actor_id ]
+      [ "LoanEvent", :actor_id ],
+      [ "Bill", :created_by_id ],
+      [ "ExpectedIncome", :created_by_id ]
     ].freeze
 
     # An owner asked to close while a shared household still needs them.

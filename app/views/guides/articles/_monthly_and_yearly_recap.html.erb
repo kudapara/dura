@@ -1,0 +1,36 @@
+<%# Release note. Facts from this PR's code. The FAQ below mirrors config/guides.yml. %>
+<p>Dura can now put your month, or your whole year, on one page you can send to your partner or post: what came in, what you spent, what went to the piggy, where the money went, the stamps you earned and your best streak.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>A recap for every month and every year.</strong> Page back and forward with Previous and Next, or switch between Month and Year.</li>
+<li><strong>A share card in Dura's own style.</strong> Story (1080 × 1920) or square (1080 × 1080), made as a PNG. On a phone it opens the normal share sheet; anywhere else it downloads the picture.</li>
+<li><strong>Private by default.</strong> The card shows percentages and counts, not amounts. Turn on "Include amounts" only if you want the dollars on it, and "Include household name" only if you want the name. Nothing from your private pocket ever appears on a household's card.</li>
+<li><strong>On the API and the CLI too.</strong> <code>GET /households/:id/recap?month=2026-09</code> (or <code>?year=2026</code>), and <code>dura recap 2026-09</code> or <code>dura recap --year 2026</code>.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Settings and tap "Month summary", then "Share this month's recap" (or go straight to <code>/recap</code>).</li>
+<li>Pick Month or Year, and page to the period you want.</li>
+<li>Choose Story or Square, then "Share the card". On a phone, pick where to send it; in a browser, the PNG downloads.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>The recap reads the same entries as the table and the month summary, so its figures match them to the cent.</li>
+<li>Your private pocket has its own recap. A household's recap never includes it, and the pocket's card is only made when you share from inside the pocket.</li>
+<li>The card never carries amounts or the household's name unless you turn them on, and it never carries notes.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/make-budgeting-fun">How to make budgeting fun</a>: every stamp and how to earn it.</li>
+<li><a href="/guides/dura-for-developers-and-ai-agents">Dura for developers and AI agents</a>: the API and the CLI.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Does the shared picture show how much money I have?</h3>
+<p>Not unless you turn it on. The card starts with percentages and counts, such as how much of the month's budget you spent and how many stamps you earned. "Include amounts" adds the dollar figures, and "Include household name" adds your household's name.</p>
+<h3>Can my partner see my private pocket in the recap?</h3>
+<p>No. A household's recap only reads the household's own entries. Your private pocket has a separate recap, and its card is only made when you share from inside the pocket.</p>

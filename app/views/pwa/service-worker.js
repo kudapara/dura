@@ -11,7 +11,7 @@
 // It also receives receipts shared from other apps (Web Share Target): the
 // shared file is parked in a cache, and the scan page picks it up and uploads
 // it with the signed-in session.
-const VERSION = "v2"
+const VERSION = "v3"
 const ASSETS = `dura-assets-${VERSION}`
 const PAGES = `dura-pages-${VERSION}`
 const SHARE = "dura-share"
@@ -103,3 +103,39 @@ async function receiveShare(request) {
   }
   return Response.redirect("/receipt_scans/new?shared=1", 303)
 }
+
+// Bill reminders: a push notification with two actions. "Paid" opens the pay
+// sheet for that bill, "Snooze" opens the reminder's signed snooze link. The
+// payload is JSON written by BillReminders::Deliver.
+self.addEventListener("push", (event) => {
+  let data = {}
+  try { data = event.data ? event.data.json() : {} } catch { data = {} }
+  const actions = (data.actions || []).map((action) => ({ action: action.action, title: action.title }))
+  event.waitUntil(self.registration.showNotification(data.title || "Dura", {
+    body: data.body || "",
+    tag: data.tag,
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    data: { url: data.url, actions: data.actions || [] },
+    actions
+  }))
+})
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const data = event.notification.data || {}
+  const chosen = (data.actions || []).find((action) => action.action === event.action) || { url: data.url }
+  const url = chosen.url || data.url
+  if (!url) return
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    for (const client of windows) {
+      if (new URL(client.url).origin === self.location.origin) {
+        client.focus()
+        if ("navigate" in client) await client.navigate(url)
+        return
+      }
+    }
+    await self.clients.openWindow(url)
+  })())
+})

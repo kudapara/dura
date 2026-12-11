@@ -135,6 +135,7 @@ it on its own retries.
 | GET | `/households/:id` | **The table**: totals (incl. `lent_out`: what open loans still owe the piggy, not counted in `piggy`), every envelope (balance, budget, spent, needs), IOUs, receipts to check, streak, `loan_repayments_due` |
 | GET | `/households/:hid/members` | People in the household (first name, role) |
 | GET | `/households/:hid/month_summary?month=YYYY-MM` | Budget vs spent per envelope, exchange cost, saved |
+| GET | `/households/:hid/recap?month=YYYY-MM` (or `?year=YYYY`) | The month or year in review: cash in, spent, saved, exchange cost, top envelopes, stamps earned, best streak, piggy progress |
 | GET | `/households/:hid/ious` | Which envelope owes which |
 
 ### Envelopes
@@ -144,7 +145,7 @@ it on its own retries.
 | GET | `/households/:hid/envelopes?include_archived=true` | |
 | GET | `/households/:hid/envelopes/:id` | Envelope + its 10 most recent entries |
 | POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id` |
-| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); piggy also `goal`, `goal_name` (never a group) |
+| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group) |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
 | PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
 
@@ -280,6 +281,96 @@ and `history`). Refusals are `422 ledger_error` with a message for people
   repayments. Nothing from the borrower's private pocket (balance, envelopes,
   entries) is ever in a loan or a household answer.
 
+### Bills
+
+What the household has committed to pay (rent, school fees, DStv, a lay-by)
+with an amount and a due date. A bill is a **plan**: nothing moves and no
+envelope balance changes until you pay a due date, and paying records an
+ordinary spend from the bill's envelope. Part payments are fine; undoing the
+spend reopens the due date. Every write takes an `Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/bills` | This month's `totals` and the due dates grouped `overdue`, `due_soon`, `later`, `paid`, `skipped` |
+| POST | `/households/:hid/bills` | `name` (1-60), `amount`, `envelope_id` (which envelope pays it), `due_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note` |
+| GET | `/households/:hid/bills/:id` | The bill and its due dates |
+| PATCH | `/households/:hid/bills/:id` | Any of the above, "all future": future unpaid due dates follow. A new `due_on` or `repeat` regenerates them from the new anchor (paid ones stay as history) |
+| DELETE | `/households/:hid/bills/:id` | Archive. Past due dates and their payments stay |
+| GET | `/households/:hid/bills/:bid/occurrences` | Every due date of the bill |
+| PATCH | `/households/:hid/bills/:bid/occurrences/:id` | `amount`. This due date only, never below what is already paid |
+| POST | `/households/:hid/bills/:bid/occurrences/:id/pay` | `amount` (default: what's left), `note`. Answers like any write, plus `occurrence` |
+| POST | `/households/:hid/bills/:bid/occurrences/:id/match` | `entry_id` (an existing spend from the bill's envelope), `amount` (default: as much as both can take). Links it; nothing moves |
+| POST | `/households/:hid/bills/:bid/occurrences/:id/skip` | Not this time. Refused if anything is paid |
+| DELETE | `/households/:hid/bills/:bid/occurrences/:id/skip` | Unskip |
+
+A due date's `state` is `unpaid`, `part_paid`, `paid` or `skipped`, derived
+from its live payments; `paid` and `remaining` are computed from them. The
+month's `totals` are `committed`, `paid`, `still_due` and `carried_over`
+(unpaid from before this month). Months follow the household's
+`month_start_day`; monthly and yearly due dates keep the day you picked (the
+31st becomes the 28th in February and the 31st again in March).
+
+### Expected income and the month plan
+
+Money the household knows is coming (a salary, a client payment), with a
+funding source, an amount and expected dates. Like bills it is a **plan**:
+nothing moves until the cash-in is recorded. Recording a cash-in marks an
+expected date received when exactly one date fits (same funding source,
+within 14 days); otherwise link one by hand. Every write takes an
+`Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/expected_incomes` | Active incomes and the open pay dates near today |
+| POST | `/households/:hid/expected_incomes` | `name` (1-60), `amount`, `funding_source_id`, `expected_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note` |
+| GET | `/households/:hid/expected_incomes/:id` | The income and its pay dates |
+| PATCH | `/households/:hid/expected_incomes/:id` | Any of the above |
+| DELETE | `/households/:hid/expected_incomes/:id` | Archive. Received dates keep pointing at their cash-ins |
+| GET | `/households/:hid/expected_incomes/:iid/occurrences` | Every pay date of the income |
+| POST | `/households/:hid/expected_incomes/:iid/occurrences/:id/receive` | `entry_id`: the cash-in that arrived. Nothing moves |
+| DELETE | `/households/:hid/expected_incomes/:iid/occurrences/:id/receive` | Unlink it |
+| GET | `/households/:hid/plan` | The month's `expected_income`, `bills`, `left_after_commitments` and `warnings` (`?month=YYYY-MM`) |
+| GET | `/households/:hid/payday_plan` | `?cash=120.50`: the suggested split (`lines`: envelope, amount, `reason` `bill`/`budget`/`piggy`) |
+
+`left_after_commitments` is expected income minus bills still due: a plan,
+not a balance (`plan_not_balance: true`). Warning `code`s are stable:
+`over_committed` and `bill_before_income`. A pay date is `received` only while
+its cash-in is live, so undoing the cash-in reopens it. The payday split is
+plain Ruby arithmetic, the same for every surface; the coach may explain it,
+never compute it.
+
+### Bill reminders and the calendar feed
+
+A nudge before a bill is due, by email and (for the installed app) web push:
+"how early" days before, the day before, and on the day while it is unpaid.
+These are **your** settings, not the household's: one switch covers every
+household you belong to, and the time of day is read in each household's own
+time zone. Every email carries a one-click unsubscribe link.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `show_amounts`, `push_devices` |
+| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at`, `show_amounts` |
+| POST | `/reminder_settings/test` | `household_id` (optional). Sends one email and one push now, nothing is claimed |
+| POST | `/push_subscriptions` | `endpoint`, `keys: { p256dh, auth }` from the browser's `PushSubscription` |
+| DELETE | `/push_subscriptions` | `endpoint`. Forgets that device (a sign-out does the same for that device) |
+
+The calendar feed is a private, revocable `.ics` URL per membership, for
+Google Calendar, Apple Calendar or anything that reads iCalendar: bill due
+dates as all-day events. The URL is a credential, so anyone who has it can
+read the household's bills; it is only ever returned to the member. The URL is
+`/calendar/feed.ics?token=...` (the token is a query parameter, so it never
+lands in the request path a log keeps). Titles carry the bill name, and
+amounts are only in it when you turn them on; the same is true of a push
+body, which by default carries only the bill name and when it is due.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/calendar_feed` | `active`, `show_amounts`, `url` |
+| PATCH | `/households/:hid/calendar_feed` | `show_amounts` (`true` / `false`) |
+| POST | `/households/:hid/calendar_feed/rotate` | A new URL; the old one stops working |
+| POST | `/households/:hid/calendar_feed/revoke` | Stop the feed. Every old URL is dead |
+
 ### Activity
 
 | Method | Path | |
@@ -395,7 +486,14 @@ Entry kinds for `POST /mukando/groups/:gid/entries`:
 
 **Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, archived,
 balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
-needs(_cents), budget_state (null | "warn" | "over")`; the piggy adds `goal(_cents), goal_name`.
+needs(_cents), budget_state (null | "warn" | "over")`; a savings goal adds
+`goal(_cents), goal_name, goal_due_on, goal_percent, goal_remaining(_cents),
+goal_monthly(_cents), goal_state ("ahead" | "behind" | "reached" | null)`. The
+piggy always carries them; any other envelope carries them once it has a goal.
+One goal per envelope, and progress is the envelope's own balance: putting money
+in is an ordinary move, and undoing the move drops progress. `goal_monthly` is
+what to put in a month to land on `goal_due_on`; `goal_state` compares the
+balance with a straight line from the day the goal was set to that date.
 
 **Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name}, undone,
 reversal_of_entry_id, has_receipt, postings [{account: "envelope" | "external",
@@ -429,6 +527,20 @@ rate_warning, charge(_cents), total(_cents), repaid(_cents), repayments_waiting(
 settled_from_share_out(_cents), left_to_repay(_cents), lent_on, due_on, past_due_date`.
 
 **IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
+
+**Bill**: `id, name, amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived`;
+one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), paid(_cents),
+remaining(_cents), state, skipped, overdue}]`. `GET /households/:hid/bills` adds
+`month {starts_on, ends_on}`, `totals {committed(_cents), paid(_cents), still_due(_cents),
+carried_over(_cents)}` and `occurrences {overdue, due_soon, later, paid, skipped}`.
+
+**Expected income**: `id, name, amount(_cents), funding_source_id, funding_source_name,
+expected_on, repeat, note, archived`; one income adds `occurrences [{id, expected_income_id,
+expected_income_name, expected_on, amount(_cents), received, overdue, received_entry_id}]`.
+A plan adds `month {starts_on, ends_on}, expected_income {expected(_cents), received(_cents),
+still_expected(_cents)}, bills {committed(_cents), still_due(_cents)}, left_after_commitments(_cents),
+plan_not_balance, warnings [{code, message}]`. A payday plan adds `payday_on, allocated(_cents),
+unallocated(_cents), lines [{envelope_id, envelope_name, reason, amount(_cents)}]`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),
 lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_ids, error`.

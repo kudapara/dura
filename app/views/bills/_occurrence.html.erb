@@ -1,0 +1,53 @@
+<%# One due date, as a row. manage: true (the bill page) adds skip, match and
+    "change this one"; the Bills page keeps to Pay. %>
+<% manage = local_assigns.fetch(:manage, false) %>
+<li class="bill-row" id="<%= dom_id(occurrence, :row) %>">
+  <div class="bd">
+    <p class="t">
+      <%= link_to occurrence.bill.name, bill_path(occurrence.bill) %>
+      <%= bill_state_pill(occurrence) %>
+      <% if occurrence.bill.archived? %><span class="lpill skipped">Archived</span><% end %>
+    </p>
+    <p class="d">
+      <%= l(occurrence.due_on, format: :short) %> · <%= occurrence.bill.envelope.label %> ·
+      <%= money(occurrence.amount_cents) %>
+      <% if occurrence.paid_cents.positive? %> · <%= money(occurrence.paid_cents) %> paid<% end %>
+      <% if occurrence.open? && occurrence.paid_cents.positive? %> · <b><%= money(occurrence.remaining_cents) %> still due</b><% end %>
+    </p>
+  </div>
+  <% if occurrence.open? %>
+    <%= sheet_link "Pay", pay_bill_occurrence_path(occurrence.bill, occurrence), class: "go pri" %>
+  <% end %>
+  <% if manage %>
+    <div class="mini">
+      <% if occurrence.open? %>
+        <%= button_to "Skip", skip_bill_occurrence_path(occurrence.bill, occurrence), method: :post, form: { class: "mini-form" } %>
+        <%= link_to "Match a spend", match_bill_occurrence_path(occurrence.bill, occurrence) %>
+        <details class="one-edit">
+          <summary>Change this one</summary>
+          <%= form_with url: bill_occurrence_path(occurrence.bill, occurrence), method: :patch, class: "one-edit-form" do %>
+            <%= money_input "amount", Money.to_input(occurrence.amount_cents), aria: { label: "Amount for this one" }, required: true %>
+            <button type="submit" class="go">Save this one</button>
+          <% end %>
+        </details>
+      <% elsif occurrence.skipped? %>
+        <%= button_to "Unskip", skip_bill_occurrence_path(occurrence.bill, occurrence), method: :delete, form: { class: "mini-form" } %>
+      <% end %>
+    </div>
+    <% if occurrence.payments.any? %>
+      <ul class="paid-by">
+        <% occurrence.payments.each do |payment| %>
+          <li>
+            <% entry = payment.entry %>
+            <%= money(payment.amount_cents) %> by
+            <% if entry.voided? %>
+              <span class="undone">an undone spend</span>
+            <% else %>
+              <%= link_to entry.summary, entry_path(entry) %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+</li>

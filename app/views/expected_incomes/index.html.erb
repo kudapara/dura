@@ -1,0 +1,39 @@
+<% content_for :title, "Expected income" %>
+<%= turbo_stream_from Current.household, :ledger %>
+<div class="wrap page bills">
+  <%= back_link "Back to the table", root_path %>
+  <h1><%= icon "money" %>Expected income</h1>
+  <p class="hint">Money you know is coming, and when. It's a plan, like bills: nothing moves until you record the cash-in, and matching it to a date answers "did it arrive?".</p>
+  <%= flash_messages %>
+
+  <div class="card bill-totals">
+    <div class="kv"><span>Expected this month</span><b><%= plan_money(@plan.expected_cents) %></b></div>
+    <div class="kv"><span>Already received</span><b><%= plan_money(@plan.received_cents) %></b></div>
+    <div class="kv"><span>Still expected</span><b><%= plan_money(@plan.still_expected_cents) %></b></div>
+    <div class="kv due"><span>Bills still due</span><b><%= plan_money(@plan.bills_due_cents) %></b></div>
+    <div class="kv"><span><%= plan_label %> <span class="small">(a plan, not a balance)</span></span><b><%= plan_money(@plan.left_after_commitments_cents) %></b></div>
+    <% @plan.warnings.each do |warning| %>
+      <p class="note warn"><%= warning[:message] %></p>
+    <% end %>
+    <%= sheet_link safe_join([ icon("plus"), "Add expected income" ], " "), new_expected_income_path, class: "btn pri full" %>
+  </div>
+
+  <% if @incomes.empty? %>
+    <div class="empty">
+      <h2>Nothing expected yet</h2>
+      <p class="hint">A salary, a client payment, rent from a tenant: add what you know is coming and Dura can tell you what is left after the bills.</p>
+    </div>
+  <% else %>
+    <h2 class="sec">Coming in</h2>
+    <ul class="bill-list">
+      <% @incomes.each do |income| %>
+        <li class="bill-row">
+          <div class="bill-main">
+            <b><%= link_to income.name, expected_income_path(income) %></b>
+            <span class="small"><%= income.funding_source.name %> · <%= money(income.amount_cents) %> · next <%= I18n.l(income.expected_on, format: :short) %><%= " · repeats #{income.repeat}" if income.repeating? %></span>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

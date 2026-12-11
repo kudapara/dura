@@ -1,4 +1,5 @@
 class EnvelopesController < ApplicationController
+  GOAL_KEYS = %i[goal goal_name goal_due_on].freeze
   before_action :set_envelope, only: %i[show edit update destroy]
 
   def show
@@ -14,8 +15,9 @@ class EnvelopesController < ApplicationController
   end
 
   def create
-    @envelope = Current.household.envelopes.new(envelope_params)
-    if @envelope.save
+    attrs = envelope_params
+    @envelope = Current.household.envelopes.new(attrs.except(*GOAL_KEYS))
+    if @envelope.save && apply_goal(attrs)
       redirect_to root_path, notice: "#{@envelope.name} is on the table."
     else
       render :new, status: :unprocessable_entity
@@ -26,7 +28,8 @@ class EnvelopesController < ApplicationController
   end
 
   def update
-    if @envelope.update(envelope_params)
+    attrs = envelope_params
+    if @envelope.update(attrs.except(*GOAL_KEYS)) && apply_goal(attrs)
       redirect_to root_path, notice: "#{@envelope.name} saved."
     else
       render :edit, status: :unprocessable_entity
@@ -46,8 +49,27 @@ class EnvelopesController < ApplicationController
       @envelope = Current.household.envelopes.find(params[:id])
     end
 
+    # Goal fields are optional on the form; when any arrive, Goals::Set owns the
+    # write (one goal per envelope, milestone reset). False means it refused and
+    # left its errors on the envelope for the form to show.
+    def apply_goal(attrs)
+      goal = attrs.slice(*GOAL_KEYS).to_h.symbolize_keys
+      return true if goal.empty?
+
+      Goals::Set.call(@envelope,
+        name: goal.key?(:goal_name) ? goal[:goal_name] : @envelope.goal_name,
+        target_cents: goal.key?(:goal) ? (Money.parse(goal[:goal]) || 0) : @envelope.goal_cents,
+        due_on: goal.key?(:goal_due_on) ? goal[:goal_due_on] : @envelope.goal_due_on)
+      if @envelope.errors.empty?
+        Gamification::EvaluateJob.perform_later(Current.household.id)
+        true
+      else
+        false
+      end
+    end
+
     def envelope_params
-      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id])
+      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id goal goal_name goal_due_on])
       budget = permitted.delete(:monthly_budget)
       permitted[:monthly_budget_cents] = Money.parse(budget) || 0 unless budget.nil?
       # Optional group: one of this household's (another's id is a 404), or none.

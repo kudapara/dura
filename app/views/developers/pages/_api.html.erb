@@ -36,6 +36,7 @@
 <tr><td><code>GET /households/:hid/entries/:id</code></td><td>One entry with its postings.</td></tr>
 <tr><td><code>GET /households/:hid/ious</code></td><td>Which envelope owes which.</td></tr>
 <tr><td><code>GET /households/:hid/month_summary</code></td><td>Budget vs spent per envelope, exchange cost and savings (<code>?month=2026-09</code>).</td></tr>
+<tr><td><code>GET /households/:hid/recap</code></td><td>The month (or year) in review: cash in, spent, saved, exchange cost, top envelopes, stamps earned, best streak, piggy progress (<code>?month=2026-09</code> or <code>?year=2026</code>).</td></tr>
 <tr><td><code>GET /households/:hid/members</code></td><td>First names and roles.</td></tr>
 <tr><td><code>GET /households/:hid/funding_sources</code></td><td>Where cash comes from (Payoneer, FNB, ...).</td></tr>
 </tbody>
@@ -77,6 +78,65 @@
 <p>The total is fixed when the loan is asked for: the amount plus the flat interest (<code>rate</code>% of it, at most 100%). Paying early pays the agreed total; skipping or rescheduling never adds to it. Every loan comes with <code>money_lent</code>, <code>amount_paid_to_borrower</code> and <code>interest_rate_flat</code> together, plus <code>annual_equivalent</code> (the APR of the plan: the monthly rate that discounts the instalments back to the amount paid out, × 12, as a whole percent) and <code>high_annual_rate</code> on a personal loan whose APR, before rounding, is above 5% a year (never on a joint loan): show them together. Dura never suggests a rate and charges nothing. <code>you_can</code> says what the token's person may do with the loan now. Undo a repayment with <code>POST /households/:hid/entries/:id/reverse</code> on the <code>entry_id</code> in its history. Everyone in the household sees a personal loan and its repayments, never the borrower's pocket.</p>
 <p>On payday, the table's <code>loan_repayments_due</code> lists what's due in that book (a shared household's joint loans; in your private pocket, your personal loans), ready for <code>repayments</code> on a cash-in.</p>
 
+<h2 id="bills">Bills</h2>
+<p>What the household has committed to pay, with a due date. A bill is a plan: nothing moves and no balance changes until a due date is paid, and paying records an ordinary spend from the bill's envelope. Part payments are fine, and undoing the spend reopens the due date.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/bills</code></td><td>This month's totals (<code>committed</code>, <code>paid</code>, <code>still_due</code>, <code>carried_over</code>) and every due date grouped <code>overdue</code>, <code>due_soon</code>, <code>later</code>, <code>paid</code>, <code>skipped</code>.</td></tr>
+<tr><td><code>POST /households/:hid/bills</code></td><td><code>name</code>, <code>amount</code>, <code>envelope_id</code> (which envelope pays it), <code>due_on</code>, <code>repeat</code> (<code>none</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/bills/:id</code></td><td>The bill and its due dates.</td></tr>
+<tr><td><code>PATCH /households/:hid/bills/:id</code></td><td>Any of the above, for the future: unpaid due dates follow. A new due date or repeat regenerates them; paid ones stay.</td></tr>
+<tr><td><code>DELETE /households/:hid/bills/:id</code></td><td>Archive. History stays.</td></tr>
+<tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/pay</code></td><td><code>amount</code> (default: what's left), <code>note</code>. Records the spend and answers like any write, plus <code>occurrence</code>.</td></tr>
+<tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/match</code></td><td><code>entry_id</code> (a spend from the bill's envelope), <code>amount</code>. Links an existing spend; nothing moves.</td></tr>
+<tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/skip</code></td><td>Not this time. <code>DELETE</code> on the same path unskips. Refused if anything is paid.</td></tr>
+<tr><td><code>PATCH /households/:hid/bills/:bid/occurrences/:id</code></td><td><code>amount</code> for this due date only, never below what is paid.</td></tr>
+</tbody>
+</table>
+
+<h2 id="expected-income">Expected income and the month plan</h2>
+<p>Money the household knows is coming, with a funding source and expected dates. Also a plan: nothing moves until the cash-in is recorded, and a cash-in that arrives marks a date received when exactly one fits (same source, within 14 days), or you link one.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/expected_incomes</code></td><td>Active incomes and the open pay dates near today.</td></tr>
+<tr><td><code>POST /households/:hid/expected_incomes</code></td><td><code>name</code>, <code>amount</code>, <code>funding_source_id</code>, <code>expected_on</code>, <code>repeat</code> (<code>none</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/expected_incomes/:id</code></td><td>The income and its pay dates.</td></tr>
+<tr><td><code>PATCH /households/:hid/expected_incomes/:id</code></td><td>Any of the above.</td></tr>
+<tr><td><code>DELETE /households/:hid/expected_incomes/:id</code></td><td>Archive. Received dates keep pointing at their cash-ins.</td></tr>
+<tr><td><code>GET /households/:hid/expected_incomes/:iid/occurrences</code></td><td>Every pay date of the income.</td></tr>
+<tr><td><code>POST /households/:hid/expected_incomes/:iid/occurrences/:id/receive</code></td><td><code>entry_id</code>: the cash-in that arrived. Nothing moves.</td></tr>
+<tr><td><code>DELETE /households/:hid/expected_incomes/:iid/occurrences/:id/receive</code></td><td>Unlink it.</td></tr>
+<tr><td><code>GET /households/:hid/plan</code></td><td>The month's <code>expected_income</code>, <code>bills</code>, <code>left_after_commitments</code> and <code>warnings</code> (<code>?month=YYYY-MM</code>).</td></tr>
+<tr><td><code>GET /households/:hid/payday_plan</code></td><td><code>?cash=120.50</code>: the suggested split (<code>lines</code>: envelope, amount, <code>reason</code> <code>bill</code>/<code>budget</code>/<code>piggy</code>).</td></tr>
+</tbody>
+</table>
+<p><code>left_after_commitments</code> is expected income minus bills still due: a plan, not a balance. Warning codes are <code>over_committed</code> and <code>bill_before_income</code>. The payday split is plain arithmetic, the same on every surface; the coach may explain it, never compute it.</p>
+
+<h2 id="reminders">Bill reminders and the calendar feed</h2>
+<p>A nudge before a bill is due, by email and (for the installed app) web push: "how early" days before, the day before, and on the day while it is unpaid. These are <strong>your</strong> settings, not the household's: one switch covers every household you belong to, and the time of day is read in each household's own time zone. Every email carries a one-click unsubscribe link.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /reminder_settings</code></td><td><code>enabled</code>, <code>days_before</code>, <code>at</code> (<code>HH:MM</code>), <code>show_amounts</code>, <code>push_devices</code>.</td></tr>
+<tr><td><code>PATCH /reminder_settings</code></td><td><code>enabled</code>, <code>days_before</code> (1-14), <code>at</code>, <code>show_amounts</code>.</td></tr>
+<tr><td><code>POST /reminder_settings/test</code></td><td><code>household_id</code> (optional). Sends one email and one push now.</td></tr>
+<tr><td><code>POST /push_subscriptions</code></td><td><code>endpoint</code>, <code>keys: { p256dh, auth }</code> from the browser's <code>PushSubscription</code>.</td></tr>
+<tr><td><code>DELETE /push_subscriptions</code></td><td><code>endpoint</code>. Forgets that device.</td></tr>
+</tbody>
+</table>
+<p>The calendar feed is a private, revocable <code>.ics</code> URL per membership, for Google Calendar, Apple Calendar or anything that reads iCalendar: bill due dates as all-day events. <strong>The URL is a credential</strong>: anyone who has it can read the household's bills, so it is only ever returned to the member. Titles carry the bill name; amounts are only in it when you turn them on.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/calendar_feed</code></td><td><code>active</code>, <code>show_amounts</code>, <code>url</code>.</td></tr>
+<tr><td><code>PATCH /households/:hid/calendar_feed</code></td><td><code>show_amounts</code> (<code>true</code> / <code>false</code>).</td></tr>
+<tr><td><code>POST /households/:hid/calendar_feed/rotate</code></td><td>A new URL; the old one stops working.</td></tr>
+<tr><td><code>POST /households/:hid/calendar_feed/revoke</code></td><td>Stop the feed. Every old URL is dead.</td></tr>
+</tbody>
+</table>
+
 <h2 id="mukando">Savings groups (mukando)</h2>
 <p>A savings group keeps its <strong>own book</strong>, apart from any household, envelope or pocket, so its paths start with <code>/mukando</code>, and someone who is only in a group can use them. You see a group only through your own membership; anything else is a <code>404</code>. Members are first names and a <code>member_id</code>, never emails. Amounts are in the group's currency and months are counted from 1. Every answer carries <code>meta.records_only</code>: Dura keeps the group's records and never holds or moves its money.</p>
 <p>The <strong>keeper</strong> records; each member an entry involves <strong>confirms</strong> it. An entry counts only once everyone involved has confirmed it, and waiting or disputed money is always shown apart. Nothing is edited: the keeper reverses an entry and records it again. Refusals are <code>422 mukando_error</code> with a message for people, and a keeper's action by anyone else is <code>403 keeper_only</code>.</p>
@@ -113,7 +173,7 @@
 </table>
 
 <h2 id="envelopes-and-sources">Envelopes and funding sources</h2>
-<p><code>POST /households/:hid/envelopes</code> takes <code>name</code>, <code>emoji</code>, <code>color</code> and <code>monthly_budget</code>; <code>PATCH</code> changes them (the piggy bank also takes <code>goal</code> and <code>goal_name</code>); <code>DELETE</code> archives an empty envelope and keeps its history. Funding sources have <code>POST</code> (<code>name</code>), <code>PATCH</code> and <code>DELETE</code> (archive) too.</p>
+<p><code>POST /households/:hid/envelopes</code> takes <code>name</code>, <code>emoji</code>, <code>color</code>, <code>monthly_budget</code> and a savings goal (<code>goal</code>, <code>goal_name</code>, <code>goal_due_on</code>); <code>PATCH</code> changes them (<code>goal_due_on: null</code> clears the date, <code>goal: 0</code> clears the goal); <code>DELETE</code> archives an empty envelope and keeps its history. Every goal answer also carries its progress: <code>goal_percent</code>, <code>goal_remaining</code>, <code>goal_monthly</code> (what to put in a month to land on the date) and <code>goal_state</code> (<code>ahead</code>, <code>behind</code>, <code>reached</code>). Progress is the envelope's own balance: a contribution is an ordinary move into it, and undoing that move drops progress. Funding sources have <code>POST</code> (<code>name</code>), <code>PATCH</code> and <code>DELETE</code> (archive) too.</p>
 <p>The envelope order is the same for everyone in the household. <code>PUT /households/:hid/envelopes/order</code> takes <code>envelope_ids</code>, every active envelope from top to bottom (leave out the piggy bank; it stays at the end), and answers with the envelopes in their new order. If someone added or archived an envelope since you read the list, you get <code>409 arrangement_stale</code> with the current order in <code>details.envelope_ids</code>, and nothing changes. How the table looks (scattered, neat, list or groups) is each person's own setting in the app, not part of the API.</p>
 <p>Groups are named sections of the table (Bills, Kids, Fun), the same for everyone in the household. <code>GET /households/:hid/envelope_groups</code> lists them in order with their <code>envelope_ids</code>; <code>POST</code> takes a <code>name</code> (up to 30 characters, unique in the household), <code>PATCH /households/:hid/envelope_groups/:id</code> renames, and <code>DELETE</code> removes the group while its envelopes stay, ungrouped. Put an envelope in a group with <code>group_id</code> on <code>PATCH /households/:hid/envelopes/:id</code> (<code>null</code> takes it out; the piggy bank is never in a group). <code>PUT /households/:hid/envelope_groups/order</code> saves the whole arrangement at once: <code>groups: [{id, envelope_ids}]</code> in order plus <code>ungrouped_envelope_ids</code>, every group and active envelope once. It answers <code>409 arrangement_stale</code> if anything changed since you read it, like the envelope order.</p>
 

@@ -3,6 +3,8 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :households, through: :memberships
+  # One row per installed PWA that allowed notifications.
+  has_many :web_push_subscriptions, dependent: :destroy
   # The user's private pocket (created on first use by Users::Pocket).
   has_one :pocket, class_name: "Household", foreign_key: :pocket_owner_id, inverse_of: :pocket_owner
   # Written consent audit trail (append-only; see Consent). No dependent and
@@ -70,6 +72,32 @@ class User < ApplicationRecord
   def subscribe_to_news!
     update_column(:news_opted_out_at, nil)
   end
+
+  # Bill reminders (email and web push): on by default, one switch for all of
+  # a user's households. "how early" is the first nudge; a nudge still goes out
+  # the day before and on the day while a bill is unpaid. The time of day is
+  # read in each household's own time zone.
+  BILL_REMINDER_AT = /\A([01]\d|2[0-3]):[0-5]\d\z/
+
+  validates :bill_reminder_at, format: { with: BILL_REMINDER_AT }
+  validates :bill_reminder_days_before, numericality: { only_integer: true, in: 1..14 }
+
+  generates_token_for :bill_reminder_unsubscribe
+
+  scope :bill_reminders_subscribed, -> { where(bill_reminder_opted_out_at: nil) }
+
+  def bill_reminders_subscribed? = bill_reminder_opted_out_at.nil?
+
+  def unsubscribe_from_bill_reminders!
+    update_column(:bill_reminder_opted_out_at, Time.current) if bill_reminders_subscribed?
+  end
+
+  def subscribe_to_bill_reminders! = update_column(:bill_reminder_opted_out_at, nil)
+
+  # The nudges, earliest first: "how early", the day before, the day itself.
+  def reminder_offsets = [ bill_reminder_days_before, 1, 0 ].uniq.sort.reverse
+  def reminder_hour = bill_reminder_at.to_s.split(":").first.to_i
+  def reminder_minute = bill_reminder_at.to_s.split(":").last.to_i
 
   # How the table looks to this person, in every household they open (pockets
   # included). Display only and per user: in a shared household one member's
