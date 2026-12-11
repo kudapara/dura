@@ -8,14 +8,10 @@
       <span><%= progress.percent %>%</span>
     </div>
     <span class="meter goalbar <%= progress.state %>"><i style="width:<%= progress.percent %>%"></i></span>
-    <p class="note">
-      <%= money(progress.saved_cents) %> of <%= money(progress.target_cents) %>
-      <% if progress.reached? %>
-        · target reached
-      <% elsif progress.due_on %>
-        · <%= money(progress.monthly_cents) %> a month to get there by <%= progress.due_on.strftime("%-d %b %Y") %>
-      <% end %>
-    </p>
+    <p class="note"><%= money(progress.saved_cents) %> of <%= money(progress.target_cents) %><% if progress.reached? %> · target reached<% end %></p>
+    <% if progress.due_on && !progress.reached? %>
+      <p class="note"><%= money(progress.monthly_cents) %> a month to get there by <%= progress.due_on.strftime("%-d %b %Y") %></p>
+    <% end %>
     <% if progress.state == :ahead || progress.state == :behind %>
       <p class="note <%= progress.state %>">
         <%= progress.state == :ahead ? "Ahead of plan by" : "Behind plan by" %> <%= money(progress.gap_cents.abs) %>
