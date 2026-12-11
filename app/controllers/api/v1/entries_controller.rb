@@ -17,16 +17,26 @@ module Api
         render_data(serializer.entry(@entry))
       end
 
-      # Change a spend's amount and/or note.
+      # Change a spend's amount and/or note (the entry is replaced, so the id
+      # changes), or correct a move's, settle's or write-off's note in place.
       def update
-        unless @entry.kind == "spend" && @entry.reversible?
-          return render_error(:unprocessable_entity, "not_editable", "Only live spends can be edited. Undo it instead.")
+        if @entry.kind == "spend"
+          unless @entry.reversible?
+            return render_error(:unprocessable_entity, "not_editable", "Only live spends can be edited. Undo it instead.")
+          end
+          amount = cents_param(:amount) || @entry.spend.amount_cents
+          entry = Ledger::ReviseSpend.call(household: household, user: Current.user, entry_id: @entry.id,
+            amount_cents: amount, note: params.key?(:note) ? params[:note].to_s : nil)
+          Ledger::Broadcaster.new(household, actor: Current.user).broadcast
+          render_write(entry, status: :ok, extra: { replaced_entry_id: @entry.id })
+        elsif @entry.note_editable?
+          return render_error(:unprocessable_entity, "invalid", "Give the note you want (an empty note clears it).") unless params.key?(:note)
+          render_write(Ledger::EditNote.call(household: household, user: Current.user, entry_id: @entry.id,
+            note: params[:note].to_s), status: :ok)
+        else
+          render_error(:unprocessable_entity, "not_editable",
+            "Only a live spend's amount and note, or a move's, settle's or write-off's note, can be edited. Undo it instead.")
         end
-        amount = cents_param(:amount) || @entry.spend.amount_cents
-        entry = Ledger::ReviseSpend.call(household: household, user: Current.user, entry_id: @entry.id,
-          amount_cents: amount, note: params.key?(:note) ? params[:note].to_s : nil)
-        Ledger::Broadcaster.new(household, actor: Current.user).broadcast
-        render_write(entry, status: :ok, extra: { replaced_entry_id: @entry.id })
       end
 
       def reverse

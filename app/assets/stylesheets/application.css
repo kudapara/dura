@@ -213,6 +213,14 @@ label.f{display:block;font-size:.85rem;font-weight:600;margin:12px 0 5px}
 .list .bd{flex:1;min-width:0}
 .list .t{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list .d{font-size:.78rem;color:var(--ink-soft)}
+/* Entry text opens in place: a real button whose title and note wrap once it
+   is expanded. Rows that already fit get .fits and stay a plain line. */
+.list .bd .xp{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.list .bd .xp:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.list .bd .xp .t,.list .bd .xp .d{display:block}
+.list .bd .xp .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .bd .xp[aria-expanded="true"] .t,.list .bd .xp[aria-expanded="true"] .n{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.list .bd .xp.fits{cursor:default}
 .list .amt{font-weight:800;white-space:nowrap}
 .list .amt.neg{color:var(--neg)}.list .amt.pos{color:var(--pos)}
 .list img.th{width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}

@@ -22,17 +22,25 @@ class EntriesController < ApplicationController
   end
 
   def edit
-    raise ActiveRecord::RecordNotFound unless @entry.kind == "spend" && @entry.reversible?
-    @amount = Money.to_input(@entry.spend.amount_cents)
+    raise ActiveRecord::RecordNotFound unless editable?
+    @amount = Money.to_input(@entry.spend.amount_cents) if @entry.kind == "spend"
   end
 
-  # Editing a spend amount = reverse + re-create in one service call.
+  # A spend's amount and note are revised together (reverse + re-record). A
+  # move, settle or write-off has no amount to revise, so only its note is
+  # corrected, in place, with an audit row of who changed it and what it said.
   def update
-    raise ActiveRecord::RecordNotFound unless @entry.kind == "spend" && @entry.reversible?
-    entry = Ledger::ReviseSpend.call(household: Current.household, user: Current.user, entry_id: @entry.id,
-      amount_cents: Money.parse(params.dig(:entry, :amount)), note: params.dig(:entry, :note))
-    Ledger::Broadcaster.new(Current.household, actor: Current.user).broadcast
-    render_ledger_success(entry, effects: [ [ "sfx", 0, "paper" ], [ "toast", 0, "Spend updated" ] ])
+    raise ActiveRecord::RecordNotFound unless editable?
+    if @entry.kind == "spend"
+      entry = Ledger::ReviseSpend.call(household: Current.household, user: Current.user, entry_id: @entry.id,
+        amount_cents: Money.parse(params.dig(:entry, :amount)), note: params.dig(:entry, :note))
+      Ledger::Broadcaster.new(Current.household, actor: Current.user).broadcast
+      render_ledger_success(entry, effects: [ [ "sfx", 0, "paper" ], [ "toast", 0, "Spend updated" ] ])
+    else
+      entry = Ledger::EditNote.call(household: Current.household, user: Current.user, entry_id: @entry.id,
+        note: params.dig(:entry, :note))
+      render_ledger_success(entry, effects: [ [ "sfx", 0, "paper" ], [ "toast", 0, "Note updated" ] ])
+    end
   rescue Ledger::Error => e
     @error = e.message
     @amount = params.dig(:entry, :amount)
@@ -57,6 +65,11 @@ class EntriesController < ApplicationController
   private
     def set_entry
       @entry = Current.household.entries.find(params[:id])
+    end
+
+    # The spend pencil revises an amount; the other kinds only have a note.
+    def editable?
+      @entry.kind == "spend" ? @entry.reversible? : @entry.note_editable?
     end
 
     def filtered(scope)

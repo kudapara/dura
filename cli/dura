@@ -169,11 +169,11 @@ module Dura
       "loan" => "loan LOAN  One loan with its plan and history (LOAN: id or part of its purpose)",
       "mukando" => "mukando [--group G] groups | show | position | rotation | book [--status S --kind K] | entry ID | places [add LABEL --holder MEMBER --kind cash|account | archive PLACE] | loans | loan LOAN | waiting | confirm ID | dispute ID NOTE | record contribution MEMBER --month N --into PLACE [--round A --savings A] | record payout --month N --from PLACE [AMOUNT] | record loan MEMBER AMOUNT --from PLACE [--check] | record repayment LOAN [AMOUNT] --into PLACE | record handover AMOUNT --from PLACE --to PLACE | record share-out MEMBER AMOUNT --from PLACE | record write-off MEMBER [--note N] | reverse ID [--note N] | swap MEMBER | swap accept|decline|cancel ID | keeper MEMBER | keeper accept|decline | share-out [finalise]  Savings groups: the keeper records, each member confirms; confirm, dispute, swap answers, keeper answers and finalise are people's own decisions",
       "move" => "move FROM TO AMOUNT [--note N]",
-      "settle" => "settle DEBTOR CREDITOR [AMOUNT]  Square up an IOU (all of it by default)",
+      "settle" => "settle DEBTOR CREDITOR [AMOUNT] [--note N]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
       "entries" => "entries [--envelope E --kind K --month YYYY-MM --member ID --since D --until D --page N --limit N --undone]",
       "entry" => "entry ID  One entry",
-      "edit" => "edit ID [--amount N] [--note N]  Change a spend (the entry gets a new id)",
+      "edit" => "edit ID [--amount N] [--note N]  Change a spend (the entry gets a new id), or a move/settle/write-off note (same id)",
       "undo" => "undo ID  Reverse an entry",
       "ious" => "Which envelope owes which",
       "month" => "month [YYYY-MM]  Budget vs spent per envelope",
@@ -1206,10 +1206,12 @@ module Dura
       end
 
       def cmd_settle
+        note = nil
+        options { |o| o.on("--note NOTE") { |v| note = v } }
         debtor = envelope_id(arg!("debtor envelope"))
         creditor = envelope_id(arg!("creditor envelope"))
         amount = @argv.shift
-        emit(client.post(hh("/settlements"), { debtor_envelope_id: debtor, creditor_envelope_id: creditor, amount: amount }.compact)) { |d| print_write(d) }
+        emit(client.post(hh("/settlements"), { debtor_envelope_id: debtor, creditor_envelope_id: creditor, amount: amount, note: note }.compact)) { |d| print_write(d) }
       end
 
       def cmd_count

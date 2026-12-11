@@ -59,11 +59,12 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Groceries</b> owes <b>Transport</b> $35"
 
     post settlements_path, headers: FRAME,
-      params: { settlement: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "35" } }
+      params: { settlement: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "35", note: "Share of the taxi" } }
     assert_response :success
     assert_empty Ious::Calculator.new(@household).call
 
     settle = @household.entries.find_by!(kind: "settle")
+    assert_equal "Share of the taxi", settle.note
     post reverse_entry_path(settle), headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_response :success
     assert_equal 3_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
@@ -108,6 +109,54 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert entry.reload.voided?
     assert_equal 10_000, @groceries.reload.balance_cents
+  end
+
+  test "every sheet that ends in a move, settle or write-off offers an optional note" do
+    cash_in!(@household, { @groceries => 12_000, @transport => 6_000 })
+    spend!(@household, @groceries, 3_500, cash: @transport)
+
+    get new_envelope_move_path(@groceries)
+    assert_select "input#move_note[maxlength=500]"
+    get new_settlement_path(debtor_id: @groceries.id, creditor_id: @transport.id)
+    assert_select "input#settlement_note[maxlength=500]"
+    get feed_piggy_path
+    assert_select "input#feed_note[maxlength=500]"
+    get new_write_off_path(debtor_id: @groceries.id, creditor_id: @transport.id)
+    assert_select "input#write_off_note[maxlength=500]"
+  end
+
+  test "a move keeps its note, shows it in the list and the sheet, and the note is editable in place" do
+    cash_in!(@household, { @groceries => 12_000, @transport => 6_000 })
+
+    post envelope_moves_path(@groceries), headers: FRAME,
+      params: { move: { to_id: @transport.id, amount: "10", note: "Bus fare" } }
+    assert_response :success
+    move = @household.entries.find_by!(kind: "move")
+    assert_equal "Bus fare", move.note
+    assert_equal [ 11_000, 7_000 ], [ @groceries.reload.balance_cents, @transport.reload.balance_cents ]
+
+    get entries_path
+    assert_includes response.body, "Bus fare"
+    get entry_path(move)
+    assert_includes response.body, "Bus fare"
+
+    patch entry_path(move), headers: FRAME, params: { entry: { note: "Bus fare, corrected" } }
+    assert_response :success
+    move.reload
+    assert_equal "Bus fare, corrected", move.note
+    assert_equal [ 11_000, 7_000 ], [ @groceries.reload.balance_cents, @transport.reload.balance_cents ]
+    edit = move.note_edits.sole
+    assert_equal [ @user, "Bus fare" ], [ edit.user, edit.previous_note ]
+  end
+
+  test "another household's entry can't be note-edited" do
+    other = create_household(name: "Other family")
+    their_move = Ledger::MoveCash.call(household: other, user: owner_of(other),
+      from_id: env(other, "Groceries").id, to_id: env(other, "Transport").id, amount_cents: 100)
+
+    patch entry_path(their_move), headers: FRAME, params: { entry: { note: "Mine now" } }
+    assert_response :not_found
+    assert_nil their_move.reload.note
   end
 
   test "counting cash with a difference books an adjustment" do

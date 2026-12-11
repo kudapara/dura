@@ -38,10 +38,11 @@ dura cash-in 200 --electronic 210 --source payoneer \
   --split groceries=120 --split transport=50 --split piggy=30
 dura move groceries school 10 --note "Uniform fund"
 dura allowance kuda 25 October --from fun        # pay Kuda; it lands in Kuda's private pocket
-dura settle airtime transport                     # square up the whole IOU
+dura settle airtime transport --note "October share"   # square up the whole IOU
 dura count gas 10 --reason lost                   # count the notes; book the difference
 dura entries --envelope groceries --month 2026-10
 dura edit 18 --amount 70.50                       # change a spend (new entry id)
+dura edit 22 --note "Uniform top-up"              # a move's note (same entry id)
 dura undo 22
 dura month 2026-09
 ```

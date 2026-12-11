@@ -1,10 +1,17 @@
-<%= sheet title: "Edit spend" do %>
-  <p class="hint">Saving undoes the old spend and records the new one.</p>
+<% note_only = @entry.kind != "spend" %>
+<%= sheet title: note_only ? "Edit note" : "Edit spend" do %>
+  <% if note_only %>
+    <p class="hint">Only the note changes. The money stays where it is.</p>
+  <% else %>
+    <p class="hint">Saving undoes the old spend and records the new one.</p>
+  <% end %>
   <%= form_with url: entry_path(@entry), method: :patch, scope: :entry do %>
-    <label class="f" for="entry_amount">Amount</label>
-    <%= money_input "entry[amount]", params[:amount].presence || @amount, id: "entry_amount", autofocus: true, required: true %>
+    <% unless note_only %>
+      <label class="f" for="entry_amount">Amount</label>
+      <%= money_input "entry[amount]", params[:amount].presence || @amount, id: "entry_amount", autofocus: true, required: true %>
+    <% end %>
     <label class="f" for="entry_note">What for?</label>
-    <%= text_field_tag "entry[note]", @entry.note, id: "entry_note", class: "inp", maxlength: 500 %>
+    <%= text_field_tag "entry[note]", @entry.note, id: "entry_note", class: "inp", maxlength: 500, autofocus: note_only %>
     <%= form_error @error %>
     <button type="submit" class="btn pri full">Save</button>
   <% end %>

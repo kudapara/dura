@@ -111,7 +111,7 @@ it on its own retries.
 | 422 | `ledger_error` | The ledger refused it ("Splits add up to $90 but you have $100 in cash.") |
 | 422 | `mukando_error` | A savings group's rules refused it ("The pool can lend $60 (savings and repayments only).") |
 | 422 | `invalid` | Validation failed (`details` per field) |
-| 422 | `idempotency_key_reused`, `not_editable` | See above / not a live spend |
+| 422 | `idempotency_key_reused`, `not_editable` | See above / the entry can't be edited |
 | 422 | `invalid_envelope_ids` | Envelope or group order: an id that isn't one of this household's active envelopes or groups |
 | 429 | `rate_limited`, `daily_limit` | Too many requests (600 per 5 minutes per token) / receipt scans per day |
 
@@ -201,7 +201,7 @@ or non-ids are `422 invalid_envelope_ids`. Another household's group in
 | POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (image, multipart) |
 | POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `repayments` (see Loans), `note`, `occurred_at` |
 | POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`. Feed the piggy by moving to it |
-| POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU) |
+| POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU), `note` |
 | POST | `/households/:hid/cash_counts` | `envelope_id`, `counted`, `reason` (needed if it doesn't match: `forgot_spend`, `change_not_recorded`, `lost`, `found_extra`, `other`) |
 | POST | `/households/:hid/allowances` | `member_id` (who gets it; must be in the household), `amount`, `envelope_id` (budget it counts against), `paid_from_envelope_id` (whose cash; defaults to `envelope_id`), `note`, `occurred_at` |
 
@@ -286,7 +286,7 @@ and `history`). Refusals are `422 ledger_error` with a message for people
 |---|---|---|
 | GET | `/households/:hid/entries` | Newest first. Filters: `envelope_id`, `kind` (`cash_in`, `spend`, `move`, `settle`, `adjustment`, `loan`, `write_off`), `member_id`, `month=YYYY-MM`, `since`, `until`, `include_undone=true`. Pages: `page`, `per_page` (max 100); `meta.next_page` is null on the last page |
 | GET | `/households/:hid/entries/:id` | |
-| PATCH | `/households/:hid/entries/:id` | Change a live spend's `amount` and/or `note`. Entries are immutable, so this reverses the spend and records a new one: **the id changes** (`replaced_entry_id` in the answer) |
+| PATCH | `/households/:hid/entries/:id` | Change a live spend's `amount` and/or `note`. Entries are immutable, so this reverses the spend and records a new one: **the id changes** (`replaced_entry_id` in the answer). A `move`, `settle` or `write_off` takes `note` only (an empty note clears it) and keeps its id: the note changes in place, the postings and balances do not, and the old note is kept with who changed it |
 | POST | `/households/:hid/entries/:id/reverse` | Undo any entry (writes a mirror entry). An undo can't be undone |
 
 ### Receipt scanning

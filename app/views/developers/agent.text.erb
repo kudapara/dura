@@ -34,9 +34,10 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | A spend on an earlier day | `--date 2026-10-08` | `occurred_at` |
 | Money swapped to cash and shared out | `dura cash-in 200 --electronic 210 --source payoneer --split groceries=120 --split piggy=80` | `POST /households/:id/cash_ins {cash, electronic, funding_source_id, splits}` |
 | Move notes between envelopes | `dura move groceries school 10` | `POST /households/:id/moves` |
-| Square up an IOU | `dura settle airtime transport` | `POST /households/:id/settlements` |
+| Square up an IOU | `dura settle airtime transport --note "October share"` | `POST /households/:id/settlements {debtor_envelope_id, creditor_envelope_id, amount, note}` |
 | Count the real cash | `dura count gas 10 --reason lost` | `POST /households/:id/cash_counts` |
 | Fix a spend's amount or note | `dura edit 18 --amount 70.50` | `PATCH /households/:id/entries/18` (the id changes) |
+| Fix a move's, settle's or write-off's note | `dura edit 22 --note "Uniform top-up"` | `PATCH /households/:id/entries/22 {note}` (same id; the money does not change) |
 | Pay a member their allowance (cash lands in their private pocket) | `dura allowance kuda 25 --from fun` | `POST /households/:id/allowances {member_id, amount, envelope_id}` |
 | Put the envelopes in a new order (same for everyone; list them all, not the piggy) | `dura envelopes order gas groceries transport airtime` | `PUT /households/:id/envelopes/order {envelope_ids}` (`409 arrangement_stale`: re-read and retry) |
 | Group envelopes into named sections (same for everyone) | `dura groups add Bills`, then `dura envelopes edit rent --group bills` | `POST /households/:id/envelope_groups {name}`, then `PATCH /households/:id/envelopes/:eid {group_id}` |
