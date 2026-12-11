@@ -129,6 +129,21 @@ Rails.application.routes.draw do
   resource :loan_notice, only: :destroy
   resources :settlements, only: %i[new create]
   resources :write_offs, only: %i[new create]
+  # Bills: what the household has committed to pay, with due dates. A plan,
+  # not money: paying one records an ordinary spend (Bills::Pay).
+  resources :bills, except: :destroy do
+    post :archive, on: :member
+    resources :occurrences, only: :update, controller: "bill_occurrences" do
+      member do
+        get :pay
+        post :pay, action: :record_payment, as: :record_payment
+        post :skip
+        delete :skip, action: :unskip
+        get :match
+        post :match, action: :link_spend, as: :link_spend
+      end
+    end
+  end
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
   end
@@ -267,6 +282,18 @@ Rails.application.routes.draw do
         resources :ious, only: :index
         resource :month_summary, only: :show
         resources :members, only: :index
+        # Bills: committed payments with due dates. Paying one records a
+        # normal spend from the bill's envelope (the ledger stays the truth).
+        resources :bills, only: %i[index show create update destroy] do
+          resources :occurrences, only: %i[index update], controller: "bill_occurrences" do
+            member do
+              post :pay
+              post :skip
+              delete :skip, action: :unskip
+              post :match
+            end
+          end
+        end
         resources :receipt_scans, only: %i[index show create destroy] do
           post :confirm, on: :member
         end

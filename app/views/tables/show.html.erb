@@ -11,6 +11,7 @@
   <% end %>
   <%= flash_messages %>
   <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
+  <%= render "tables/bills_strip", snapshot: @snapshot %>
   <%= render "receipt_scans/inbox", household: Current.household %>
   <% if @tour&.card? %>
     <%= render "tours/card", tour: @tour, household: Current.household, just_finished: @tour_just_finished %>

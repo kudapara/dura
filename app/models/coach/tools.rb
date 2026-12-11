@@ -121,7 +121,26 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection ].freeze
+    class BillsDue < Base
+      description "Bills the household has committed to pay: this month's committed, paid and still due, plus each unpaid bill's next due date and envelope."
+      parameter :month, type: :string, description: "Month as YYYY-MM. Omit for the current month.", required: false
+
+      def execute(month: nil)
+        range = month_range(month) or return { error: "Use YYYY-MM for month." }
+        m = Bills::Month.new(@household, at: range.begin + 1.hour).prepare!
+        {
+          month_starting: m.month_dates.begin.iso8601,
+          committed: money(m.committed_cents), paid: money(m.paid_cents),
+          still_due: money(m.still_due_cents), carried_over: money(m.carried_over_cents),
+          bills: (m.overdue + m.due_soon + m.later).map do |o|
+            { name: o.bill.name, envelope: o.bill.envelope.name, due: o.due_on.iso8601,
+              amount: money(o.amount_cents), remaining: money(o.remaining_cents), state: o.state }
+          end
+        }
+      end
+    end
+
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, BillsDue ].freeze
 
     def self.for(household, visible_user_ids: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids) }
   end

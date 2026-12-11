@@ -232,6 +232,119 @@ CREATE TABLE public.ar_internal_metadata (
 
 
 --
+-- Name: bill_occurrences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bill_occurrences (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    bill_id bigint NOT NULL,
+    due_on date NOT NULL,
+    amount_cents bigint NOT NULL,
+    skipped_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bill_occurrences_amount_positive CHECK ((amount_cents > 0))
+);
+
+
+--
+-- Name: bill_occurrences_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bill_occurrences_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bill_occurrences_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bill_occurrences_id_seq OWNED BY public.bill_occurrences.id;
+
+
+--
+-- Name: bill_payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bill_payments (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    bill_occurrence_id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    amount_cents bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bill_payments_amount_positive CHECK ((amount_cents > 0))
+);
+
+
+--
+-- Name: bill_payments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bill_payments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bill_payments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bill_payments_id_seq OWNED BY public.bill_payments.id;
+
+
+--
+-- Name: bills; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bills (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    envelope_id bigint NOT NULL,
+    created_by_id bigint NOT NULL,
+    name character varying NOT NULL,
+    amount_cents bigint NOT NULL,
+    due_on date NOT NULL,
+    repeat character varying DEFAULT 'none'::character varying NOT NULL,
+    note text,
+    archived_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bills_amount_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT bills_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
+    CONSTRAINT bills_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))
+);
+
+
+--
+-- Name: bills_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bills_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bills_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bills_id_seq OWNED BY public.bills.id;
+
+
+--
 -- Name: cash_counts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1711,6 +1824,27 @@ ALTER TABLE ONLY public.allowance_transfers ALTER COLUMN id SET DEFAULT nextval(
 
 
 --
+-- Name: bill_occurrences id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_occurrences ALTER COLUMN id SET DEFAULT nextval('public.bill_occurrences_id_seq'::regclass);
+
+
+--
+-- Name: bill_payments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_payments ALTER COLUMN id SET DEFAULT nextval('public.bill_payments_id_seq'::regclass);
+
+
+--
+-- Name: bills id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bills ALTER COLUMN id SET DEFAULT nextval('public.bills_id_seq'::regclass);
+
+
+--
 -- Name: cash_counts id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2015,6 +2149,30 @@ ALTER TABLE ONLY public.allowance_transfers
 
 ALTER TABLE ONLY public.ar_internal_metadata
     ADD CONSTRAINT ar_internal_metadata_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: bill_occurrences bill_occurrences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_occurrences
+    ADD CONSTRAINT bill_occurrences_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bill_payments bill_payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_payments
+    ADD CONSTRAINT bill_payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bills bills_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bills
+    ADD CONSTRAINT bills_pkey PRIMARY KEY (id);
 
 
 --
@@ -2411,6 +2569,90 @@ CREATE INDEX index_allowance_transfers_on_recipient_id ON public.allowance_trans
 --
 
 CREATE UNIQUE INDEX index_allowance_transfers_on_spend_entry_id ON public.allowance_transfers USING btree (spend_entry_id);
+
+
+--
+-- Name: index_bill_occurrences_on_bill_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_occurrences_on_bill_id ON public.bill_occurrences USING btree (bill_id);
+
+
+--
+-- Name: index_bill_occurrences_on_bill_id_and_due_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_bill_occurrences_on_bill_id_and_due_on ON public.bill_occurrences USING btree (bill_id, due_on);
+
+
+--
+-- Name: index_bill_occurrences_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_occurrences_on_household_id ON public.bill_occurrences USING btree (household_id);
+
+
+--
+-- Name: index_bill_occurrences_on_household_id_and_due_on; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_occurrences_on_household_id_and_due_on ON public.bill_occurrences USING btree (household_id, due_on);
+
+
+--
+-- Name: index_bill_payments_on_bill_occurrence_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_payments_on_bill_occurrence_id ON public.bill_payments USING btree (bill_occurrence_id);
+
+
+--
+-- Name: index_bill_payments_on_bill_occurrence_id_and_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_bill_payments_on_bill_occurrence_id_and_entry_id ON public.bill_payments USING btree (bill_occurrence_id, entry_id);
+
+
+--
+-- Name: index_bill_payments_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_payments_on_entry_id ON public.bill_payments USING btree (entry_id);
+
+
+--
+-- Name: index_bill_payments_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_payments_on_household_id ON public.bill_payments USING btree (household_id);
+
+
+--
+-- Name: index_bills_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bills_on_created_by_id ON public.bills USING btree (created_by_id);
+
+
+--
+-- Name: index_bills_on_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bills_on_envelope_id ON public.bills USING btree (envelope_id);
+
+
+--
+-- Name: index_bills_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bills_on_household_id ON public.bills USING btree (household_id);
+
+
+--
+-- Name: index_bills_on_household_id_and_archived_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bills_on_household_id_and_archived_at ON public.bills USING btree (household_id, archived_at);
 
 
 --
@@ -3269,6 +3511,14 @@ ALTER TABLE ONLY public.envelopes
 
 
 --
+-- Name: bills fk_rails_0109f983ac; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bills
+    ADD CONSTRAINT fk_rails_0109f983ac FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id) ON DELETE CASCADE;
+
+
+--
 -- Name: allowance_transfers fk_rails_04c8a890f3; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3346,6 +3596,14 @@ ALTER TABLE ONLY public.mukando_entries
 
 ALTER TABLE ONLY public.receipt_scans
     ADD CONSTRAINT fk_rails_20c3923189 FOREIGN KEY (user_id) REFERENCES public.users(id);
+
+
+--
+-- Name: bills fk_rails_2309d98731; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bills
+    ADD CONSTRAINT fk_rails_2309d98731 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -3565,6 +3823,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: bill_payments fk_rails_5c8d56de70; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_payments
+    ADD CONSTRAINT fk_rails_5c8d56de70 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: mukando_locations fk_rails_5d1f20eda8; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3642,6 +3908,14 @@ ALTER TABLE ONLY public.envelopes
 
 ALTER TABLE ONLY public.loan_events
     ADD CONSTRAINT fk_rails_6a325b9914 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: bill_payments fk_rails_6e18c38529; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_payments
+    ADD CONSTRAINT fk_rails_6e18c38529 FOREIGN KEY (bill_occurrence_id) REFERENCES public.bill_occurrences(id) ON DELETE CASCADE;
 
 
 --
@@ -3749,6 +4023,14 @@ ALTER TABLE ONLY public.postings
 
 
 --
+-- Name: bill_occurrences fk_rails_8a7e82a089; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_occurrences
+    ADD CONSTRAINT fk_rails_8a7e82a089 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: spends fk_rails_96ada03230; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3778,6 +4060,14 @@ ALTER TABLE ONLY public.memberships
 
 ALTER TABLE ONLY public.active_storage_variant_records
     ADD CONSTRAINT fk_rails_993965df05 FOREIGN KEY (blob_id) REFERENCES public.active_storage_blobs(id);
+
+
+--
+-- Name: bills fk_rails_9b100a5025; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bills
+    ADD CONSTRAINT fk_rails_9b100a5025 FOREIGN KEY (created_by_id) REFERENCES public.users(id);
 
 
 --
@@ -3850,6 +4140,14 @@ ALTER TABLE ONLY public.mukando_cycles
 
 ALTER TABLE ONLY public.mukando_confirmations
     ADD CONSTRAINT fk_rails_b282b199e3 FOREIGN KEY (entry_id) REFERENCES public.mukando_entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: bill_payments fk_rails_b7915d2220; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_payments
+    ADD CONSTRAINT fk_rails_b7915d2220 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
 
 
 --
@@ -3981,6 +4279,14 @@ ALTER TABLE ONLY public.weekly_digests
 
 
 --
+-- Name: bill_occurrences fk_rails_e09772f0d1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_occurrences
+    ADD CONSTRAINT fk_rails_e09772f0d1 FOREIGN KEY (bill_id) REFERENCES public.bills(id) ON DELETE CASCADE;
+
+
+--
 -- Name: funding_sources fk_rails_ecc83ca75a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4075,6 +4381,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211130000'),
 ('20261211120000'),
 ('20261203120000'),
 ('20261029130000'),

@@ -162,6 +162,8 @@ module Dura
       "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
       "envelope" => "envelope REF  One envelope with its recent activity",
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
+      "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
+      "bill" => "bill REF  One bill with its due dates",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--repay LOAN=AMOUNT ...] [--electronic N] [--source S] [--note N] [--date D]",
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
@@ -606,6 +608,152 @@ module Dura
           say "✓ New group order:"
           d["groups"].each { |g| say "  #{g["name"]} (#{g["envelope_count"]})" }
         end
+      end
+
+      # Bills: what the household has committed to pay, with due dates. A plan,
+      # not money: `bills pay` records an ordinary spend from the bill's
+      # envelope. A bill is its id or a unique part of its name; a due date can
+      # be picked by its own id (as `bills` lists them).
+      def cmd_bills
+        case @argv.first
+        when "add", "create" then @argv.shift; bill_add
+        when "edit", "update" then @argv.shift; bill_edit
+        when "pay" then @argv.shift; bill_pay
+        when "skip" then @argv.shift; bill_skip(true)
+        when "unskip" then @argv.shift; bill_skip(false)
+        when "match" then @argv.shift; bill_match
+        when "archive" then @argv.shift; bill_archive
+        else bills_list
+        end
+      end
+
+      def cmd_bill
+        bill = find_bill(arg!("bill"))
+        emit(client.get(hh("/bills/#{bill["id"]}"))) do |b|
+          say "#{b["name"]}: #{b["amount"]} from #{b["envelope_name"]} (#{b["repeat"] == "none" ? "once" : "repeats #{b["repeat"]}"}), first due #{b["due_on"]}"
+          say "  Note: #{b["note"]}" if b["note"]
+          say "  Archived. Its history stays." if b["archived"]
+          b["occurrences"].each { |o| print_occurrence(o) }
+        end
+      end
+
+      def bills_list
+        emit(client.get(hh("/bills"))) do |d|
+          t = d["totals"]
+          say "This month (#{d["month"]["starts_on"]} to #{d["month"]["ends_on"]}): #{t["committed"]} committed, #{t["paid"]} paid, #{t["still_due"]} still due"
+          say "#{t["carried_over"]} carried over from before this month" if t["carried_over_cents"].to_i.positive?
+          sections = %w[overdue due_soon later paid skipped].map { |k| [ k, d["occurrences"][k] ] }
+          if sections.all? { |_, list| list.empty? }
+            say "No bills yet. Add one: dura bills add Rent 800 --due 2026-12-01 --envelope groceries"
+          else
+            sections.each do |key, list|
+              next if list.empty?
+              say "\n#{key.tr("_", " ").sub(/\A./) { |c| c.upcase }}:"
+              list.each { |o| print_occurrence(o) }
+            end
+          end
+        end
+      end
+
+      def print_occurrence(o)
+        state = o["state"].sub("part_paid", "part paid")
+        left = o["remaining_cents"].to_i.positive? && o["paid_cents"].to_i.positive? ? "  (#{o["remaining"]} left)" : ""
+        say format("  #%-5s %-10s %-9s %10s  %s%s", o["id"], o["due_on"], state, o["amount"], o["bill_name"], left)
+      end
+
+      def bill_add
+        body = {}
+        options do |o|
+          o.on("--due DATE", "First due date, YYYY-MM-DD") { |v| body[:due_on] = v }
+          o.on("--envelope ENVELOPE", "Which envelope pays it") { |v| body[:envelope_id] = envelope_id(v) }
+          o.on("--repeat R", "none, weekly, monthly or yearly") { |v| body[:repeat] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        name = arg!("name")
+        amount = arg!("amount")
+        raise UsageError, "Missing --due. When is it due first? e.g. --due 2026-12-01" unless body[:due_on]
+        raise UsageError, "Missing --envelope. Which envelope pays it?" unless body[:envelope_id]
+        emit(client.post(hh("/bills"), { name: name, amount: amount }.merge(body))) do |b|
+          say "✓ Added #{b["name"]} (#{b["amount"]}), due #{b["due_on"]}, from #{b["envelope_name"]} (##{b["id"]})"
+        end
+      end
+
+      def bill_edit
+        body = {}
+        options do |o|
+          o.on("--name NAME") { |v| body[:name] = v }
+          o.on("--amount AMOUNT") { |v| body[:amount] = v }
+          o.on("--due DATE") { |v| body[:due_on] = v }
+          o.on("--envelope ENVELOPE") { |v| body[:envelope_id] = envelope_id(v) }
+          o.on("--repeat R") { |v| body[:repeat] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        raise UsageError, "Nothing to change. Try --amount, --due, --repeat, --name, --envelope or --note." if body.empty?
+        bill = find_bill(arg!("bill"))
+        emit(client.patch(hh("/bills/#{bill["id"]}"), body)) do |b|
+          say "✓ Saved #{b["name"]} (#{b["amount"]}), due #{b["due_on"]}, #{b["repeat"] == "none" ? "once" : "repeats #{b["repeat"]}"}. Future due dates follow."
+        end
+      end
+
+      def bill_pay
+        occurrence = find_occurrence(arg!("bill"))
+        amount = @argv.shift
+        body = amount ? { amount: amount } : {}
+        emit(client.post(hh("/bills/#{occurrence["bill_id"]}/occurrences/#{occurrence["id"]}/pay"), body)) do |d|
+          print_write(d)
+          say "  #{d.dig("occurrence", "bill_name")} #{d.dig("occurrence", "due_on")}: #{d.dig("occurrence", "remaining")} still due."
+        end
+      end
+
+      def bill_skip(skip)
+        occurrence = find_occurrence(arg!("bill"), states: skip ? %w[unpaid part_paid] : %w[skipped])
+        path = hh("/bills/#{occurrence["bill_id"]}/occurrences/#{occurrence["id"]}/skip")
+        result = skip ? client.post(path, {}) : client.delete(path)
+        emit(result) do |o|
+          say "✓ #{skip ? "Skipped" : "Unskipped"} #{o["bill_name"]} #{o["due_on"]}."
+        end
+      end
+
+      def bill_match
+        occurrence = find_occurrence(arg!("bill"))
+        entry = arg!("entry id")
+        amount = @argv.shift
+        body = { entry_id: entry.to_i }
+        body[:amount] = amount if amount
+        emit(client.post(hh("/bills/#{occurrence["bill_id"]}/occurrences/#{occurrence["id"]}/match"), body)) do |o|
+          say "✓ Matched. #{o["bill_name"]} #{o["due_on"]}: #{o["paid"]} paid, #{o["remaining"]} left. Nothing moved."
+        end
+      end
+
+      def bill_archive
+        bill = find_bill(arg!("bill"))
+        emit(client.delete(hh("/bills/#{bill["id"]}"))) do |b|
+          say "✓ Archived #{b["name"]}. Its history stays."
+        end
+      end
+
+      def bills_data
+        @bills_data ||= client.get(hh("/bills"))["data"]
+      end
+
+      def find_bill(ref)
+        match(bills_data["bills"], ref, "bill")
+      end
+
+      # A due date by its own id, or the oldest due date of a bill in one of
+      # the states asked for (unpaid or part paid by default; skipped to unskip).
+      def find_occurrence(ref, states: %w[unpaid part_paid])
+        all = bills_data["occurrences"].values.flatten
+        if ref.to_s.match?(/\A\d+\z/)
+          found = all.find { |o| o["id"] == ref.to_i && states.include?(o["state"]) }
+          return found if found
+        end
+        bill = find_bill(ref)
+        picks = ->(list) { list.select { |o| o["bill_id"] == bill["id"] && states.include?(o["state"]) }.sort_by { |o| o["due_on"] } }
+        open = picks.call(all)
+        # A bill may have due dates outside this month's window.
+        open = picks.call(client.get(hh("/bills/#{bill["id"]}/occurrences"))["data"]) if open.empty?
+        open.first || raise(UsageError, "#{bill["name"]} has nothing due right now.")
       end
 
       def cmd_envelope

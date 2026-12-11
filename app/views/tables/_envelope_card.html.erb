@@ -19,4 +19,7 @@
       No monthly budget
     <% end %>
   </span>
+  <% if (promised = snapshot.promised_cents(envelope)).positive? %>
+    <span class="promised"><%= household.format_money(promised) %> of this is promised to bills</span>
+  <% end %>
 </a>

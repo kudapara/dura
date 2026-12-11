@@ -47,6 +47,20 @@ dura loans reschedule phone 6 --start 2026-12-01
 dura loans forgive phone 200 --note "Birthday"</code></pre>
 <p>A loan is its id or a unique part of its purpose. Nothing leaves the piggy until someone else approves, and you can borrow up to what the piggy holds in cash. The total is fixed when you ask: skipping or a new plan never adds to it. <code>dura table</code> shows what's lent out and which repayments are due; <code>dura undo</code> on a repayment's entry reopens it.</p>
 
+<h2 id="bills">Bills</h2>
+<pre><code>dura bills                                          # this month: committed, paid, still due
+dura bills add Rent 800 --due 2026-12-01 --envelope rent --repeat monthly
+dura bills add "School fees" 120 --due 2026-12-05 --envelope school --note "Term 3"
+dura bills pay rent                                 # pays the oldest due date; records a spend
+dura bills pay rent 200                             # part payment
+dura bills skip rent                                # not this time
+dura bills unskip rent
+dura bills match rent 41                            # link a spend you already recorded
+dura bills edit rent --amount 850 --due 2027-01-01  # the plan; future due dates follow
+dura bills archive rent                             # its history stays
+dura bill rent                                      # the plan and every due date</code></pre>
+<p>A bill is a plan, not money: nothing leaves an envelope until you pay it, and paying records an ordinary spend from the bill's envelope (undo the spend and the due date reopens). A bill is its id or a unique part of its name; a due date can be picked by its own id as <code>dura bills</code> lists it.</p>
+
 <h2 id="mukando">Savings groups (mukando)</h2>
 <pre><code>dura mukando                                        # your groups, the cycle, the pool
 dura mukando show                                   # this month, my position, where the money is, the rules

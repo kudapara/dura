@@ -116,6 +116,31 @@ module Api
       { groups: envelope_groups, ungrouped_envelope_ids: snapshot.spendable.reject(&:envelope_group_id).map(&:id) }
     end
 
+    # --- Bills (the plan, not money) -----------------------------------------
+
+    def bill(b)
+      {
+        id: b.id, name: b.name, envelope_id: b.envelope_id, envelope_name: b.envelope&.name,
+        repeat: b.repeat, due_on: b.due_on.iso8601, archived: b.archived?, note: b.note,
+        **amount(:amount, b.amount_cents)
+      }
+    end
+
+    def bills(list) = list.map { |b| bill(b) }
+
+    # One due date. paid/remaining come from live payments only, so an undone
+    # spend shows as unpaid again.
+    def bill_occurrence(o)
+      {
+        id: o.id, bill_id: o.bill_id, bill_name: o.bill.name, due_on: o.due_on.iso8601,
+        state: o.state, overdue: o.overdue?, skipped: o.skipped?,
+        **amount(:amount, o.amount_cents), **amount(:paid, o.paid_cents), **amount(:remaining, o.remaining_cents),
+        payments: o.payments.map { |p| { entry_id: p.entry_id, **amount(:amount, p.amount_cents), undone: p.entry.voided? } }
+      }
+    end
+
+    def bill_occurrences(list) = list.map { |o| bill_occurrence(o) }
+
     def funding_source(f)
       { id: f.id, name: f.name, archived: f.archived_at.present? }
     end

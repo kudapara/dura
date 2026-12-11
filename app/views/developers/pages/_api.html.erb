@@ -77,6 +77,23 @@
 <p>The total is fixed when the loan is asked for: the amount plus the flat interest (<code>rate</code>% of it, at most 100%). Paying early pays the agreed total; skipping or rescheduling never adds to it. Every loan comes with <code>money_lent</code>, <code>amount_paid_to_borrower</code> and <code>interest_rate_flat</code> together, plus <code>annual_equivalent</code> (the APR of the plan: the monthly rate that discounts the instalments back to the amount paid out, × 12, as a whole percent) and <code>high_annual_rate</code> on a personal loan whose APR, before rounding, is above 5% a year (never on a joint loan): show them together. Dura never suggests a rate and charges nothing. <code>you_can</code> says what the token's person may do with the loan now. Undo a repayment with <code>POST /households/:hid/entries/:id/reverse</code> on the <code>entry_id</code> in its history. Everyone in the household sees a personal loan and its repayments, never the borrower's pocket.</p>
 <p>On payday, the table's <code>loan_repayments_due</code> lists what's due in that book (a shared household's joint loans; in your private pocket, your personal loans), ready for <code>repayments</code> on a cash-in.</p>
 
+<h2 id="bills">Bills</h2>
+<p>What the household has committed to pay, with a due date. A bill is a plan: nothing moves and no balance changes until a due date is paid, and paying records an ordinary spend from the bill's envelope. Part payments are fine, and undoing the spend reopens the due date.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/bills</code></td><td>This month's totals (<code>committed</code>, <code>paid</code>, <code>still_due</code>, <code>carried_over</code>) and every due date grouped <code>overdue</code>, <code>due_soon</code>, <code>later</code>, <code>paid</code>, <code>skipped</code>.</td></tr>
+<tr><td><code>POST /households/:hid/bills</code></td><td><code>name</code>, <code>amount</code>, <code>envelope_id</code> (which envelope pays it), <code>due_on</code>, <code>repeat</code> (<code>none</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/bills/:id</code></td><td>The bill and its due dates.</td></tr>
+<tr><td><code>PATCH /households/:hid/bills/:id</code></td><td>Any of the above, for the future: unpaid due dates follow. A new due date or repeat regenerates them; paid ones stay.</td></tr>
+<tr><td><code>DELETE /households/:hid/bills/:id</code></td><td>Archive. History stays.</td></tr>
+<tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/pay</code></td><td><code>amount</code> (default: what's left), <code>note</code>. Records the spend and answers like any write, plus <code>occurrence</code>.</td></tr>
+<tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/match</code></td><td><code>entry_id</code> (a spend from the bill's envelope), <code>amount</code>. Links an existing spend; nothing moves.</td></tr>
+<tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/skip</code></td><td>Not this time. <code>DELETE</code> on the same path unskips. Refused if anything is paid.</td></tr>
+<tr><td><code>PATCH /households/:hid/bills/:bid/occurrences/:id</code></td><td><code>amount</code> for this due date only, never below what is paid.</td></tr>
+</tbody>
+</table>
+
 <h2 id="mukando">Savings groups (mukando)</h2>
 <p>A savings group keeps its <strong>own book</strong>, apart from any household, envelope or pocket, so its paths start with <code>/mukando</code>, and someone who is only in a group can use them. You see a group only through your own membership; anything else is a <code>404</code>. Members are first names and a <code>member_id</code>, never emails. Amounts are in the group's currency and months are counted from 1. Every answer carries <code>meta.records_only</code>: Dura keeps the group's records and never holds or moves its money.</p>
 <p>The <strong>keeper</strong> records; each member an entry involves <strong>confirms</strong> it. An entry counts only once everyone involved has confirmed it, and waiting or disputed money is always shown apart. Nothing is edited: the keeper reverses an entry and records it again. Refusals are <code>422 mukando_error</code> with a message for people, and a keeper's action by anyone else is <code>403 keeper_only</code>.</p>

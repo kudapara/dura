@@ -5,6 +5,11 @@ class TablesController < ApplicationController
 
   def show
     @snapshot = Ledger::Snapshot.new(Current.household)
+    # Bills are plans until paid: materialise this month's (and this week's)
+    # due dates so the strip and each envelope's promised amount are real rows.
+    Bills::Occurrences.ensure_for(Current.household,
+      from: [ @snapshot.range.begin.to_date, Current.household.today ].min,
+      to: [ @snapshot.range.end.to_date, Current.household.today + 7 ].max)
     @insight = Current.household.insights.visible.first
     @ai_notice_names = AiNotice.names_for(Current.membership)
     @loan_requests = LoanNotice.loans_for(Current.membership).to_a

@@ -121,6 +121,24 @@ dura confirm 12 --line "Bread=24.99=groceries" --line "Bus card=5=transport" --f
 dura discard 12
 ```
 
+Bills: what the household has committed to pay, with a due date. A bill is a
+plan: paying one records a normal spend from its envelope, and nothing moves
+before that.
+
+```sh
+dura bills                                            # this month: committed, paid, still due
+dura bills add Rent 800 --due 2026-12-01 --envelope rent --repeat monthly
+dura bills add "School fees" 120 --due 2026-12-05 --envelope school --note "Term 3"
+dura bills pay rent                                   # the oldest due date; paying records a spend
+dura bills pay rent 200                               # part payment
+dura bills skip rent                                  # not this time
+dura bills unskip rent
+dura bills match rent 41                              # link a spend you already recorded (nothing moves)
+dura bills edit rent --amount 850 --due 2027-01-01    # the plan; future due dates follow
+dura bills archive rent                               # its history stays
+dura bill rent                                        # the plan and every due date
+```
+
 Also: `envelopes [--all]`, `envelopes add NAME --budget 40 --emoji 💊`,
 `envelopes edit REF --budget 45`, `envelopes archive REF`, `envelope REF`,
 `envelopes order gas groceries transport airtime` (every envelope, top to

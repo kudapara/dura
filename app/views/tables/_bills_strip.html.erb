@@ -1,0 +1,16 @@
+<%# The next week's unpaid bills, small, above the envelopes. Hidden when none. %>
+<% due = snapshot.bills_due_soon %>
+<% if due.any? %>
+  <div class="bill-strip" id="bills_strip">
+    <%= icon "bank" %>
+    <div class="txt">
+      <b><%= due.size == 1 ? due.first.bill.name : "#{due.size} bills" %> due this week</b>
+      <%= if due.size == 1
+            "#{money(due.first.remaining_cents)} due #{l(due.first.due_on, format: :short)}"
+          else
+            due.map { |o| "#{o.bill.name} #{money(o.remaining_cents)} · #{l(o.due_on, format: :short)}" }.join(" · ")
+          end %>
+    </div>
+    <%= link_to "Bills", bills_path %>
+  </div>
+<% end %>

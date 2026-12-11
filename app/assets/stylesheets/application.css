@@ -931,3 +931,39 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .mk-place.archived{opacity:.6}
 .mk-rot-month.now{border-color:var(--accent)}
 .mk-blockers{margin:6px 0 10px;padding-left:20px}
+
+/* Bills: the plan of what is committed, and when (never money until paid). */
+.bills .sec{font-family:var(--hand);font-size:1.35rem;font-weight:700;margin:26px 2px 8px;display:flex;align-items:baseline;gap:8px}
+.bills .bill-totals .kv b{font-variant-numeric:tabular-nums}
+.bills .bill-totals .kv.due b{color:var(--warn)}
+.bills .bill-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.bills .bill-row{background:var(--sheet);border-radius:var(--r-md);padding:10px 12px;box-shadow:var(--shadow-sm);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.bills .bill-row .bd{flex:1;min-width:0}
+.bills .bill-row .t{margin:0;font-weight:700;font-size:.98rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bills .bill-row .t a{color:inherit;text-decoration:none}
+.bills .bill-row .d{margin:3px 0 0;font-size:.8rem;color:var(--ink-soft);line-height:1.4}
+.bills .bill-row .go{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:var(--r-md);border:1.5px solid var(--line-strong);font-weight:700;text-decoration:none;color:inherit;background:transparent;font-size:.85rem;cursor:pointer}
+.bills .bill-row .go.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bills .bill-row .mini{flex-basis:100%;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:.8rem}
+.bills .bill-row .mini a,.bills .bill-row .mini summary{font-weight:700;color:var(--ink-soft);text-decoration:underline;cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
+.bills .bill-row .mini-form button{border:0;background:none;padding:0;min-height:32px;font-size:.8rem;font-weight:700;color:var(--ink-soft);text-decoration:underline;cursor:pointer}
+.bills .bill-row .one-edit{flex-basis:100%}
+.bills .bill-row .one-edit-form{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+.bills .bill-row .one-edit-form .inp{flex:1;min-width:0}
+.bills .bill-row .paid-by{list-style:none;margin:6px 0 0;padding:0;flex-basis:100%;font-size:.8rem;color:var(--ink-soft)}
+.bills .bill-row .paid-by li{padding:2px 0}
+.bills .bill-row .paid-by .undone{text-decoration:line-through}
+.bills .lpill.paid{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bills .lpill.overdue{background:var(--neg);border-color:var(--neg);color:var(--sheet)}
+.bills .lpill.part{border-color:var(--warn);color:var(--warn)}
+.bills .lpill.skipped{text-decoration:line-through;opacity:.8}
+.bill-strip{display:flex;gap:8px 10px;align-items:center;margin:12px 0 2px;padding:10px 12px;border:1.5px dashed var(--kraft-d);border-radius:var(--r-md);background:var(--sheet);font-size:.85rem;flex-wrap:wrap}
+.bill-strip .txt{flex:1;min-width:0;line-height:1.4}
+.bill-strip b{display:block;font-family:var(--hand);font-size:1.02rem}
+.bill-strip a{font-weight:700;white-space:nowrap}
+.promised{display:block;margin-top:4px;font-size:.78rem;color:var(--ink-soft);font-weight:600}
+.list .pick{display:flex;gap:10px;align-items:flex-start;padding:2px 0;cursor:pointer}
+.list .pick .bd{flex:1;min-width:0}
+.list .pick .t{display:block;font-weight:600}
+.list .pick .d{display:block;font-size:.78rem;color:var(--ink-soft)}
+

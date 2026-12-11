@@ -280,6 +280,35 @@ and `history`). Refusals are `422 ledger_error` with a message for people
   repayments. Nothing from the borrower's private pocket (balance, envelopes,
   entries) is ever in a loan or a household answer.
 
+### Bills
+
+What the household has committed to pay (rent, school fees, DStv, a lay-by)
+with an amount and a due date. A bill is a **plan**: nothing moves and no
+envelope balance changes until you pay a due date, and paying records an
+ordinary spend from the bill's envelope. Part payments are fine; undoing the
+spend reopens the due date. Every write takes an `Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/bills` | This month's `totals` and the due dates grouped `overdue`, `due_soon`, `later`, `paid`, `skipped` |
+| POST | `/households/:hid/bills` | `name` (1-60), `amount`, `envelope_id` (which envelope pays it), `due_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note` |
+| GET | `/households/:hid/bills/:id` | The bill and its due dates |
+| PATCH | `/households/:hid/bills/:id` | Any of the above, "all future": future unpaid due dates follow. A new `due_on` or `repeat` regenerates them from the new anchor (paid ones stay as history) |
+| DELETE | `/households/:hid/bills/:id` | Archive. Past due dates and their payments stay |
+| GET | `/households/:hid/bills/:bid/occurrences` | Every due date of the bill |
+| PATCH | `/households/:hid/bills/:bid/occurrences/:id` | `amount`. This due date only, never below what is already paid |
+| POST | `/households/:hid/bills/:bid/occurrences/:id/pay` | `amount` (default: what's left), `note`. Answers like any write, plus `occurrence` |
+| POST | `/households/:hid/bills/:bid/occurrences/:id/match` | `entry_id` (an existing spend from the bill's envelope), `amount` (default: as much as both can take). Links it; nothing moves |
+| POST | `/households/:hid/bills/:bid/occurrences/:id/skip` | Not this time. Refused if anything is paid |
+| DELETE | `/households/:hid/bills/:bid/occurrences/:id/skip` | Unskip |
+
+A due date's `state` is `unpaid`, `part_paid`, `paid` or `skipped`, derived
+from its live payments; `paid` and `remaining` are computed from them. The
+month's `totals` are `committed`, `paid`, `still_due` and `carried_over`
+(unpaid from before this month). Months follow the household's
+`month_start_day`; monthly and yearly due dates keep the day you picked (the
+31st becomes the 28th in February and the 31st again in March).
+
 ### Activity
 
 | Method | Path | |
@@ -429,6 +458,12 @@ rate_warning, charge(_cents), total(_cents), repaid(_cents), repayments_waiting(
 settled_from_share_out(_cents), left_to_repay(_cents), lent_on, due_on, past_due_date`.
 
 **IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
+
+**Bill**: `id, name, amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived`;
+one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), paid(_cents),
+remaining(_cents), state, skipped, overdue}]`. `GET /households/:hid/bills` adds
+`month {starts_on, ends_on}`, `totals {committed(_cents), paid(_cents), still_due(_cents),
+carried_over(_cents)}` and `occurrences {overdue, due_soon, later, paid, skipped}`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),
 lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_ids, error`.

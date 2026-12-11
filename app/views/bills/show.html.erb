@@ -1,0 +1,35 @@
+<% content_for :title, @bill.name %>
+<%= turbo_stream_from Current.household, :ledger %>
+<div class="wrap page bills">
+  <%= back_link "All bills", bills_path %>
+  <h1><%= @bill.envelope.emoji %> <%= @bill.name %> <% if @bill.archived? %><span class="lpill skipped">Archived</span><% end %></h1>
+  <p class="hint"><%= bill_plan_line(@bill) %>.<%= " Archived; its history stays." if @bill.archived? %></p>
+  <%= flash_messages %>
+
+  <div class="card">
+    <div class="kv"><span>Amount</span><b><%= money(@bill.amount_cents) %></b></div>
+    <div class="kv"><span>First due</span><b><%= l(@bill.due_on, format: :short) %></b></div>
+    <div class="kv"><span>Repeats</span><b><%= bill_repeat_label(@bill.repeat) %></b></div>
+    <% if @bill.note.present? %>
+      <div class="kv"><span>Note</span><b><%= @bill.note %></b></div>
+    <% end %>
+    <div class="acts two">
+      <%= sheet_link safe_join([ icon("pencil-simple"), "Edit" ]), edit_bill_path(@bill) %>
+      <% unless @bill.archived? %>
+        <%= button_to "Archive", archive_bill_path(@bill), method: :post,
+              form: { data: { turbo_confirm: "Archive #{@bill.name}? Its history stays." } } %>
+      <% end %>
+    </div>
+  </div>
+
+  <h2 class="sec">Due dates</h2>
+  <% if @occurrences.empty? %>
+    <p class="note">No due dates yet. Edit the bill to set one.</p>
+  <% else %>
+    <ul class="bill-list">
+      <% @occurrences.each do |occurrence| %>
+        <%= render "bills/occurrence", occurrence: occurrence, manage: true %>
+      <% end %>
+    </ul>
+  <% end %>
+</div>
