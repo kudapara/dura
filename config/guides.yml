@@ -199,3 +199,39 @@
   summary: 'Envelope IOUs can now be forgiven, in part or in full, with a record of who let it go and an undo.'
   published: 2026-12-03
   faq: []
+
+- slug: notes-on-moves-and-long-rows
+  title: 'Notes on moves, and long rows you can open'
+  seo_title: Notes on moves and long rows | Dura
+  description: Add a What for? note to moves, square-ups and write-offs, fix a note later without moving money, and tap a long row to read it in full.
+  category: Releases
+  summary: 'A What for? note on moves, square-ups and write-offs, a note-only edit with a history, and long rows that open on a tap.'
+  published: 2026-12-11
+  faq: []
+
+- slug: bills-with-due-dates
+  title: 'Bills with due dates: committed, paid and still due'
+  seo_title: Bills with due dates | Dura
+  description: 'Track what the household has committed to pay: a due date, the envelope that pays it, and this month''s committed, paid and still due.'
+  category: Releases
+  summary: 'Bills as a plan with due dates: pay, match, skip, and the month''s committed, paid and still due.'
+  published: 2026-12-11
+  faq: []
+
+- slug: bill-reminders-and-calendar-feed
+  title: Bill reminders, and your bills in your calendar
+  seo_title: Bill reminders and calendar feed | Dura
+  description: Get a nudge by email or on your phone before a bill is due, and put bill due dates in Google or Apple Calendar with a private link.
+  category: Releases
+  summary: 'Reminders by email and push before a bill is due, with your own settings, plus a private calendar feed you can rotate or stop.'
+  published: 2026-12-11
+  faq: []
+
+- slug: expected-income-and-payday-plan
+  title: Expected income, and a plan for payday
+  seo_title: Expected income and payday plan | Dura
+  description: See what is left after the bills before the money arrives, and let the payday plan suggest how to split a cash-in across envelopes.
+  category: Releases
+  summary: 'Expected income matched to your cash-ins, what is left after commitments, and a suggested split on cash-in day.'
+  published: 2026-12-11
+  faq: []

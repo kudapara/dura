@@ -1,0 +1,34 @@
+<%# Release note. Facts from the notes and expandable rows PR and the code. No FAQ (faq: [] in config/guides.yml). %>
+<p>A move between envelopes was just an amount and two envelopes. Later, at the table, nobody remembers what it was for. Moves, square-ups, write-offs and the piggy feed now take an optional note, and long rows open in full when you tap them.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>A "What for?" note.</strong> The move sheet, Square up, the write-off sheet and the piggy feed have the same optional note field as a spend, up to 500 characters.</li>
+<li><strong>Your note on the row.</strong> It shows wherever the entry is listed: Activity, the envelope page, the entry sheet and your pocket.</li>
+<li><strong>Fix a note later.</strong> Tap the pencil on a move, settle or write-off row to change only the note. The entry keeps its id and no money moves. Dura records who changed it, when, and the note it replaced. A spend still edits by undoing and recording it again.</li>
+<li><strong>Long rows open.</strong> Tap the text of a long description to read it in full, and tap again to close it. Enter and Space work too.</li>
+<li><strong>In the API and command line too.</strong> A note on the entry endpoint changes it in place, and <code>dura settle ... --note</code> or <code>dura edit 22 --note "..."</code> do the same.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Move cash, square up two envelopes, or write off a debt.</li>
+<li>Type what it was for in "What for?" before you save, for example "school fees from grocery money".</li>
+<li>To change a note later, open the entry and tap the pencil, edit the note and save.</li>
+<li>To read a long row, tap its text. Tap again to close it.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>The note is optional and encrypted like every other note in Dura.</li>
+<li>Changing a note never changes a balance. The entry's history keeps the old note, with who changed it and when.</li>
+<li>Rows whose text already fits are not tappable: there is nothing to open, so they stay plain text.</li>
+<li>The text is readable without JavaScript. The clamp is styling only, and the button is there to open it.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/receipts-iou-and-counting-cash">Receipts, IOUs and counting cash</a>: moves, IOUs and the habits around them.</li>
+<li><a href="/developers/api">The Dura API</a>: the entry note and the note-only edit.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura settle --note</code> and <code>dura edit --note</code>.</li>
+</ul>

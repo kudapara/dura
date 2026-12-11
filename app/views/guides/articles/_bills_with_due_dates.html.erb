@@ -1,0 +1,38 @@
+<%# Release note. Facts from the bills PR and the code. No FAQ (faq: [] in config/guides.yml). %>
+<p>Rent, school fees, DStv, a lay-by: the household knows what it has promised to pay, but the dates live in your head. A bill in Dura keeps the commitment, its due date and the envelope that pays it, and shows the month's committed, paid and still due. A bill is a plan, not money: no envelope changes until you pay it, and paying is an ordinary spend.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Add a bill.</strong> A name, an amount, the first due date, the envelope that pays it, and whether it repeats weekly, monthly, yearly or not at all.</li>
+<li><strong>The month at a glance.</strong> Bills shows committed this month, paid, still due, and anything still unpaid from earlier months.</li>
+<li><strong>Grouped by urgency.</strong> Overdue, Due soon, Later, Paid and Skipped.</li>
+<li><strong>Pay in parts.</strong> Pay a due date in full or in part, and never more than is left. Undoing the spend reopens the due date by itself.</li>
+<li><strong>Match a spend.</strong> Already paid it from the envelope? Link that spend to the due date. Matching never moves money.</li>
+<li><strong>Skip a month.</strong> Skip a due date, or unskip it, when nothing is owed.</li>
+<li><strong>Change one, or the plan.</strong> Edit just this due date, or change the amount and repeat for all future ones. Paid dates are kept.</li>
+<li><strong>On the table.</strong> A due this week strip above the envelopes, and a promised to bills line on each envelope's card.</li>
+<li><strong>API, CLI and coach.</strong> The API, <code>dura bills</code> and a read-only coach tool all answer the same month.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>From the table, tap the bank icon to open Bills.</li>
+<li>Tap Add a bill, and fill in what it is, how much, when it is first due and which envelope pays it.</li>
+<li>When it is due, tap the bill and Pay. Choose the amount if you are paying part of it.</li>
+<li>If you already recorded the spend, choose Match and pick it instead.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>Nothing leaves an envelope until a bill is paid. The ledger stays the truth, and a bill never creates an entry by itself.</li>
+<li>Your household's month start day decides which due dates count in this month's totals. A bill's own due date is not moved by it.</li>
+<li>You cannot skip a due date that has a payment on it. Undo the payment first.</li>
+<li>Matching only accepts a spend from the bill's own envelope, so one envelope's plan never claims another's money.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/getting-started-with-dura">Getting started with Dura</a>: envelopes and the table.</li>
+<li><a href="/guides/weekly-email-and-weekly-check-in">The weekly email and weekly check-in</a>: what Dura sends each week.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura bills</code> and <code>dura bills pay</code>.</li>
+</ul>
