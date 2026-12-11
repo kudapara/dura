@@ -72,9 +72,8 @@ module Api
         id: e.id, name: e.name, emoji: e.emoji.presence, kind: e.kind, color: e.color, position: e.position,
         group_id: e.envelope_group_id, archived: e.archived?, **amount(:balance, e.balance_cents)
       }
-      if e.piggy?
-        data.merge!(goal_name: e.goal_name, **amount(:goal, e.goal_cents))
-      else
+      data.merge!(goal(e)) if e.piggy? || e.goal?
+      unless e.piggy?
         data.merge!(
           **amount(:monthly_budget, e.monthly_budget_cents),
           **amount(:spent_this_month, snapshot.spent_cents(e)),
@@ -83,6 +82,21 @@ module Api
         )
       end
       data
+    end
+
+    # A savings goal (one per envelope). goal and goal_name keep their old
+    # place; the rest is the progress the app shows: percent, what is left,
+    # the monthly amount to land on the date, and ahead/behind.
+    def goal(e)
+      progress = Goals::Progress.new(e)
+      {
+        goal_name: e.goal_name, goal_due_on: e.goal_due_on&.iso8601,
+        goal_percent: progress.percent, goal_state: progress.state&.to_s,
+        **amount(:goal, e.goal_cents),
+        **amount(:goal_saved, progress.saved_cents),
+        **amount(:goal_remaining, progress.remaining_cents),
+        **amount(:goal_monthly, progress.monthly_cents)
+      }
     end
 
     def ious

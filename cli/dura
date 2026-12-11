@@ -160,7 +160,7 @@ module Dura
       "households" => "List households",
       "use" => "use <household>  Set the default household (id or name)",
       "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
-      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
+      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group | --goal N --goal-name S --goal-due D | --no-goal] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
       "envelope" => "envelope REF  One envelope with its recent activity",
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
       "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
@@ -389,12 +389,15 @@ module Dura
 
       def print_envelope_row(e, width)
         line = format("%-#{width}s %10s", env_label(e), e["balance"])
-        if e["kind"] == "piggy"
-          line += "   goal #{e["goal"]}" if e["goal_cents"].to_i.positive?
-        elsif e["monthly_budget_cents"].to_i.positive?
+        if e["kind"] != "piggy" && e["monthly_budget_cents"].to_i.positive?
           line += "   spent #{e["spent_this_month"]} of #{e["monthly_budget"]}"
           line += ", needs #{e["needs"]}" if e["needs_cents"].to_i.positive?
           line += "  [#{e["budget_state"]}]" if e["budget_state"]
+        end
+        if e["goal_cents"].to_i.positive?
+          line += "   goal #{e["goal"]} (#{e["goal_percent"]}%)"
+          line += " by #{e["goal_due_on"]}" if e["goal_due_on"]
+          line += " · #{e["goal_state"]}" if e["goal_state"]
         end
         line += "  (archived)" if e["archived"]
         say "  #{line}  ##{e["id"]}"
@@ -538,8 +541,10 @@ module Dura
           o.on("--color HEX") { |v| body[:color] = v }
           o.on("--group GROUP", "put it in this group") { |v| body[:group_id] = group_id(v) }
           o.on("--no-group", "take it out of its group") { body[:group_id] = nil }
-          o.on("--goal AMOUNT", "piggy only") { |v| body[:goal] = v }
-          o.on("--goal-name NAME", "piggy only") { |v| body[:goal_name] = v }
+          o.on("--goal AMOUNT", "savings goal target (any envelope)") { |v| body[:goal] = v }
+          o.on("--goal-name NAME", "what you are saving for") { |v| body[:goal_name] = v }
+          o.on("--goal-due DATE", "target date YYYY-MM-DD") { |v| body[:goal_due_on] = v }
+          o.on("--no-goal", "clear the goal") { body[:goal_cents] = 0 }
         end
         result = if mode == :create
           client.post(hh("/envelopes"), { name: ref }.merge(body))

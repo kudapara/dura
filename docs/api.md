@@ -144,7 +144,7 @@ it on its own retries.
 | GET | `/households/:hid/envelopes?include_archived=true` | |
 | GET | `/households/:hid/envelopes/:id` | Envelope + its 10 most recent entries |
 | POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id` |
-| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); piggy also `goal`, `goal_name` (never a group) |
+| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group) |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
 | PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
 
@@ -482,7 +482,14 @@ Entry kinds for `POST /mukando/groups/:gid/entries`:
 
 **Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, archived,
 balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
-needs(_cents), budget_state (null | "warn" | "over")`; the piggy adds `goal(_cents), goal_name`.
+needs(_cents), budget_state (null | "warn" | "over")`; a savings goal adds
+`goal(_cents), goal_name, goal_due_on, goal_percent, goal_remaining(_cents),
+goal_monthly(_cents), goal_state ("ahead" | "behind" | "reached" | null)`. The
+piggy always carries them; any other envelope carries them once it has a goal.
+One goal per envelope, and progress is the envelope's own balance: putting money
+in is an ordinary move, and undoing the move drops progress. `goal_monthly` is
+what to put in a month to land on `goal_due_on`; `goal_state` compares the
+balance with a straight line from the day the goal was set to that date.
 
 **Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name}, undone,
 reversal_of_entry_id, has_receipt, postings [{account: "envelope" | "external",

@@ -25,7 +25,7 @@ module Users
       household.memberships.create!(user: user, role: "owner")
       household.envelopes.create!(name: ENVELOPE_NAME, emoji: "👛", color: Envelope::COLORS.first, position: 1)
       household.envelopes.create!(name: "Piggy bank", kind: "piggy", color: Envelope::PIGGY_COLOR, position: 1000,
-        goal_cents: 10_000, goal_name: "Something for me")
+        goal_cents: 10_000, goal_name: "Something for me", goal_set_on: household.today)
       FUNDING_SOURCES.each { |name| household.funding_sources.create!(name: name) }
       household
     end

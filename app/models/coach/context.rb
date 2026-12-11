@@ -44,12 +44,16 @@ module Coach
 
       def envelopes
         @snapshot.envelopes.map do |e|
+          progress = e.goal? ? Goals::Progress.new(e, today: @household.today) : nil
           {
             name: e.name, kind: e.kind, balance: money(e.balance_cents),
             monthly_budget: e.budget? ? money(e.monthly_budget_cents) : nil,
             spent_this_month: e.piggy? ? nil : money(@snapshot.spent_cents(e)),
-            goal: e.piggy? && e.goal_cents.positive? ? money(e.goal_cents) : nil,
-            goal_name: e.piggy? ? e.goal_name : nil
+            goal: progress ? money(e.goal_cents) : nil,
+            goal_name: progress ? e.goal_name : nil,
+            goal_due_on: progress&.due_on&.iso8601,
+            goal_percent: progress&.percent,
+            goal_state: progress&.state&.to_s
           }.compact
         end
       end

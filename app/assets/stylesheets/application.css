@@ -111,6 +111,18 @@ p{text-wrap:pretty}
 .meter i{display:block;height:100%;background:var(--marker);border-radius:3px}
 .meter.warn i{background:#B5651D}.meter.over i{background:var(--stamp)}
 .meter i{background:#6B8F5E}
+
+/* Savings goals: one goal per envelope, progress is the envelope's own cash. */
+.goal{margin-top:12px;text-align:left}
+.goal-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+.goalbar{display:block;height:7px}
+.goalbar.behind i{background:#B5651D}
+.goal .note{margin:4px 0 0}
+.goal .note.ahead{color:#4F6B45}
+.goal .note.behind{color:var(--warn)}
+.cap .gbar{display:block;height:4px;margin-top:5px}
+.cap .goalhint{white-space:nowrap}
+.piggybar{display:block;max-width:230px;height:6px}
 .overstamp{position:absolute;right:4%;top:6%;z-index:6;font-weight:800;font-size:.72rem;color:var(--stamp);border:2px solid var(--stamp);border-radius:4px;padding:1px 5px;transform:rotate(14deg);opacity:.9;background:color-mix(in srgb,var(--kraft-l) 50%,transparent)}
 .slot .cap{display:block;margin-top:9px;font-size:.8rem;color:var(--ink-soft)}
 
@@ -796,6 +808,9 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .split[hidden]{display:none}
 .split.repay{background:color-mix(in srgb,var(--pig) 16%,transparent);border-radius:var(--r-sm);padding:7px 0 7px 8px;margin-bottom:2px}
 .pigslot p.lent{font-family:var(--ui);color:color-mix(in srgb,var(--ink-soft) 80%,transparent);font-size:.9rem;margin-top:2px}
+.pigslot p.goalhint{font-family:var(--ui);font-size:.82rem;color:var(--ink-soft);margin-top:4px}
+.pigslot p.goalhint.behind{color:var(--warn)}
+.pigslot p.goalhint.ahead{color:#4F6B45}
 .stage-meta .lent{margin-top:4px}
 .acts.two{grid-template-columns:repeat(2,1fr)}
 .insight.loan-notice{border-color:var(--pig-d)}

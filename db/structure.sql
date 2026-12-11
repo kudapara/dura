@@ -659,6 +659,8 @@ CREATE TABLE public.envelopes (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     envelope_group_id bigint,
+    goal_due_on date,
+    goal_set_on date,
     CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
@@ -4793,6 +4795,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211170000'),
 ('20261211160000'),
 ('20261211150000'),
 ('20261211130000'),

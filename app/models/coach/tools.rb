@@ -124,6 +124,24 @@ module Coach
       end
     end
 
+    class SavingsGoals < Base
+      description "Every envelope's savings goal: target, saved, percent, the monthly amount to land on the date, and ahead or behind."
+
+      def execute
+        goals = @household.envelopes.active.select(&:goal?).map do |e|
+          progress = Goals::Progress.new(e, today: @household.today)
+          {
+            envelope: e.name, goal_name: e.goal_name,
+            target: money(progress.target_cents), saved: money(progress.saved_cents),
+            remaining: money(progress.remaining_cents), percent: progress.percent,
+            due_on: progress.due_on&.iso8601, monthly: money(progress.monthly_cents),
+            state: progress.state&.to_s, reached: progress.reached?
+          }.compact
+        end
+        { today: @household.today.iso8601, goals: goals }
+      end
+    end
+
     class BillsDue < Base
       description "Bills the household has committed to pay: this month's committed, paid and still due, plus each unpaid bill's next due date and envelope."
       parameter :month, type: :string, description: "Month as YYYY-MM. Omit for the current month.", required: false
@@ -182,7 +200,7 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, BillsDue, Plan, MyReminders ].freeze
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders ].freeze
 
     def self.for(household, visible_user_ids: nil, user: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user) }
   end

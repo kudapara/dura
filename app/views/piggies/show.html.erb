@@ -5,8 +5,8 @@
   <div class="stage-meta">
     <div class="big"><%= money(@piggy.balance_cents) %></div>
     <div class="sm">
-      <% if @piggy.goal_cents.positive? %>
-        <%= (@snapshot.piggy_pct * 100).floor %>% of <%= money(@piggy.goal_cents) %> for <%= @piggy.goal_name.presence || "the goal" %>
+      <% if @piggy.goal? %>
+        <%= render "goals/progress", envelope: @piggy %>
       <% else %>No goal set<% end %>
     </div>
     <% if Current.household.loans? && (lent = @snapshot.lent_out_cents).positive? %>

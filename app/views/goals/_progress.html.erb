@@ -1,0 +1,25 @@
+<%# Savings goal for any envelope: the bar, saved of target, the monthly figure
+    to land on the date, and ahead/behind against the straight line. %>
+<% progress = Goals::Progress.new(envelope) %>
+<% if progress.goal? %>
+  <div class="goal">
+    <div class="goal-head">
+      <strong><%= envelope.goal_name.presence || "Savings goal" %></strong>
+      <span><%= progress.percent %>%</span>
+    </div>
+    <span class="meter goalbar <%= progress.state %>"><i style="width:<%= progress.percent %>%"></i></span>
+    <p class="note">
+      <%= money(progress.saved_cents) %> of <%= money(progress.target_cents) %>
+      <% if progress.reached? %>
+        · target reached
+      <% elsif progress.due_on %>
+        · <%= money(progress.monthly_cents) %> a month to get there by <%= progress.due_on.strftime("%-d %b %Y") %>
+      <% end %>
+    </p>
+    <% if progress.state == :ahead || progress.state == :behind %>
+      <p class="note <%= progress.state %>">
+        <%= progress.state == :ahead ? "Ahead of plan by" : "Behind plan by" %> <%= money(progress.gap_cents.abs) %>
+      </p>
+    <% end %>
+  </div>
+<% end %>

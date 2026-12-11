@@ -179,6 +179,8 @@ bottom; the order is the same for everyone in the household),
 `groups delete bills` (its envelopes become ungrouped; none are archived),
 `groups order bills kids fun` (every group, top to bottom),
 `envelopes edit rent --group bills` / `--no-group`,
+`envelopes edit school --goal 500 --goal-name "School fees" --goal-due 2027-01-15`
+(one savings goal per envelope, the piggy included; `--no-goal` clears it),
 `sources`, `sources add NAME`, `members`, `ious`, `tokens`, `tokens revoke ID`,
 `whoami`, `logout [--revoke]`, and `dura api METHOD PATH [JSON]` for anything else.
 `dura help COMMAND` shows the options.

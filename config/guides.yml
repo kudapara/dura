@@ -199,3 +199,12 @@
   summary: 'Envelope IOUs can now be forgiven, in part or in full, with a record of who let it go and an undo.'
   published: 2026-12-03
   faq: []
+
+- slug: savings-goals-with-a-date
+  title: Savings goals with a target and a date
+  seo_title: 'Savings goals with a target and a date | Dura'
+  description: Give any envelope or the piggy a savings goal with a target and an optional date. See what to put in a month to get there, and whether you are ahead or behind.
+  category: Releases
+  summary: 'A savings goal on any envelope or the piggy: progress, the monthly amount to land on the date, and ahead or behind.'
+  published: 2026-12-11
+  faq: []
