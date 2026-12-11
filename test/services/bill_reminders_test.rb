@@ -104,8 +104,7 @@ class BillRemindersTest < ActiveSupport::TestCase
       assert_equal [ "paid", "snooze" ], sent.first["actions"].map { |a| a["action"] }
 
       row = BillReminder.find_by!(channel: "push")
-      path = URI(sent.first["actions"].last["url"]).path
-      get_path = path
+      snooze_uri = URI(sent.first["actions"].last["url"])
 
       travel_to Time.zone.local(2026, 12, 3, 8)
       BillReminders::Deliver.call(household: @household, user: @kuda, nudges: []) # nothing scheduled
@@ -115,9 +114,28 @@ class BillRemindersTest < ActiveSupport::TestCase
       travel_to Time.zone.local(2026, 12, 4, 8)
       BillReminders::Deliver.call(household: @household, user: @kuda, nudges: [])
       assert_equal 2, sent.size
-      assert get_path.start_with?("/bill_reminders/snooze/")
+      assert_equal "/bill_reminders/snooze", snooze_uri.path
+      assert_match(/token=/, snooze_uri.query)
     end
     assert subscription.persisted?
+  end
+
+  test "a push body names the bill and the timing, and money only when asked" do
+    WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/plain", p256dh: "a", auth: "b")
+    sent = []
+    with_web_push(->(_subscription, payload) { sent << JSON.parse(payload); :ok }) { deliver! }
+
+    assert_equal "Rent due in 3 days", sent.first["title"]
+    assert_equal "Due 5 Dec · #{@groceries.label}", sent.first["body"], "a lock screen has bystanders"
+  end
+
+  test "the amount in a push body is the person's own choice" do
+    @kuda.update!(bill_reminder_show_amounts: true)
+    WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/amounts", p256dh: "a", auth: "b")
+    sent = []
+    with_web_push(->(_subscription, payload) { sent << JSON.parse(payload); :ok }) { deliver! }
+
+    assert_equal "#{@household.format_money(occurrence.remaining_cents)} still due · #{@groceries.label}", sent.first["body"]
   end
 
   test "a dead push subscription is forgotten" do

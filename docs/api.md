@@ -349,17 +349,20 @@ time zone. Every email carries a one-click unsubscribe link.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `push_devices` |
-| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at` |
+| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `show_amounts`, `push_devices` |
+| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at`, `show_amounts` |
 | POST | `/reminder_settings/test` | `household_id` (optional). Sends one email and one push now, nothing is claimed |
 | POST | `/push_subscriptions` | `endpoint`, `keys: { p256dh, auth }` from the browser's `PushSubscription` |
-| DELETE | `/push_subscriptions` | `endpoint`. Forgets that device |
+| DELETE | `/push_subscriptions` | `endpoint`. Forgets that device (a sign-out does the same for that device) |
 
 The calendar feed is a private, revocable `.ics` URL per membership, for
 Google Calendar, Apple Calendar or anything that reads iCalendar: bill due
 dates as all-day events. The URL is a credential, so anyone who has it can
-read the household's bills; it is only ever returned to the member. Titles
-carry the bill name, and amounts are only in it when you turn them on.
+read the household's bills; it is only ever returned to the member. The URL is
+`/calendar/feed.ics?token=...` (the token is a query parameter, so it never
+lands in the request path a log keeps). Titles carry the bill name, and
+amounts are only in it when you turn them on; the same is true of a push
+body, which by default carries only the bill name and when it is due.
 
 | Method | Path | Body |
 |---|---|---|

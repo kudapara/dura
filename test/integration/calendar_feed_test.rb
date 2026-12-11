@@ -16,8 +16,10 @@ class CalendarFeedTest < ActionDispatch::IntegrationTest
 
   teardown { travel_back }
 
+  # The token is a query parameter, never a path segment (it must not reach
+  # the request log, which keeps the path verbatim).
   def feed_url(membership = @membership)
-    "/calendar/#{membership.calendar_feed_token_param}.ics"
+    "/calendar/feed.ics?token=#{membership.calendar_feed_token_param}"
   end
 
   test "the feed is a real iCalendar of the household's bills, titles only by default" do
@@ -71,7 +73,23 @@ class CalendarFeedTest < ActionDispatch::IntegrationTest
   end
 
   test "no token, no feed" do
-    get "/calendar/"
+    get "/calendar/feed.ics"
+    assert_response :not_found
+  end
+
+  test "the token is in the query string, not the path" do
+    assert_equal "/calendar/feed.ics", URI(feed_url).path
+    assert_match(/token=/, URI(feed_url).query)
+    get feed_url
+    assert_response :success
+  end
+
+  test "a disabled member's link stops working at once, before closure" do
+    get feed_url
+    assert_response :success
+
+    @kuda.update!(disabled_at: Time.current, closure_requested_at: Time.current)
+    get feed_url
     assert_response :not_found
   end
 end

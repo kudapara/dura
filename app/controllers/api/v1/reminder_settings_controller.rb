@@ -29,6 +29,9 @@ module Api
           end
           attrs[:bill_reminder_days_before] = Integer(params[:days_before]) if params.key?(:days_before)
           attrs[:bill_reminder_at] = params[:at].to_s if params.key?(:at)
+          if params.key?(:show_amounts)
+            attrs[:bill_reminder_show_amounts] = ActiveModel::Type::Boolean.new.cast(params[:show_amounts])
+          end
           attrs
         rescue ArgumentError
           raise Api::BadRequest, "days_before must be a whole number."
@@ -39,6 +42,7 @@ module Api
             enabled: Current.user.bill_reminders_subscribed?,
             days_before: Current.user.bill_reminder_days_before,
             at: Current.user.bill_reminder_at,
+            show_amounts: Current.user.bill_reminder_show_amounts,
             push_devices: Current.user.web_push_subscriptions.count,
             time_zone_note: "Each household's own time zone decides when #{Current.user.bill_reminder_at} is."
           }

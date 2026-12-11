@@ -82,6 +82,7 @@ Rails.application.routes.draw do
   end
   get "settings/agreement" => "consents#edit", as: :agreement
   resource :ai_notice, only: :destroy # Legal 5.6 Q-6
+  resource :privacy_notice, only: :destroy # Legal D2: Privacy Notice 1.3, a notice not a block
   # Weekly digest email: one-click unsubscribe (signed token, no sign-in; POST
   # also takes RFC 8058 one-click) and the Settings on/off toggle.
   get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe
@@ -93,19 +94,21 @@ Rails.application.routes.draw do
   # push notification carries.
   get "bill_reminders/unsubscribe" => "bill_reminder_unsubscribes#show", as: :bill_reminder_unsubscribe
   post "bill_reminders/unsubscribe" => "bill_reminder_unsubscribes#create"
-  get "bill_reminders/snooze/:token" => "bill_reminder_actions#snooze", as: :bill_reminder_snooze
+  # The token rides in the query string, never the path: Rails logs the path
+  # verbatim, and filter_parameter_logging covers :token in the query.
+  get "bill_reminders/snooze" => "bill_reminder_actions#snooze", as: :bill_reminder_snooze
   resource :bill_reminders, only: :update do
     # "as:" because a "test_"-prefixed helper would be collected as a test
     # method by Minitest in mailer tests that include url_helpers.
     post :test, as: :send_test
   end
-  resources :push_subscriptions, only: %i[create destroy]
+  resources :push_subscriptions, only: :create
+  delete "push_subscriptions" => "push_subscriptions#destroy", as: :push_subscription
   # The private calendar feed (bills as all-day events). The token is the
   # secret: no sign-in, and revoking it in Settings kills every old URL.
-  # The token is a signed base64 string, so the segment must allow dots
-  # (the ".ics" suffix) instead of letting the ":token" default split them off.
-  get "calendar/:token" => "calendar_feeds#feed", as: :calendar_feed_file, format: false,
-    constraints: { token: %r{[^/]+} }
+  # It is a query parameter, never a path segment: Rails logs the request path
+  # verbatim, while filter_parameter_logging covers :token in the query.
+  get "calendar/feed.ics" => "calendar_feeds#feed", as: :calendar_feed_file, format: false
   # Settings controls for that feed: amounts on/off, a new URL, revoke.
   resource :calendar_feed, only: :update, controller: "calendar_feeds" do
     post :rotate
@@ -263,7 +266,8 @@ Rails.application.routes.draw do
         # method by Minitest in mailer tests that include url_helpers.
         post :test, as: :send_test
       end
-      resources :push_subscriptions, only: %i[create destroy]
+      resources :push_subscriptions, only: :create
+      delete "push_subscriptions" => "push_subscriptions#destroy", as: :push_subscription
       # Mukando (savings groups, M15): a group keeps its own book, so these
       # live outside /households.
       scope "mukando", as: "mukando" do

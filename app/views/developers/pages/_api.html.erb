@@ -119,8 +119,8 @@
 <table>
 <thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>GET /reminder_settings</code></td><td><code>enabled</code>, <code>days_before</code>, <code>at</code> (<code>HH:MM</code>), <code>push_devices</code>.</td></tr>
-<tr><td><code>PATCH /reminder_settings</code></td><td><code>enabled</code>, <code>days_before</code> (1-14), <code>at</code>.</td></tr>
+<tr><td><code>GET /reminder_settings</code></td><td><code>enabled</code>, <code>days_before</code>, <code>at</code> (<code>HH:MM</code>), <code>show_amounts</code>, <code>push_devices</code>.</td></tr>
+<tr><td><code>PATCH /reminder_settings</code></td><td><code>enabled</code>, <code>days_before</code> (1-14), <code>at</code>, <code>show_amounts</code>.</td></tr>
 <tr><td><code>POST /reminder_settings/test</code></td><td><code>household_id</code> (optional). Sends one email and one push now.</td></tr>
 <tr><td><code>POST /push_subscriptions</code></td><td><code>endpoint</code>, <code>keys: { p256dh, auth }</code> from the browser's <code>PushSubscription</code>.</td></tr>
 <tr><td><code>DELETE /push_subscriptions</code></td><td><code>endpoint</code>. Forgets that device.</td></tr>

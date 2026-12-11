@@ -16,19 +16,22 @@ module Bills
     end
 
     def call
-      occurrence = household.bill_occurrences.includes(:bill).find(@occurrence_id)
-      bill = occurrence.bill
-      raise Ledger::Error, "This bill is already paid." if occurrence.remaining_cents.zero?
-
-      amount = @amount_cents || occurrence.remaining_cents
-      unless amount.is_a?(Integer) && amount.positive?
-        raise Ledger::Error, "Amount must be more than zero."
-      end
-      if amount > occurrence.remaining_cents
-        raise Ledger::Error, "That's more than the #{household.format_money(occurrence.remaining_cents)} still due on this bill."
-      end
-
       ApplicationRecord.transaction do
+        # Lock the occurrence first: two payments read the same remaining
+        # amount, and without the row lock both pass the check and overpay it.
+        occurrence = household.bill_occurrences.includes(:bill).lock.find(@occurrence_id)
+        bill = occurrence.bill
+        remaining = occurrence.remaining_cents
+        raise Ledger::Error, "This bill is already paid." if remaining.zero?
+
+        amount = @amount_cents || remaining
+        unless amount.is_a?(Integer) && amount.positive?
+          raise Ledger::Error, "Amount must be more than zero."
+        end
+        if amount > remaining
+          raise Ledger::Error, "That's more than the #{household.format_money(remaining)} still due on this bill."
+        end
+
         entry = Ledger::RecordSpend.call(household: household, user: user, budget_envelope_id: bill.envelope_id,
           amount_cents: amount, note: @note.presence || "Bill: #{bill.name}")
         BillPayment.create!(household: household, bill_occurrence: occurrence, entry: entry, amount_cents: amount)

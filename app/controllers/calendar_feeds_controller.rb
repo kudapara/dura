@@ -9,8 +9,11 @@ class CalendarFeedsController < ApplicationController
   skip_consent_check only: :feed
 
   def feed
-    membership = Membership.find_by_calendar_feed_token(params[:token].to_s.sub(/\.ics\z/, ""))
+    membership = Membership.find_by_calendar_feed_token(params[:token].to_s)
+    # A withdrawn agreement disables the account at once, and the membership
+    # outlives it until the closure job runs: refuse the link in that window.
     return head :not_found unless membership&.calendar_feed_active?
+    return head :not_found if membership.user.disabled?
 
     response.headers["Cache-Control"] = "private, no-store"
     render plain: Calendars::Feed.new(membership).to_ics, content_type: "text/calendar; charset=utf-8"

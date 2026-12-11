@@ -97,16 +97,21 @@
       A nudge before a bill is due: <%= Current.user.reminder_offsets.map { |o| o.zero? ? "on the day" : "#{o} day#{o == 1 ? "" : "s"} before" }.to_sentence %>, while it's still unpaid. By email, and on this phone if you allow notifications.
     </p>
     <%= form_with url: bill_reminders_path, method: :patch do %>
-      <label class="f"><%= check_box_tag :enabled, "1", reminders_on %> Remind me about bills</label>
+      <%# The hidden 0 is what lets the switch turn reminders OFF: an unchecked
+          box sends no param at all, and the controller only changes what it sees. %>
+      <label class="f"><%= hidden_field_tag :enabled, "0" %><%= check_box_tag :enabled, "1", reminders_on %> Remind me about bills</label>
       <div class="row">
         <div><%= label_tag :days_before, "How early", class: "f" %><%= number_field_tag :days_before, Current.user.bill_reminder_days_before, min: 1, max: 14, class: "inp" %></div>
         <div><%= label_tag :at, "Time of day", class: "f" %><%= time_field_tag :at, Current.user.bill_reminder_at, class: "inp" %></div>
       </div>
       <p class="small">Times are read in each household's own time zone (<%= Current.household.time_zone %> here).</p>
+      <label class="f"><%= hidden_field_tag :show_amounts, "0" %><%= check_box_tag :show_amounts, "1", Current.user.bill_reminder_show_amounts %> Show amounts in notifications</label>
+      <p class="small">Off by default: a notification shows on your lock screen, where someone near you may see it. It always names the bill and when it is due.</p>
       <%= submit_tag "Save reminders", class: "btn pri full" %>
     <% end %>
-    <div data-controller="push" data-push-public-key-value="<%= WebPush.vapid_public_key %>" data-push-subscribe-url-value="<%= push_subscriptions_path %>">
-      <button type="button" class="btn full" data-action="push#enable" data-push-target="button">Turn on notifications on this device</button>
+    <div data-controller="push" data-push-public-key-value="<%= WebPush.vapid_public_key %>" data-push-subscribe-url-value="<%= push_subscriptions_path %>" data-push-unsubscribe-url-value="<%= push_subscription_path %>">
+      <button type="button" class="btn full" data-action="push#enable" data-push-target="enableButton">Turn on notifications on this device</button>
+      <button type="button" class="btn full ghost" data-action="push#disable" data-push-target="disableButton">Turn off notifications on this device</button>
       <p class="small" data-push-target="status" hidden></p>
     </div>
     <%= button_to "Send me a test", send_test_bill_reminders_path, class: "btn full ghost" %>
@@ -117,8 +122,9 @@
     <% current_membership.ensure_calendar_feed_token! %>
     <% if current_membership.calendar_feed_active? %>
       <p class="note">Bill due dates in Google Calendar, Apple Calendar or any calendar app, as a private link. Anyone with the link can read this household's bills<%= current_membership.calendar_show_amounts ? " and the amounts" : "" %>, so keep it to yourself.</p>
+      <p class="small">Your calendar app (Google, Apple) keeps its own copy on its servers, and the amounts go with it if you turn them on.</p>
       <div class="copy-row" data-controller="copy">
-        <input class="inp" type="text" readonly value="<%= calendar_feed_file_url(token: "#{current_membership.calendar_feed_token_param}.ics") %>" aria-label="Calendar feed URL" data-copy-target="source">
+        <input class="inp" type="text" readonly value="<%= calendar_feed_file_url(token: current_membership.calendar_feed_token_param) %>" aria-label="Calendar feed URL" data-copy-target="source">
         <button type="button" class="btn" data-action="copy#copy"><%= icon "copy" %>Copy</button>
       </div>
       <%= button_to current_membership.calendar_show_amounts ? "Take amounts out" : "Put amounts in", calendar_feed_path,

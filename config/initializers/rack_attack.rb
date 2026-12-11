@@ -18,6 +18,13 @@ class Rack::Attack
     req.ip if req.path.start_with?("/invitations/")
   end
 
+  # The public calendar feed and the snooze link take their credential in the
+  # query string: throttle by IP so a leaked or guessed link cannot be
+  # hammered (a feed read also materialises the window's bill occurrences).
+  throttle("calendar/ip", limit: 120, period: 5.minutes) do |req|
+    req.ip if req.get? && (req.path.start_with?("/calendar/") || req.path == "/bill_reminders/snooze")
+  end
+
   # API clients (docs/api.md): per token, generous enough for an agent working
   # through a month of receipts, tight enough to stop a runaway loop.
   throttle("api/token", limit: 600, period: 5.minutes) do |req|

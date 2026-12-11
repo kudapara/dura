@@ -24,6 +24,9 @@ class BillRemindersController < ApplicationController
         on = ActiveModel::Type::Boolean.new.cast(params[:enabled])
         attrs[:bill_reminder_opted_out_at] = on ? nil : Time.current
       end
+      if params.key?(:show_amounts)
+        attrs[:bill_reminder_show_amounts] = ActiveModel::Type::Boolean.new.cast(params[:show_amounts])
+      end
       attrs[:bill_reminder_days_before] = params[:days_before] if params[:days_before].present?
       attrs[:bill_reminder_at] = params[:at] if params[:at].present?
       attrs

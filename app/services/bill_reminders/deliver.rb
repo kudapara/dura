@@ -118,7 +118,7 @@ module BillReminders
         when_text = days.zero? ? "due today" : days == 1 ? "due tomorrow" : "due in #{days} days"
         push_payload(
           title: "#{occurrence.bill.name} #{when_text}",
-          body: "#{@household.format_money(occurrence.remaining_cents)} still due · #{occurrence.bill.envelope.label}",
+          body: push_body(occurrence),
           url: pay_bill_occurrence_path(occurrence.bill, occurrence),
           tag: "bill-reminder-#{row.id}",
           actions: [
@@ -126,6 +126,16 @@ module BillReminders
             { action: "snooze", title: "Snooze", url: bill_reminder_snooze_path(token: row.generate_token_for(:snooze)) }
           ]
         )
+      end
+
+      # A lock screen is visible to anyone near the phone, so by default the
+      # body carries no money: the title already has the bill name and the
+      # timing. The amount is opt-in (Harvey 4.3), the same call the calendar
+      # feed makes by hiding amounts unless the member turns them on.
+      def push_body(occurrence)
+        return "#{@household.format_money(occurrence.remaining_cents)} still due · #{occurrence.bill.envelope.label}" if @user.bill_reminder_show_amounts
+
+        "Due #{occurrence.due_on.strftime("%-d %b")} · #{occurrence.bill.envelope.label}"
       end
 
       def push_payload(title:, body:, url:, tag:, actions: [])

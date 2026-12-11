@@ -19,31 +19,35 @@ module Bills
     end
 
     def call
-      occurrence = household.bill_occurrences.includes(:bill).find(@occurrence_id)
-      raise Ledger::Error, "This bill is already paid." if occurrence.remaining_cents.zero?
+      ApplicationRecord.transaction do
+        # Same row lock as Bills::Pay: the remaining amount must not move
+        # between the check and the payment row.
+        occurrence = household.bill_occurrences.includes(:bill).lock.find(@occurrence_id)
+        raise Ledger::Error, "This bill is already paid." if occurrence.remaining_cents.zero?
 
-      entry = household.entries.live.includes(:spend, :postings).find(@entry_id)
-      spend = entry.spend or raise Ledger::Error, "Only a spend can pay a bill."
-      bill = occurrence.bill
-      if spend.budget_envelope_id != bill.envelope_id
-        raise Ledger::Error, "That spend came out of #{spend.budget_envelope.name}, but this bill is paid from #{bill.envelope.name}."
-      end
-      if BillPayment.exists?(bill_occurrence_id: occurrence.id, entry_id: entry.id)
-        raise Ledger::Error, "That spend is already matched to this bill."
-      end
+        entry = household.entries.live.includes(:spend, :postings).find(@entry_id)
+        spend = entry.spend or raise Ledger::Error, "Only a spend can pay a bill."
+        bill = occurrence.bill
+        if spend.budget_envelope_id != bill.envelope_id
+          raise Ledger::Error, "That spend came out of #{spend.budget_envelope.name}, but this bill is paid from #{bill.envelope.name}."
+        end
+        if BillPayment.exists?(bill_occurrence_id: occurrence.id, entry_id: entry.id)
+          raise Ledger::Error, "That spend is already matched to this bill."
+        end
 
-      amount = @amount_cents || [ spend.amount_cents, occurrence.remaining_cents ].min
-      unless amount.is_a?(Integer) && amount.positive?
-        raise Ledger::Error, "Amount must be more than zero."
-      end
-      if amount > spend.amount_cents
-        raise Ledger::Error, "That spend was only #{household.format_money(spend.amount_cents)}."
-      end
-      if amount > occurrence.remaining_cents
-        raise Ledger::Error, "That's more than the #{household.format_money(occurrence.remaining_cents)} still due on this bill."
-      end
+        amount = @amount_cents || [ spend.amount_cents, occurrence.remaining_cents ].min
+        unless amount.is_a?(Integer) && amount.positive?
+          raise Ledger::Error, "Amount must be more than zero."
+        end
+        if amount > spend.amount_cents
+          raise Ledger::Error, "That spend was only #{household.format_money(spend.amount_cents)}."
+        end
+        if amount > occurrence.remaining_cents
+          raise Ledger::Error, "That's more than the #{household.format_money(occurrence.remaining_cents)} still due on this bill."
+        end
 
-      BillPayment.create!(household: household, bill_occurrence: occurrence, entry: entry, amount_cents: amount)
+        BillPayment.create!(household: household, bill_occurrence: occurrence, entry: entry, amount_cents: amount)
+      end
     end
   end
 end

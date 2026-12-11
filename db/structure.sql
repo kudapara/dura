@@ -1819,6 +1819,8 @@ CREATE TABLE public.users (
     bill_reminder_opted_out_at timestamp(6) without time zone,
     bill_reminder_days_before integer DEFAULT 3 NOT NULL,
     bill_reminder_at character varying DEFAULT '08:00'::character varying NOT NULL,
+    privacy_notice_seen_version character varying,
+    bill_reminder_show_amounts boolean DEFAULT false NOT NULL,
     CONSTRAINT users_bill_reminder_days_before CHECK (((bill_reminder_days_before >= 1) AND (bill_reminder_days_before <= 14))),
     CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
@@ -4795,6 +4797,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211180000'),
 ('20261211170000'),
 ('20261211160000'),
 ('20261211150000'),
