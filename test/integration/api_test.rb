@@ -337,6 +337,25 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_ledger_consistent @household
   end
 
+  test "entries: a move's note is corrected in place; the money and the id stay" do
+    cash_in!(@household, { @groceries => 10_000, @transport => 1_000 })
+    move = Ledger::MoveCash.call(household: @household, user: @user, from_id: @groceries.id, to_id: @transport.id,
+      amount_cents: 500, note: "Bus fare")
+    balances = [ @groceries.reload.balance_cents, @transport.reload.balance_cents ]
+
+    body = api(:patch, hh("/entries/#{move.id}"), params: { note: "Bus fare, corrected" })
+    assert_response :ok
+    assert_equal move.id, body.dig("data", "entry", "id")
+    assert_equal "Bus fare, corrected", body.dig("data", "entry", "note")
+    assert_equal balances, [ @groceries.reload.balance_cents, @transport.reload.balance_cents ]
+    assert_equal @user, move.note_edits.sole.user
+
+    api(:patch, hh("/entries/#{move.id}"), params: { amount: "1" })
+    assert_response :unprocessable_entity
+    assert_equal "invalid", response.parsed_body.dig("error", "code")
+    assert_ledger_consistent @household
+  end
+
   test "month summary, members and funding sources" do
     cash_in!(@household, { @groceries => 10_000 })
     spend!(@household, @groceries, 2_500)

@@ -1,0 +1,34 @@
+<%= sheet(title: @bill.new_record? ? "Add a bill" : "Edit #{@bill.name}") do %>
+  <p class="hint">A bill is what you've committed to pay. Nothing leaves an envelope until you pay it.</p>
+  <%= form_with model: @bill, data: { turbo_frame: "_top" } do |f| %>
+    <label class="f" for="bill_name">What is it?</label>
+    <%= f.text_field :name, id: "bill_name", class: "inp", maxlength: Bill::NAME_LENGTH, required: true,
+          placeholder: "Rent, school fees, DStv…" %>
+
+    <label class="f" for="bill_amount">How much?</label>
+    <%= f.text_field :amount, id: "bill_amount", class: "inp money", inputmode: "decimal", autocomplete: "off",
+          required: true, placeholder: "#{Current.household.currency_symbol}0" %>
+
+    <label class="f" for="bill_envelope_id">Which envelope pays it?</label>
+    <%= f.select :envelope_id, envelope_options(@envelopes, selected: @bill.envelope_id, snapshot: @snapshot),
+          { include_blank: "Pick an envelope" }, id: "bill_envelope_id", class: "inp" %>
+
+    <div class="row">
+      <div>
+        <label class="f" for="bill_due_on">First due date</label>
+        <%= f.date_field :due_on, id: "bill_due_on", class: "inp", required: true %>
+      </div>
+      <div>
+        <label class="f" for="bill_repeat">Repeats</label>
+        <%= f.select :repeat, Bill::REPEATS.map { |r| [ bill_repeat_label(r), r ] }, {}, id: "bill_repeat", class: "inp" %>
+      </div>
+    </div>
+    <p class="small">Monthly and yearly keep the day you pick: the 31st becomes the 28th in February and the 31st again in March.</p>
+
+    <label class="f" for="bill_note">Note (optional)</label>
+    <%= f.text_area :note, id: "bill_note", class: "inp", rows: 2, maxlength: 1000, placeholder: "Account number, who it's for…" %>
+
+    <%= form_error @bill.errors.full_messages.to_sentence.presence %>
+    <button type="submit" class="btn pri full"><%= @bill.new_record? ? "Add the bill" : "Save" %></button>
+  <% end %>
+<% end %>

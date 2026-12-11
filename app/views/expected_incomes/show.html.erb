@@ -1,0 +1,37 @@
+<% content_for :title, @income.name %>
+<div class="wrap page bills">
+  <%= back_link "Expected income", expected_incomes_path %>
+  <h1><%= @income.name %></h1>
+  <p class="hint"><%= @income.funding_source.name %> · <%= money(@income.amount_cents) %> · <%= @income.repeating? ? "repeats #{@income.repeat} from" : "expected" %> <%= I18n.l(@income.expected_on, format: :short) %></p>
+  <%= flash_messages %>
+
+  <div class="row">
+    <%= link_to "Edit", edit_expected_income_path(@income), class: "btn" %>
+    <%= button_to "Archive", archive_expected_income_path(@income), method: :post, class: "btn",
+          form: { data: { turbo_confirm: "Archive #{@income.name}? Its history stays." } } %>
+  </div>
+
+  <h2 class="sec">Dates</h2>
+  <ul class="bill-list">
+    <% @occurrences.each do |occurrence| %>
+      <li class="bill-row" id="<%= dom_id(occurrence) %>">
+        <div class="bill-main">
+          <b><%= money(occurrence.amount_cents) %> · <%= I18n.l(occurrence.expected_on, format: :short) %></b>
+          <% if occurrence.received? %>
+            <span class="small">Received by the cash-in on <%= I18n.l(occurrence.received_entry.occurred_at.to_date, format: :short) %>.</span>
+            <%= button_to "Unlink", receive_expected_income_occurrence_path(@income, occurrence), method: :delete, class: "btn small" %>
+          <% else %>
+            <span class="small"><%= occurrence.overdue? ? "Late" : "Expected" %> · not received yet</span>
+            <%= form_with url: receive_expected_income_occurrence_path(@income, occurrence), method: :post, class: "row" do %>
+              <%= select_tag :entry_id,
+                    options_for_select(@cash_ins.map { |e| [ "#{I18n.l(e.occurred_at.to_date, format: :short)} · #{e.cash_in.funding_source.name} · #{money(e.cash_in.cash_cents)}", e.id ] }),
+                    { include_blank: "Pick a cash-in…", class: "inp", id: "entry_id_#{occurrence.id}" } %>
+              <button type="submit" class="btn">Mark received</button>
+            <% end %>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+  <p class="small">A cash-in is matched automatically only when exactly one expected date fits. Otherwise pick it here; the money itself is already recorded.</p>
+</div>

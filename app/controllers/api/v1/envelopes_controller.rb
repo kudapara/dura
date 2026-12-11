@@ -24,11 +24,13 @@ module Api
         count = household.envelopes.spendable.count
         envelope = household.envelopes.new({ emoji: "✉️", color: Envelope::COLORS[count % Envelope::COLORS.size] }.merge(envelope_attributes))
         envelope.save!
+        set_goal(envelope)
         render_data(fresh_serializer.envelope(envelope), status: :created)
       end
 
       def update
         @envelope.update!(envelope_attributes)
+        set_goal(@envelope)
         render_data(fresh_serializer.envelope(@envelope))
       end
 
@@ -60,12 +62,34 @@ module Api
           if params.key?(:group_id)
             attrs[:envelope_group_id] = params[:group_id].presence && household.envelope_groups.find(params[:group_id]).id
           end
-          if @envelope&.piggy?
-            goal = cents_param(:goal)
-            attrs[:goal_cents] = goal unless goal.nil?
-            attrs[:goal_name] = params[:goal_name] if params.key?(:goal_name)
-          end
           attrs
+        end
+
+        # Goal fields are optional and independent: only what was sent changes.
+        # One goal per envelope; Goals::Set resets milestones on a new target
+        # and restarts the plan line.
+        def set_goal(envelope)
+          keys = %i[goal goal_cents goal_name goal_due_on]
+          return unless keys.any? { |k| params.key?(k) }
+
+          target = params.key?(:goal) || params.key?(:goal_cents) ? (cents_param(:goal) || 0) : envelope.goal_cents
+          due = if params.key?(:goal_due_on)
+            params[:goal_due_on].presence
+          elsif target.zero?
+            nil # clearing the goal clears its date too
+          else
+            envelope.goal_due_on
+          end
+          if due.present? && !due.to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+            raise Api::BadRequest, "goal_due_on must be a date like 2026-12-31."
+          end
+          Goals::Set.call(envelope,
+            name: params.key?(:goal_name) ? params[:goal_name] : envelope.goal_name,
+            target_cents: target,
+            due_on: due)
+          raise ActiveRecord::RecordInvalid, envelope if envelope.errors.any?
+
+          Gamification::EvaluateJob.perform_later(household.id)
         end
     end
   end

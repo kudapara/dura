@@ -7,6 +7,8 @@
     <label class="f" for="settlement_amount">Amount</label>
     <%= money_input "settlement[amount]", @amount, id: "settlement_amount", required: true %>
     <p class="note">Up to <%= money(@owed) %>. A smaller amount leaves the rest owing.</p>
+    <label class="f" for="settlement_note">What for?</label>
+    <%= text_field_tag "settlement[note]", @note, id: "settlement_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
     <button type="submit" class="btn pri full">Move the cash back</button>
   <% end %>

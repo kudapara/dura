@@ -17,6 +17,13 @@ class SessionsController < ApplicationController
   end
 
   def destroy
+    # Signing out on a shared phone stops that phone's notifications for the
+    # person leaving (Harvey 4.2): only this device's subscription, named by
+    # the cookie set when it subscribed. Others are untouched.
+    if (digest = cookies.signed[:push_endpoint_digest])
+      Current.user&.web_push_subscriptions&.where(endpoint_digest: digest)&.delete_all
+      cookies.delete(:push_endpoint_digest)
+    end
     terminate_session
     redirect_to new_session_path, status: :see_other
   end

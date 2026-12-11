@@ -5,9 +5,12 @@ module Coach
     class Base < RubyLLM::Tool
       # visible_user_ids: nil shows every member's notes; a list (household
       # background AI, Legal 5.6 Q-7) leaves out notes by anyone else.
-      def initialize(household, visible_user_ids: nil)
+      # user: the person asking (nil for background work) when a tool is about
+      # their own settings rather than the household's records.
+      def initialize(household, visible_user_ids: nil, user: nil)
         @household = household
         @visible_user_ids = visible_user_ids
+        @user = user
         super()
       end
 
@@ -121,8 +124,117 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection ].freeze
+    class SavingsGoals < Base
+      description "Every envelope's savings goal: target, saved, percent, the monthly amount to land on the date, and ahead or behind."
 
-    def self.for(household, visible_user_ids: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids) }
+      def execute
+        goals = @household.envelopes.active.select(&:goal?).map do |e|
+          progress = Goals::Progress.new(e, today: @household.today)
+          {
+            envelope: e.name, goal_name: e.goal_name,
+            target: money(progress.target_cents), saved: money(progress.saved_cents),
+            remaining: money(progress.remaining_cents), percent: progress.percent,
+            due_on: progress.due_on&.iso8601, monthly: money(progress.monthly_cents),
+            state: progress.state&.to_s, reached: progress.reached?
+          }.compact
+        end
+        { today: @household.today.iso8601, goals: goals }
+      end
+    end
+
+    class BillsDue < Base
+      description "Bills the household has committed to pay: this month's committed, paid and still due, plus each unpaid bill's next due date and envelope."
+      parameter :month, type: :string, description: "Month as YYYY-MM. Omit for the current month.", required: false
+
+      def execute(month: nil)
+        range = month_range(month) or return { error: "Use YYYY-MM for month." }
+        m = Bills::Month.new(@household, at: range.begin + 1.hour).prepare!
+        {
+          month_starting: m.month_dates.begin.iso8601,
+          committed: money(m.committed_cents), paid: money(m.paid_cents),
+          still_due: money(m.still_due_cents), carried_over: money(m.carried_over_cents),
+          bills: (m.overdue + m.due_soon + m.later).map do |o|
+            { name: o.bill.name, envelope: o.bill.envelope.name, due: o.due_on.iso8601,
+              amount: money(o.amount_cents), remaining: money(o.remaining_cents), state: o.state }
+          end
+        }
+      end
+    end
+
+    class Plan < Base
+      description "This month's plan: expected income, bills still due, what is left after commitments, warnings, and (when an amount is given) a suggested payday split."
+      parameter :amount, type: :number, description: "Cash that just arrived, to suggest a split for.", required: false
+
+      def execute(amount: nil)
+        month = Planning::Month.new(@household).prepare!
+        data = {
+          month_starting: month.month_dates.begin.iso8601,
+          expected_income: money(month.expected_cents), received: money(month.received_cents),
+          still_expected: money(month.still_expected_cents), bills_still_due: money(month.bills_due_cents),
+          left_after_commitments: money(month.left_after_commitments_cents),
+          plan_not_balance: true, warnings: month.warnings.map { |w| w[:message] }
+        }
+        if amount.present?
+          plan = Planning::Payday.new(@household, cash_cents: (amount.to_f * 100).round).call
+          data[:payday_plan] = {
+            payday_on: plan[:payday_on].iso8601,
+            lines: plan[:lines].map { |l| { envelope: l.name, amount: money(l.amount_cents), reason: l.reason.to_s } },
+            unallocated: money(plan[:unallocated_cents])
+          }
+        end
+        data
+      end
+    end
+
+    class MyReminders < Base
+      description "The person's bill reminder settings and this household's calendar feed status. Never returns the calendar URL itself."
+
+      def execute
+        return { error: "No person is asking." } unless @user
+        membership = @household.memberships.find_by(user_id: @user.id)
+        {
+          reminders: { enabled: @user.bill_reminders_subscribed?, days_before: @user.bill_reminder_days_before,
+                       at: @user.bill_reminder_at, push_devices: @user.web_push_subscriptions.count },
+          calendar_feed: membership ? { active: membership.calendar_feed_active?, show_amounts: membership.calendar_show_amounts } : nil
+        }
+      end
+    end
+
+    # The recap page's numbers as a tool: one month or one year at a glance.
+    class MonthRecap < Base
+      description "The month or year in review: money in, spent and saved, top envelopes, stamps earned and the best streak."
+      parameter :month, type: :string, description: "A month as YYYY-MM, or a year as YYYY. Omit for this month.", required: false
+
+      def execute(month: nil)
+        kind = :month
+        at = Time.current
+        if month.present?
+          if month.to_s.match?(/\A\d{4}\z/)
+            kind = :year
+            at = @household.zone.local(month.to_i, 6, 1)
+          elsif (range = month_range(month))
+            at = range.begin + 1.hour
+          else
+            return { error: "Use YYYY-MM for a month or YYYY for a year." }
+          end
+        end
+        summary = Recaps::Summary.new(@household, kind: kind, at: at)
+        {
+          period: summary.short_label,
+          cash_in: money(summary.cash_in_cents),
+          spent: money(summary.spent_cents),
+          saved_to_piggy: money(summary.saved_cents),
+          exchange_cost: money(summary.exchange_cents),
+          entries: summary.entries_count,
+          top_envelopes: summary.top_envelopes.map { |top| { name: top.envelope.name, spent: money(top.spent_cents), share_pct: top.share_pct } },
+          stamps_earned: summary.stamps.map(&:name),
+          best_streak_days: summary.best_streak
+        }
+      end
+    end
+
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders, MonthRecap ].freeze
+
+    def self.for(household, visible_user_ids: nil, user: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user) }
   end
 end

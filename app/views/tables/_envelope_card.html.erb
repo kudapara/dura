@@ -1,6 +1,7 @@
 <%# Style-agnostic: Ledger::Broadcaster renders this once for every member, so it never looks at the viewer.
     section.tbl[data-table-style] picks the look in CSS: the envelope art (scattered/neat) or the .lrow (list). %>
 <% state = snapshot.budget_state(envelope) %>
+<% goal = envelope.goal? ? Goals::Progress.new(envelope) : nil %>
 <a class="slot" id="<%= dom_id(envelope, :card) %>" href="/envelopes/<%= envelope.id %>" data-turbo-frame="sheet"
    style="--tilt:<%= snapshot.tilt(envelope) %>deg;--c:<%= envelope.color %>" aria-label="Open <%= envelope.name %> envelope, <%= household.format_money(envelope.balance_cents) %> inside">
   <%= render "tables/envelope_art", envelope: envelope, household: household, snapshot: snapshot %>
@@ -18,5 +19,12 @@
     <% else %>
       No monthly budget
     <% end %>
+    <% if goal %>
+      <span class="goalhint">· <%= goal.percent %>% of <%= envelope.goal_name.presence || "goal" %></span>
+      <span class="meter gbar <%= goal.state %>" aria-hidden="true"><i style="width:<%= goal.percent %>%"></i></span>
+    <% end %>
   </span>
+  <% if (promised = snapshot.promised_cents(envelope)).positive? %>
+    <span class="promised"><%= household.format_money(promised) %> of this is promised to bills</span>
+  <% end %>
 </a>

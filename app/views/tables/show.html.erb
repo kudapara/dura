@@ -11,6 +11,7 @@
   <% end %>
   <%= flash_messages %>
   <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
+  <%= render "tables/bills_strip", snapshot: @snapshot %>
   <%= render "receipt_scans/inbox", household: Current.household %>
   <% if @tour&.card? %>
     <%= render "tours/card", tour: @tour, household: Current.household, just_finished: @tour_just_finished %>
@@ -25,6 +26,16 @@
         The weekly check-in and emailed receipts now use AI, including entries you make.
         <%= link_to "Here is what that means", agreement_path %></p>
       <%= button_to icon("x"), ai_notice_path, method: :delete, aria: { label: "Dismiss AI notice" } %>
+    </div>
+  <% end %>
+  <% if PrivacyNotice.pending?(Current.user) %>
+    <%# Legal D2: Privacy Notice 1.3 is announced, never blocked on. %>
+    <div class="insight" id="privacy-notice" role="status">
+      <%= icon "lock-simple" %>
+      <p><b>We updated our Privacy Notice to version <%= Consent::PRIVACY_VERSION %>.</b>
+        It now covers bills, reminders, notifications and your calendar link. Nothing you need to do.
+        <%= link_to "Read what changed", privacy_path %></p>
+      <%= button_to icon("x"), privacy_notice_path, method: :delete, aria: { label: "Dismiss privacy notice" } %>
     </div>
   <% end %>
   <% if @loan_requests.any? %>

@@ -11,8 +11,10 @@ class LogFilteringTest < ActionDispatch::IntegrationTest
   # Distinctive values, so a hit can only come from these requests.
   CASH_IN = "8642.18"
   SPEND = "4321.09"
+  INCOME = "2468.13"
   SECRETS = [
-    "qx-cashin-note", "qx-spend-note", "qx-coach-question", "qx-api-note", "qx-move-note",
+    "qx-cashin-note", "qx-spend-note", "qx-coach-question", "qx-api-note", "qx-move-note", "qx-income-note",
+    "2468.13", "246813", "2,468.13",
     "8642.18", "864218", "8,642.18", "4321.09", "432109", "4,321.09", %("1357"), "135700", "1,357.00"
   ].freeze
 
@@ -55,6 +57,14 @@ class LogFilteringTest < ActionDispatch::IntegrationTest
       post envelope_cash_counts_path(@groceries), headers: FRAME,
         params: { cash_count: { counted: SPEND, reason: "lost" } }
       assert_response :success
+
+      post expected_incomes_path, headers: FRAME,
+        params: { expected_income: { name: "Salary", amount: INCOME, funding_source_id: @household.funding_sources.first.id,
+          expected_on: "2026-12-25", repeat: "monthly", note: "qx-income-note" } }
+      assert_response :see_other
+
+      get payday_plan_path(cash: INCOME)
+      assert_response :success
     end
 
     assert_equal 4321_09, @groceries.reload.balance_cents, "the requests really ran"
@@ -75,6 +85,7 @@ class LogFilteringTest < ActionDispatch::IntegrationTest
       "cash_count" => { "counted" => "5", "reason" => "lost" },
       "receipt" => { "lines" => [ { "name" => "Bread", "amount" => "1" } ], "paid_with" => "4" },
       "envelope" => { "name" => "Rent", "monthly_budget" => "300" }, "piggy" => { "goal" => "9", "goal_name" => "Trip" },
+      "expected_income" => { "amount" => "5", "note" => "n" }, "cash" => "7",
       "amount_cents" => 500, "goal_cents" => 900, "merchant" => "OK Mart", "envelope_id" => "4", "kind" => "spend"
     }
     f = filter.filter(params)
@@ -91,7 +102,8 @@ class LogFilteringTest < ActionDispatch::IntegrationTest
     assert_equal "[FILTERED]", f.dig("envelope", "monthly_budget")
     assert_equal "[FILTERED]", f.dig("piggy", "goal")
     assert_equal "[FILTERED]", f.dig("piggy", "goal_name")
-    %w[amount_cents goal_cents merchant].each { |k| assert_equal "[FILTERED]", f[k], k }
+    %w[amount_cents goal_cents merchant cash].each { |k| assert_equal "[FILTERED]", f[k], k }
+    %w[amount note].each { |k| assert_equal "[FILTERED]", f.dig("expected_income", k), k }
 
     assert_equal "3", f.dig("cash_in", "funding_source_id")
     assert_equal "4", f.dig("spend", "cash_envelope_id")

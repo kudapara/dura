@@ -111,6 +111,18 @@ p{text-wrap:pretty}
 .meter i{display:block;height:100%;background:var(--marker);border-radius:3px}
 .meter.warn i{background:#B5651D}.meter.over i{background:var(--stamp)}
 .meter i{background:#6B8F5E}
+
+/* Savings goals: one goal per envelope, progress is the envelope's own cash. */
+.goal{margin-top:12px;text-align:left}
+.goal-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+.goalbar{display:block;height:7px}
+.goalbar.behind i{background:#B5651D}
+.goal .note{margin:4px 0 0}
+.goal .note.ahead{color:#4F6B45}
+.goal .note.behind{color:var(--warn)}
+.cap .gbar{display:block;height:4px;margin-top:5px}
+.cap .goalhint{white-space:nowrap}
+.piggybar{display:block;max-width:230px;height:6px}
 .overstamp{position:absolute;right:4%;top:6%;z-index:6;font-weight:800;font-size:.72rem;color:var(--stamp);border:2px solid var(--stamp);border-radius:4px;padding:1px 5px;transform:rotate(14deg);opacity:.9;background:color-mix(in srgb,var(--kraft-l) 50%,transparent)}
 .slot .cap{display:block;margin-top:9px;font-size:.8rem;color:var(--ink-soft)}
 
@@ -213,6 +225,14 @@ label.f{display:block;font-size:.85rem;font-weight:600;margin:12px 0 5px}
 .list .bd{flex:1;min-width:0}
 .list .t{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list .d{font-size:.78rem;color:var(--ink-soft)}
+/* Entry text opens in place: a real button whose title and note wrap once it
+   is expanded. Rows that already fit get .fits and stay a plain line. */
+.list .bd .xp{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.list .bd .xp:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.list .bd .xp .t,.list .bd .xp .d{display:block}
+.list .bd .xp .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .bd .xp[aria-expanded="true"] .t,.list .bd .xp[aria-expanded="true"] .n{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.list .bd .xp.fits{cursor:default}
 .list .amt{font-weight:800;white-space:nowrap}
 .list .amt.neg{color:var(--neg)}.list .amt.pos{color:var(--pos)}
 .list img.th{width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
@@ -788,6 +808,9 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .split[hidden]{display:none}
 .split.repay{background:color-mix(in srgb,var(--pig) 16%,transparent);border-radius:var(--r-sm);padding:7px 0 7px 8px;margin-bottom:2px}
 .pigslot p.lent{font-family:var(--ui);color:color-mix(in srgb,var(--ink-soft) 80%,transparent);font-size:.9rem;margin-top:2px}
+.pigslot p.goalhint{font-family:var(--ui);font-size:.82rem;color:var(--ink-soft);margin-top:4px}
+.pigslot p.goalhint.behind{color:var(--warn)}
+.pigslot p.goalhint.ahead{color:#4F6B45}
 .stage-meta .lent{margin-top:4px}
 .acts.two{grid-template-columns:repeat(2,1fr)}
 .insight.loan-notice{border-color:var(--pig-d)}
@@ -923,3 +946,50 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .mk-place.archived{opacity:.6}
 .mk-rot-month.now{border-color:var(--accent)}
 .mk-blockers{margin:6px 0 10px;padding-left:20px}
+
+/* Bills: the plan of what is committed, and when (never money until paid). */
+.bills .sec{font-family:var(--hand);font-size:1.35rem;font-weight:700;margin:26px 2px 8px;display:flex;align-items:baseline;gap:8px}
+.bills .bill-totals .kv b{font-variant-numeric:tabular-nums}
+.bills .bill-totals .kv.due b{color:var(--warn)}
+.bills .bill-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.bills .bill-row{background:var(--sheet);border-radius:var(--r-md);padding:10px 12px;box-shadow:var(--shadow-sm);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.bills .bill-row .bd{flex:1;min-width:0}
+.bills .bill-row .t{margin:0;font-weight:700;font-size:.98rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bills .bill-row .t a{color:inherit;text-decoration:none}
+.bills .bill-row .d{margin:3px 0 0;font-size:.8rem;color:var(--ink-soft);line-height:1.4}
+.bills .bill-row .go{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:var(--r-md);border:1.5px solid var(--line-strong);font-weight:700;text-decoration:none;color:inherit;background:transparent;font-size:.85rem;cursor:pointer}
+.bills .bill-row .go.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bills .bill-row .mini{flex-basis:100%;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:.8rem}
+.bills .bill-row .mini a,.bills .bill-row .mini summary{font-weight:700;color:var(--ink-soft);text-decoration:underline;cursor:pointer;min-height:32px;display:inline-flex;align-items:center}
+.bills .bill-row .mini-form button{border:0;background:none;padding:0;min-height:32px;font-size:.8rem;font-weight:700;color:var(--ink-soft);text-decoration:underline;cursor:pointer}
+.bills .bill-row .one-edit{flex-basis:100%}
+.bills .bill-row .one-edit-form{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+.bills .bill-row .one-edit-form .inp{flex:1;min-width:0}
+.bills .bill-row .paid-by{list-style:none;margin:6px 0 0;padding:0;flex-basis:100%;font-size:.8rem;color:var(--ink-soft)}
+.bills .bill-row .paid-by li{padding:2px 0}
+.bills .bill-row .paid-by .undone{text-decoration:line-through}
+.bills .lpill.paid{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bills .lpill.overdue{background:var(--neg);border-color:var(--neg);color:var(--sheet)}
+.bills .lpill.part{border-color:var(--warn);color:var(--warn)}
+.bills .lpill.skipped{text-decoration:line-through;opacity:.8}
+.bill-strip{display:flex;gap:8px 10px;align-items:center;margin:12px 0 2px;padding:10px 12px;border:1.5px dashed var(--kraft-d);border-radius:var(--r-md);background:var(--sheet);font-size:.85rem;flex-wrap:wrap}
+.bill-strip .txt{flex:1;min-width:0;line-height:1.4}
+.bill-strip b{display:block;font-family:var(--hand);font-size:1.02rem}
+.bill-strip a{font-weight:700;white-space:nowrap}
+.promised{display:block;margin-top:4px;font-size:.78rem;color:var(--ink-soft);font-weight:600}
+.list .pick{display:flex;gap:10px;align-items:flex-start;padding:2px 0;cursor:pointer}
+.list .pick .bd{flex:1;min-width:0}
+.list .pick .t{display:block;font-weight:600}
+.list .pick .d{display:block;font-size:.78rem;color:var(--ink-soft)}
+
+
+/* recap: the month or year in review, and its share card */
+.recap-tabs{margin-top:12px}
+.recap-bars{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+.recap-bar-head{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;margin-bottom:4px}
+.recap-bar-head b{font-variant-numeric:tabular-nums;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+.recap-canvas{display:block;width:100%;height:auto;margin:14px 0;border-radius:var(--r-md);border:1px solid var(--line);background:var(--table)}
+.recap-share h2{margin-top:0}
+.recap-share .chips{margin:0 0 10px}
+.recap-share .chips label.chip:has(input[type=checkbox])::before{content:"☐";margin-right:6px}
+.recap-share .chips label.chip:has(input[type=checkbox]:checked)::before{content:"☑"}

@@ -1,0 +1,35 @@
+<%# Release note. Facts from the savings-goals PR and the code. No FAQ (faq: [] in config/guides.yml). %>
+<p>Saving needs a finish line. The piggy bank has always had a target, and milestones along the way, but no date and no sense of whether you were on track. Now every envelope, the piggy included, can hold one savings goal with a name, a target and an optional date, and Dura does the arithmetic: how far along you are, what to put in a month to get there, and whether you are ahead of the plan or behind it.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>A goal on any envelope.</strong> Open an envelope, tap Edit, and fill in "Saving for", a target and an optional date. The piggy bank's Goal sheet has the same date field.</li>
+<li><strong>See the progress.</strong> A bar on the envelope, on its sheet and on the table shows the percent saved, with what you have of the target.</li>
+<li><strong>A monthly figure.</strong> With a date, Dura says what to put in a month to get there, for example "$120 a month to get there by 15 Jan 2027".</li>
+<li><strong>Ahead or behind.</strong> Dura draws a straight line from the day you set the goal to its date and tells you whether you are ahead of it or behind, and by how much.</li>
+<li><strong>The same celebration.</strong> The 25, 50, 75 and 100% moments still fire stamps, sounds and confetti. Reaching the target is celebrated once, not every time you open the app.</li>
+<li><strong>In the API and command line too.</strong> Set and read goals from an agent or a script, with the same progress numbers.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open an envelope (or the piggy bank) and tap Edit.</li>
+<li>Under "Savings goal", type what you are saving for, the target amount and, if you like, the date you need it by.</li>
+<li>Save. The envelope now shows the bar and, with a date, the monthly amount.</li>
+<li>Put money toward it the ordinary way: Move cash into the envelope, or Cash in with a split to it. The bar follows the envelope's balance.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>One goal per envelope. The piggy bank is an envelope, so it has one too.</li>
+<li>The goal is a marker, not a lock: you can still spend from the envelope, and that lowers the progress. Undoing a move lowers it too, because the bar is simply the envelope's cash.</li>
+<li>The piggy counts cash only. Money lent out from it is shown next to it, never counted toward the goal.</li>
+<li>Changing the target resets the 25/50/75/100% milestones and restarts the plan line, so agree the target before you start saving.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/make-budgeting-fun">How to make budgeting fun</a>: milestones, stamps and the piggy.</li>
+<li><a href="/developers/api">The Dura API</a>: <code>goal</code>, <code>goal_due_on</code> and the progress fields on every envelope.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura envelopes edit school --goal 500 --goal-due 2027-01-15</code>.</li>
+</ul>

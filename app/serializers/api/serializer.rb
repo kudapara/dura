@@ -72,9 +72,8 @@ module Api
         id: e.id, name: e.name, emoji: e.emoji.presence, kind: e.kind, color: e.color, position: e.position,
         group_id: e.envelope_group_id, archived: e.archived?, **amount(:balance, e.balance_cents)
       }
-      if e.piggy?
-        data.merge!(goal_name: e.goal_name, **amount(:goal, e.goal_cents))
-      else
+      data.merge!(goal(e)) if e.piggy? || e.goal?
+      unless e.piggy?
         data.merge!(
           **amount(:monthly_budget, e.monthly_budget_cents),
           **amount(:spent_this_month, snapshot.spent_cents(e)),
@@ -83,6 +82,21 @@ module Api
         )
       end
       data
+    end
+
+    # A savings goal (one per envelope). goal and goal_name keep their old
+    # place; the rest is the progress the app shows: percent, what is left,
+    # the monthly amount to land on the date, and ahead/behind.
+    def goal(e)
+      progress = Goals::Progress.new(e)
+      {
+        goal_name: e.goal_name, goal_due_on: e.goal_due_on&.iso8601,
+        goal_percent: progress.percent, goal_state: progress.state&.to_s,
+        **amount(:goal, e.goal_cents),
+        **amount(:goal_saved, progress.saved_cents),
+        **amount(:goal_remaining, progress.remaining_cents),
+        **amount(:goal_monthly, progress.monthly_cents)
+      }
     end
 
     def ious
@@ -114,6 +128,82 @@ module Api
     # The whole arrangement: groups in order, then the envelopes in no group.
     def arrangement
       { groups: envelope_groups, ungrouped_envelope_ids: snapshot.spendable.reject(&:envelope_group_id).map(&:id) }
+    end
+
+    # --- Bills (the plan, not money) -----------------------------------------
+
+    def bill(b)
+      {
+        id: b.id, name: b.name, envelope_id: b.envelope_id, envelope_name: b.envelope&.name,
+        repeat: b.repeat, due_on: b.due_on.iso8601, archived: b.archived?, note: b.note,
+        **amount(:amount, b.amount_cents)
+      }
+    end
+
+    def bills(list) = list.map { |b| bill(b) }
+
+    # One due date. paid/remaining come from live payments only, so an undone
+    # spend shows as unpaid again.
+    def bill_occurrence(o)
+      {
+        id: o.id, bill_id: o.bill_id, bill_name: o.bill.name, due_on: o.due_on.iso8601,
+        state: o.state, overdue: o.overdue?, skipped: o.skipped?,
+        **amount(:amount, o.amount_cents), **amount(:paid, o.paid_cents), **amount(:remaining, o.remaining_cents),
+        payments: o.payments.map { |p| { entry_id: p.entry_id, **amount(:amount, p.amount_cents), undone: p.entry.voided? } }
+      }
+    end
+
+    def bill_occurrences(list) = list.map { |o| bill_occurrence(o) }
+
+    # --- Expected income (the plan, not money) -------------------------------
+
+    def expected_income(e)
+      {
+        id: e.id, name: e.name, funding_source_id: e.funding_source_id, funding_source_name: e.funding_source.name,
+        repeat: e.repeat, expected_on: e.expected_on.iso8601, archived: e.archived?, note: e.note,
+        **amount(:amount, e.amount_cents)
+      }
+    end
+
+    def expected_incomes(list) = list.map { |e| expected_income(e) }
+
+    # One expected date. received comes from the linked cash-in, so an undone
+    # cash-in shows as not received again.
+    def expected_income_occurrence(o)
+      {
+        id: o.id, expected_income_id: o.expected_income_id, expected_income_name: o.expected_income.name,
+        expected_on: o.expected_on.iso8601, received: o.received?, overdue: o.overdue?,
+        received_entry_id: o.received? ? o.received_entry_id : nil,
+        **amount(:amount, o.amount_cents)
+      }
+    end
+
+    def expected_income_occurrences(list) = list.map { |o| expected_income_occurrence(o) }
+
+    # The month as a plan: expected income against bills still due.
+    def plan(month)
+      {
+        month: { starts_on: month.month_dates.begin.iso8601, ends_on: month.month_dates.end.iso8601 },
+        expected_income: {
+          **amount(:expected, month.expected_cents), **amount(:received, month.received_cents),
+          **amount(:still_expected, month.still_expected_cents)
+        },
+        bills: { **amount(:committed, month.bills_committed_cents), **amount(:still_due, month.bills_due_cents) },
+        **amount(:left_after_commitments, month.left_after_commitments_cents),
+        plan_not_balance: true,
+        warnings: month.warnings
+      }
+    end
+
+    def payday(plan)
+      {
+        payday_on: plan[:payday_on].iso8601,
+        **amount(:allocated, plan[:allocated_cents]),
+        **amount(:unallocated, plan[:unallocated_cents]),
+        lines: plan[:lines].map do |l|
+          { envelope_id: l.envelope_id, envelope_name: l.name, reason: l.reason, **amount(:amount, l.amount_cents) }
+        end
+      }
     end
 
     def funding_source(f)

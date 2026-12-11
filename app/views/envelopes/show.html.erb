@@ -15,6 +15,7 @@
     <% if @envelope.balance_cents.negative? %>
       <p class="note warn">The app thinks this envelope is short. Count the cash to put it right.</p>
     <% end %>
+    <%= render "goals/progress", envelope: @envelope %>
   </div>
   <div class="acts four">
     <% unless @envelope.piggy? %>

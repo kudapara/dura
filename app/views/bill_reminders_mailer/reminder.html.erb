@@ -1,0 +1,18 @@
+<% content_for :footer_note do %>You're a member of <%= @household.name %>. Bill reminders go out before a bill is due. <%= link_to "Unsubscribe", @unsubscribe_url, class: "em-ink2", style: "color:#{EmailHelper::C[:ink2]};text-decoration:underline;" %><% end %>
+<% content_for :preheader, @test ? "A test of your Dura bill reminders." : "#{@items.size == 1 ? "A bill is" : "#{@items.size} bills are"} due #{@when_text}." %>
+
+<%= email_heading(@test ? "Test: your bill reminders" : (@items.size == 1 ? "A bill is due #{@when_text}" : "#{@items.size} bills are due #{@when_text}")) %>
+<%= email_p "Hi #{@user.display_name}, #{@test ? "this is what a bill nudge looks like. Nothing is due because of it." : "here's what #{@household.name} has coming up."}" %>
+
+<% @items.each do |item| %>
+  <% occurrence = item[:occurrence] %>
+  <%= email_note do %>
+    <b><%= occurrence.bill.name %></b><br>
+    <%= @household.format_money(occurrence.remaining_cents) %> still due on <%= occurrence.due_on.strftime("%-d %b") %> · from <%= occurrence.bill.envelope.label %>
+  <% end %>
+<% end %>
+
+<%= email_button(@test ? "Open bills" : "Pay or see the month", @url) %>
+<%= email_fallback_link(@url) %>
+
+<%= email_small do %>Reminders go out <%= @user.reminder_offsets.map { |o| o.zero? ? "on the day" : "#{o} day#{o == 1 ? "" : "s"} before" }.to_sentence %> at <%= @user.bill_reminder_at %>, in each household's own time zone. Change that in Settings.<% end %>

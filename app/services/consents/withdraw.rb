@@ -30,7 +30,10 @@ module Consents
         @user.lock!
         kinds = @kind == "core" ? %w[ai core] : %w[ai]
         written = kinds.filter_map { |kind| withdraw(kind) }
-        close_account! if @kind == "core"
+        if @kind == "core"
+          close_account!
+          release_credentials!
+        end
         written
       end
 
@@ -61,6 +64,15 @@ module Consents
           closure_requested_at: @user.closure_requested_at || @now,
           visa_sub: nil, visa_linked_at: nil, visa_link_notice_version: nil, updated_at: @now)
         @user.sessions.destroy_all
+      end
+
+      # A withdrawal (Legal D2 / Harvey 3.3) must also kill the credentials
+      # that outlive sign-in: the household calendar links are bearer URLs and
+      # the push subscriptions are device capabilities, so both go now
+      # instead of when the closure job deletes the memberships 29 days later.
+      def release_credentials!
+        @user.memberships.find_each(&:revoke_calendar_feed!)
+        @user.web_push_subscriptions.destroy_all
       end
   end
 end

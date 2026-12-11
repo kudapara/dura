@@ -82,11 +82,38 @@ Rails.application.routes.draw do
   end
   get "settings/agreement" => "consents#edit", as: :agreement
   resource :ai_notice, only: :destroy # Legal 5.6 Q-6
+  resource :privacy_notice, only: :destroy # Legal D2: Privacy Notice 1.3, a notice not a block
   # Weekly digest email: one-click unsubscribe (signed token, no sign-in; POST
   # also takes RFC 8058 one-click) and the Settings on/off toggle.
   get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe
   post "digest/unsubscribe" => "digest_unsubscribes#create"
   resource :digest_subscription, only: :update
+  # Bill reminders: one-click unsubscribe (signed token, no sign-in; POST also
+  # takes RFC 8058 one-click), the Settings controls, the "send me a test"
+  # button, push subscriptions for this PWA install, and the snooze link a
+  # push notification carries.
+  get "bill_reminders/unsubscribe" => "bill_reminder_unsubscribes#show", as: :bill_reminder_unsubscribe
+  post "bill_reminders/unsubscribe" => "bill_reminder_unsubscribes#create"
+  # The token rides in the query string, never the path: Rails logs the path
+  # verbatim, and filter_parameter_logging covers :token in the query.
+  get "bill_reminders/snooze" => "bill_reminder_actions#snooze", as: :bill_reminder_snooze
+  resource :bill_reminders, only: :update do
+    # "as:" because a "test_"-prefixed helper would be collected as a test
+    # method by Minitest in mailer tests that include url_helpers.
+    post :test, as: :send_test
+  end
+  resources :push_subscriptions, only: :create
+  delete "push_subscriptions" => "push_subscriptions#destroy", as: :push_subscription
+  # The private calendar feed (bills as all-day events). The token is the
+  # secret: no sign-in, and revoking it in Settings kills every old URL.
+  # It is a query parameter, never a path segment: Rails logs the request path
+  # verbatim, while filter_parameter_logging covers :token in the query.
+  get "calendar/feed.ics" => "calendar_feeds#feed", as: :calendar_feed_file, format: false
+  # Settings controls for that feed: amounts on/off, a new URL, revoke.
+  resource :calendar_feed, only: :update, controller: "calendar_feeds" do
+    post :rotate
+    post :revoke
+  end
   # Dura news (product announcements, Legal E-8): the same pair.
   get "news/unsubscribe" => "news_unsubscribes#show", as: :news_unsubscribe
   post "news/unsubscribe" => "news_unsubscribes#create"
@@ -129,6 +156,35 @@ Rails.application.routes.draw do
   resource :loan_notice, only: :destroy
   resources :settlements, only: %i[new create]
   resources :write_offs, only: %i[new create]
+  # Bills: what the household has committed to pay, with due dates. A plan,
+  # not money: paying one records an ordinary spend (Bills::Pay).
+  resources :bills, except: :destroy do
+    post :archive, on: :member
+    resources :occurrences, only: :update, controller: "bill_occurrences" do
+      member do
+        get :pay
+        post :pay, action: :record_payment, as: :record_payment
+        post :skip
+        delete :skip, action: :unskip
+        get :match
+        post :match, action: :link_spend, as: :link_spend
+      end
+    end
+  end
+  # Expected income: money the household knows is coming. Also a plan: the
+  # cash-in moves the money, and matching it answers "did it arrive?".
+  resources :expected_incomes, except: :destroy do
+    post :archive, on: :member
+    resources :occurrences, only: :update, controller: "expected_income_occurrences" do
+      member do
+        post :receive
+        delete :receive, action: :unreceive
+      end
+    end
+  end
+  # The suggested payday split for an amount (JSON). Plain Ruby arithmetic in
+  # Planning::Payday; the coach may explain it, it never computes it.
+  get "payday_plan" => "payday_plans#show", as: :payday_plan
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
   end
@@ -155,6 +211,9 @@ Rails.application.routes.draw do
     resources :messages, only: :create, module: :coaches
   end
   resource :month_summary, only: :show
+  # The month or year in review, and the JSON behind its share card.
+  resource :recap, only: :show
+  get "recap/card" => "recaps#card", as: :card_recap
   resource :export, only: :show
   resource :settings, only: :show
   resource :count_everything, only: :show, controller: "count_everything"
@@ -199,6 +258,16 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :tokens, only: %i[index create destroy]
       resource :me, only: :show, controller: "me"
+      # Bill reminders are the person's, not a household's: one switch covers
+      # every household they belong to. The time of day is read in each
+      # household's own zone. Push subscriptions are one PWA install each.
+      resource :reminder_settings, only: %i[show update], controller: "reminder_settings" do
+        # "as:" because a "test_"-prefixed helper would be collected as a test
+        # method by Minitest in mailer tests that include url_helpers.
+        post :test, as: :send_test
+      end
+      resources :push_subscriptions, only: :create
+      delete "push_subscriptions" => "push_subscriptions#destroy", as: :push_subscription
       # Mukando (savings groups, M15): a group keeps its own book, so these
       # live outside /households.
       scope "mukando", as: "mukando" do
@@ -266,9 +335,39 @@ Rails.application.routes.draw do
         end
         resources :ious, only: :index
         resource :month_summary, only: :show
+        resource :recap, only: :show
         resources :members, only: :index
+        # Bills: committed payments with due dates. Paying one records a
+        # normal spend from the bill's envelope (the ledger stays the truth).
+        resources :bills, only: %i[index show create update destroy] do
+          resources :occurrences, only: %i[index update], controller: "bill_occurrences" do
+            member do
+              post :pay
+              post :skip
+              delete :skip, action: :unskip
+              post :match
+            end
+          end
+        end
+        resources :expected_incomes, only: %i[index show create update destroy] do
+          resources :occurrences, only: :index, controller: "expected_income_occurrences" do
+            member do
+              post :receive
+              delete :receive, action: :unreceive
+            end
+          end
+        end
+        # The month's plan (expected income vs bills still due) and the
+        # suggested payday split. Both are read-only.
+        resource :plan, only: :show, controller: "plans"
+        get "payday_plan" => "payday_plans#show"
         resources :receipt_scans, only: %i[index show create destroy] do
           post :confirm, on: :member
+        end
+        # The private calendar feed of bill due dates (one per membership).
+        resource :calendar_feed, only: %i[show update], controller: "calendar_feeds" do
+          post :rotate
+          post :revoke
         end
       end
     end

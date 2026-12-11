@@ -50,13 +50,16 @@ module Users
     # their borrower, requester and approver as the stand-in (N12, N18).
     REFERENCES = [
       [ "Entry", :created_by_id ],
+      [ "EntryNoteEdit", :user_id ],
       [ "CashCount", :counted_by_id ],
       [ "ReceiptScan", :user_id ],
       [ "AllowanceTransfer", :created_by_id ],
       [ "Loan", :requested_by_id ],
       [ "Loan", :borrower_id ],
       [ "Loan", :decided_by_id ],
-      [ "LoanEvent", :actor_id ]
+      [ "LoanEvent", :actor_id ],
+      [ "Bill", :created_by_id ],
+      [ "ExpectedIncome", :created_by_id ]
     ].freeze
 
     # An owner asked to close while a shared household still needs them.

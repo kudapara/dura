@@ -1,0 +1,18 @@
+Hi <%= @user.display_name %>,
+
+<% if @test -%>
+This is a test of your bill reminders at <%= @household.name %>. Nothing is due because of it.
+<% else -%>
+A nudge from <%= @household.name %>: <%= @items.size == 1 ? "a bill is" : "#{@items.size} bills are" %> due <%= @when_text %>.
+<% end -%>
+
+<% @items.each do |item| -%>
+<% occurrence = item[:occurrence] -%>
+- <%= occurrence.bill.name %>: <%= @household.format_money(occurrence.remaining_cents) %> still due on <%= occurrence.due_on.strftime("%-d %b") %>, from <%= occurrence.bill.envelope.label %>
+<% end -%>
+
+Pay them, or see the month: <%= @url %>
+
+Reminders go out <%= @user.reminder_offsets.map { |o| o.zero? ? "on the day" : "#{o} day#{o == 1 ? "" : "s"} before" }.to_sentence %> at <%= @user.bill_reminder_at %>, in each household's own time zone. Change that in Settings.
+
+Unsubscribe from bill reminders: <%= @unsubscribe_url %>

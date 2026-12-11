@@ -22,20 +22,23 @@ module Gamification
         end
       end
 
-      # Milestones are keyed by goal, so changing the goal resets them.
+      # Milestones are keyed by envelope and goal, so changing a goal resets
+      # them. Any envelope with a savings goal earns them, not just the piggy.
       def award_milestones
-        piggy = @household.piggy
-        return [] unless piggy&.goal_cents&.positive?
-        pct = piggy.balance_cents * 100 / piggy.goal_cents
+        @household.envelopes.active.select(&:goal?).filter_map { |envelope| highest_new_milestone(envelope) }
+      end
+
+      def highest_new_milestone(envelope)
+        pct = envelope.balance_cents * 100 / envelope.goal_cents
         reached = PiggyMilestone::THRESHOLDS.select { |t| pct >= t }
-        have = @household.piggy_milestones.where(envelope: piggy, goal_cents: piggy.goal_cents).pluck(:threshold)
+        have = @household.piggy_milestones.where(envelope_id: envelope.id, goal_cents: envelope.goal_cents).pluck(:threshold)
         new_ones = (reached - have).filter_map do |t|
-          @household.piggy_milestones.create!(envelope: piggy, goal_cents: piggy.goal_cents, threshold: t, reached_at: Time.current)
+          @household.piggy_milestones.create!(envelope: envelope, goal_cents: envelope.goal_cents, threshold: t, reached_at: Time.current)
         rescue ActiveRecord::RecordNotUnique
           nil
         end
         # Celebrate only the highest newly crossed threshold, like the prototype.
-        new_ones.max_by(&:threshold) ? [ new_ones.max_by(&:threshold) ] : []
+        new_ones.max_by(&:threshold)
       end
   end
 end

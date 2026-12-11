@@ -16,6 +16,7 @@
 # 1 API or network error, 2 usage error.
 
 require "json"
+require "date"
 require "net/http"
 require "uri"
 require "optparse"
@@ -159,9 +160,15 @@ module Dura
       "households" => "List households",
       "use" => "use <household>  Set the default household (id or name)",
       "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
-      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
+      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group | --goal N --goal-name S --goal-due D | --no-goal] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
       "envelope" => "envelope REF  One envelope with its recent activity",
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
+      "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
+      "bill" => "bill REF  One bill with its due dates",
+      "income" => "income | income add NAME AMOUNT --on D [--source S] [--repeat R] [--note N] | income edit REF [...] | income archive REF | income received OCCURRENCE [--entry ENTRY] | income plan [--month YYYY-MM] | income payday AMOUNT  Money you expect to come in; plan is what's left after bills, payday suggests a split",
+
+      "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders test  Bill nudges by email and push, before a bill is due",
+      "calendar" => "calendar | calendar amounts on|off | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--repay LOAN=AMOUNT ...] [--electronic N] [--source S] [--note N] [--date D]",
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
@@ -169,14 +176,15 @@ module Dura
       "loan" => "loan LOAN  One loan with its plan and history (LOAN: id or part of its purpose)",
       "mukando" => "mukando [--group G] groups | show | position | rotation | book [--status S --kind K] | entry ID | places [add LABEL --holder MEMBER --kind cash|account | archive PLACE] | loans | loan LOAN | waiting | confirm ID | dispute ID NOTE | record contribution MEMBER --month N --into PLACE [--round A --savings A] | record payout --month N --from PLACE [AMOUNT] | record loan MEMBER AMOUNT --from PLACE [--check] | record repayment LOAN [AMOUNT] --into PLACE | record handover AMOUNT --from PLACE --to PLACE | record share-out MEMBER AMOUNT --from PLACE | record write-off MEMBER [--note N] | reverse ID [--note N] | swap MEMBER | swap accept|decline|cancel ID | keeper MEMBER | keeper accept|decline | share-out [finalise]  Savings groups: the keeper records, each member confirms; confirm, dispute, swap answers, keeper answers and finalise are people's own decisions",
       "move" => "move FROM TO AMOUNT [--note N]",
-      "settle" => "settle DEBTOR CREDITOR [AMOUNT]  Square up an IOU (all of it by default)",
+      "settle" => "settle DEBTOR CREDITOR [AMOUNT] [--note N]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
       "entries" => "entries [--envelope E --kind K --month YYYY-MM --member ID --since D --until D --page N --limit N --undone]",
       "entry" => "entry ID  One entry",
-      "edit" => "edit ID [--amount N] [--note N]  Change a spend (the entry gets a new id)",
+      "edit" => "edit ID [--amount N] [--note N]  Change a spend (the entry gets a new id), or a move/settle/write-off note (same id)",
       "undo" => "undo ID  Reverse an entry",
       "ious" => "Which envelope owes which",
       "month" => "month [YYYY-MM]  Budget vs spent per envelope",
+      "recap" => "recap [YYYY-MM | --year YYYY]  The month or year in review: came in, spent, saved, top envelopes, stamps",
       "sources" => "sources | sources add NAME | sources archive REF  Funding sources",
       "members" => "People in the household",
       "receipts" => "receipts [--status S]  Receipt scans waiting to be checked",
@@ -382,12 +390,15 @@ module Dura
 
       def print_envelope_row(e, width)
         line = format("%-#{width}s %10s", env_label(e), e["balance"])
-        if e["kind"] == "piggy"
-          line += "   goal #{e["goal"]}" if e["goal_cents"].to_i.positive?
-        elsif e["monthly_budget_cents"].to_i.positive?
+        if e["kind"] != "piggy" && e["monthly_budget_cents"].to_i.positive?
           line += "   spent #{e["spent_this_month"]} of #{e["monthly_budget"]}"
           line += ", needs #{e["needs"]}" if e["needs_cents"].to_i.positive?
           line += "  [#{e["budget_state"]}]" if e["budget_state"]
+        end
+        if e["goal_cents"].to_i.positive?
+          line += "   goal #{e["goal"]} (#{e["goal_percent"]}%)"
+          line += " by #{e["goal_due_on"]}" if e["goal_due_on"]
+          line += " · #{e["goal_state"]}" if e["goal_state"]
         end
         line += "  (archived)" if e["archived"]
         say "  #{line}  ##{e["id"]}"
@@ -531,8 +542,10 @@ module Dura
           o.on("--color HEX") { |v| body[:color] = v }
           o.on("--group GROUP", "put it in this group") { |v| body[:group_id] = group_id(v) }
           o.on("--no-group", "take it out of its group") { body[:group_id] = nil }
-          o.on("--goal AMOUNT", "piggy only") { |v| body[:goal] = v }
-          o.on("--goal-name NAME", "piggy only") { |v| body[:goal_name] = v }
+          o.on("--goal AMOUNT", "savings goal target (any envelope)") { |v| body[:goal] = v }
+          o.on("--goal-name NAME", "what you are saving for") { |v| body[:goal_name] = v }
+          o.on("--goal-due DATE", "target date YYYY-MM-DD") { |v| body[:goal_due_on] = v }
+          o.on("--no-goal", "clear the goal") { body[:goal_cents] = 0 }
         end
         result = if mode == :create
           client.post(hh("/envelopes"), { name: ref }.merge(body))
@@ -608,12 +621,352 @@ module Dura
         end
       end
 
+      # Bills: what the household has committed to pay, with due dates. A plan,
+      # not money: `bills pay` records an ordinary spend from the bill's
+      # envelope. A bill is its id or a unique part of its name; a due date can
+      # be picked by its own id (as `bills` lists them).
+      def cmd_bills
+        case @argv.first
+        when "add", "create" then @argv.shift; bill_add
+        when "edit", "update" then @argv.shift; bill_edit
+        when "pay" then @argv.shift; bill_pay
+        when "skip" then @argv.shift; bill_skip(true)
+        when "unskip" then @argv.shift; bill_skip(false)
+        when "match" then @argv.shift; bill_match
+        when "archive" then @argv.shift; bill_archive
+        else bills_list
+        end
+      end
+
+      def cmd_bill
+        bill = find_bill(arg!("bill"))
+        emit(client.get(hh("/bills/#{bill["id"]}"))) do |b|
+          say "#{b["name"]}: #{b["amount"]} from #{b["envelope_name"]} (#{b["repeat"] == "none" ? "once" : "repeats #{b["repeat"]}"}), first due #{b["due_on"]}"
+          say "  Note: #{b["note"]}" if b["note"]
+          say "  Archived. Its history stays." if b["archived"]
+          b["occurrences"].each { |o| print_occurrence(o) }
+        end
+      end
+
+      def bills_list
+        emit(client.get(hh("/bills"))) do |d|
+          t = d["totals"]
+          say "This month (#{d["month"]["starts_on"]} to #{d["month"]["ends_on"]}): #{t["committed"]} committed, #{t["paid"]} paid, #{t["still_due"]} still due"
+          say "#{t["carried_over"]} carried over from before this month" if t["carried_over_cents"].to_i.positive?
+          sections = %w[overdue due_soon later paid skipped].map { |k| [ k, d["occurrences"][k] ] }
+          if sections.all? { |_, list| list.empty? }
+            say "No bills yet. Add one: dura bills add Rent 800 --due 2026-12-01 --envelope groceries"
+          else
+            sections.each do |key, list|
+              next if list.empty?
+              say "\n#{key.tr("_", " ").sub(/\A./) { |c| c.upcase }}:"
+              list.each { |o| print_occurrence(o) }
+            end
+          end
+        end
+      end
+
+      def print_occurrence(o)
+        state = o["state"].sub("part_paid", "part paid")
+        left = o["remaining_cents"].to_i.positive? && o["paid_cents"].to_i.positive? ? "  (#{o["remaining"]} left)" : ""
+        say format("  #%-5s %-10s %-9s %10s  %s%s", o["id"], o["due_on"], state, o["amount"], o["bill_name"], left)
+      end
+
+      def bill_add
+        body = {}
+        options do |o|
+          o.on("--due DATE", "First due date, YYYY-MM-DD") { |v| body[:due_on] = v }
+          o.on("--envelope ENVELOPE", "Which envelope pays it") { |v| body[:envelope_id] = envelope_id(v) }
+          o.on("--repeat R", "none, weekly, monthly or yearly") { |v| body[:repeat] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        name = arg!("name")
+        amount = arg!("amount")
+        raise UsageError, "Missing --due. When is it due first? e.g. --due 2026-12-01" unless body[:due_on]
+        raise UsageError, "Missing --envelope. Which envelope pays it?" unless body[:envelope_id]
+        emit(client.post(hh("/bills"), { name: name, amount: amount }.merge(body))) do |b|
+          say "✓ Added #{b["name"]} (#{b["amount"]}), due #{b["due_on"]}, from #{b["envelope_name"]} (##{b["id"]})"
+        end
+      end
+
+      def bill_edit
+        body = {}
+        options do |o|
+          o.on("--name NAME") { |v| body[:name] = v }
+          o.on("--amount AMOUNT") { |v| body[:amount] = v }
+          o.on("--due DATE") { |v| body[:due_on] = v }
+          o.on("--envelope ENVELOPE") { |v| body[:envelope_id] = envelope_id(v) }
+          o.on("--repeat R") { |v| body[:repeat] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        raise UsageError, "Nothing to change. Try --amount, --due, --repeat, --name, --envelope or --note." if body.empty?
+        bill = find_bill(arg!("bill"))
+        emit(client.patch(hh("/bills/#{bill["id"]}"), body)) do |b|
+          say "✓ Saved #{b["name"]} (#{b["amount"]}), due #{b["due_on"]}, #{b["repeat"] == "none" ? "once" : "repeats #{b["repeat"]}"}. Future due dates follow."
+        end
+      end
+
+      def bill_pay
+        occurrence = find_occurrence(arg!("bill"))
+        amount = @argv.shift
+        body = amount ? { amount: amount } : {}
+        emit(client.post(hh("/bills/#{occurrence["bill_id"]}/occurrences/#{occurrence["id"]}/pay"), body)) do |d|
+          print_write(d)
+          say "  #{d.dig("occurrence", "bill_name")} #{d.dig("occurrence", "due_on")}: #{d.dig("occurrence", "remaining")} still due."
+        end
+      end
+
+      def bill_skip(skip)
+        occurrence = find_occurrence(arg!("bill"), states: skip ? %w[unpaid part_paid] : %w[skipped])
+        path = hh("/bills/#{occurrence["bill_id"]}/occurrences/#{occurrence["id"]}/skip")
+        result = skip ? client.post(path, {}) : client.delete(path)
+        emit(result) do |o|
+          say "✓ #{skip ? "Skipped" : "Unskipped"} #{o["bill_name"]} #{o["due_on"]}."
+        end
+      end
+
+      def bill_match
+        occurrence = find_occurrence(arg!("bill"))
+        entry = arg!("entry id")
+        amount = @argv.shift
+        body = { entry_id: entry.to_i }
+        body[:amount] = amount if amount
+        emit(client.post(hh("/bills/#{occurrence["bill_id"]}/occurrences/#{occurrence["id"]}/match"), body)) do |o|
+          say "✓ Matched. #{o["bill_name"]} #{o["due_on"]}: #{o["paid"]} paid, #{o["remaining"]} left. Nothing moved."
+        end
+      end
+
+      def bill_archive
+        bill = find_bill(arg!("bill"))
+        emit(client.delete(hh("/bills/#{bill["id"]}"))) do |b|
+          say "✓ Archived #{b["name"]}. Its history stays."
+        end
+      end
+
+      def bills_data
+        @bills_data ||= client.get(hh("/bills"))["data"]
+      end
+
+      def find_bill(ref)
+        match(bills_data["bills"], ref, "bill")
+      end
+
+      # A due date by its own id, or the oldest due date of a bill in one of
+      # the states asked for (unpaid or part paid by default; skipped to unskip).
+      def find_occurrence(ref, states: %w[unpaid part_paid])
+        all = bills_data["occurrences"].values.flatten
+        if ref.to_s.match?(/\A\d+\z/)
+          found = all.find { |o| o["id"] == ref.to_i && states.include?(o["state"]) }
+          return found if found
+        end
+        bill = find_bill(ref)
+        picks = ->(list) { list.select { |o| o["bill_id"] == bill["id"] && states.include?(o["state"]) }.sort_by { |o| o["due_on"] } }
+        open = picks.call(all)
+        # A bill may have due dates outside this month's window.
+        open = picks.call(client.get(hh("/bills/#{bill["id"]}/occurrences"))["data"]) if open.empty?
+        open.first || raise(UsageError, "#{bill["name"]} has nothing due right now.")
+      end
+
+
+      # Expected income: money you know is coming. A plan like bills: nothing
+      # moves until the cash-in is recorded, and matching a cash-in to a date is
+      # what marks it received (the server suggests by source and date).
+      def cmd_income
+        case @argv.first
+        when "add", "create" then @argv.shift; income_add
+        when "edit", "update" then @argv.shift; income_edit
+        when "archive" then @argv.shift; income_archive
+        when "received", "receive" then @argv.shift; income_received
+        when "plan" then @argv.shift; income_plan
+        when "payday" then @argv.shift; income_payday
+        else income_list
+        end
+      end
+
+      def income_list
+        emit(client.get(hh("/expected_incomes"))) do |d|
+          if d["incomes"].empty?
+            say "Nothing expected yet. Add it: dura income add Salary 1200 --on 2026-12-25"
+          else
+            d["incomes"].each do |i|
+              say format("  #%-5s %-20s %10s  %-12s %s%s", i["id"], i["name"], i["amount"], i["funding_source_name"],
+                i["expected_on"], i["repeat"] == "none" ? "" : " repeats #{i["repeat"]}")
+            end
+          end
+          unless d["occurrences"].empty?
+            say "\nWaiting for:"
+            d["occurrences"].each do |o|
+              say format("  occ #%-5s %-10s %10s  %s%s", o["id"], o["expected_on"], o["amount"], o["expected_income_name"],
+                o["overdue"] ? "  (late)" : "")
+            end
+          end
+          plan = client.get(hh("/plan"))["data"]
+          say "\nThis month: #{plan["expected_income"]["expected"]} expected, #{plan["expected_income"]["received"]} received, " \
+            "#{plan["bills"]["still_due"]} bills still due → #{plan["left_after_commitments"]} left after commitments (a plan)"
+          plan["warnings"].each { |w| say "  ! #{w["message"]}" }
+        end
+      end
+
+      def income_add
+        body = {}
+        options do |o|
+          o.on("--on DATE", "First expected date, YYYY-MM-DD") { |v| body[:expected_on] = v }
+          o.on("--source SOURCE", "Funding source (defaults to the first one)") { |v| body[:funding_source_id] = source_id(v) }
+          o.on("--repeat R", "none, weekly, monthly or yearly") { |v| body[:repeat] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        name = arg!("name")
+        amount = arg!("amount")
+        raise UsageError, "Missing --on. When do you expect it? e.g. --on 2026-12-25" unless body[:expected_on]
+        body[:funding_source_id] ||= client.get(hh("/funding_sources"))["data"].first&.fetch("id", nil) ||
+          raise(UsageError, "No funding source yet. Add one: dura sources add Payoneer")
+        emit(client.post(hh("/expected_incomes"), { name: name, amount: amount }.merge(body))) do |i|
+          say "✓ Added #{i["name"]} (#{i["amount"]}) from #{i["funding_source_name"]}, expected #{i["expected_on"]} (##{i["id"]})"
+        end
+      end
+
+      def income_edit
+        body = {}
+        options do |o|
+          o.on("--name NAME") { |v| body[:name] = v }
+          o.on("--amount AMOUNT") { |v| body[:amount] = v }
+          o.on("--on DATE") { |v| body[:expected_on] = v }
+          o.on("--source SOURCE") { |v| body[:funding_source_id] = source_id(v) }
+          o.on("--repeat R") { |v| body[:repeat] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        raise UsageError, "Nothing to change. Try --amount, --on, --repeat, --name, --source or --note." if body.empty?
+        income = find_expected_income(arg!("expected income"))
+        emit(client.patch(hh("/expected_incomes/#{income["id"]}"), body)) do |i|
+          say "✓ Saved #{i["name"]} (#{i["amount"]}), expected #{i["expected_on"]}, #{i["repeat"] == "none" ? "once" : "repeats #{i["repeat"]}"}."
+        end
+      end
+
+      def income_archive
+        income = find_expected_income(arg!("expected income"))
+        emit(client.delete(hh("/expected_incomes/#{income["id"]}"))) do |i|
+          say "✓ Archived #{i["name"]}. Its history stays."
+        end
+      end
+
+      # Mark a pay date received by a cash-in (the money is already recorded).
+      def income_received
+        occurrence = find_expected_occurrence(arg!("occurrence id"))
+        entry_id = nil
+        options { |o| o.on("--entry ENTRY", "The cash-in entry id") { |v| entry_id = v } }
+        if entry_id.nil?
+          date = Date.iso8601(occurrence["expected_on"])
+          rows = client.get(hh("/entries"), kind: "cash_in", since: (date - 14).iso8601, until: (date + 15).iso8601)["data"]
+          hint = rows.map { |e| "  ##{e["id"]} #{e["occurred_at"][0, 10]} #{e.dig("cash_in", "funding_source_name")} #{e.dig("cash_in", "cash")}" }.join("\n")
+          raise UsageError, "Which cash-in was it? Pass --entry with one of these:\n#{hint.empty? ? "  (no cash-ins near #{occurrence["expected_on"]})" : hint}"
+        end
+        emit(client.post(hh("/expected_incomes/#{occurrence["expected_income_id"]}/occurrences/#{occurrence["id"]}/receive"), { entry_id: entry_id.to_i })) do |o|
+          say "✓ #{o["expected_income_name"]} #{o["expected_on"]}: received by entry ##{o["received_entry_id"]}."
+        end
+      end
+
+      def income_plan
+        query = {}
+        options { |o| o.on("--month YYYY-MM") { |v| query[:month] = v } }
+        emit(client.get(hh("/plan"), query)) do |p|
+          say "Plan for #{p["month"]["starts_on"]} to #{p["month"]["ends_on"]} (not a balance):"
+          say "  Expected income   #{p["expected_income"]["expected"]}  (#{p["expected_income"]["received"]} received, #{p["expected_income"]["still_expected"]} still expected)"
+          say "  Bills still due   #{p["bills"]["still_due"]}"
+          say "  Left after commitments  #{p["left_after_commitments"]}"
+          p["warnings"].each { |w| say "  ! #{w["message"]}" }
+        end
+      end
+
+      def income_payday
+        cash = arg!("cash amount")
+        emit(client.get(hh("/payday_plan"), cash: cash)) do |p|
+          say "Payday plan for #{p["payday_on"]} (#{p["allocated"]} allocated):"
+          p["lines"].each { |l| say format("  %-20s %10s  %s", l["envelope_name"], l["amount"], l["reason"]) }
+          say "  #{p["unallocated"]} left unallocated" if p["unallocated_cents"].to_i.positive?
+        end
+      end
+
+      def find_expected_income(ref)
+        match(client.get(hh("/expected_incomes"))["data"]["incomes"], ref, "expected income")
+      end
+
+      def find_expected_occurrence(ref)
+        all = client.get(hh("/expected_incomes"))["data"]["occurrences"]
+        found = all.find { |o| o["id"] == ref.to_i }
+        return found if found
+        raise UsageError, "No open pay date ##{ref}. `dura income` lists them."
+      end
+
       def cmd_envelope
         id = envelope_id(arg!("envelope"))
         emit(client.get(hh("/envelopes/#{id}"))) do |e|
           print_envelopes([ e ])
           say
           print_entries(e["recent_entries"])
+        end
+      end
+
+      # Bill reminders and the calendar feed: settings that follow the person
+      # across households (the API's /reminder_settings), plus one household's
+      # private calendar URL.
+      def cmd_reminders
+        case @argv.first
+        when "on" then @argv.shift; reminders_update(enabled: true)
+        when "off" then @argv.shift; reminders_update(enabled: false)
+        when "days" then @argv.shift; reminders_update(days_before: arg!("days"))
+        when "time" then @argv.shift; reminders_update(at: arg!("time"))
+        when "test"
+          @argv.shift
+          emit(client.post("/reminder_settings/test", household_id: household_id)) do |d|
+            channels = [ ("email" if d.dig("channels", "email")), ("push" if d.dig("channels", "push")) ].compact
+            say "✓ Test sent (#{channels.empty? ? "no channel is set up yet" : channels.join(" + ")})."
+          end
+        else
+          emit(client.get("/reminder_settings")) do |d|
+            say "Bill reminders: #{d["enabled"] ? "on" : "off"} · #{d["days_before"]} days before, at #{d["at"]} (each household's own time zone)"
+            say "  Push devices: #{d["push_devices"]}"
+          end
+        end
+      end
+
+      def reminders_update(body)
+        emit(client.patch("/reminder_settings", body)) do |d|
+          say "✓ Bill reminders: #{d["enabled"] ? "on" : "off"} · #{d["days_before"]} days before, at #{d["at"]}"
+        end
+      end
+
+      def cmd_calendar
+        case @argv.first
+        when "amounts"
+          @argv.shift
+          choice = arg!("on|off")
+          raise UsageError, "calendar amounts takes on or off." unless %w[on off].include?(choice)
+          wanted = choice == "on"
+          emit(client.patch(hh("/calendar_feed"), show_amounts: wanted)) do |d|
+            say "✓ Amounts are #{d["show_amounts"] ? "in" : "out of"} the calendar feed."
+            say "  #{d["url"]}" if d["url"]
+          end
+        when "rotate"
+          @argv.shift
+          emit(client.post(hh("/calendar_feed/rotate"))) do |d|
+            say "✓ New calendar URL. The old one stopped working."
+            say "  #{d["url"]}" if d["url"]
+          end
+        when "revoke"
+          @argv.shift
+          emit(client.post(hh("/calendar_feed/revoke"))) do |d|
+            say "✓ Calendar feed stopped. Every old URL is dead."
+          end
+        else
+          emit(client.get(hh("/calendar_feed"))) do |d|
+            if d["active"]
+              say "Calendar feed: #{d["show_amounts"] ? "with amounts" : "titles only"}"
+              say "  #{d["url"]}"
+              say "  Anyone with this link can read the bills. `dura calendar revoke` stops it."
+            else
+              say "Calendar feed is off. `dura calendar rotate` starts a new one."
+            end
+          end
         end
       end
 
@@ -1206,10 +1559,12 @@ module Dura
       end
 
       def cmd_settle
+        note = nil
+        options { |o| o.on("--note NOTE") { |v| note = v } }
         debtor = envelope_id(arg!("debtor envelope"))
         creditor = envelope_id(arg!("creditor envelope"))
         amount = @argv.shift
-        emit(client.post(hh("/settlements"), { debtor_envelope_id: debtor, creditor_envelope_id: creditor, amount: amount }.compact)) { |d| print_write(d) }
+        emit(client.post(hh("/settlements"), { debtor_envelope_id: debtor, creditor_envelope_id: creditor, amount: amount, note: note }.compact)) { |d| print_write(d) }
       end
 
       def cmd_count
@@ -1282,6 +1637,19 @@ module Dura
           d["envelopes"].each do |e|
             say format("  %-24s spent %-10s of %-10s left %s%s", [ e["emoji"], e["name"] ].compact.join(" "), e["spent"], e["monthly_budget"], e["left"], e["budget_state"] ? "  [#{e["budget_state"]}]" : "")
           end
+        end
+      end
+
+      def cmd_recap
+        year = nil
+        options { |o| o.on("--year YYYY", "A whole year instead of a month") { |v| year = v } }
+        query = year ? { year: year } : { month: @argv.shift }.compact
+        emit(client.get(hh("/recap"), query)) do |d|
+          say "#{d.dig("period", "label")}: came in #{d["cash_in"]}, spent #{d["spent"]}, saved #{d["saved"]}, exchange cost #{d["exchange_cost"]}"
+          say "Entries #{d["entries"]}, best streak #{d["best_streak"]} days"
+          d["top_envelopes"].each { |e| say "  #{[ e["emoji"], e["name"] ].compact.join(" ")}: #{e["spent"]} (#{e["share_pct"]}%)" }
+          say "Stamps: #{d["stamps"].map { |s| s["name"] }.join(", ")}" if d["stamps"].any?
+          say "Piggy: #{d.dig("piggy", "balance")} of #{d.dig("piggy", "goal")} (#{d.dig("piggy", "progress_pct")}%)" if d["piggy"]
         end
       end
 

@@ -22,6 +22,8 @@ class Envelope < ApplicationRecord
   validates :kind, inclusion: { in: KINDS }
   validates :color, format: { with: /\A#\h{6}\z/ }
   validates :monthly_budget_cents, :goal_cents, numericality: { greater_than_or_equal_to: 0, only_integer: true }
+  validates :goal_name, length: { maximum: 60 }
+  validate :due_date_needs_a_target
   validate :group_in_household
 
   after_update_commit -> { household.broadcast_table_refresh }, if: :saved_change_to_envelope_group_id?
@@ -35,6 +37,8 @@ class Envelope < ApplicationRecord
   def piggy? = kind == "piggy"
   def archived? = archived_at.present?
   def budget? = monthly_budget_cents.positive?
+  # One savings goal per envelope (piggy included); Goals::Progress does the maths.
+  def goal? = goal_cents.positive?
 
   def label
     [ piggy? ? "🐷" : emoji.presence, name ].compact.join(" ")
@@ -52,6 +56,10 @@ class Envelope < ApplicationRecord
   def account_key = id.to_s
 
   private
+    def due_date_needs_a_target
+      errors.add(:goal_due_on, "needs a target amount") if goal_due_on.present? && !goal?
+    end
+
     def group_in_household
       return if envelope_group_id.nil?
       if piggy?

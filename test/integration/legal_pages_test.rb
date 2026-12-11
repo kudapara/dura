@@ -24,7 +24,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get privacy_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Privacy Notice" }
-    assert_select ".legal-head p", "Version 1.2. Last updated #{LegalDocument.find("privacy").last_updated}."
+    assert_select ".legal-head p", "Version 1.3. Last updated #{LegalDocument.find("privacy").last_updated}."
     assert_select "h2#section-6-who-sees-your-information"
     assert_select "li strong", "Hetzner"
     assert_select "table", 2
@@ -71,14 +71,14 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Version 1.1 added loans from your household piggy."
     assert_select "li strong", "Loans from the piggy."
     assert_includes response.body, "your household sees the loan and your repayments, but still not your pocket"
-    assert_includes response.body, "Household records (including loans from the piggy)"
+    assert_includes response.body, "Household records (including loans from the piggy, bills, expected income and goal dates)"
     assert_includes response.body, "loans from its piggy that you asked for, approved or repaid"
   end
 
   # Mukando rulings 5.1 and 5.2 (with the 5.9 edits): Privacy 1.2 and Terms 1.1.
   test "privacy notice 1.2 and terms 1.1 cover savings groups" do
     get privacy_path
-    assert_includes response.body, "What changed in version 1.2:"
+    assert_includes response.body, "Version 1.2 added savings groups (mukando)."
     assert_select "h2#section-6a-savings-groups-mukando", "6A. Savings groups (mukando)"
     assert_select "li strong", "Members' own tools."
     assert_includes response.body, "Dura never sends group records to AI,"
@@ -88,6 +88,20 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "4.8 <strong>Keepers and members of a savings group.</strong>"
     assert_includes response.body, "Use what you see about other members only for the group&#39;s affairs, including in any tool you connect to Dura."
     assert_includes response.body, "including a family member or a savings group"
+  end
+
+  # Legal D2 (2026-12-11): Privacy 1.3 covers bills, reminders, push and the calendar link.
+  test "privacy notice 1.3 covers bills, reminders, push and the calendar link" do
+    get privacy_path
+    assert_includes response.body, "What changed in version 1.3:"
+    assert_includes response.body, "Reminders and calendar links are yours to control."
+    assert_select "li strong", "Bills and plans."
+    assert_select "li strong", "Bill reminders."
+    assert_select "li strong", "Your calendar link."
+    assert_includes response.body, "Bill reminders by email, and by push if you allow it"
+    assert_includes response.body, "A private calendar of bill due dates, if you ask for one"
+    assert_includes response.body, "Bill reminders and push subscriptions"
+    assert_includes response.body, "Push notifications and calendar links can leave your country too."
   end
 
   test "a signed-in person who has not agreed yet can still read them" do

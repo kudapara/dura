@@ -10,7 +10,7 @@ someone squares up.
 
 ## Stack
 
-- Ruby 4.0.3, Rails 8.1, PostgreSQL 16+
+- Ruby 4.0.10, Rails 8.1, PostgreSQL 16+
 - Hotwire (Turbo + Stimulus), importmap, no Node build
 - Solid Queue / Solid Cache / Solid Cable
 - Active Storage for receipts (private S3-compatible bucket in production)

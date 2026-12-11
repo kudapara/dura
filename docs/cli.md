@@ -38,12 +38,15 @@ dura cash-in 200 --electronic 210 --source payoneer \
   --split groceries=120 --split transport=50 --split piggy=30
 dura move groceries school 10 --note "Uniform fund"
 dura allowance kuda 25 October --from fun        # pay Kuda; it lands in Kuda's private pocket
-dura settle airtime transport                     # square up the whole IOU
+dura settle airtime transport --note "October share"   # square up the whole IOU
 dura count gas 10 --reason lost                   # count the notes; book the difference
 dura entries --envelope groceries --month 2026-10
 dura edit 18 --amount 70.50                       # change a spend (new entry id)
+dura edit 22 --note "Uniform top-up"              # a move's note (same entry id)
 dura undo 22
 dura month 2026-09
+dura recap 2026-09                               # the month in review: came in, spent, saved, stamps
+dura recap --year 2026                          # the whole year
 ```
 
 Loans from the piggy (another member approves before any cash moves; a loan
@@ -120,6 +123,56 @@ dura confirm 12 --line "Bread=24.99=groceries" --line "Bus card=5=transport" --f
 dura discard 12
 ```
 
+Bills: what the household has committed to pay, with a due date. A bill is a
+plan: paying one records a normal spend from its envelope, and nothing moves
+before that.
+
+```sh
+dura bills                                            # this month: committed, paid, still due
+dura bills add Rent 800 --due 2026-12-01 --envelope rent --repeat monthly
+dura bills add "School fees" 120 --due 2026-12-05 --envelope school --note "Term 3"
+dura bills pay rent                                   # the oldest due date; paying records a spend
+dura bills pay rent 200                               # part payment
+dura bills skip rent                                  # not this time
+dura bills unskip rent
+dura bills match rent 41                              # link a spend you already recorded (nothing moves)
+dura bills edit rent --amount 850 --due 2027-01-01    # the plan; future due dates follow
+dura bills archive rent                               # its history stays
+dura bill rent                                        # the plan and every due date
+```
+
+Expected income: money you know is coming. Also a plan: nothing moves until
+the cash-in is recorded, and matching a cash-in to a pay date marks it
+received. `plan` is the month's figure (a plan, not a balance) and `payday`
+suggests how to split cash that just arrived.
+
+```sh
+dura income                                           # expected incomes, open pay dates, this month's plan
+dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly
+dura income add "Client payment" 300 --on 2026-12-18 --note "Invoice 42"
+dura income edit salary --amount 1300 --on 2026-12-24
+dura income received 12 --entry 41                     # link the cash-in that arrived (nothing moves)
+dura income plan --month 2026-12                      # expected, received, bills still due, left after commitments
+dura income payday 200                                # suggested split: bills first, then budgets, rest to piggy
+dura income archive salary                            # its history stays
+```
+
+Bill reminders and the calendar feed. Reminders are your own settings (they
+follow you across households); the calendar URL is private to one household,
+so treat it like a password.
+
+```sh
+dura reminders                                        # on/off, how early, time of day, push devices
+dura reminders on                                     # or off (email and push together)
+dura reminders days 5                                 # the first nudge, 1-14 days before
+dura reminders time 07:30                             # read in each household's own time zone
+dura reminders test                                   # one email and one push now
+dura calendar                                         # the private .ics URL
+dura calendar amounts on                              # put amounts in the events (off by default)
+dura calendar rotate                                  # a new URL; the old one stops working
+dura calendar revoke                                  # stop the feed for good
+```
+
 Also: `envelopes [--all]`, `envelopes add NAME --budget 40 --emoji 💊`,
 `envelopes edit REF --budget 45`, `envelopes archive REF`, `envelope REF`,
 `envelopes order gas groceries transport airtime` (every envelope, top to
@@ -128,6 +181,8 @@ bottom; the order is the same for everyone in the household),
 `groups delete bills` (its envelopes become ungrouped; none are archived),
 `groups order bills kids fun` (every group, top to bottom),
 `envelopes edit rent --group bills` / `--no-group`,
+`envelopes edit school --goal 500 --goal-name "School fees" --goal-due 2027-01-15`
+(one savings goal per envelope, the piggy included; `--no-goal` clears it),
 `sources`, `sources add NAME`, `members`, `ious`, `tokens`, `tokens revoke ID`,
 `whoami`, `logout [--revoke]`, and `dura api METHOD PATH [JSON]` for anything else.
 `dura help COMMAND` shows the options.

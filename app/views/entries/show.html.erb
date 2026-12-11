@@ -1,5 +1,8 @@
 <%= sheet title: "Entry" do %>
   <ul class="list"><%= render "entries/entry", entry: @entry, household: Current.household, envelopes: @envelopes %></ul>
+  <% if (edit = @entry.note_edits.order(:created_at).last) %>
+    <p class="note">Note last changed by <%= edit.user.display_name %>, <%= l(edit.created_at.to_date, format: :short) %>.</p>
+  <% end %>
   <% if @entry.receipt.attached? %>
     <div class="lightbox"><img src="<%= receipt_path(@entry, variant: "full") %>" alt="Receipt"></div>
   <% end %>

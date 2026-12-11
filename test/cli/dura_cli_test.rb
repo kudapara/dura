@@ -53,6 +53,29 @@ class DuraCliTest < ActiveSupport::TestCase
     end
   end
 
+  test "recap asks for a month or a year and prints the figures" do
+    data = {
+      "period" => { "label" => "2026-12" },
+      "cash_in" => "$250", "spent" => "$60", "saved" => "$40", "exchange_cost" => "$25",
+      "entries" => 3, "best_streak" => 4,
+      "top_envelopes" => [ { "name" => "Groceries", "emoji" => "🛒", "spent" => "$60", "share_pct" => 100 } ],
+      "stamps" => [ { "name" => "First stuffing" } ],
+      "piggy" => { "balance" => "$40", "goal" => "$400", "progress_pct" => 10 }
+    }
+    client = FakeClient.new("GET /households/9/recap" => { "data" => data })
+    @config.save(token: "x", household_id: 9)
+
+    code, out, err = run_cli("--human", "--household", "9", "recap", "2026-12", client: client)
+    assert_equal 0, code, err
+    assert_match "2026-12: came in $250", out
+    assert_match "Groceries: $60 (100%)", out
+    assert_match "Stamps: First stuffing", out
+    assert_equal [ [ "GET", "/households/9/recap", { month: "2026-12" } ] ], client.requests
+
+    run_cli("--household", "9", "recap", "--year", "2026", client: client)
+    assert_equal [ "GET", "/households/9/recap", { year: "2026" } ], client.requests.last
+  end
+
   test "envelope names: exact, unique prefix, unique substring, id, piggy" do
     cli = cli_with_envelopes
     assert_equal 1, cli.send(:envelope_id, "groceries")
@@ -243,6 +266,43 @@ class DuraCliTest < ActiveSupport::TestCase
     code, out, _err = run_cli("--json", "ious", client: client)
     assert_equal 1, code
     assert_equal "not_found", JSON.parse(out).dig("error", "code")
+  end
+
+  test "income add needs a date, and says so as a usage error" do
+    @config.save(token: "dura_x", household_id: 9)
+    code, _out, err = run_cli("income", "add", "Salary", "1200", client: FakeClient.new({}))
+    assert_equal 2, code
+    assert_match(/Missing --on/, err)
+  end
+
+  test "income plan prints the plan figures and warns, never a balance" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new("GET /households/9/plan" => { "data" => {
+      "month" => { "starts_on" => "2026-12-01", "ends_on" => "2026-12-31" },
+      "expected_income" => { "expected" => "$200", "received" => "$0", "still_expected" => "$200" },
+      "bills" => { "committed" => "$300", "still_due" => "$300" },
+      "left_after_commitments" => "-$100", "plan_not_balance" => true,
+      "warnings" => [ { "code" => "over_committed", "message" => "Bills are more than income." } ]
+    } })
+    code, out, _err = run_cli("--human", "income", "plan", client: client)
+    assert_equal 0, code
+    assert_match(/not a balance/, out)
+    assert_match(/Left after commitments\s+-\$100/, out)
+    assert_match(/Bills are more than income/, out)
+  end
+
+  test "income payday prints the suggested split" do
+    @config.save(token: "dura_x", household_id: 9)
+    client = FakeClient.new("GET /households/9/payday_plan" => { "data" => {
+      "payday_on" => "2026-12-25", "allocated" => "$100", "unallocated" => "$0",
+      "lines" => [ { "envelope_name" => "Groceries", "amount" => "$60", "reason" => "bill" },
+                   { "envelope_name" => "Piggy bank", "amount" => "$40", "reason" => "piggy" } ]
+    } })
+    code, out, _err = run_cli("--human", "income", "payday", "100", client: client)
+    assert_equal 0, code
+    assert_match(/Payday plan for 2026-12-25/, out)
+    assert_match(/Groceries\s+\$60\s+bill/, out)
+    assert_equal [ "GET", "/households/9/payday_plan", { cash: "100" } ], client.requests.last
   end
 
   test "config file is private" do

@@ -1,8 +1,8 @@
 require "test_helper"
 
 class GuideTest < ActiveSupport::TestCase
-  test "twenty-one guides, unique slugs, each with a body partial" do
-    assert_equal 21, Guide.all.size
+  test "twenty-three guides, unique slugs, each with a body partial" do
+    assert_equal 23, Guide.all.size
     assert_equal Guide.all.map(&:slug).uniq, Guide.all.map(&:slug)
     Guide.all.each { |guide| assert guide.source.present?, guide.slug }
   end
@@ -22,7 +22,7 @@ class GuideTest < ActiveSupport::TestCase
         next
       end
       faq_html = guide.source[guide.source.index('id="faq"')..]
-      questions = faq_html.scan(%r{<h3>(.*?)</h3>}m).flatten.map { |q| CGI.unescapeHTML(q.gsub(/<[^>]+>/, "")).squish }
+      questions = faq_html.scan(%r{<h3>(.*?)</h3>}m).flatten.map { |q| CGI.unescapeHTML(q.gsub(/<[^>]+>/, " ")).squish }
       assert_equal guide.faq.map(&:q), questions, guide.slug
     end
   end
@@ -53,9 +53,9 @@ class GuideTest < ActiveSupport::TestCase
   test "releases: newest first after the reading-order guides, with previous and next" do
     releases = Guide.releases
     slugs = releases.map(&:slug)
-    assert_equal 16, releases.size
+    assert_equal 18, releases.size
     assert_equal releases.map(&:published).sort.reverse, releases.map(&:published)
-    assert_equal "expected-income-and-payday-plan", slugs.first
+    assert_equal "monthly-and-yearly-recap", slugs.first
     assert_equal "dura-1-0-your-households-cash-table", slugs.last
     assert_equal Guide.all.reject(&:release?).map(&:slug) + slugs, Guide.all.map(&:slug), "guides keep reading order, releases go last"
     assert_equal [ "Money basics", "Money basics", "Using Dura", "Using Dura", "Make it fun" ], Guide.all.reject(&:release?).map(&:category)
@@ -71,13 +71,13 @@ class GuideTest < ActiveSupport::TestCase
 
   test "releases on the same date: the one further down guides.yml is the newer, so links stay stable" do
     slugs = Guide.releases.map(&:slug)
-    assert_equal %w[expected-income-and-payday-plan bill-reminders-and-calendar-feed bills-with-due-dates notes-on-moves-and-long-rows], slugs[0, 4], "same date: the one further down guides.yml is newer"
-    assert_equal %w[mukando-your-savings-group-on-the-record household-loans-from-the-piggy], slugs[5, 2]
-    assert_equal Guide.find(slugs[5]).published, Guide.find(slugs[6]).published
-    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs[7, 2]
-    nine, eight = Guide.find(slugs[7]), Guide.find(slugs[8])
+    assert_equal %w[monthly-and-yearly-recap savings-goals-with-a-date expected-income-and-payday-plan bill-reminders-and-calendar-feed bills-with-due-dates notes-on-moves-and-long-rows], slugs[0, 6], "same date: the one further down guides.yml is newer"
+    assert_equal %w[mukando-your-savings-group-on-the-record household-loans-from-the-piggy], slugs[7, 2]
+    assert_equal Guide.find(slugs[7]).published, Guide.find(slugs[8]).published
+    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs[9, 2]
+    nine, eight = Guide.find(slugs[9]), Guide.find(slugs[10])
     assert_equal nine.published, eight.published
-    assert_equal slugs[6], nine.next_release.slug
+    assert_equal slugs[8], nine.next_release.slug
     assert_equal eight.slug, nine.previous_release.slug
     assert_equal nine.slug, eight.next_release.slug
     assert_equal "arrange-your-table-styles-order-and-groups", eight.previous_release.slug
@@ -100,7 +100,7 @@ class GuideTest < ActiveSupport::TestCase
   # N20 / Legal L-M1e: release 10 tells people the Privacy Notice is now
   # version 1.1, links it, and says nobody is asked to agree again.
   test "release 10 announces Privacy Notice version 1.1 without asking anyone again" do
-    ten = Guide.releases[6]
+    ten = Guide.releases[8]
     assert_equal "Household loans from the piggy", ten.title
     assert_includes ten.text, "The Privacy Notice is now version 1.1"
     assert_includes ten.text, "Nobody is asked to agree again"
@@ -111,7 +111,7 @@ class GuideTest < ActiveSupport::TestCase
   # M16 / Legal rulings 5.2 and 6: release 11 announces Privacy 1.2 and Terms
   # 1.1, links both, says nobody is asked again, and mentions dura mukando.
   test "release 11 announces savings groups, Privacy 1.2 and Terms 1.1 without asking anyone again" do
-    eleven = Guide.releases[5]
+    eleven = Guide.releases[7]
     assert_equal "Mukando: your savings group, on the record", eleven.title
     assert_includes eleven.text, "The Privacy Notice is now version 1.2 and the Terms of Use version 1.1"
     assert_includes eleven.text, "Nobody is asked to agree again"
