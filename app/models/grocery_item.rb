@@ -50,7 +50,7 @@ class GroceryItem < ApplicationRecord
       cents = Money.parse(value.is_a?(Integer) ? value : value.to_s)
       @estimate_unreadable = cents.nil?
       self.estimate_cents = cents
-      self.estimate_source = "member" unless cents.nil?
+      self.estimate_source = cents.nil? ? nil : "member"
     end
   end
 

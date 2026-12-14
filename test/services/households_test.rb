@@ -88,4 +88,24 @@ class HouseholdsServicesTest < ActiveSupport::TestCase
     undo = CSV.parse(Households::Export.new(household).to_csv, headers: true).find { it["kind"] == "write_off" && it["reversal_of"].present? }
     assert_equal "-5.00", undo["amount"]
   end
+
+  test "export carries shopping lists and their items" do
+    household = create_household(user: create_user("Rudo"))
+    rudo = owner_of(household)
+    groceries = env(household, "Groceries")
+    list = household.grocery_lists.create!(name: "Groceries", envelope: groceries, created_by: rudo)
+    item = Groceries::AddItem.call(list: list, user: rudo, name: "Bread", estimate: "1.20")
+    Groceries::Tick.call(item: item, user: rudo)
+
+    data = JSON.parse(Households::Export.new(household).to_json)
+    exported = data["grocery_lists"].sole
+    assert_equal [ "Groceries", groceries.id ], exported.values_at("name", "envelope_id")
+    row = exported["items"].sole
+    assert_equal [ "Bread", 120, "member", "Rudo", "Rudo" ],
+      row.values_at("name", "estimate_cents", "estimate_source", "added_by", "ticked_by")
+
+    section = Households::Export.new(household).to_csv.split("\n\n").find { it.start_with?("list_id,") }
+    csv = CSV.parse(section, headers: true)
+    assert_equal [ "Groceries", "Bread", "120" ], csv.first.values_at("list_name", "item_name", "estimate_cents")
+  end
 end
