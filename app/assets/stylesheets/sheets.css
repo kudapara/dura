@@ -28,8 +28,7 @@ main:focus{outline:0}
 .back .ico{flex:none;font-size:15px;transition:transform var(--d-2) var(--ease-out)}
 .back:hover .ico{transform:translateX(calc(-2px * var(--move)))}
 .crumbs{display:flex;gap:var(--s-1);flex-wrap:wrap;align-items:center;font:var(--t-sm);color:var(--text-2)}
-.foot-link{text-align:center;margin-top:var(--s-6)}
-.foot-link a{display:inline-flex;align-items:center;gap:var(--s-1);min-height:var(--tap);font:500 13px/1 var(--font)}
+.foot-link{margin-top:var(--s-5)}
 
 /* ---------- shell sizes ---------- */
 :root{--tabbar-h:58px;--topbar-h:52px;--rail-w:232px}
@@ -392,6 +391,6 @@ dialog .toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0p
     .home-side .nrow.iou .nrow-t{flex-basis:calc(100% - 32px)}
     .home-side .nrow.iou .nrow-acts{margin:0 0 0 auto}
     .home-side .pigslot{margin-top:var(--s-4)}
-    .home-side .foot-link{text-align:left;margin-top:var(--s-3)}
+    .home-side .foot-link{margin-top:var(--s-3)}
   }
 }

@@ -13,6 +13,7 @@
     </div>
   <% else %>
     <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "check-circle" %></span>
       <h2>All counted</h2>
       <p class="hint">Every envelope has been checked.</p>
       <%= link_to "Done", root_path, class: "btn pri" %>

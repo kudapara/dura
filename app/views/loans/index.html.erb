@@ -36,6 +36,7 @@
 
   <% if [ @pending, @behind, @open, @closed, @not_taken ].all?(&:empty?) %>
     <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "piggy-bank" %></span>
       <h2>No loans yet</h2>
       <p class="hint">When the household needs cash before payday, borrow from the piggy here instead of a lender.</p>
     </div>

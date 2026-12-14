@@ -165,12 +165,12 @@
   <h2 class="sg-h">Envelope cards</h2>
   <section class="tbl sg-tbl" data-table-style="grid" aria-label="Sample envelopes">
     <% [
-         [ "Groceries", "amber", "$89.50", "of $120 left", 74, nil ],
-         [ "Transport", "clay", "$12.00", "of $80 left", 15, "warn" ],
-         [ "Airtime & data", "teal", "-$4.00", "$9 over budget", 0, "over" ],
-         [ "School fees and uniforms for the children", "rose", "$1,234,567.89", "of $1,500,000 left", 82, nil ],
-         [ "Gas", "olive", "$0", "No monthly budget", nil, nil ],
-         [ "Church", "plum", "$40.00", "of $40 left", 100, nil ]
+         [ "Groceries", "amber", "$89.50", "of $120.00 left", 74, nil ],
+         [ "Transport", "clay", "$12.00", "of $80.00 left", 15, "warn" ],
+         [ "Airtime & data", "teal", "−$4.00", "$9.00 over budget", 0, "over" ],
+         [ "School fees and uniforms for the children", "rose", "$1,234,567.89", "of $1,500,000.00 left", 82, nil ],
+         [ "Gas", "olive", "$0.00", "No monthly budget", nil, nil ],
+         [ "Church", "plum", "$40.00", "of $40.00 left", 100, nil ]
        ].each do |name, colour, bal, cap, pct, state| %>
       <a class="slot env-card" href="#cards" data-env-color="<%= colour %>"<% if state %> data-state="<%= state %>"<% end %>>
         <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= name %></span></span>
@@ -181,7 +181,7 @@
     <% end %>
   </section>
   <section class="tbl sg-tbl mt-sm" data-table-style="list" aria-label="Sample envelopes as a list">
-    <% [ [ "Groceries", "amber", "$89.50", "of $120 left", 74 ], [ "School fees and uniforms for the children", "rose", "$1,234,567.89", "of $1,500,000 left", 82 ] ].each do |name, colour, bal, cap, pct| %>
+    <% [ [ "Groceries", "amber", "$89.50", "of $120.00 left", 74 ], [ "School fees and uniforms for the children", "rose", "$1,234,567.89", "of $1,500,000.00 left", 82 ] ].each do |name, colour, bal, cap, pct| %>
       <a class="slot env-card" href="#cards" data-env-color="<%= colour %>">
         <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= name %></span></span>
         <span class="bal"><%= bal %></span><span class="cap"><%= cap %></span>
@@ -190,31 +190,75 @@
     <% end %>
   </section>
 
-  <h2 class="sg-h">Lists and data</h2>
+  <h2 class="sg-h" id="patterns">Patterns</h2>
+  <p class="note">One pattern per job. When two pages solved the same problem differently, the one here won and the other was removed.</p>
+
+  <h3 class="sec">Page header: index pages</h3>
+  <p class="note">A plain title, no icon (the tab bar, rail and hub rows carry it), one hint line, and at most one primary action on the right (<code>.page-head</code>).</p>
   <section class="card">
-    <ul class="list">
-      <li><span class="ic" aria-hidden="true" data-env-color="amber"><span class="dot"></span></span><span class="bd"><span class="t">Mealie meal 10kg</span><span class="d">12 Dec · Groceries · by Rudo</span></span><span class="amt neg">-$18.00</span></li>
-      <li><span class="ic" aria-hidden="true"><%= icon "bank" %></span><span class="bd"><span class="t">Cashed in from FNB</span><span class="d">10 Dec · exchange cost $4</span></span><span class="amt pos">+$460.00</span></li>
-      <li class="voided"><span class="ic" aria-hidden="true"><%= icon "arrows-left-right" %></span><span class="bd"><span class="t">Groceries to Transport</span><span class="d">Undone</span></span><span class="amt">$14.00</span></li>
-    </ul>
-    <div class="kv"><span>Committed this month</span><b>$1,295.00</b></div>
-    <div class="kv"><span>Paid</span><b>$0.00</b></div>
-    <div class="kv total"><span>Still due</span><b>$1,295.00</b></div>
-    <p class="mt-sm"><span class="meter" data-env-color="blue" style="display:block"><i style="width:40%"></i></span></p>
+    <div class="page-head"><h1 class="h-sm">Bills</h1><span class="btn pri"><%= icon "plus" %>Add a bill</span></div>
+    <p class="hint">What the household has committed to pay. Nothing leaves an envelope until you pay one.</p>
   </section>
 
-  <h2 class="sg-h">Messages</h2>
-  <div class="flash" role="status">Saved. Transport has $35.</div>
-  <div class="flash alert" role="alert">That envelope only has $12.</div>
-  <div class="insight"><%= icon "lightbulb" %><span>Groceries is 74% spent with 18 days to go.</span><button type="button" aria-label="Dismiss"><%= icon "x" %></button></div>
-  <div class="bill-strip"><%= icon "calendar-blank" %><span>2 bills due this week · $1,295</span></div>
-  <div class="iou"><%= icon "link-simple" %><span class="txt"><b>Groceries</b> owes <b>Transport</b> <span class="num">$35</span></span><a class="btn sm" href="#messages">Square up</a></div>
-  <div class="toast sg-toast" role="status">Stamp earned: First stuffing</div>
+  <h3 class="sec">Page header: one thing</h3>
+  <p class="note">A bill, a debt, a loan, a list, a receipt: icon tile, title, one hint line and a single "more" menu for everything else (<code>.detail-head</code>, <code>details.more-menu</code>). Popover menus are only for the account and household switchers.</p>
+  <section class="card">
+    <header class="detail-head">
+      <span class="detail-ic" aria-hidden="true"><%= icon "receipt" %></span>
+      <div class="bd"><h1 class="detail-title h-sm">ZESA prepaid electricity</h1><p class="hint">Monthly · paid from Groceries</p></div>
+      <details class="more-menu">
+        <summary class="iconbtn" aria-label="More for the sample bill"><%= icon "dots-three" %></summary>
+        <div class="more-pop" role="group"><span class="menu-item"><%= icon "pencil-simple" %>Edit bill</span><span class="menu-item danger"><%= icon "tray" %>Archive</span></div>
+      </details>
+    </header>
+  </section>
+
+  <h3 class="sec">Link rows</h3>
+  <p class="note">Anything that goes somewhere else: icon, name, one line of context, the figure that matters, a chevron (<code>.hub-list</code> / <code>.hub-row</code>). Used by the hubs, Settings, shopping lists, an envelope's extra links and the month summary on the table.</p>
+  <ul class="hub-list">
+    <li><a class="hub-row" href="#patterns"><span class="hub-ic" aria-hidden="true"><%= icon "chart-bar" %></span><span class="hub-bd"><span class="hub-t">Month summary</span><span class="hub-d">Came in, spent and left, per envelope</span></span><span class="hub-v num"><%= Money.format(15_950) %></span><%= icon "caret-right", css: "hub-go" %></a></li>
+    <li><a class="hub-row" href="#patterns"><span class="hub-ic" aria-hidden="true"><%= icon "basket" %></span><span class="hub-bd"><span class="hub-t">Saturday shop</span><span class="hub-d">4 items to buy</span></span><span class="hub-v num">~<%= Money.format(1_770) %></span><%= icon "caret-right", css: "hub-go" %></a></li>
+  </ul>
+
+  <h3 class="sec">Notice rows</h3>
+  <p class="note">Things that need a look, stacked in one card on the table (side column on desktop): icon, one or two lines, one text action, optional dismiss (<code>.nrow</code>). Never a card per notice.</p>
+  <div class="notices">
+    <div class="nrow"><%= icon "calendar-blank" %><p class="nrow-t"><b>ZESA prepaid electricity</b> due 17 Dec · <%= Money.format(4_500) %></p><a class="nrow-a" href="#patterns">Bills</a></div>
+    <div class="nrow"><%= icon "receipt" %><p class="nrow-t"><b>OK Mart</b> to check · <%= Money.format(2_340) %></p><a class="nrow-a" href="#patterns">Check</a></div>
+  </div>
+
+  <h3 class="sec">Records and figures</h3>
+  <p class="note">Money in a list is always cents and a true minus (U+2212). Key/value figures never wrap.</p>
+  <section class="card">
+    <ul class="list">
+      <li><span class="ic" aria-hidden="true" data-env-color="amber"><span class="dot"></span></span><span class="bd"><span class="t">Mealie meal 10kg</span><span class="d">12 Dec · Groceries · by Rudo</span></span><span class="amt neg"><%= Money.format(-1_800) %></span></li>
+      <li><span class="ic" aria-hidden="true"><%= icon "bank" %></span><span class="bd"><span class="t">Cashed in from FNB</span><span class="d">10 Dec · exchange cost <%= Money.format(400) %></span></span><span class="amt pos">+<%= Money.format(46_000) %></span></li>
+      <li class="voided"><span class="ic" aria-hidden="true"><%= icon "arrows-left-right" %></span><span class="bd"><span class="t">Groceries to Transport</span><span class="d">Undone</span></span><span class="amt"><%= Money.format(1_400) %></span></li>
+    </ul>
+    <div class="kv"><span>Committed this month</span><b><%= Money.format(129_500) %></b></div>
+    <div class="kv"><span>Paid</span><b><%= Money.format(0) %></b></div>
+    <div class="kv total"><span>Left after commitments (a plan, not a balance)</span><b><%= Money.format(-129_500) %></b></div>
+  </section>
+
+  <h3 class="sec">Empty states</h3>
+  <p class="note">Icon, a short heading that says what is missing, one hint, and the page's own primary button below it. One per page, never inside a card that also says "nothing here".</p>
   <div class="empty card">
     <span class="empty-ico" aria-hidden="true"><%= icon "envelope-open" %></span>
     <h3>The table is clear</h3>
     <p class="hint">Lay out your envelopes, then cash in and stuff them.</p>
   </div>
+
+  <h3 class="sec">Messages</h3>
+  <p class="note">A flash for the result of a page form; a toast for the result of a sheet, with at most one action (Undo). Toasts that arrive while a sheet is open show inside it. Confirmations are a dialog, never the browser's <code>confirm()</code>: the question as the title, the cost as the hint, Cancel focused, and a red button for anything that deletes, archives, revokes or forgives.</p>
+  <div class="flash" role="status">Saved. Transport has <%= Money.format(3_500) %>.</div>
+  <div class="flash alert" role="alert">That envelope only has <%= Money.format(1_200) %>.</div>
+  <div class="iou"><%= icon "link-simple" %><span class="txt"><b>Groceries</b> owes <b>Transport</b> <span class="num"><%= Money.format(3_500) %></span></span><a class="btn sm" href="#patterns">Square up</a></div>
+  <div class="toast sg-toast" role="status">Recorded <%= Money.format(1_800) %> from Groceries</div>
+  <section class="card sg-confirm" aria-label="Confirm dialog sample">
+    <h3>Archive ZESA prepaid electricity?</h3>
+    <p class="hint">Its history stays.</p>
+    <div class="confirm-acts"><span class="btn">Cancel</span><span class="btn pri danger">Archive</span></div>
+  </section>
 
   <h2 class="sg-h">Icons</h2>
   <section class="card sg-icons">

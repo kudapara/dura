@@ -711,7 +711,7 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 
 /* ---------- /styleguide ---------- */
 .sg .sg-h{margin:var(--s-8) 0 var(--s-3);font:var(--t-h2);letter-spacing:var(--tr-h2)}
-.sg .card + .card,.sg .flash,.sg .insight,.sg .bill-strip,.sg .iou{margin-top:var(--s-3)}
+.sg .card + .card,.sg .flash,.sg .insight,.sg .iou{margin-top:var(--s-3)}
 .sg-controls{position:sticky;top:var(--s-2);z-index:var(--z-sticky)}
 .sg-swatches{list-style:none;margin:var(--s-2) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:var(--s-3)}
 .sg-swatch{display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto auto;column-gap:var(--s-2);align-items:center}
@@ -735,6 +735,11 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .sg-acts{margin-top:var(--s-3)}
 .sg-tbl{margin-top:var(--s-2)}
 .sg-toast{position:static;transform:none;margin:var(--s-3) auto 0;animation:none}
+.sg .sec{margin:var(--s-6) 0 var(--s-1)}
+.sg .sec + .note{margin:0 0 var(--s-3);max-width:68ch}
+.sg .hub-list,.sg .notices{margin:0}
+.sg-confirm{max-width:420px;margin-top:var(--s-3)}
+.sg-confirm h3{margin:0;font:var(--t-h3)}
 .sg-icons{display:flex;flex-wrap:wrap;gap:var(--s-4);font-size:20px;color:var(--text-2)}
 .sg .brand-wordmark{height:28px;width:auto;color:var(--text)}
 .sg-mark{width:40px;height:40px}

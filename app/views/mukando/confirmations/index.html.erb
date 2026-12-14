@@ -18,6 +18,7 @@
   <% end %>
   <% if @waiting.empty? && @flagged.empty? %>
     <div class="empty" id="mk-all-done">
+      <span class="empty-ico" aria-hidden="true"><%= icon "check-circle" %></span>
       <h2>All done</h2>
       <p class="hint">Nothing is waiting for you.</p>
     </div>

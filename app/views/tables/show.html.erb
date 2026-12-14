@@ -64,7 +64,13 @@
   <%= render "tables/recent", household: Current.household %>
 
   <%= render "tables/piggy", household: Current.household, snapshot: @snapshot %>
-  <p class="foot-link"><%= link_to "This month's summary", month_summary_path %></p>
+  <ul class="hub-list foot-link">
+    <li><%= link_to month_summary_path, class: "hub-row" do %>
+      <span class="hub-ic" aria-hidden="true"><%= icon "chart-bar" %></span>
+      <span class="hub-bd"><span class="hub-t">This month's summary</span><span class="hub-d">Came in, spent and left, per envelope</span></span>
+      <%= icon "caret-right", css: "hub-go" %>
+    <% end %></li>
+  </ul>
   </div>
   </div>
 </div>

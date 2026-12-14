@@ -220,11 +220,11 @@ progress{accent-color:var(--accent)}
 .flash.alert{background:var(--neg-soft);box-shadow:0 0 0 1px color-mix(in oklab, var(--neg) 25%, var(--surface))}
 .flash.alert::before{background:var(--neg)}
 
-.banner,.insight,.bill-strip,.demo-banner,.pocket-bar,.iou,.loan-notice{
+.banner,.insight,.demo-banner,.pocket-bar,.iou,.loan-notice{
   display:flex;align-items:center;gap:var(--s-3);margin-top:var(--s-3);padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4);
   background:var(--surface);color:var(--text);border-radius:var(--r-lg);box-shadow:var(--e-1);font:var(--t-sm)}
 .insight{align-items:flex-start;padding-right:var(--s-1)}
-.insight > .ico,.bill-strip > .ico,.iou > .ico,.banner > .ico{flex:none;font-size:18px;color:var(--text-2);margin-top:1px}
+.insight > .ico,.iou > .ico,.banner > .ico{flex:none;font-size:18px;color:var(--text-2);margin-top:1px}
 .insight > .ico{color:var(--accent-text)}
 .insight p,.insight .bd{flex:1;margin:0;min-width:0}
 .insight p b{display:block;font-weight:600;margin-bottom:2px}
@@ -241,10 +241,8 @@ progress{accent-color:var(--accent)}
 .demo-banner button{min-height:32px;padding:0 var(--s-3);border:0;border-radius:var(--r-sm);background:var(--surface);color:var(--text);box-shadow:var(--e-1);font:600 13px/1 var(--font)}
 .pocket-bar{background:var(--surface-2);box-shadow:0 0 0 1px var(--line)}
 .pocket-back{min-height:32px;font-size:13px}
-.bill-strip .txt,.iou .txt{flex:1;min-width:0;line-height:1.45;color:var(--text-2)}
-.bill-strip b,.iou b{color:var(--text);font-weight:600}
-.bill-strip b{display:block}
-.bill-strip a{flex:none;font-weight:600;font-size:13px}
+.iou .txt{flex:1;min-width:0;line-height:1.45;color:var(--text-2)}
+.iou b{color:var(--text);font-weight:600}
 
 /* ---------- toasts ---------- */
 .toast{
