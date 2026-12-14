@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>Forgive</h2>
+<%= sheet title: "Forgive" do %>
   <p class="hint"><%= @loan.personal? ? @loan.borrower.display_name : "The household" %> owes the piggy <%= money(@loan.remaining_cents) %>. Forgive any part of it; no cash moves, and the plan gets shorter from the end.</p>
   <%= form_with url: loan_forgiveness_path(@loan), scope: :forgiveness, data: { turbo_frame: "_top" } do %>
     <label class="f" for="forgiveness_amount">How much?</label>

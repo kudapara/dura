@@ -1,0 +1,26 @@
+<%# The app's top bar on the table: the wordmark, the household switcher and
+    one menu for everything that used to be five icon buttons. %>
+<% user = Current.user %>
+<header class="appbar">
+  <a class="appbar-brand" href="<%= root_path %>" aria-label="Dura, the table"><%= brand_logo(:wordmark, label: nil) %></a>
+  <%= render "shared/household_switcher", memberships: memberships %>
+  <button type="button" class="avatar-btn" popovertarget="app-menu" aria-label="Menu" aria-haspopup="menu" id="app-menu-button">
+    <span class="avatar" aria-hidden="true"><%= user.display_name.to_s.split.map(&:first).join.first(2).presence || "?" %></span>
+  </button>
+  <div class="menu" popover id="app-menu" aria-label="Menu">
+    <div class="menu-head">
+      <span class="avatar" aria-hidden="true"><%= user.display_name.to_s.split.map(&:first).join.first(2).presence || "?" %></span>
+      <span class="bd"><b><%= user.display_name %></b><small><%= user.email_address %></small></span>
+    </div>
+    <hr>
+    <%= render "receipt_scans/picker", trigger_class: "menu-item scan-btn", trigger_html: safe_join([ icon("scan"), "Scan a receipt" ]), aria_label: "Scan a receipt" %>
+    <a class="menu-item" href="<%= grocery_lists_path %>" id="shopping-entry"><%= icon "basket" %>Shopping lists</a>
+    <a class="menu-item" href="<%= bills_path %>" id="bills-entry"><%= icon "calendar-blank" %>Bills</a>
+    <%# M14: Mukando (savings groups) from the table. %>
+    <a class="menu-item" href="<%= mukando_root_path %>" id="mukando-entry"><%= icon "users-three" %>Mukando</a>
+    <a class="menu-item" href="<%= month_summary_path %>"><%= icon "chart-bar" %>Month summary</a>
+    <hr>
+    <button type="button" class="menu-item" data-sound-target="toggle" data-action="sound#toggle"><%= icon "speaker-high" %>Sound<span class="state" data-sound-target="state"><%= user.sound_enabled ? "On" : "Off" %></span></button>
+    <a class="menu-item" href="<%= settings_path %>" id="settings-entry"><%= icon "gear-six" %>Settings</a>
+  </div>
+</header>

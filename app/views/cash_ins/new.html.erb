@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>Cash in</h2>
+<%= sheet title: "Cash in" do %>
   <p class="hint">Record the exchange, then stuff the envelopes.</p>
   <%= form_with url: cash_ins_path, scope: :cash_in, data: { controller: "cash-in", action: "input->cash-in#update" } do %>
     <fieldset class="bare">

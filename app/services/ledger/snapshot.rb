@@ -126,10 +126,6 @@ module Ledger
       [ [ piggy.balance_cents.to_f / goal, 1.0 ].min, 0 ].max
     end
 
-    def tilt(envelope)
-      Envelope::TILTS[(spendable.index(envelope) || 0) % Envelope::TILTS.size]
-    end
-
     # Consecutive local days, ending today or yesterday, with an entry or count.
     def streak_days
       @streak_days ||= begin

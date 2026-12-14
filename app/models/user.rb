@@ -113,6 +113,24 @@ class User < ApplicationRecord
   # The style the table is drawn in (data-table-style on section.tbl).
   def table_layout = table_style
 
+  # Appearance (Settings > Appearance), rendered on <html> as data-accent,
+  # data-theme and data-motion in every layout this user sees. Per user and
+  # display only. The order here is the order of the Settings picker.
+  ACCENTS = {
+    "jacaranda" => "Jacaranda", "kariba" => "Kariba", "baobab" => "Baobab", "msasa" => "Msasa",
+    "flamelily" => "Flame lily", "maize" => "Maize", "ink" => "Ink"
+  }.freeze
+  APPEARANCES = %w[system light dark].freeze
+  MOTIONS = %w[system reduced].freeze
+  # theme-color for the browser chrome: the page background of each appearance.
+  THEME_COLORS = { "light" => "#F6F8FB", "dark" => "#0A0F17" }.freeze
+
+  validates :accent, inclusion: { in: ACCENTS.keys }
+  validates :appearance, inclusion: { in: APPEARANCES }
+  validates :motion, inclusion: { in: MOTIONS }
+
+  def reduced_motion? = motion == "reduced"
+
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :first_name, with: ->(n) { n.to_s.strip }
 

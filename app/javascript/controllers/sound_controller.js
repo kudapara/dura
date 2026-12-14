@@ -52,7 +52,7 @@ export function sfx(name) { SFX[name]?.() }
 export function warmUp() { ac() }
 
 export default class extends Controller {
-  static targets = [ "toggle" ]
+  static targets = [ "toggle", "state" ]
   static values = { url: String }
 
   connect() {
@@ -76,10 +76,10 @@ export default class extends Controller {
     await fetch(this.urlValue, { method: "PATCH", body, headers: { "X-CSRF-Token": token, Accept: "application/json" } })
   }
 
+  // A fixed label ("Sound") with aria-pressed carrying the state: no
+  // "Sound off, pressed" double negative.
   render() {
-    this.toggleTargets.forEach(t => {
-      t.setAttribute("aria-pressed", enabled)
-      t.setAttribute("aria-label", enabled ? "Sound on" : "Sound off")
-    })
+    this.toggleTargets.forEach(t => t.setAttribute("aria-pressed", enabled))
+    this.stateTargets.forEach(t => { t.textContent = enabled ? "On" : "Off" })
   }
 }

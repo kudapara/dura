@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>Pay allowance from <%= @envelope.emoji %> <%= @envelope.name %></h2>
+<%= sheet title: "Pay allowance from #{@envelope.name}" do %>
   <p class="hint">The cash leaves <%= @envelope.name %> as a spend. It lands in their private pocket, which only they can see.</p>
   <%= form_with url: envelope_allowances_path(@envelope), scope: :allowance do %>
     <fieldset class="bare">

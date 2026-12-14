@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>Repay the piggy</h2>
+<%= sheet title: "Repay the piggy" do %>
   <p class="hint"><%= @loan.label %>: <%= money(@loan.remaining_cents) %> left of <%= money(@loan.total_cents) %>.
     <% if (due = @loan.schedule.due_cents).positive? %><%= money(due) %> is due now.<% end %>
     Any amount up to what's left; paying it all closes the loan.</p>

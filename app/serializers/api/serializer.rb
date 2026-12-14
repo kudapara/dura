@@ -109,7 +109,7 @@ module Api
       {
         counted_since: c.counted_since&.iso8601,
         members: c.members.map do |m|
-          { member_id: m.user_id, first_name: m.name, current_member: m.current, color: m.color, **amount(:amount, m.cents) }
+          { member_id: m.user_id, first_name: m.name, current_member: m.current, color: m.hex, **amount(:amount, m.cents) }
         end,
         **amount(:already_there, c.already_there_cents),
         **amount(:spent, c.spent_cents),

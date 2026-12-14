@@ -3,16 +3,31 @@ module ApplicationHelper
     household ? household.format_money(cents) : Money.format(cents)
   end
 
-  # Bottom sheet when loaded into the "sheet" frame; a plain page otherwise
-  # (direct visits, no-JS, system tests that open URLs directly).
+  # A hero amount: the cents are set smaller and quieter (BRAND.md, Type).
+  # "$1,284.50" -> <span class="whole">$1,284</span><span class="cents">.50</span>
+  def hero_money(cents, household = Current.household)
+    text = money(cents, household)
+    if (m = text.match(/\A(.*\d)([.,]\d{2})(\D*)\z/))
+      tag.span(m[1], class: "whole") + tag.span(m[2] + m[3], class: "cents")
+    else
+      tag.span(text, class: "whole")
+    end
+  end
+
+  # The sheet (a native <dialog>, see sheet_controller.js) when loaded into the
+  # "sheet" frame; a plain page otherwise (direct visits, no-JS, system tests
+  # that open URLs directly). The title names the dialog (#sheet-title).
   # back: where the plain-page version links back to (mukando has no table).
   def sheet(title: nil, back: [ "Back to the table", root_path ], &block)
     body = capture(&block)
     if turbo_frame_request?
       turbo_frame_tag("sheet") do
-        tag.div(class: "grab") +
-          tag.button(icon("x"), type: "button", class: "x", aria: { label: "Close" }, data: { action: "sheet#close" }) +
-          (title ? tag.h2(title) : "".html_safe) + body
+        head = tag.div(class: "sheet-head") do
+          tag.span(class: "grab", aria: { hidden: true }) +
+            (title ? tag.h2(title, id: "sheet-title") : tag.h2(content_for(:sheet_title) || "Dura", id: "sheet-title", class: "sr-only")) +
+            tag.button(icon("x"), type: "button", class: "x", aria: { label: "Close" }, data: { action: "sheet#close" })
+        end
+        head + body
       end
     else
       tag.div(class: "wrap page") do
@@ -28,16 +43,6 @@ module ApplicationHelper
   def sheet_link(name = nil, url = nil, **options, &block)
     options[:data] = (options[:data] || {}).merge(turbo_frame: "sheet")
     block ? link_to(name, options, &block) : link_to(name, url, **options)
-  end
-
-  # Prototype billsHTML: a little stack of notes sized by the amount.
-  def bills(cents, symbol:, big: false)
-    amount = cents.to_i / 100.0
-    count = amount <= 0 ? 0 : [ big ? 6 : 4, [ 1, Math.log2(amount / 5 + 1).ceil ].max ].min
-    denom = if amount >= 100 then "100" elsif amount >= 50 then "50" elsif amount >= 20 then "20" elsif amount >= 10 then "10" else "5" end
-    safe_join(Array.new(count) do |i|
-      tag.div(tag.span("#{symbol}#{denom}"), class: "bill", style: "top:#{i * 5}%;transform:rotate(#{(i.odd? ? 1 : -1) * (i * 1.6)}deg)")
-    end)
   end
 
   def envelope_options(envelopes, selected: nil, snapshot: nil, household: Current.household)

@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>Lend from the piggy</h2>
+<%= sheet title: "Lend from the piggy" do %>
   <p class="hint"><%= @solo ? "You're the only member, so there's no one to ask: the cash moves when you save." : "This asks the household. Nothing leaves the piggy until another member approves." %>
     The piggy has <b><%= money(@snapshot.piggy_cents) %></b> in cash.</p>
   <%= form_with url: loans_path, scope: :loan, data: { turbo_frame: "_top", controller: "loan-form", action: "input->loan-form#update change->loan-form#update",

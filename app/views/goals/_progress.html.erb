@@ -15,7 +15,7 @@
     <% if segments.any? %>
       <% label = segments.map { |who, _| who == :already_there ? "already there #{money(contributions.already_there_cents)}" : "#{who.name} #{money(who.cents)}" } %>
       <span class="meter goalbar split <%= progress.state %>" role="img" aria-label="<%= progress.percent %>% saved: <%= label.join(", ") %>">
-        <% segments.each do |who, pct| %><i style="width:<%= pct %>%;background:<%= who == :already_there ? "var(--line-strong)" : who.color %>"></i><% end %>
+        <% segments.each do |who, pct| %><i style="width:<%= pct %>%;background:<%= who == :already_there ? "var(--line-strong)" : "var(--env-#{who.color})" %>"></i><% end %>
       </span>
     <% else %>
       <span class="meter goalbar <%= progress.state %>" role="img" aria-label="<%= progress.percent %>% saved"><i style="width:<%= progress.percent %>%"></i></span>
@@ -39,10 +39,10 @@
         <ul>
           <% contributions.members.each do |m| %>
             <li>
-              <span class="swatch" style="background:<%= m.color %>" aria-hidden="true"></span>
+              <span class="dot" data-env-color="<%= m.color %>" aria-hidden="true"></span>
               <span class="who"><%= m.name %><% if m.former? %> <small>(left)</small><% end %></span>
               <span class="amt <%= "neg" if m.cents.negative? %>"><%= m.cents.negative? ? "took out #{money(-m.cents)}" : money(m.cents) %></span>
-              <span class="meter" aria-hidden="true"><i style="width:<%= [ m.cents, 0 ].max * 100 / top %>%;background:<%= m.color %>"></i></span>
+              <span class="meter" aria-hidden="true"><i style="width:<%= [ m.cents, 0 ].max * 100 / top %>%;background:var(--env-<%= m.color %>)"></i></span>
             </li>
           <% end %>
         </ul>

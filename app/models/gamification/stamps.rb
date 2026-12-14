@@ -2,8 +2,18 @@ module Gamification
   # Single registry of stamps (PRD F10). Each stamp is a key, emoji, name and an
   # earned?(household) predicate. Order is display order.
   module Stamps
+    # The line icon each stamp shows in the app (app/assets/images/icons).
+    # The emoji stays for the share card and old clients.
+    ICONS = {
+      "table_ready" => "ticket", "first_stuffing" => "envelope-simple", "receipt_keeper" => "receipt",
+      "square_deal" => "handshake", "piggy_halfway" => "piggy-bank", "steady_month" => "calendar-check",
+      "all_squared_up" => "link-simple", "counted_and_correct" => "target", "two_person_team" => "users-three",
+      "exchange_hawk" => "binoculars"
+    }.freeze
+
     Definition = Data.define(:key, :emoji, :name, :predicate) do
       def earned?(household) = predicate.call(household)
+      def icon = ICONS.fetch(key, "seal-check")
     end
 
     def self.define(key, emoji, name, &predicate)

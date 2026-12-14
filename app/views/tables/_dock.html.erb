@@ -1,7 +1,11 @@
-<nav class="dock" aria-label="Main">
-  <div class="in">
-    <a class="main" href="/cash_ins/new" data-turbo-frame="sheet"><%= icon "money" %>Cash in</a>
-    <a href="/coach" <%= "aria-current=page" if current_page?("/coach") %>><%= icon "sparkle" %>Coach</a>
-    <a href="/entries" <%= "aria-current=page" if current_page?("/entries") %>><%= icon "receipt" %>Activity</a>
-  </div>
-</nav>
+<%# The bottom bar on phones (a floating bar from 960 px). Rendered after <main>. %>
+<% content_for :bar do %>
+  <nav class="dock" aria-label="Main">
+    <div class="in">
+      <a href="<%= root_path %>" <%= "aria-current=page" if current_page?(root_path) %>><%= icon "house" %>Table</a>
+      <a class="main" href="/cash_ins/new" data-turbo-frame="sheet"><%= icon "plus-circle" %>Cash in</a>
+      <a href="/coach" <%= "aria-current=page" if current_page?("/coach") %>><%= icon "chat-circle-text" %>Coach</a>
+      <a href="/entries" <%= "aria-current=page" if current_page?("/entries") %>><%= icon "clock-counter-clockwise" %>Activity</a>
+    </div>
+  </nav>
+<% end %>

@@ -1,29 +1,22 @@
-<header class="top" id="table_header">
-  <div>
+<%# The table's hero: the household, the cash in its envelopes, one line of
+    context. Same HTML for every member (Ledger::Broadcaster renders it
+    outside a request), so it never looks at the viewer. %>
+<header class="hero" id="table_header">
+  <div class="hero-head">
     <% if household.pocket? %>
-      <p class="hh pocket-mark"><%= icon "lock-simple" %>Private pocket</p>
+      <h1 class="hh pocket-mark"><%= icon "lock-simple" %>Private pocket</h1>
     <% else %>
-      <p class="hh"><%= household.name %>'s table</p>
+      <h1 class="hh"><%= household.name %>'s table</h1>
     <% end %>
-    <div class="onhand"><%= household.format_money(snapshot.cash_in_envelopes_cents) %><small>in envelopes</small></div>
-    <div class="sub">
-      <% if snapshot.piggy %><%= household.format_money(snapshot.piggy_cents) %> in the piggy<% end %><% if snapshot.exchange_cost_cents.positive? %> · <%= household.format_money(snapshot.exchange_cost_cents) %> lost to cash exchange this month<% end %>
-    </div>
-    <% if snapshot.streak_days > 1 %>
-      <span class="streak"><%= icon "flame" %><%= snapshot.streak_days %>-day streak</span>
-    <% end %>
-    <%# A plain link: no long-press on the table (iOS opens a link preview). %>
-    <% if snapshot.spendable.size > 1 %>
-      <a class="arrange-btn" href="<%= arrangement_path %>"><%= icon "arrows-down-up" %>Arrange</a>
-    <% end %>
-    <a class="shop-pill" href="<%= grocery_lists_path %>" id="shopping-entry"><%= icon "basket" %>Shopping list</a>
+    <span class="hero-label" aria-hidden="true">Cash in envelopes</span>
   </div>
-  <div class="icons">
-    <%= render "receipt_scans/picker", trigger_class: "ibtn scan-btn", trigger_html: icon("scan"), aria_label: "Scan a receipt" %>
-    <button type="button" class="ibtn" data-sound-target="toggle" data-action="sound#toggle" aria-label="Sound"><%= icon "speaker-high", css: "on-ico" %><%= icon "speaker-slash", css: "off-ico" %></button>
-    <%# M14: Mukando (savings groups) from the table. %>
-    <a class="ibtn" href="<%= mukando_root_path %>" aria-label="Mukando" id="mukando-entry"><%= icon "users-three" %></a>
-    <a class="ibtn" href="<%= bills_path %>" aria-label="Bills" id="bills-entry"><%= icon "bank" %></a>
-    <a class="ibtn" href="/settings" aria-label="Settings"><%= icon "gear-six" %></a>
-  </div>
+  <p class="onhand"><%= hero_money(snapshot.cash_in_envelopes_cents, household) %><span class="sr-only"> in envelopes</span></p>
+  <p class="sub">
+    <%= safe_join([
+      pluralize(snapshot.spendable.size, "envelope"),
+      (snapshot.piggy ? "#{household.format_money(snapshot.piggy_cents)} in the piggy" : nil),
+      (snapshot.exchange_cost_cents.positive? ? "#{household.format_money(snapshot.exchange_cost_cents)} lost to exchange this month" : nil),
+      (snapshot.streak_days > 1 ? tag.span(safe_join([ icon("flame"), "#{snapshot.streak_days}-day streak" ]), class: "streak") : nil)
+    ].compact, " · ") %>
+  </p>
 </header>

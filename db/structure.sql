@@ -814,7 +814,7 @@ CREATE TABLE public.envelopes (
     household_id bigint NOT NULL,
     name character varying NOT NULL,
     emoji character varying DEFAULT ''::character varying NOT NULL,
-    color character varying DEFAULT '#CDA772'::character varying NOT NULL,
+    color character varying DEFAULT 'slate'::character varying NOT NULL,
     kind character varying DEFAULT 'envelope'::character varying NOT NULL,
     monthly_budget_cents bigint DEFAULT 0 NOT NULL,
     goal_cents bigint DEFAULT 0 NOT NULL,
@@ -827,6 +827,7 @@ CREATE TABLE public.envelopes (
     envelope_group_id bigint,
     goal_due_on date,
     goal_set_on date,
+    CONSTRAINT envelopes_color_key CHECK (((color)::text = ANY ((ARRAY['amber'::character varying, 'blue'::character varying, 'rose'::character varying, 'teal'::character varying, 'plum'::character varying, 'green'::character varying, 'clay'::character varying, 'olive'::character varying, 'slate'::character varying, 'ink'::character varying])::text[]))),
     CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
@@ -2075,7 +2076,13 @@ CREATE TABLE public.users (
     bill_reminder_at character varying DEFAULT '08:00'::character varying NOT NULL,
     privacy_notice_seen_version character varying,
     bill_reminder_show_amounts boolean DEFAULT false NOT NULL,
+    accent character varying DEFAULT 'jacaranda'::character varying NOT NULL,
+    appearance character varying DEFAULT 'system'::character varying NOT NULL,
+    motion character varying DEFAULT 'system'::character varying NOT NULL,
+    CONSTRAINT users_accent CHECK (((accent)::text = ANY ((ARRAY['jacaranda'::character varying, 'kariba'::character varying, 'baobab'::character varying, 'msasa'::character varying, 'flamelily'::character varying, 'maize'::character varying, 'ink'::character varying])::text[]))),
+    CONSTRAINT users_appearance CHECK (((appearance)::text = ANY ((ARRAY['system'::character varying, 'light'::character varying, 'dark'::character varying])::text[]))),
     CONSTRAINT users_bill_reminder_days_before CHECK (((bill_reminder_days_before >= 1) AND (bill_reminder_days_before <= 14))),
+    CONSTRAINT users_motion CHECK (((motion)::text = ANY ((ARRAY['system'::character varying, 'reduced'::character varying])::text[]))),
     CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
@@ -5428,6 +5435,8 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215090100'),
+('20261215090000'),
 ('20261214120000'),
 ('20261214110000'),
 ('20261214100000'),

@@ -1,0 +1,219 @@
+/* Dura design tokens. The source of truth is docs/brand/BRAND.md: change a value
+   there and here in the same commit. This is the ONLY stylesheet that may name a
+   raw colour. Every other file uses these custom properties.
+
+   Cascade layers, lowest first. This file is linked first, so this statement
+   fixes the order for every stylesheet that follows:
+     tokens      this file
+     base        base.css        reset, type, focus, links, icons
+     components  components.css  buttons, chips, badges, cards, rows, banners, toasts, empty states
+     forms       forms.css       inputs, selects, checks, switches, segmented control, auth, settings
+     shell       sheets.css      page frame, top bar, bottom bar, sheets and dialogs, menus, tour
+     features    table.css (home table), features.css (bills, loans, debt, shopping, mukando,
+                 coach, activity, scan, consent, recap), landing.css (landing only)
+     utilities   base.css (end)  sr-only, tabular, text helpers
+
+   Appearance: <html data-theme="light|dark|system">. Absent or "system" follows
+   prefers-color-scheme. Colours are written once with light-dark(); color-scheme
+   on :root decides which half applies, and native controls follow it.
+   Accent: <html data-accent="jacaranda|kariba|baobab|msasa|flamelily|maize|ink">.
+   Motion: <html data-motion="reduced"> or prefers-reduced-motion. */
+@layer tokens, base, components, forms, shell, features, utilities;
+
+@font-face{
+  font-family:"Geist";
+  src:url("geist-latin-var.woff2") format("woff2-variations"),url("geist-latin-var.woff2") format("woff2");
+  font-weight:100 900;font-style:normal;font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+/* Codes, tokens and reference numbers only. Not preloaded: the browser fetches
+   it the first time a .mono element renders. */
+@font-face{
+  font-family:"Geist Mono";
+  src:url("geist-mono-latin-var.woff2") format("woff2-variations"),url("geist-mono-latin-var.woff2") format("woff2");
+  font-weight:100 900;font-style:normal;font-display:swap;
+}
+/* Metric-matched fallback so the swap to Geist does not shift the layout. */
+@font-face{
+  font-family:"Geist Fallback";
+  src:local("Arial"),local("Roboto"),local("Helvetica Neue"),local("Helvetica");
+  size-adjust:103%;ascent-override:94%;descent-override:22%;line-gap-override:0%;
+}
+
+@layer tokens{
+  :root{
+    color-scheme:light dark;
+
+    /* ---------- neutrals ---------- */
+    --bg:          light-dark(#F6F8FB, #0A0F17);
+    --bg-sunk:     light-dark(#EEF2F7, #070B11);
+    --surface:     light-dark(#FFFFFF, #111926);
+    --surface-2:   light-dark(#F9FBFD, #172131);
+    --surface-3:   light-dark(#F1F4F8, #1D2839);   /* pressed, selected row */
+    --text:        light-dark(#0B1B2B, #E8EEF6);
+    --text-2:      light-dark(#55657A, #9AA8BA);
+    --text-3:      light-dark(#647386, #7A899D);   /* BRAND.md: was #8292A6 / #6F7E92, below 4.5:1 */
+    --line:        light-dark(#E3E8EF, rgb(255 255 255 / .09));
+    --line-strong: light-dark(#8D95A0, rgb(255 255 255 / .36)); /* 3:1 on surface. BRAND.md: was #C9D2DE (1.5:1) */
+    --line-soft:   light-dark(#EDF1F5, rgb(255 255 255 / .06));
+    --scrim:       light-dark(rgb(11 27 43 / .36), rgb(0 0 0 / .6));
+    --ink:         #0B1B2B;                        /* the brand Ink, fixed */
+    --white:       #FFFFFF;
+
+    /* ---------- money and status (never themed) ---------- */
+    --pos:  light-dark(#0E7C52, #3FCF8E);
+    --neg:  light-dark(#C0362C, #FF8577);
+    --warn: light-dark(#9A5B00, #F2B25C);
+    --info: light-dark(#1F5FBF, #7FB2FF);
+    --pos-soft:  color-mix(in oklch, var(--pos) 12%, var(--surface));
+    --neg-soft:  color-mix(in oklch, var(--neg) 12%, var(--surface));
+    --warn-soft: color-mix(in oklch, var(--warn) 12%, var(--surface));
+    --info-soft: color-mix(in oklch, var(--info) 12%, var(--surface));
+    --on-status: light-dark(#FFFFFF, #0B1B2B);    /* text on a solid status fill */
+
+    /* ---------- accent (set by [data-accent] below; jacaranda is the default) ---------- */
+    --accent:      light-dark(#5B4FE9, #6E62E6);
+    --on-accent:   #FFFFFF;
+    --accent-text: light-dark(#5B4FE9, #8077FD);
+    --accent-soft: color-mix(in oklch, var(--accent) 10%, var(--surface));
+    --accent-hover: color-mix(in oklch, var(--accent) 90%, var(--text));
+    --accent-line: color-mix(in oklch, var(--accent) 45%, var(--surface));
+    --focus: var(--accent);
+    /* each theme's own accent, for the Settings swatches */
+    --swatch-jacaranda: light-dark(#5B4FE9, #6E62E6); --swatch-kariba: light-dark(#1466D6, #2E75CF);
+    --swatch-baobab: light-dark(#0B7D5C, #2FB98A);   --swatch-msasa: light-dark(#C2491D, #EE7A4E);
+    --swatch-flamelily: light-dark(#CF2B50, #CF3F61); --swatch-maize: light-dark(#9E6400, #F2B632);
+    --focus-halo: color-mix(in oklch, var(--accent) 22%, transparent);
+
+    /* ---------- envelope colours: identification only (dot, bar, chart series) ---------- */
+    --env-amber: light-dark(#C7880A, #D9992B);
+    --env-clay:  light-dark(#CC6A3D, #D57449);
+    --env-rose:  light-dark(#C2557A, #D46589);
+    --env-plum:  light-dark(#8B62C9, #9D74DD);
+    --env-blue:  light-dark(#3B82D6, #448BDF);
+    --env-teal:  light-dark(#2FA58E, #35B39A);
+    --env-green: light-dark(#4A9E57, #55AC62);
+    --env-olive: light-dark(#8A963A, #98A443);
+    --env-slate: light-dark(#7A8799, #7D8A9C);
+    --env-ink:   light-dark(#33415A, #5E6E89);
+    --env-track: var(--bg-sunk);
+
+    /* ---------- type ---------- */
+    --font: "Geist","Geist Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono: "Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    /* font shorthands: use as  font: var(--t-body) */
+    --t-hero:   600 clamp(44px, 12vw, 56px)/1.05 var(--font);
+    --t-h1:     600 clamp(24px, 6.4vw, 28px)/1.2 var(--font);
+    --t-h2:     600 18px/1.3 var(--font);
+    --t-h3:     600 15px/1.4 var(--font);
+    --t-body:   400 15px/1.5 var(--font);
+    --t-sm:     400 13px/1.45 var(--font);
+    --t-xs:     500 11.5px/1.35 var(--font);
+    --t-label:  600 11px/1.3 var(--font);
+    --t-num-lg: 600 clamp(20px, 5.6vw, 22px)/1.2 var(--font);
+    --t-input:  400 16px/1.4 var(--font);         /* 16 px on phones so iOS does not zoom */
+    --tr-hero: -.035em; --tr-h1: -.022em; --tr-h2: -.015em; --tr-h3: -.006em; --tr-num: -.02em; --tr-label: .06em;
+
+    /* ---------- space (4 px grid) ---------- */
+    --s-0:2px; --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-7:32px; --s-8:48px; --s-9:64px;
+    --gutter:16px;
+    --content:640px;      /* phone-first single column; the left-rail layout widens this */
+    --content-wide:1120px;
+    --tap:44px;
+
+    /* ---------- radius ---------- */
+    --r-xs:4px; --r-sm:6px; --r-md:8px; --r-lg:10px; --r-xl:14px; --r-full:999px;
+
+    /* ---------- elevation ---------- */
+    --e-0: 0 0 0 1px var(--line);
+    /* shadow colours: in dark, shadows become a faint light ring and a darker drop */
+    --sh-ring-1: light-dark(rgb(14 30 55 / .07), rgb(255 255 255 / .07));
+    --sh-ring-2: light-dark(rgb(14 30 55 / .06), rgb(255 255 255 / .08));
+    --sh-ring-3: light-dark(rgb(14 30 55 / .05), rgb(255 255 255 / .09));
+    --sh-soft:   light-dark(rgb(14 30 55 / .06), rgb(0 0 0 / .4));
+    --sh-blue:   light-dark(rgb(50 50 93 / .14), rgb(0 0 0 / .55));
+    --sh-blue-3: light-dark(rgb(50 50 93 / .25), rgb(0 0 0 / .7));
+    --sh-black:  light-dark(rgb(0 0 0 / .04), rgb(0 0 0 / .3));
+    --sh-black-2:light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .5));
+    --sh-black-3:light-dark(rgb(0 0 0 / .3), rgb(0 0 0 / .6));
+    --e-1: 0 0 0 1px var(--sh-ring-1), 0 2px 5px var(--sh-soft), 0 1px 1.5px var(--sh-black);
+    --e-2: 0 0 0 1px var(--sh-ring-2), 0 7px 14px -4px var(--sh-blue), 0 3px 6px -3px var(--sh-black-2);
+    --e-3: 0 0 0 1px var(--sh-ring-3), 0 30px 60px -12px var(--sh-blue-3), 0 18px 36px -18px var(--sh-black-3);
+    --sh-knob: 0 1px 2px rgb(0 0 0 / .2), 0 0 0 .5px rgb(0 0 0 / .04);
+    --sh-dot: inset 0 0 0 1px rgb(0 0 0 / .1);
+    --e-btn: 0 1px 1px rgb(0 0 0 / .14), 0 2px 5px rgb(40 40 90 / .18), inset 0 1px 0 rgb(255 255 255 / .16);
+    --e-inset: inset 0 1px 1.5px rgb(14 30 55 / .06);
+
+    /* ---------- motion ---------- */
+    --d-1:100ms; --d-2:180ms; --d-3:280ms; --d-4:500ms;
+    --ease-out:cubic-bezier(.16,1,.3,1);
+    --ease-in:cubic-bezier(.7,0,.84,0);
+    --ease-inout:cubic-bezier(.65,0,.35,1);
+    /* damped spring, zeta .667, about 6% overshoot */
+    --spring:linear(0, .0724 4.2%, .2367 8.3%, .4318 12.5%, .6186 16.7%, .776 20.8%, .8957 25%, .978 29.2%, 1.0279 33.3%, 1.0528 37.5%, 1.06 41.7%, 1.0562 45.8%, 1.0466 50%, 1.0349 54.2%, 1.0236 58.3%, 1.014 62.5%, 1.0067 66.7%, 1.0016 70.8%, .9985 75%, .9969 79.2%, .9964 83.3%, .9972 91.7%, 1);
+    /* movement distance multiplier: 1 normally, 0 under reduced motion */
+    --move:1;
+    --press-scale:.98;
+
+    /* ---------- z-index ---------- */
+    --z-base:0; --z-raised:10; --z-sticky:20; --z-bar:30; --z-overlay:40; --z-dialog:50; --z-popover:60; --z-fx:70; --z-toast:80; --z-drag:1000;
+  }
+
+  /* Appearance chosen by the user. Absent / "system" keeps "light dark". */
+  :root[data-theme="light"]{color-scheme:light}
+  :root[data-theme="dark"]{color-scheme:dark}
+
+  /* ---------- accent themes (BRAND.md, measured: every pair passes 4.5:1) ---------- */
+  :root[data-accent="kariba"]{
+    --accent:light-dark(#1466D6, #2E75CF); --on-accent:#FFFFFF; --accent-text:light-dark(#1466D6, #4C93F0);
+  }
+  :root[data-accent="baobab"]{
+    --accent:light-dark(#0B7D5C, #2FB98A); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#0B7D5C, #2FB98A);
+  }
+  :root[data-accent="msasa"]{
+    --accent:light-dark(#C2491D, #EE7A4E); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#C2491D, #EE7A4E);
+  }
+  :root[data-accent="flamelily"]{
+    --accent:light-dark(#CF2B50, #CF3F61); --on-accent:#FFFFFF; --accent-text:light-dark(#CF2B50, #F4627F);
+  }
+  :root[data-accent="maize"]{
+    --accent:light-dark(#9E6400, #F2B632); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#9E6400, #F2B632);
+  }
+  :root[data-accent="ink"]{
+    --accent:var(--text); --on-accent:var(--bg); --accent-text:var(--text);
+    --accent-soft:color-mix(in oklch, var(--text) 7%, var(--surface));
+    --accent-hover:color-mix(in oklch, var(--text) 86%, var(--bg));
+    --accent-line:color-mix(in oklch, var(--text) 35%, var(--surface));
+  }
+
+  /* ---------- reduced motion: movement collapses to a short fade ---------- */
+  @media (prefers-reduced-motion:reduce){
+    :root{--move:0;--d-3:100ms;--d-4:100ms;--spring:linear(0,1);--press-scale:1}
+  }
+  :root[data-motion="reduced"]{--move:0;--d-3:100ms;--d-4:100ms;--spring:linear(0,1);--press-scale:1}
+
+  /* ---------- browsers without light-dark() (Chrome < 123): light values only ---------- */
+  @supports not (color:light-dark(#000,#fff)){
+    :root{
+      color-scheme:light;
+      --bg:#F6F8FB; --bg-sunk:#EEF2F7; --surface:#FFFFFF; --surface-2:#F9FBFD; --surface-3:#F1F4F8;
+      --text:#0B1B2B; --text-2:#55657A; --text-3:#647386; --line:#E3E8EF; --line-strong:#8D95A0; --line-soft:#EDF1F5;
+      --scrim:rgb(11 27 43 / .36); --pos:#0E7C52; --neg:#C0362C; --warn:#9A5B00; --info:#1F5FBF; --on-status:#FFFFFF;
+      --accent:#5B4FE9; --accent-text:#5B4FE9;
+      --env-amber:#C7880A; --env-clay:#CC6A3D; --env-rose:#C2557A; --env-plum:#8B62C9; --env-blue:#3B82D6;
+      --env-teal:#2FA58E; --env-green:#4A9E57; --env-olive:#8A963A; --env-slate:#7A8799; --env-ink:#33415A;
+      --sh-ring-1:rgb(14 30 55 / .07); --sh-ring-2:rgb(14 30 55 / .06); --sh-ring-3:rgb(14 30 55 / .05);
+      --sh-soft:rgb(14 30 55 / .06); --sh-blue:rgb(50 50 93 / .14); --sh-blue-3:rgb(50 50 93 / .25);
+      --sh-black:rgb(0 0 0 / .04); --sh-black-2:rgb(0 0 0 / .12); --sh-black-3:rgb(0 0 0 / .3);
+    }
+  }
+}
+
+/* Envelope colour keys (envelopes.color). One place maps a stored key to its token. */
+@layer tokens{
+  [data-env-color="amber"]{--c:var(--env-amber)} [data-env-color="clay"]{--c:var(--env-clay)}
+  [data-env-color="rose"]{--c:var(--env-rose)}   [data-env-color="plum"]{--c:var(--env-plum)}
+  [data-env-color="blue"]{--c:var(--env-blue)}   [data-env-color="teal"]{--c:var(--env-teal)}
+  [data-env-color="green"]{--c:var(--env-green)} [data-env-color="olive"]{--c:var(--env-olive)}
+  [data-env-color="slate"]{--c:var(--env-slate)} [data-env-color="ink"]{--c:var(--env-ink)}
+}
