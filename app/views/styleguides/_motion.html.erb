@@ -1,0 +1,118 @@
+<%# Styleguide: motion, sound and haptics. Every animation replays, every cue
+    plays with its haptic. Nothing here is saved: the sound switch only rewrites
+    this page's <meta name="sound-enabled">, the volume lives in this browser.
+    Wiring: app/javascript/controllers/motion_demo_controller.js. %>
+<% cues = [
+     [ "tap", "A control changes", "One soft tick, 30 ms", "8 ms" ],
+     [ "open", "A sheet or drawer opens", "Two notes rising, 90 ms", "none" ],
+     [ "close", "A sheet or drawer closes", "Two notes falling, 90 ms", "none" ],
+     [ "drop", "Cash lands in an envelope", "One low, round pluck", "10, 40, 10" ],
+     [ "spend", "A spend is recorded", "Two soft descending plucks", "10, 40, 10" ],
+     [ "move", "Cash moves between envelopes", "One pluck panning left to right", "10, 40, 10" ],
+     [ "settle", "An IOU is squared", "A resolved two-note chord", "10, 40, 10" ],
+     [ "save", "The savings pot is fed", "Three rising plucks", "10, 40, 10" ],
+     [ "goal", "A goal or milestone is reached", "A five-note run and a held chord", "10, 40, 10" ],
+     [ "nope", "An action is refused", "One dull low note", "24 ms" ]
+   ] %>
+<% demos = [
+     [ "enter", "Enter", "A row or panel arrives", "--d-2 · --ease-out · rise 6 px" ],
+     [ "leave", "Leave", "A row is removed", "--d-2 · --ease-in · fade and settle 2%" ],
+     [ "stagger", "Stagger", "A list on a first visit", "20 ms a row, eight rows at most" ],
+     [ "highlight", "Highlight", "A row was just added or changed", "accent wash, 1.2 s · colour only" ],
+     [ "roll", "Number roll", "An amount changes", "--d-4 · tabular numerals" ],
+     [ "fill", "Progress fill", "A bar moves to its new value", "--d-4 · scaleX, no layout" ],
+     [ "move", "Money moved", "Cash goes from one envelope to another", "460 ms · --ease-inout · move cue" ],
+     [ "shake", "Refused", "Invalid input on submit", "260 ms · ±6 px · nope cue" ],
+     [ "busy", "Busy, then done", "A form is waiting on the server", "spinner in place of the label, then a drawn tick" ],
+     [ "check", "Check", "Something is confirmed", "--d-3 · the stroke draws itself" ],
+     [ "celebrate", "Celebration", "A stamp or milestone", "check and accent glow, 1.1 s" ],
+     [ "goal", "Goal reached", "A savings goal hits 100%", "adds 12 accent shapes, under 1 s · goal cue" ],
+     [ "toast", "Toast", "Something happened", "slides in, waits on hover or focus, offers Undo" ],
+     [ "skeleton", "Skeleton", "A frame is loading", "a soft sweep, 1.4 s" ]
+   ] %>
+<section class="sg-mo" id="motion" aria-labelledby="motion-title" data-controller="motion-demo">
+  <h2 class="sg-h" id="motion-title">Motion and sound</h2>
+  <p class="note">Short and exact: motion explains, sound confirms. Under reduced motion every movement becomes a 100 ms fade; sound and haptics stay. Haptics play on phones that support them (Android Chrome).</p>
+
+  <section class="card sg-mo-controls" aria-label="Sound settings for this page">
+    <label class="switch-row" for="sg-sound">
+      <span class="bd"><span class="t">Sound on this page</span><span class="d">Your saved setting is in Settings, Appearance. This switch saves nothing.</span></span>
+      <input type="checkbox" class="switch" role="switch" id="sg-sound" data-motion-demo-target="sound" data-action="motion-demo#toggleSound">
+    </label>
+    <label class="switch-row" for="sg-volume">
+      <span class="bd"><span class="t">Volume</span><span class="d">Kept in this browser.</span></span>
+      <input type="range" id="sg-volume" class="sg-mo-range" min="0" max="1" step="0.05" data-motion-demo-target="volume" data-action="input->motion-demo#volume">
+    </label>
+    <label class="switch-row" for="sg-reduced">
+      <span class="bd"><span class="t">Preview reduced motion</span><span class="d">Sets data-motion on this page only.</span></span>
+      <input type="checkbox" class="switch" role="switch" id="sg-reduced" data-action="motion-demo#toggleReduced" data-motion-demo-target="reduced">
+    </label>
+  </section>
+
+  <h3 class="sg-mo-h">Sounds</h3>
+  <section class="card sg-mo-list">
+    <% cues.each do |name, trigger, character, buzz| %>
+      <div class="sg-mo-row">
+        <button type="button" class="btn sm sg-mo-play" data-action="motion-demo#cue" data-motion-demo-name-param="<%= name %>" aria-label="Play <%= name %>"><%= icon "speaker-high" %><span class="mono"><%= name %></span></button>
+        <span class="sg-mo-bd"><span class="t"><%= trigger %></span><span class="d"><%= character %> · haptic <%= buzz %></span></span>
+      </div>
+    <% end %>
+  </section>
+
+  <h3 class="sg-mo-h">Animations</h3>
+  <section class="card sg-mo-list">
+    <% demos.each do |key, title, trigger, spec| %>
+      <div class="sg-mo-row" data-demo="<%= key %>">
+        <span class="sg-mo-bd"><span class="t"><%= title %></span><span class="d"><%= trigger %> · <%= spec %></span></span>
+        <span class="sg-mo-stage">
+          <% case key %>
+          <% when "enter", "leave" %>
+            <span class="sg-mo-chip" data-motion-demo-target="<%= key %>">Groceries</span>
+          <% when "stagger" %>
+            <span class="sg-mo-stack" data-motion-demo-target="stagger"><% 5.times do |i| %><i style="width:<%= 90 - i * 12 %>%"></i><% end %></span>
+          <% when "highlight" %>
+            <span class="sg-mo-line" data-motion-demo-target="highlight"><span>Mealie meal</span><b class="num">-$18.00</b></span>
+          <% when "roll" %>
+            <span class="sg-mo-amount num" data-motion-demo-target="roll">$1,284.50</span>
+          <% when "fill" %>
+            <span class="meter sg-mo-meter" data-env-color="blue"><i data-motion-demo-target="fill" style="width:40%"></i></span>
+          <% when "move" %>
+            <span class="sg-mo-envs">
+              <span class="sg-mo-env" data-motion-demo-target="from"><span class="dot" data-env-color="amber"></span>Groceries</span>
+              <span class="sg-mo-env" data-motion-demo-target="to"><span class="dot" data-env-color="teal"></span>Transport</span>
+            </span>
+          <% when "shake" %>
+            <input class="inp sg-mo-inp" aria-label="Amount (demo)" value="$0" data-motion-demo-target="shake" readonly>
+          <% when "busy" %>
+            <button type="button" class="btn pri" data-motion-demo-target="busy">Record spend</button>
+          <% when "check" %>
+            <span class="sg-mo-check" data-motion-demo-target="check"><svg class="m-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg>Counted and correct</span>
+          <% when "celebrate", "goal" %>
+            <span class="sg-mo-target" data-motion-demo-target="<%= key %>"><%= icon(key == "goal" ? "piggy-bank" : "seal-check") %><%= key == "goal" ? "Piggy" : "Stamps" %></span>
+          <% when "toast" %>
+            <span class="d">Appears above the tab bar</span>
+          <% when "skeleton" %>
+            <span class="sg-mo-skel" data-motion-demo-target="skeleton"><span class="m-skeleton m-skel-line w60"></span><span class="m-skeleton m-skel-line w80"></span><span class="m-skeleton m-skel-line w40"></span></span>
+          <% end %>
+        </span>
+        <button type="button" class="btn sm ghost sg-mo-replay" data-action="motion-demo#replay" data-motion-demo-demo-param="<%= key %>" aria-label="Replay <%= title.downcase %>"><%= icon "arrow-counter-clockwise" %>Replay</button>
+      </div>
+    <% end %>
+  </section>
+
+  <h3 class="sg-mo-h">Controls</h3>
+  <section class="card sg-mo-controls-demo">
+    <p class="d">Press, focus with the keyboard, and toggle these: each answers with a press, a spring and a tick.</p>
+    <div class="sg-row-wrap">
+      <div class="seg" role="radiogroup" aria-label="Period (demo)">
+        <% %w[Week Month Year].each_with_index do |label, i| %>
+          <label><input type="radio" name="sg-mo-period" value="<%= label %>" <%= "checked" if i == 1 %>><%= label %></label>
+        <% end %>
+      </div>
+      <label class="check"><input type="checkbox" checked> Rollover</label>
+      <label class="check"><input type="radio" name="sg-mo-r" checked> Cash</label>
+      <label class="check"><input type="radio" name="sg-mo-r"> Card</label>
+      <input type="checkbox" class="switch" role="switch" aria-label="Reminders (demo)" checked>
+    </div>
+  </section>
+</section>
