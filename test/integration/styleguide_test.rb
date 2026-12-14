@@ -21,6 +21,9 @@ class StyleguideTest < ActionDispatch::IntegrationTest
     assert_select ".env-card[data-state=over]"
     assert_select ".env-card .label", text: "School fees and uniforms for the children"
     assert_select "button.btn.pri[disabled]"
+    %w[sm md lg hero].each { |size| assert_select ".money-field.money-#{size} input.inp.money[inputmode=decimal]" }
+    assert_select "#sg-money-err[aria-invalid=true][aria-describedby=sg-money-err_error]"
+    assert_select "#sg-money-err_error.field-err", "Enter how much you paid."
     assert_no_match "Mutasa home", response.body
   end
 end
