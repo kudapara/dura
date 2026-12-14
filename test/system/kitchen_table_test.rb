@@ -127,8 +127,8 @@ class KitchenTableTest < ApplicationSystemTestCase
     household = create_household(name: "Real")
     sign_in_through_ui owner_of(household)
 
-    visit settings_path
-    click_on "Explore with sample data"
+    visit settings_section_path("household")
+    click_on "Try a sample household"
     assert_text "Sample data. Nothing here is real."
     assert_selector ".iou"
 
