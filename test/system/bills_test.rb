@@ -57,9 +57,9 @@ class BillsTest < ApplicationSystemTestCase
       find("a[aria-label='Pay Rent, due 14 Dec']").click
     end
     within "#sheet" do
-      assert_selector "#overdraw-warning", text: "Groceries only holds $500. This is $300 more."
+      assert_selector "#overdraw-warning", text: "Groceries only holds $500.00. This is $300.00 more."
       assert_button "Pay anyway"
-      click_on "Pay $500 now"
+      click_on "Pay $500.00 now"
       assert_no_selector "#overdraw-warning"
       click_on "Pay it"
     end

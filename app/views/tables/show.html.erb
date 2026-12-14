@@ -9,20 +9,17 @@
     </div>
   <% end %>
   <%= flash_messages %>
-  <%# Shell layout wrappers (sheets.css "home layout"): on phones they are
-      display:contents and CSS order keeps the old top-to-bottom reading
-      (bills first, stamps last); from 1200 px bills due, recent activity
-      and the savings pot form a right-hand column. %>
+  <%# Layout wrappers (sheets.css "the home table's desktop layout"). Phones
+      and narrow desktops: one column, main and side are display:contents and
+      CSS order reads notices, envelopes, recent, savings pot, stamps. From
+      1200 px the side is a right-hand column (notices, recent, savings pot),
+      so nothing pushes the envelopes down. %>
   <div class="home-top">
     <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
     <%= render "tables/actions" %>
   </div>
   <div class="home-cols">
   <div class="home-main">
-
-  <%= render "tables/notices", snapshot: @snapshot, tour: @tour, tour_just_finished: @tour_just_finished,
-        ai_notice_names: @ai_notice_names, loan_requests: @loan_requests, insight: @insight,
-        mukando_waiting: @mukando_waiting, mukando_flagged: @mukando_flagged %>
 
   <%# Per-user style on the container only: the cards are the same HTML for every member (Ledger::Broadcaster). %>
   <%# Groups adds sections around the same cards; collapsed sections are remembered per device. %>
@@ -57,6 +54,9 @@
   <%= render "tables/stamps", household: Current.household, snapshot: @snapshot %>
   </div>
   <div class="home-side">
+  <%= render "tables/notices", snapshot: @snapshot, tour: @tour, tour_just_finished: @tour_just_finished,
+        ai_notice_names: @ai_notice_names, loan_requests: @loan_requests, insight: @insight,
+        mukando_waiting: @mukando_waiting, mukando_flagged: @mukando_flagged %>
   <div class="sec">
     <h2 id="recent-title">Recent</h2>
     <%= link_to "All activity", entries_path, class: "sec-link" %>

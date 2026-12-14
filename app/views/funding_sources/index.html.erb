@@ -1,7 +1,7 @@
 <% content_for :title, "Funding sources" %>
 <% active, archived = @sources.partition { it.archived_at.nil? } %>
 <div class="wrap page funding">
-  <%= back_link "Household", settings_section_path("household") %>
+  <%= back_link %>
   <h1>Funding sources</h1>
   <p class="hint">Where electronic money comes from before you swap it for cash: a salary account, EcoCash, Mukuru.</p>
   <%= flash_messages %>

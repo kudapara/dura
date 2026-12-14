@@ -15,5 +15,5 @@
     </div>
     <button type="submit" class="btn pri full lg">Join</button>
   <% end %>
-  <p class="alt"><%= link_to safe_join([ icon("arrow-left"), Current.user.memberships.any? ? "Back to my table" : "Back" ]), Current.user.memberships.any? ? root_path : new_household_path, class: "alt-back" %></p>
+  <p class="alt"><%= Current.user.memberships.any? ? back_link("Table", root_path) : back_link("New household", new_household_path) %></p>
 </div>

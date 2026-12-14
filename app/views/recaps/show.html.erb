@@ -1,7 +1,7 @@
 <% content_for :title, @summary.month? ? "#{@summary.label} recap" : "#{@summary.label} in review" %>
 <div class="wrap page">
   <% if @summary.month? %>
-    <%= back_link @summary.label, month_summary_path(month: @summary.short_label) %>
+    <%= back_link "Month summary", month_summary_path(month: @summary.short_label) %>
   <% else %>
     <%= back_link %>
   <% end %>

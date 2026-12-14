@@ -176,7 +176,6 @@ label.tick:has(input:checked){background:var(--accent-soft);box-shadow:0 0 0 1px
 .auth-sent .note{margin:0 auto;max-width:34ch}
 .auth-sent-ico{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:var(--r-lg);background:var(--accent-soft);color:var(--accent-text);font-size:22px}
 .auth-sent .btn{margin-top:var(--s-5)}
-.alt-back{display:inline-flex;align-items:center;gap:var(--s-1);min-height:var(--tap)}
 .auth > .flash{margin:0 0 var(--s-3)}
 .auth > .flash + form,.auth > .flash + .panel-card{margin-top:0}
 

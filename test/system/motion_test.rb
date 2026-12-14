@@ -34,11 +34,11 @@ class MotionSystemTest < ApplicationSystemTestCase
     open_envelope "Groceries"
     within("#sheet") { click_on "Spend" }
     within "#sheet" do
-      fill_in "How much?", with: amount
+      fill_in "Amount", with: amount
       start_recording
-      click_on "Pay $#{amount}"
+      click_on "Record $#{amount}.00"
     end
-    assert_envelope "Groceries", "$#{100 - amount.to_i}"
+    assert_envelope "Groceries", "$#{100 - amount.to_i}.00"
   end
 
   test "sound follows the saved preference, read live" do
@@ -48,7 +48,7 @@ class MotionSystemTest < ApplicationSystemTestCase
     assert_equal false, with_module("lib/sound", "return m.play('tap')")
     assert_equal false, with_module("lib/haptics", "return m.haptic('tap')")
 
-    visit settings_path
+    visit settings_section_path("appearance")
     within("#appearance") { find("label[for=user_sound_enabled]").click }
     assert_equal "true", find("meta[name='sound-enabled']", visible: false)[:content]
     # Old names still work, as aliases of the new set.
@@ -90,7 +90,7 @@ class MotionSystemTest < ApplicationSystemTestCase
     assert seen.any? { it.start_with?("data-busy::") }, "the submitter was marked busy: #{seen.first(5)}"
     assert seen.any? { it.include?("m-rolling") }, "an amount rolled"
     assert_no_selector ".m-rolling", wait: 3
-    assert_selector "#table_header .onhand", text: /\A\$88\s*in envelopes\z/
+    assert_selector "#table_header .onhand", text: "$88.00"
   end
 
   test "reduced motion keeps the change and drops the movement" do
@@ -108,7 +108,7 @@ class MotionSystemTest < ApplicationSystemTestCase
 
   test "changing the theme cross-fades through a view transition" do
     sign_in_through_ui @kuda
-    visit settings_path
+    visit settings_section_path("appearance")
     execute_script(<<~JS)
       window.__transitions = 0
       const start = document.startViewTransition?.bind(document)

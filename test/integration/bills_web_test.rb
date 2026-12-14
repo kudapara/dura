@@ -73,7 +73,7 @@ class BillsWebTest < ActionDispatch::IntegrationTest
   test "the bill page leads with one Pay and keeps the rest in a menu" do
     rent = bill!("Rent", Date.new(2026, 12, 15), 5_000)
     get bill_path(rent)
-    assert_select "a#pay-next.btn.pri", text: /Pay \$50 due 15 Dec/
+    assert_select "a#pay-next.btn.pri", text: /Pay \$50\.00 due 15 Dec/
     assert_select ".bill-row details.more-menu", text: /Match a spend already recorded/
     assert_select ".bill-row details.more-menu button", text: /Skip this one/
   end

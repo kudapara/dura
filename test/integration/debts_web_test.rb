@@ -177,7 +177,7 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
     assert_select "#strategy-highest_interest input[checked]"
     assert_select "#strategy-smallest_balance", /Debt-free\s*\w+ \d{4}/
     assert_select "#strategy-smallest_balance", /First cleared:\s*Edgars/
-    assert_select "#payoff-chart svg[role=img][aria-label^=?]", "Total owed falls from $1,200 to nothing by"
+    assert_select "#payoff-chart svg[role=img][aria-label^=?]", "Total owed falls from $1,200.00 to nothing by"
     assert_select "#payoff-chart path.pc-line[d^=M0]"
     assert_select "#payoff-chart path.pc-base"
 
@@ -190,11 +190,11 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
     debt = add_debt!(name: "Visa", balance: "1000", rate: "0", minimum: "100")
     Debts::Pay.call(debt: debt, user: @rudo, amount_cents: 25_000)
     get debt_path(debt)
-    assert_select "#debt-balance", "$750"
+    assert_select "#debt-balance", "$750.00"
     assert_select "#log-payment.btn.pri"
     assert_select ".summary-card .btn.pri", 1
     assert_select "#debt-more .more-pop", text: /Correct the balance.*Edit details.*Mark paid off.*Archive/m
     assert_select ".summary-card .meter[aria-label=?]", "25% paid off"
-    assert_select ".stat-foot", /\$250 paid of \$1,000/
+    assert_select ".stat-foot", /\$250\.00 paid of \$1,000\.00/
   end
 end

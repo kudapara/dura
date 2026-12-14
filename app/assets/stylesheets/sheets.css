@@ -351,12 +351,12 @@ dialog.kbd-dialog{width:min(600px, calc(100vw - 2 * var(--s-4)));margin:auto;pad
    Lives in the features layer because table.css (features) sets the card
    grid; these selectors are one class more specific so they win.
    Phone: .home-main and .home-side are display:contents inside a column, and
-   order keeps the familiar reading (bills first, stamps last). */
+   order keeps the familiar reading (notices first, stamps last). From 1200 px
+   the notices sit at the top of the side column, beside the envelopes. */
 @layer features{
   .home-cols{display:flex;flex-direction:column}
   .home-main,.home-side{display:contents}
-  .home-cols .home-bills{order:-1}
-  .home-cols .home-bills:has(.bill-strip){margin-top:var(--s-4)}
+  .home-cols .notices{order:-1}
   .home-cols > .home-main > .stamps{order:1}
   .home-cols .foot-link{order:2}
   .home-cols .notices:not(:empty){margin-top:var(--s-3)}
@@ -369,10 +369,14 @@ dialog.kbd-dialog{width:min(600px, calc(100vw - 2 * var(--s-4)));margin:auto;pad
     .home-cols .tbl,.home-cols .tgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:var(--s-3)}
   }
   @media (min-width:1200px){
-    .home .home-cols{display:grid;grid-template-columns:minmax(0,1fr) 304px;gap:0 var(--s-7);align-items:start}
+    .home .home-cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 var(--s-7);align-items:start}
     .home-main,.home-side{display:block;min-width:0}
     .home-side{position:sticky;top:var(--s-4);padding-top:var(--s-1)}
-    .home-cols .home-bills:has(.bill-strip){margin-top:var(--s-5)}
+    .home-side .notices{margin:0 0 var(--s-5)}
+    .home-side .nrow-t{-webkit-line-clamp:3}
+    .home-side .nrow.iou{flex-wrap:wrap;row-gap:0}
+    .home-side .nrow.iou .nrow-t{flex-basis:calc(100% - 32px)}
+    .home-side .nrow.iou .nrow-acts{margin:0 0 0 auto}
     .home-side .pigslot{margin-top:var(--s-4)}
     .home-side .foot-link{text-align:left;margin-top:var(--s-3)}
   }

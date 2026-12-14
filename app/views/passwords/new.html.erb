@@ -18,5 +18,5 @@
       <%= link_to "Email me a sign-in link instead", new_session_path(via: "link"), class: "auth-switch" %>
     <% end %>
   <% end %>
-  <p class="alt"><%= link_to safe_join([ icon("arrow-left"), "Back to sign in" ]), new_session_path, class: "alt-back" %></p>
+  <p class="alt"><%= back_link "Sign in", new_session_path %></p>
 </div>

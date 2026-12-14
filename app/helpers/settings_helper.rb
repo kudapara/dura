@@ -81,9 +81,10 @@ module SettingsHelper
 
   # The page head inside the settings pane: a back link to the index on
   # phones (hidden from 960 px, where the index is beside it), then the title.
+  # /settings itself is the index: no back link there.
   def settings_page_head(title, lead = nil)
     tag.header(class: "set-head") do
-      link_to(safe_join([ icon("arrow-left"), "Settings" ]), settings_path, class: "back set-back") +
+      (@section ? link_to(safe_join([ icon("arrow-left"), "Settings" ]), settings_path, class: "back set-back") : "".html_safe) +
         tag.h1(title, id: "settings-page-title") +
         (lead ? tag.p(lead, class: "hint") : "".html_safe)
     end

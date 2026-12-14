@@ -2,6 +2,7 @@
 <% first = Current.user.memberships.none? %>
 <div class="wrap auth onboard" id="onboard">
   <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
+  <% unless first %><%= back_link "Table", root_path %><% end %>
   <% if first %>
     <ol class="steps" aria-label="Getting started">
       <li class="done"><span class="n" aria-hidden="true"><%= icon "check" %></span>Account</li>
@@ -52,7 +53,6 @@
     <%= link_to "I have a join code", new_join_path %>
     <span aria-hidden="true">·</span>
     <%= button_to "Try a sample month", demo_households_path, class: "linkish", form: { class: "inline" } %>
-    <% if Current.user.memberships.any? %><span aria-hidden="true">·</span> <%= link_to "Back to my table", root_path %><% end %>
     <%# Someone who only belongs to a savings group has no table, and doesn't need one. %>
     <% if Mukando::Member.active.exists?(user_id: Current.user.id) %><span aria-hidden="true">·</span> <%= link_to "My savings groups", mukando_root_path, id: "my-mukando" %><% end %>
   </div>

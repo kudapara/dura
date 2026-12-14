@@ -32,6 +32,7 @@
       meta: @last_entry ? "Last: #{entry_row(@last_entry, household: Current.household, envelopes: Current.household.envelopes.index_by(&:id)).title}, #{entry_date(@last_entry)}" : "Nothing recorded yet" %>
     <%= render "hubs/row", item: items[:summary], meta: "Budget, spent and left per envelope; the year in review",
       value: money(@spent_cents) %>
+    <%= render "hubs/row", item: items[:stamps], meta: "#{Current.household.stamps.count} of #{Gamification::Stamps::ALL.size} earned, and how to earn the rest" %>
   </ul>
 
   <% if @snapshot.ious.any? %>

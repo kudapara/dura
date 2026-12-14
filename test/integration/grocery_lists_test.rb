@@ -191,7 +191,7 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
     list.items.create!(household: @household, name: "Meat", aisle: "meat", estimate_cents: 4_000, added_by: @rudo)
     get grocery_list_path(list)
     assert_select ".shop-summary.is-over .meter.over.cash"
-    assert_select ".shop-summary .note.warn", /more than the \$50 in Groceries/
+    assert_select ".shop-summary .note.warn", /more than the \$50\.00 in Groceries/
   end
 
   test "an empty list says so" do
