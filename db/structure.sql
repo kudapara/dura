@@ -470,6 +470,7 @@ CREATE TABLE public.coach_messages (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     receipt_scan_id bigint,
+    blocks jsonb DEFAULT '[]'::jsonb NOT NULL,
     CONSTRAINT coach_messages_role CHECK (((role)::text = ANY ((ARRAY['user'::character varying, 'assistant'::character varying])::text[])))
 );
 
@@ -491,6 +492,46 @@ CREATE SEQUENCE public.coach_messages_id_seq
 --
 
 ALTER SEQUENCE public.coach_messages_id_seq OWNED BY public.coach_messages.id;
+
+
+--
+-- Name: coach_proposals; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.coach_proposals (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    coach_message_id bigint NOT NULL,
+    status character varying DEFAULT 'pending'::character varying NOT NULL,
+    lines text NOT NULL,
+    results jsonb DEFAULT '[]'::jsonb NOT NULL,
+    error character varying,
+    expires_at timestamp(6) without time zone NOT NULL,
+    decided_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT coach_proposals_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'confirmed'::character varying, 'dismissed'::character varying, 'expired'::character varying, 'failed'::character varying])::text[])))
+);
+
+
+--
+-- Name: coach_proposals_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.coach_proposals_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: coach_proposals_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.coach_proposals_id_seq OWNED BY public.coach_proposals.id;
 
 
 --
@@ -2250,6 +2291,13 @@ ALTER TABLE ONLY public.coach_messages ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: coach_proposals id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals ALTER COLUMN id SET DEFAULT nextval('public.coach_proposals_id_seq'::regclass);
+
+
+--
 -- Name: consents id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2645,6 +2693,14 @@ ALTER TABLE ONLY public.cash_ins
 
 ALTER TABLE ONLY public.coach_messages
     ADD CONSTRAINT coach_messages_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: coach_proposals coach_proposals_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT coach_proposals_pkey PRIMARY KEY (id);
 
 
 --
@@ -3277,6 +3333,34 @@ CREATE INDEX index_coach_messages_on_receipt_scan_id ON public.coach_messages US
 --
 
 CREATE INDEX index_coach_messages_on_user_id ON public.coach_messages USING btree (user_id);
+
+
+--
+-- Name: index_coach_proposals_on_coach_message_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_coach_proposals_on_coach_message_id ON public.coach_proposals USING btree (coach_message_id);
+
+
+--
+-- Name: index_coach_proposals_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_coach_proposals_on_household_id ON public.coach_proposals USING btree (household_id);
+
+
+--
+-- Name: index_coach_proposals_on_household_id_and_user_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_coach_proposals_on_household_id_and_user_id_and_status ON public.coach_proposals USING btree (household_id, user_id, status);
+
+
+--
+-- Name: index_coach_proposals_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_coach_proposals_on_user_id ON public.coach_proposals USING btree (user_id);
 
 
 --
@@ -5098,6 +5182,30 @@ ALTER TABLE ONLY public.coach_messages
 
 
 --
+-- Name: coach_proposals fk_rails_1ba2e53e02; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_1ba2e53e02 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coach_proposals fk_rails_53070611d7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_53070611d7 FOREIGN KEY (coach_message_id) REFERENCES public.coach_messages(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coach_proposals fk_rails_a4ff391de5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_a4ff391de5 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: active_storage_attachments fk_rails_c3b3935057; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5321,6 +5429,7 @@ SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
 ('20261214120000'),
+('20261214110000'),
 ('20261214100000'),
 ('20261214091000'),
 ('20261214090000'),

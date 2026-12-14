@@ -1,33 +1,51 @@
 module Coach
-  # Read-only tools (PRD §8.3). Each instance is bound to one household; ids and
-  # envelopes are always resolved through it.
+  # The coach's tools (PRD §8.3, §8.7). Each instance is bound to one
+  # household; ids and envelopes are always resolved through it.
+  #
+  #   read tools   query the household. In a chat (a Coach::Turn is given)
+  #                each result is kept server side under a ref the model can
+  #                point a UI block at.
+  #   show         asks for a UI block (Coach::Ui) built from one of those
+  #                results: the model picks the component, never the numbers.
+  #   propose_*    one per Coach::Proposals type: drafts a change into the
+  #                turn. Nothing is written; the person confirms the card.
+  #
+  # Background work (the weekly check-in) gets the read tools only.
   module Tools
     class Base < RubyLLM::Tool
       # visible_user_ids: nil shows every member's notes; a list (household
       # background AI, Legal 5.6 Q-7) leaves out notes by anyone else.
       # user: the person asking (nil for background work) when a tool is about
       # their own settings rather than the household's records.
-      def initialize(household, visible_user_ids: nil, user: nil)
+      # turn: the chat reply being built (nil outside a chat).
+      def initialize(household, visible_user_ids: nil, user: nil, turn: nil)
         @household = household
         @visible_user_ids = visible_user_ids
         @user = user
+        @turn = turn
         super()
       end
 
       def name = self.class.name.demodulize.underscore
 
+      # Keeps a successful result for UI blocks and tells the model its ref.
+      def call(...)
+        result = super
+        return result unless @turn && result.is_a?(Hash) && !result.key?(:error) && self.class.recorded?
+        result.merge(ref: @turn.record(name, result))
+      end
+
+      def self.recorded? = true
+
       private
-        def money(cents) = (cents.to_i / 100.0).round(2)
+        def money(cents) = Amount.new(cents)
 
         def note_for(entry)
           return if @visible_user_ids && !@visible_user_ids.include?(entry.created_by_id)
           entry.note&.truncate(80)
         end
 
-        def find_envelope(name)
-          @household.envelopes.active.where("LOWER(name) = ?", name.to_s.strip.downcase).first ||
-            @household.envelopes.active.where("name ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(name.to_s.strip)}%").first
-        end
+        def find_envelope(name) = Lookup.new(@household).envelope(name)
 
         def month_range(month)
           return @household.month_range if month.blank?
@@ -233,8 +251,72 @@ module Coach
       end
     end
 
+    # Asks for one UI block in the answer. Every value in it comes from the
+    # server: a ref to an earlier tool result, or an envelope's live record.
+    class Show < Base
+      description "Add a small visual block under your answer, built from a tool result you already have. " \
+        "Components: #{Coach::Ui.component_help}. Use at most #{Coach::Turn::MAX_BLOCKS}, only when they help. " \
+        "You choose the component and the source; the numbers always come from the tool result."
+      parameter :component, description: "One of: #{Coach::Ui.component_names.join(", ")}", required: true
+      parameter :source, description: "The ref of the tool result to show (e.g. r1). Not needed for envelope_card.", required: false
+      parameter :field, description: "figure only: the name of the number in that result to show (e.g. budget_remaining)", required: false
+      parameter :envelope, description: "envelope_card and progress: the envelope's name", required: false
+      parameter :title, description: "Optional short heading, words only (no numbers)", required: false
+
+      def self.recorded? = false
+
+      def execute(component:, source: nil, field: nil, envelope: nil, title: nil)
+        return { error: "Blocks only work in a chat." } unless @turn
+        block, error = Coach::Ui.build({ component: component, source: source, field: field, envelope: envelope, title: title },
+          turn: @turn, household: @household)
+        return { error: error } if error
+        if (full = @turn.add_block(block))
+          return { error: full }
+        end
+        { shown: block["type"] }
+      end
+    end
+
+    # Drafts one change of a Coach::Proposals type. Each type gets its own
+    # tool (propose_spend, propose_move, ...) built from its declaration.
+    class Propose < Base
+      class << self
+        attr_reader :type
+
+        def for_type(type)
+          Class.new(self) do
+            @type = type
+            description type.tool_description
+            type.tool_params.each { |param_name, options| parameter(param_name, **options) }
+          end
+        end
+
+        def recorded? = false
+      end
+
+      def name = self.class.type.tool_name
+
+      def execute(**args)
+        return { error: "Changes can only be drafted in a chat with the person." } unless @turn && @user
+        line = self.class.type.from_tool(args.symbolize_keys, household: @household, user: @user)
+        return { error: line } if line.is_a?(String)
+        return { error: line.errors.full_messages.to_sentence } if line.invalid?
+        if (problem = @turn.add_line(line))
+          return { error: problem }
+        end
+        { drafted: line.summary, status: "Not done yet. The person sees a card with this change and must tap Confirm. Tell them to check it." }
+      end
+    end
+
     ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders, MonthRecap ].freeze
 
-    def self.for(household, visible_user_ids: nil, user: nil) = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user) }
+    def self.proposal_tools = @proposal_tools ||= Coach::Proposals.types.map { Propose.for_type(it) }
+
+    def self.for(household, visible_user_ids: nil, user: nil, turn: nil)
+      tools = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user, turn: turn) }
+      return tools unless turn && user
+      tools + [ Show.new(household, user: user, turn: turn) ] +
+        proposal_tools.map { it.new(household, user: user, turn: turn) }
+    end
   end
 end

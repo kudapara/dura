@@ -24,7 +24,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get privacy_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Privacy Notice" }
-    assert_select ".legal-head p", "Version 1.3. Last updated #{LegalDocument.find("privacy").last_updated}."
+    assert_select ".legal-head p", "Version 1.4. Last updated #{LegalDocument.find("privacy").last_updated}."
     assert_select "h2#section-6-who-sees-your-information"
     assert_select "li strong", "Hetzner"
     assert_select "table", 2
@@ -88,6 +88,15 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "4.8 <strong>Keepers and members of a savings group.</strong>"
     assert_includes response.body, "Use what you see about other members only for the group&#39;s affairs, including in any tool you connect to Dura."
     assert_includes response.body, "including a family member or a savings group"
+  end
+
+  # Legal (2026-12-14): Privacy 1.4 says the coach can draft a change you confirm.
+  test "privacy notice 1.4 says the coach drafts a change you confirm" do
+    get privacy_path
+    assert_includes response.body, "What changed in version 1.4:"
+    assert_includes response.body, "It never changes your records on its own"
+    assert_includes response.body, "nothing changes until you check the card and tap Confirm"
+    assert_not_includes response.body, "Nothing it says changes your records."
   end
 
   # Legal D2 (2026-12-11): Privacy 1.3 covers bills, reminders, push and the calendar link.

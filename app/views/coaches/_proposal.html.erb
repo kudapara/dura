@@ -1,0 +1,46 @@
+<%# A card of changes the coach drafted (CoachProposal). Nothing has happened
+    until the asker taps Confirm. Rendered from a broadcast too, so it reads
+    the household from the proposal, never Current. %>
+<% state = proposal.expired? ? "expired" : proposal.status %>
+<div class="coach-card proposal <%= state %>" id="<%= dom_id(proposal) %>">
+  <% badge = { "pending" => [ "ok-needed", "Needs your OK" ], "confirmed" => [ "on", "Done" ], "dismissed" => [ "off", "Not now" ],
+               "expired" => [ "off", "Expired" ], "failed" => [ "warn", "Didn't go through" ] }[state] %>
+  <p class="card-head"><span class="pill <%= badge[0] %>"><%= icon("check-circle") if state == "confirmed" %><%= badge[1] %></span></p>
+  <% if state == "confirmed" %>
+    <ul class="changes done">
+      <% Array(proposal.results).each do |result| %>
+        <li>
+          <span><%= result["text"] %></span>
+          <% entry = result["entry_id"] && proposal.household.entries.find_by(id: result["entry_id"]) %>
+          <% if entry&.reversible? %>
+            <%= button_to "Undo", reverse_entry_path(entry), class: "btn small", form: { data: { turbo: false }, class: "undo" } %>
+          <% elsif entry&.voided? %>
+            <span class="small muted">Undone</span>
+          <% elsif result["path"] %>
+            <%= link_to "Open", result["path"], class: "btn small", data: { turbo_frame: "_top" } %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <ul class="changes">
+      <% proposal.changes.each do |change| %>
+        <% summary, detail = change.card_text %>
+        <li><span><%= summary %></span><% if detail && state == "pending" %><span class="small"><%= detail %></span><% end %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if state == "pending" %>
+    <div class="row acts">
+      <%= button_to "Confirm", confirm_coach_proposal_path(proposal), class: "btn pri", form: { class: "grow" },
+            data: { action: "sound#play", sound_name_param: "coin" } %>
+      <%= button_to "Not now", dismiss_coach_proposal_path(proposal), class: "btn" %>
+    </div>
+    <p class="small muted">Nothing changes until you confirm. This card expires <%= proposal.expires_at.in_time_zone(proposal.household.zone).to_date == proposal.household.today ? "today at" : "tomorrow at" %> <%= l(proposal.expires_at.in_time_zone(proposal.household.zone), format: "%H:%M") %>.</p>
+  <% elsif state == "failed" %>
+    <p class="note warn"><%= proposal.error %></p>
+    <p class="small muted">Nothing on this card was changed. Ask the coach again, or do it from the envelope.</p>
+  <% elsif state == "expired" %>
+    <p class="small muted">Nothing was changed. Ask again if you still want it.</p>
+  <% end %>
+</div>

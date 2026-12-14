@@ -1,8 +1,10 @@
 # Dura Privacy Notice
 
-Version 1.3. Last updated {D Month 2026}.
+Version 1.4. Last updated {D Month 2026}.
 
 Dura is run by **Kudapara Pty Ltd**, a company registered in South Africa (registration number 2021/1861529/07), 21 Aquila Roos Street, Sandton, Johannesburg, 2191, South Africa ("we", "us"). We decide how your information in Dura is used. Contact our privacy lead at privacy@muchiround.com, or write to the address above. This notice explains what Dura collects, why, who sees it, and your rights.
+
+**What changed in version 1.4:** the coach can now draft a change for you to confirm, so section 5 says so. Nothing else changed. Version 1.3 added bills with due dates, bill reminders by email and on your phone, a private calendar link, expected income, savings goals with a date, and the month and year recap. Version 1.2 added savings groups (mukando). Version 1.1 added loans from your household piggy.
 
 **What changed in version 1.3:** we added bills with due dates, bill reminders by email and on your phone, a private calendar link, expected income, savings goals with a date, and the month and year recap (sections 1, 2, 4, 6, 7, 8 and 10). Nothing else changed. Version 1.2 added savings groups (mukando). Version 1.1 added loans from your household piggy.
 
@@ -66,11 +68,11 @@ These features are optional, and you can turn AI on or off for yourself at any t
 - **Your private pocket** uses AI only if you have turned it on yourself.
 - **Settings shows each household's AI status:** whether AI is on, and the first names of the members who turned it on. It also shows whether you have turned it on yourself. If you do not want your household records read by AI and a member has turned it on, you can ask them to turn it off, leave the household, or write to privacy@muchiround.com to object (section 10).
 
-- **The coach** (your questions and the weekly check-in) receives your household's name, members' first names, envelopes, balances, budgets and goals, who owes what between envelopes, the last 60 days of entries (including who recorded each one and the first 80 characters of any note) and recent cash-count differences. Money paid out on a loan from the piggy, and repayments, are entries, so they are included in the same way. The coach for a household never receives anything from a member's private pocket. **It does not receive email addresses or account IDs.** It can only read, and it cannot change your records.
+- **The coach** (your questions and the weekly check-in) receives your household's name, members' first names, envelopes, balances, budgets and goals, who owes what between envelopes, the last 60 days of entries (including who recorded each one and the first 80 characters of any note) and recent cash-count differences. Money paid out on a loan from the piggy, and repayments, are entries, so they are included in the same way. The coach for a household never receives anything from a member's private pocket. **It does not receive email addresses or account IDs.** It never changes your records on its own: it can draft a change you ask for (such as a spend, a bill, a budget or a reminder), and nothing changes until you check the card and tap Confirm.
 - **Receipt reading** receives the receipt image or email, your envelope names and budgets, and the envelopes your household chose for similar items before.
 - We send these to **OpenRouter**, which passes each request to a company that runs the AI model we use. At present that is a **DeepSeek** model for the coach and weekly check-in, and a **Google** (Gemini) model for receipt reading. The company that runs the model may be the model's maker or another hosting company that OpenRouter chooses. We use OpenRouter's setting that routes only to model providers that do not use your requests to train their models. Some providers may keep a request for a limited time to detect abuse or meet legal duties, and then delete it. **Do not write passwords, PINs, card or account numbers or ID numbers in notes or coach questions.** Dura does not need them.
 - **Savings groups never use Dura's AI.** Dura sends nothing from a group's book to the coach, the weekly check-in, receipt reading or any AI company, whatever anyone's AI setting. A member can still read the group's book with an AI tool of her own (section 6A).
-- **The coach does not make decisions about you.** Nothing it says changes your records. Receipt lines are recorded only when a person confirms them.
+- **The coach does not make decisions about you.** Nothing it says changes your records by itself: a drafted change happens only when you tap Confirm. Receipt lines are recorded only when a person confirms them.
 
 ## 6. Who sees your information
 

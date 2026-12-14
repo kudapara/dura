@@ -1,0 +1,12 @@
+<% max = [ block["rows"].map { [ it["cents"], it["of_cents"].to_i ].max }.max.to_i, 1 ].max %>
+<div class="ui-block ui-bars">
+  <p class="ui-title"><%= block["title"] %></p>
+  <% block["rows"].each do |row| %>
+    <% over = row["of_cents"] && row["cents"] > row["of_cents"] %>
+    <div class="ui-bar<%= " over" if over %>">
+      <span class="lbl"><%= row["label"] %></span>
+      <progress max="<%= row["of_cents"]&.positive? ? row["of_cents"] : max %>" value="<%= row["cents"] %>"></progress>
+      <span class="amt"><%= household.format_money(row["cents"]) %><% if row["of_cents"] %><span class="of"> / <%= household.format_money(row["of_cents"]) %></span><% end %></span>
+    </div>
+  <% end %>
+</div>

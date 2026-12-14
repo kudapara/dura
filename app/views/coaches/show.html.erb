@@ -3,7 +3,7 @@
 <div class="wrap page" data-controller="coach">
   <%= back_link "Back to the table", root_path %>
   <h1><%= icon "sparkle" %>Money coach</h1>
-  <p class="hint">Reads only this household's envelopes and activity. Tap the paperclip to send a receipt.</p>
+  <p class="hint">Reads only this household's envelopes and activity. It can draft a spend, a move, a bill, a goal or a budget, and nothing changes until you confirm. Tap the paperclip to send a receipt.</p>
   <p class="ai-line <%= household_ai_on?(Current.household) ? "on" : "off" %>" id="coach-ai-status"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
   <% unless @configured %>
     <p class="note warn"><%= Coach::UNCONFIGURED_MESSAGE %></p>

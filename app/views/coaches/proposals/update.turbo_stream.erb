@@ -1,0 +1,4 @@
+<%= turbo_stream.replace dom_id(@proposal), partial: "coaches/proposal", locals: { proposal: @proposal } %>
+<% if @effects %>
+  <%= turbo_stream_action_tag "effects", "data-effects": @effects.to_json %>
+<% end %>

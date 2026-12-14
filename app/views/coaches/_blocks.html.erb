@@ -1,0 +1,11 @@
+<%# Rich answer blocks (Coach::Ui). Only whitelisted components with a valid
+    shape render; anything else falls back to its plain text, or nothing. %>
+<div class="ui-blocks">
+  <% Array(message.blocks).each do |block| %>
+    <% if (component = Coach::Ui.component_for(block)) %>
+      <%= render "coaches/blocks/#{component.type}", block: block, household: message.household %>
+    <% elsif (text = Coach::Ui.fallback_text(block)) %>
+      <p class="ui-fallback"><%= text %></p>
+    <% end %>
+  <% end %>
+</div>
