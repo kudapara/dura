@@ -11,11 +11,12 @@ class Money
     nil
   end
 
-  # 1250 => "$12.50", 1200 => "$12", -500 => "-$5" (matches the prototype).
+  # 1250 => "$12.50", 1200 => "$12", -500 => "-$5", 123456700 => "$1,234,567".
   def self.format(cents, symbol: "$")
     cents = cents.to_i
     abs = cents.abs
-    body = (abs % 100).zero? ? (abs / 100).to_s : Kernel.format("%d.%02d", abs / 100, abs % 100)
+    whole = (abs / 100).to_s.gsub(/\B(?=(\d{3})+(?!\d))/, ",")
+    body = (abs % 100).zero? ? whole : Kernel.format("%s.%02d", whole, abs % 100)
     "#{"-" if cents.negative?}#{symbol}#{body}"
   end
 

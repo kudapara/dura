@@ -27,6 +27,13 @@ class MoneyTest < ActiveSupport::TestCase
     assert_equal "R0", Money.format(0, symbol: "R")
   end
 
+  test "groups thousands, and the display string parses back" do
+    assert_equal "$1,250", Money.format(125_000)
+    assert_equal "-$1,000.99", Money.format(-100_099)
+    assert_equal "$1,234,567", Money.format(123_456_700)
+    assert_equal 123_456_700, Money.parse(Money.format(123_456_700))
+  end
+
   test "round-trips through form input" do
     [ 0, 5, 1250, 1200, 99_999 ].each do |cents|
       assert_equal cents, Money.parse(Money.to_input(cents)) || 0

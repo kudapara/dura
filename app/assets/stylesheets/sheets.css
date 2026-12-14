@@ -74,7 +74,7 @@ main{display:block}
   .dock{top:auto;bottom:var(--s-4);left:50%;right:auto;transform:translateX(-50%);width:auto;padding:var(--s-1);
     border:0;border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--e-2)}
   .dock .in{gap:2px}
-  .dock a{flex-direction:row;gap:var(--s-2);padding:0 var(--s-4);font:500 13px/1 var(--font)}
+  .dock a{flex-direction:row;gap:var(--s-2);padding:0 var(--s-4);font:500 13px/1 var(--font);white-space:nowrap}
   .dock a .ico{font-size:16px}
 }
 
