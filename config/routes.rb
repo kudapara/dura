@@ -357,6 +357,7 @@ Rails.application.routes.draw do
         resources :spends, only: :create
         resources :cash_ins, only: :create
         resources :moves, only: :create
+        resources :exchanges, only: :create
         resources :settlements, only: :create
         resources :cash_counts, only: :create
         resources :allowances, only: :create

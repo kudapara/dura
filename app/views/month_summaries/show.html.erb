@@ -15,9 +15,9 @@
           <% spent = @snapshot.spent_cents(e) %>
           <tr>
             <td><%= e.label %></td>
-            <td><%= e.budget? ? money(e.monthly_budget_cents) : "–" %></td>
-            <td class="<%= "over" if e.budget? && spent > e.monthly_budget_cents %>"><%= money(spent) %></td>
-            <td><%= e.budget? ? money(e.monthly_budget_cents - spent) : "–" %></td>
+            <td><%= e.budget? ? e.format_money(e.monthly_budget_cents) : "–" %></td>
+            <td class="<%= "over" if e.budget? && spent > e.monthly_budget_cents %>"><%= e.format_money(spent) %></td>
+            <td><%= e.budget? ? e.format_money(e.monthly_budget_cents - spent) : "–" %></td>
           </tr>
         <% end %>
       </tbody>
@@ -37,6 +37,20 @@
       <p class="small"><%= link_to "Add the income you expect", expected_incomes_path %> and this figure tells you what is left after the bills.</p>
     <% end %>
   </div>
+  <% if @snapshot.multi_currency? %>
+    <%# R20: the month per currency, then a labelled ≈ line; never a bare sum. %>
+    <div class="card">
+      <h2 class="sec">By currency</h2>
+      <% spent = @snapshot.spent_by_currency %>
+      <% @snapshot.currency_codes.each do |code| %>
+        <div class="kv"><span><%= Current.household.currency_for(code).name %>: spent</span><b><%= Current.household.format_money(spent[code].to_i, code) %></b></div>
+        <% if (cost = @snapshot.exchange_cost_by_currency[code].to_i).positive? %>
+          <div class="kv"><span><%= Current.household.currency_for(code).name %>: exchange cost</span><b><%= Current.household.format_money(cost, code) %></b></div>
+        <% end %>
+      <% end %>
+      <% if (approx = @snapshot.approx_home(spent)) %><p class="note approx">Spent <%= approx.text %></p><% end %>
+    </div>
+  <% end %>
   <div class="card">
     <div class="kv"><span>Cashed in (electronic)</span><b><%= money(@snapshot.electronic_cents) %></b></div>
     <div class="kv"><span>Exchange cost</span><b><%= money(@snapshot.exchange_cost_cents) %><% if @snapshot.electronic_cents.positive? %> (<%= number_to_percentage(@snapshot.exchange_cost_cents * 100.0 / @snapshot.electronic_cents, precision: 1) %>)<% end %></b></div>
