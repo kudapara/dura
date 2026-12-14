@@ -184,6 +184,78 @@ and in `--text-2`.
   960 px: a 232 px left rail (wordmark, navigation, household switcher), a
   content area up to 1120 px on a 12-column grid, and forms that open as a
   right-hand drawer or centred dialog (max 480 px), never a bottom sheet.
+  Ordinary pages are 760 px wide; a page that is the full-page version of a
+  sheet (an entry, the savings pot) is 560 px; the table and the styleguide use
+  the full 1120 px.
+
+## Navigation
+
+One list of destinations (`NavigationHelper`) drawn three ways, so the tab
+bar, the rail and the hubs can never disagree:
+
+| Section | Holds | Phone | Desktop |
+|---|---|---|---|
+| Table | envelopes, the savings pot card, IOUs, Arrange | tab | rail |
+| Plan | Bills, Expected income, Shopping lists, Paying off debt, Coach | tab, opens the Plan hub | rail group |
+| Spend | the daily act | the raised centre tab, opens the spend sheet | "Record spend" under the switcher, key `S` |
+| Money | Activity, Month summary, Stamps, Savings pot, Loans, Funding sources, Count everything, Scan a receipt, Mukando | tab, opens the Money hub | rail group (Stamps, Count and Scan stay on the hub) |
+| You | Settings, Appearance, Stamps, Help, sign out | tab, opens the account menu | the person at the foot of the rail |
+
+- Every feature is at most two taps from the table: a tab, then a hub row.
+- Every page below the top level has one back link, to its parent in this
+  model (`back_link`, `nav_parent`), never "Back to the table".
+- Forms that belong to one moment (spend, cash in, move, count, square up,
+  pay a bill) open in the sheet and keep the page underneath. Turbo frame
+  navigation inside the sheet never starts a page view transition.
+
+## The table's three styles
+
+Each person picks how their envelopes sit, per household (Arrange):
+
+- **Grid**: cards side by side, the default and the picture in
+  `direction.png`.
+- **List**: one row per envelope, name, balance and a thin meter.
+- **Groups**: envelopes in the household's named sections (shared by
+  everyone at the table), each with its total.
+
+The order and the groups are the household's; the style is the person's.
+
+## Components
+
+One pattern per job; the styleguide (`/styleguide`, "Patterns") shows each.
+
+- **Page header.** Index pages: plain `h1`, no icon, one hint line, at most
+  one primary action on the right (`.page-head`). One thing (a bill, debt,
+  loan, list, receipt, expected income): icon tile, title, hint and a single
+  `details.more-menu` for the rest (`.detail-head`). Popover menus are only
+  for the account and household switchers.
+- **Link rows.** Anything that goes somewhere: icon, name, one line of
+  context, the figure that matters and a chevron (`.hub-list` / `.hub-row`).
+- **Notice rows.** On the table, everything that wants a look (a bill due,
+  a receipt to check, an IOU, the tour, a policy change, the install prompt)
+  is a row in one card (`.nrow`), in the side column from 1200 px, never a
+  card per notice.
+- **Money input.** `money_input`: the currency symbol inside the field,
+  tabular figures, decimal keyboard, two decimals when prefilled (1.20, not
+  1.2), sizes `sm`, default and `hero`. No `.affix` wrappers for money.
+- **Field errors.** One `.field-err` under the field, an icon drawn by CSS,
+  hidden when empty; the refused field shakes once (`refuse()`), reduced to a
+  colour change under reduced motion.
+- **Range.** `.range-row`: label and help on the left, the slider on the
+  right (Appearance > Volume, the debt plan's extra).
+- **Empty states.** Icon, a heading that names what is missing, one hint,
+  then the page's own primary button. One per page.
+- **Confirm dialog.** Every `data-turbo-confirm` opens Dura's dialog, not the
+  browser's: the question as the title, the consequence as the hint, Cancel
+  focused, the confirming button red for delete, archive, revoke, remove,
+  leave, close, discard, sign out and forgive. Centred from 960 px, a bottom
+  sheet on a phone.
+- **Toasts.** The result of a sheet, at most three, newest at the bottom, at
+  most one action (Undo goes through the toast's action, never a separate
+  bar). A toast that arrives while a sheet is open shows inside it so it stays
+  tappable: above the sheet on a phone, at the drawer's foot on desktop.
+- **Money in text.** Always cents (`$45.00`) and a true minus (U+2212) via
+  `Money.format` / `money`; key/value figures never wrap.
 
 ## Motion
 
@@ -225,9 +297,17 @@ agree. Peak level is low; most cues are under 200 ms.
 | `goal` | a goal or milestone is reached | a five-note run and a held chord, under 1 s |
 | `nope` | an action is refused | one dull low note |
 
-The per-user `sound_enabled` setting silences everything, read live. Haptics
-(`navigator.vibrate`) follow it: 8 ms for `tap`, `[10, 40, 10]` for success,
-`24` for `nope`.
+Sound is **off by default** (`User#sound_enabled` defaults to false for new
+people) and turned on in Settings > Appearance, which also has a per-device
+volume slider (stored in `localStorage`, 0 to 1). The setting silences
+everything, read live. Haptics (`navigator.vibrate`) follow it: 8 ms for
+`tap`, `[10, 40, 10]` for success, `24` for `nope`.
+
+Exactly one cue per action. The effect script a controller returns names the
+cue (`["fly", delay, from, to, cue]` or `["sfx", delay, name]`); `lib/sound`
+drops a repeat of the same cue within 40 ms, so a broadcast and the response
+to the same request never double it. A refused form plays `nope` once, through
+`refuse()`. There is no confetti and no emoji in any message.
 
 ## Voice
 
