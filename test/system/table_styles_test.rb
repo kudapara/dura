@@ -22,15 +22,15 @@ class TableStylesSystemTest < ApplicationSystemTestCase
     # The rebrand dropped the tilt: every style draws straight cards.
     assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "cards are never tilted"
 
-    visit settings_path
+    visit settings_section_path("appearance")
     within "#table-style" do
       find("label.style-opt", text: "Neat").click
       assert_selector "[role=status]", text: "Saved. Your table is Neat."
     end
-    assert_current_path settings_path
+    assert_current_path settings_section_path("appearance")
     assert_equal "neat", @kuda.reload.table_style
 
-    click_on "Back to the table"
+    visit root_path
     assert_selector "section.tbl[data-table-style=neat]"
     assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "neat cards must be straight"
     assert_envelope "Groceries", "$50"

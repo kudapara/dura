@@ -25,8 +25,7 @@ class DebtPlanTest < ApplicationSystemTestCase
 
   test "add two debts, move the slider, see the date change" do
     sign_in_through_ui @rudo
-    visit settings_path
-    click_on "Paying off debt"
+    visit debt_plan_path
     assert_selector "#debt-free-by", text: "No debts in the plan yet"
 
     add_debt "Visa", "1000", "24", "50"

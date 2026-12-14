@@ -24,7 +24,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
 
   test "Private in settings opens (and on first visit creates) the pocket" do
     sign_in_with_household(@kuda, @household)
-    get settings_path
+    get settings_section_path("household")
     assert_select "a#open-pocket[href=?]", pocket_path
 
     get pocket_path
@@ -53,12 +53,13 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
   test "settings inside the pocket: no members, joining or sample data, and it can be deleted" do
     sign_in_with_household(@kuda, @household)
     get pocket_path
-    get settings_path
-    assert_select "h2", text: "Private pocket"
+    get settings_section_path("household")
+    assert_select "h1", text: "Private pocket"
     assert_select "a[href=?]", memberships_path, false
     assert_select "a[href=?]", new_join_path, false
     assert_select "a#open-pocket", false
-    assert_select "h2.danger-title", text: "Delete private pocket"
+    get settings_section_path("danger")
+    assert_select "#delete-household h2", text: "Delete your private pocket"
 
     pocket_id = pocket.id
     delete household_path(pocket_id), params: { confirm_name: "Private" }

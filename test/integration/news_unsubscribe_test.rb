@@ -80,17 +80,15 @@ class NewsUnsubscribeTest < ActionDispatch::IntegrationTest
 
   test "settings shows the toggle and switches it off and on, in a household and in a pocket" do
     sign_in_with_household(@kuda, @household)
-    get settings_path
-    assert_select "#dura-news", /On\./
-    assert_select "#dura-news-toggle", "Turn off Dura news"
+    get settings_section_path("notifications")
+    assert_select "form#dura-news input#dura-news-input[role=switch][checked]"
 
-    patch news_subscription_path, params: { subscribed: false }
-    assert_redirected_to settings_path(anchor: "dura-news")
+    patch news_subscription_path, params: { subscribed: "0" }
+    assert_redirected_to settings_section_path("notifications", anchor: "dura-news")
     assert_not @kuda.reload.news_subscribed?
     assert @kuda.digest_subscribed?
     follow_redirect!
-    assert_select "#dura-news", /Off\./
-    assert_select "#dura-news-toggle", "Turn on Dura news"
+    assert_select "form#dura-news input#dura-news-input[role=switch]:not([checked])"
 
     get pocket_path
     patch news_subscription_path, params: { subscribed: true }

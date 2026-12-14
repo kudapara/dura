@@ -27,7 +27,7 @@ class TableStylesTest < ActionDispatch::IntegrationTest
   test "the style persists per user and two members of one household see different styles" do
     sign_in_with_household(@kuda, @household)
     patch table_style_path, params: { table_style: "list" }
-    assert_redirected_to settings_path(anchor: "table-style")
+    assert_redirected_to settings_section_path("appearance", anchor: "table-style")
     assert_equal "list", @kuda.reload.table_style
     assert_equal "list", table_style_on_table
     sign_out
@@ -68,7 +68,7 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_match "Pick one of the table styles.", response.body
     patch table_style_path, params: { table_style: "wonky" }
-    assert_redirected_to settings_path(anchor: "table-style")
+    assert_redirected_to settings_section_path("appearance", anchor: "table-style")
     assert_equal "scattered", @kuda.reload.table_style
   end
 
@@ -77,7 +77,7 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     get settings_path
     assert_select "#table-style input[type=radio]", 4
     assert_select "#appearance h2", /Just for you/
-    assert_select "#appearance #table-style h3", "Table style"
+    assert_select "#appearance #table-style h2", "Table style"
     # The Groups preview draws two sections (header + two envelopes, twice).
     assert_select "#table-style .tsp-groups i", 6
     assert_select "#table-style .tsp-neat i", 4

@@ -15,7 +15,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       assert_equal "Visa sign-in isn't switched on yet.", flash[:alert]
 
       sign_in_as owner_of(create_household)
-      get settings_path
+      get account_path
       assert_select "#visa-link", 0
     end
   end
@@ -365,7 +365,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     sign_in_as user
 
     with_visa do
-      get settings_path
+      get account_path
       assert_select "#visa-link"
 
       assert_no_enqueued_emails do
@@ -382,7 +382,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
         assert_enqueued_email_with VisaMailer, :linked, args: [ user ] do
           post visa_confirm_path
         end
-        assert_redirected_to settings_path
+        assert_redirected_to account_path
         user.reload
         assert_equal "sub-from-settings", user.visa_sub
         assert_equal Time.current, user.visa_linked_at
@@ -404,7 +404,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       visa_round_trip({ sub: "sub-from-settings" }, start: visa_link_path)
       assert_redirected_to visa_confirm_path
       delete visa_confirm_path
-      assert_redirected_to settings_path
+      assert_redirected_to account_path
       assert_nil user.reload.visa_sub
       assert_equal user, signed_in_user
     end
@@ -451,7 +451,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
     with_visa do
       visa_round_trip({ sub: "sub-taken" }, start: visa_link_path)
-      assert_redirected_to settings_path
+      assert_redirected_to account_path
       assert_equal "That Visa is already linked to another Dura account.", flash[:alert]
       assert_nil user.reload.visa_sub
     end
@@ -508,7 +508,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       visa_round_trip({ sub: "sub-moving" }, start: visa_link_path)
       assert_redirected_to visa_confirm_path
       post visa_confirm_path
-      assert_redirected_to settings_path
+      assert_redirected_to account_path
       assert_equal "sub-moving", other.reload.visa_sub
     end
   end

@@ -339,8 +339,6 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#mukando-entry[href=?]", mukando_root_path
     assert_select "#mukando-notice", text: /1 entry waits for you to confirm\.\s*Sisters circle/
-    get settings_path
-    assert_select "#settings-mukando[href=?]", mukando_root_path
     get mukando_root_path
     assert_select ".mk-group-link", text: /Sisters circle\s*Chipo keeps the book/
     assert_footer

@@ -36,8 +36,6 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
     assert_select ".debt-note", /estimates from the figures you entered.*Nothing here moves money/
     assert_select "form.debt-controls", 0
 
-    get settings_path
-    assert_select "a#settings-debt-plan[href=?]", debt_plan_path
     get loans_path
     assert_select "a#loans-debt-plan[href=?]", debt_plan_path
   end

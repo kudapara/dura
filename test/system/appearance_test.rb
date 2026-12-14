@@ -13,6 +13,7 @@ class AppearanceSystemTest < ApplicationSystemTestCase
   test "picking an accent, a theme and reduced motion applies at once and is saved" do
     sign_in_through_ui @kuda
     visit settings_path
+    click_on "Appearance"
     within "#appearance" do
       find("label.theme-opt", text: "Msasa").click
       assert_equal "msasa", html_data("accent")

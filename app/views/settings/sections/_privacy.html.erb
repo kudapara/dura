@@ -5,7 +5,7 @@
   <p class="ai-line <%= ai_on ? "on" : "off" %>" id="household-ai"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
   <p class="note" id="your-ai">Your AI: <b><%= Current.user.ai_consent? ? "on" : "off" %></b>. <%= Current.user.ai_consent? ? "You can use the coach and read receipts you upload." : "The coach and receipt reading are off for you." %></p>
 </section>
-<ul class="set-list" role="list">
+<ul class="set-list" role="list" id="legal-links">
   <li>
     <%= link_to agreement_path, class: "set-row", id: "open-agreement" do %>
       <span class="set-ic" aria-hidden="true"><%= icon "seal-check" %></span>
@@ -26,7 +26,6 @@
     <% end %>
   </li>
 </ul>
-<p class="sr-only" id="legal-links"><%= link_to "Terms of Use", terms_path %> · <%= link_to "Privacy Notice", privacy_path %></p>
 <section class="card set-card" id="export" aria-labelledby="export-title">
   <h2 id="export-title">Your data</h2>
   <p class="note">Everything in <%= Current.household.name %>: envelopes, entries, bills and plans. A spreadsheet, or JSON for another app.</p>

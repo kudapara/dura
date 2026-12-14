@@ -65,15 +65,21 @@ class WeeklyDigestUnsubscribeTest < ActionDispatch::IntegrationTest
 
   test "settings shows the toggle and switches it off and on, in a household and in a pocket" do
     sign_in_with_household(@kuda, @household)
-    get settings_path
-    assert_select "#weekly-email", /On\./
-    assert_select "#weekly-email-toggle", "Turn off weekly email"
+    get settings_section_path("notifications")
+    assert_select "form#weekly-email input#weekly-email-input[role=switch][checked]"
 
-    patch digest_subscription_path, params: { subscribed: false }
-    assert_redirected_to settings_path(anchor: "weekly-email")
+    patch digest_subscription_path, params: { subscribed: "0" }
+    assert_redirected_to settings_section_path("notifications", anchor: "weekly-email")
     assert_not @kuda.reload.digest_subscribed?
     follow_redirect!
-    assert_select "#weekly-email-toggle", "Turn on weekly email"
+    assert_select "form#weekly-email input#weekly-email-input[role=switch]:not([checked])"
+
+    # The switch saves in place: a Turbo Stream answer updates its status line.
+    patch digest_subscription_path, params: { subscribed: "1" }, as: :turbo_stream
+    assert_response :success
+    assert_match(/weekly-email-status/, response.body)
+    assert_match(/Weekly email is on/, response.body)
+    assert @kuda.reload.digest_subscribed?
 
     get pocket_path
     patch digest_subscription_path, params: { subscribed: true }

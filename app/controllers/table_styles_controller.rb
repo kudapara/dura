@@ -10,7 +10,7 @@ class TableStylesController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: turbo_stream.replace("table-style", partial: "settings/table_style",
-          locals: { user: Current.user.reload, status: saved ? :saved : :invalid }),
+          locals: { user: Current.user.reload, status: saved ? :saved : :invalid, heading: params[:heading] == "h2" ? :h2 : nil }),
           status: saved ? :ok : :unprocessable_entity
       end
       format.html do
