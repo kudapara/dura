@@ -111,7 +111,7 @@
 .pigslot:hover{box-shadow:var(--e-2);text-decoration:none}
 .pigslot:active{transform:scale(var(--press-scale))}
 .pig-ico{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:var(--r-md);
-  background:color-mix(in oklch, var(--c) 14%, var(--surface));color:var(--c);font-size:20px}
+  background:color-mix(in oklab, var(--c) 14%, var(--surface));color:var(--c);font-size:20px}
 .pigtext{flex:1;min-width:0;display:flex;flex-direction:column}
 .pig-top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3)}
 .pig-top h3{font:var(--t-h3);letter-spacing:var(--tr-h3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

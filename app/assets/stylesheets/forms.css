@@ -30,7 +30,7 @@ label.f:first-child,form > label.f:first-of-type{margin-top:var(--s-2)}
 .inp:disabled,.inp[readonly]{background:var(--surface-2);color:var(--text-2);border-color:var(--line);box-shadow:none}
 .inp:disabled{cursor:not-allowed}
 .inp[aria-invalid="true"],.field_with_errors .inp{border-color:var(--neg)}
-.inp[aria-invalid="true"]:focus{box-shadow:0 0 0 4px color-mix(in oklch, var(--neg) 20%, transparent)}
+.inp[aria-invalid="true"]:focus{box-shadow:0 0 0 4px color-mix(in oklab, var(--neg) 20%, transparent)}
 textarea.inp{min-height:88px;resize:vertical;line-height:1.5}
 .field_with_errors{display:contents}
 
@@ -125,10 +125,12 @@ label.tick:has(input:checked){background:var(--accent-soft);box-shadow:0 0 0 1px
 .auth{width:min(100% - 2 * var(--gutter), 400px);margin:clamp(24px, 8vh, 72px) auto var(--s-8);padding:0}
 .auth > .brand,.auth .brand{display:block;color:var(--text);margin:0 0 var(--s-6)}
 .auth .brand svg{display:block;width:84px;height:auto}
-.auth h1{font:var(--t-h1);letter-spacing:var(--tr-h1)}
+.auth h1{margin:0 0 var(--s-2);font:var(--t-h1);letter-spacing:var(--tr-h1);text-wrap:balance}
 .auth > .hint,.auth > h1 + .hint{margin:var(--s-1) 0 var(--s-5);font:var(--t-body);color:var(--text-2)}
 .auth form{margin-top:var(--s-2)}
-.auth .panel-card,.auth > form{padding:var(--s-5);background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--e-2)}
+.auth .panel-card,.auth > form:not(.consent-decline){padding:var(--s-5);background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--e-2)}
+.auth > form.consent-decline{margin-top:var(--s-3)}
+.auth > form.consent-decline .btn.full:last-child{margin-top:0}
 .auth > form .btn.full:last-child{margin-top:var(--s-5)}
 .auth details.card{margin-top:var(--s-3)}
 .auth .or{display:flex;align-items:center;gap:var(--s-3);margin:var(--s-4) 0;color:var(--text-2);font:var(--t-xs)}

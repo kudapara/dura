@@ -72,25 +72,25 @@
     --neg:  light-dark(#C0362C, #FF8577);
     --warn: light-dark(#9A5B00, #F2B25C);
     --info: light-dark(#1F5FBF, #7FB2FF);
-    --pos-soft:  color-mix(in oklch, var(--pos) 12%, var(--surface));
-    --neg-soft:  color-mix(in oklch, var(--neg) 12%, var(--surface));
-    --warn-soft: color-mix(in oklch, var(--warn) 12%, var(--surface));
-    --info-soft: color-mix(in oklch, var(--info) 12%, var(--surface));
+    --pos-soft:  color-mix(in oklab, var(--pos) 12%, var(--surface));
+    --neg-soft:  color-mix(in oklab, var(--neg) 12%, var(--surface));
+    --warn-soft: color-mix(in oklab, var(--warn) 12%, var(--surface));
+    --info-soft: color-mix(in oklab, var(--info) 12%, var(--surface));
     --on-status: light-dark(#FFFFFF, #0B1B2B);    /* text on a solid status fill */
 
     /* ---------- accent (set by [data-accent] below; jacaranda is the default) ---------- */
     --accent:      light-dark(#5B4FE9, #6E62E6);
     --on-accent:   #FFFFFF;
     --accent-text: light-dark(#5B4FE9, #867EFF);
-    --accent-soft: color-mix(in oklch, var(--accent) 10%, var(--surface));
-    --accent-hover: color-mix(in oklch, var(--accent) 90%, var(--text));
-    --accent-line: color-mix(in oklch, var(--accent) 45%, var(--surface));
+    --accent-soft: color-mix(in oklab, var(--accent) 10%, var(--surface));
+    --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--text));
+    --accent-line: color-mix(in oklab, var(--accent) 45%, var(--surface));
     --focus: var(--accent);
     /* each theme's own accent, for the Settings swatches */
     --swatch-jacaranda: light-dark(#5B4FE9, #6E62E6); --swatch-kariba: light-dark(#1466D6, #2E75CF);
     --swatch-baobab: light-dark(#0B7D5C, #2FB98A);   --swatch-msasa: light-dark(#C0471B, #EE7A4E);
     --swatch-flamelily: light-dark(#CF2B50, #CF3F61); --swatch-maize: light-dark(#9C6200, #F2B632);
-    --focus-halo: color-mix(in oklch, var(--accent) 22%, transparent);
+    --focus-halo: color-mix(in oklab, var(--accent) 22%, transparent);
 
     /* ---------- envelope colours: identification only (dot, bar, chart series) ---------- */
     --env-amber: light-dark(#C7880A, #D9992B);
@@ -188,9 +188,9 @@
   }
   :root[data-accent="ink"]{
     --accent:var(--text); --on-accent:var(--bg); --accent-text:var(--text);
-    --accent-soft:color-mix(in oklch, var(--text) 7%, var(--surface));
-    --accent-hover:color-mix(in oklch, var(--text) 86%, var(--bg));
-    --accent-line:color-mix(in oklch, var(--text) 35%, var(--surface));
+    --accent-soft:color-mix(in oklab, var(--text) 7%, var(--surface));
+    --accent-hover:color-mix(in oklab, var(--text) 86%, var(--bg));
+    --accent-line:color-mix(in oklab, var(--text) 35%, var(--surface));
   }
 
   /* ---------- reduced motion: movement collapses to a short fade ---------- */

@@ -36,6 +36,6 @@
       <%= consent_hint "Tick the first box above to continue." %>
     <% end %>
     <%= button_to @text[:core][:decline], session_path, method: :delete, class: "btn full ghost", id: "consent-decline",
-          form: { data: { turbo: false } } %>
+          form: { class: "consent-decline", data: { turbo: false } } %>
   </div>
 </div>

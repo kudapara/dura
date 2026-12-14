@@ -78,7 +78,7 @@ Photo and screenshot surfaces (landing only): `--on-photo-text`,
 `--on-photo-line`, `--on-photo-hover`, `--photo-scrim-2/3`, and `--device`
 (`#0A0F17`, the phone bezel). They are fixed, not themed.
 
-Each has `-soft` (`color-mix(in oklch, <colour> 12%, var(--surface))`) for
+Each has `-soft` (`color-mix(in oklab, <colour> 12%, var(--surface))`) for
 badge and banner backgrounds. A spend is not "negative": ordinary outgoing
 amounts are `--text` with a minus sign. `--neg` is for overspending and errors.
 
@@ -91,7 +91,7 @@ CSS may name a theme colour:
 - `--on-accent`: text on that fill.
 - `--accent-text`: the accent as text or a thin stroke on `--bg` and
   `--surface` (links, the active nav item). Must pass 4.5:1.
-- `--accent-soft`: `color-mix(in oklch, var(--accent) 10%, var(--surface))`.
+- `--accent-soft`: `color-mix(in oklab, var(--accent) 10%, var(--surface))`.
 
 | Theme (`data-accent`) | Named for | `--accent` light / dark | `--accent-text` light / dark | `--on-accent` |
 |---|---|---|---|---|

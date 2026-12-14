@@ -47,7 +47,7 @@
 
 .btn:disabled,.btn[aria-disabled="true"],.acts button:disabled{
   --btn-bg:var(--surface-2);--btn-fg:var(--text-3);--btn-shadow:0 0 0 1px var(--line);cursor:not-allowed;transform:none}
-.btn.pri:disabled{--btn-bg:color-mix(in oklch, var(--accent) 40%, var(--surface));--btn-fg:var(--on-accent);--btn-shadow:none}
+.btn.pri:disabled{--btn-bg:color-mix(in oklab, var(--accent) 40%, var(--surface));--btn-fg:var(--on-accent);--btn-shadow:none}
 
 /* busy: a form waiting on the server, or a button marked aria-busy */
 form[aria-busy="true"] button:not([type="button"]),.btn[aria-busy="true"]{cursor:progress}
@@ -131,7 +131,7 @@ a.card{text-decoration:none;transition:box-shadow var(--d-2) ease}
 a.card:hover{box-shadow:var(--e-2);text-decoration:none}
 .card.flat,.flat.card{box-shadow:0 0 0 1px var(--line)}
 .card.preview{background:var(--surface-2);box-shadow:0 0 0 1px var(--line)}
-.card.danger-zone{box-shadow:0 0 0 1px color-mix(in oklch, var(--neg) 35%, var(--surface))}
+.card.danger-zone{box-shadow:0 0 0 1px color-mix(in oklab, var(--neg) 35%, var(--surface))}
 .card.danger-zone h2{color:var(--neg)}
 
 /* section heading above a group of cards or rows */
@@ -224,7 +224,7 @@ progress{accent-color:var(--accent)}
   display:flex;align-items:flex-start;gap:var(--s-2);margin:var(--s-3) 0;padding:var(--s-3) var(--s-4);
   background:var(--surface);color:var(--text);border-radius:var(--r-md);box-shadow:var(--e-1);font:var(--t-sm);font-weight:500}
 .flash::before{content:"";flex:none;width:6px;height:6px;margin-top:7px;border-radius:50%;background:var(--pos)}
-.flash.alert{background:var(--neg-soft);box-shadow:0 0 0 1px color-mix(in oklch, var(--neg) 25%, var(--surface))}
+.flash.alert{background:var(--neg-soft);box-shadow:0 0 0 1px color-mix(in oklab, var(--neg) 25%, var(--surface))}
 .flash.alert::before{background:var(--neg)}
 
 .banner,.insight,.bill-strip,.demo-banner,.pocket-bar,.iou,.scan-chip,.loan-notice{
@@ -239,9 +239,9 @@ progress{accent-color:var(--accent)}
 .insight .ai-by{display:block;margin-top:var(--s-1);font:var(--t-xs);color:var(--text-2)}
 .insight.loan-notice p + p{margin-top:var(--s-2)}
 .loan-notice .btn.review{margin-top:var(--s-2);min-height:32px}
-.banner.warn,.demo-banner{background:var(--warn-soft);box-shadow:0 0 0 1px color-mix(in oklch, var(--warn) 22%, var(--surface))}
-.banner.info{background:var(--info-soft);box-shadow:0 0 0 1px color-mix(in oklch, var(--info) 20%, var(--surface))}
-.banner.neg{background:var(--neg-soft);box-shadow:0 0 0 1px color-mix(in oklch, var(--neg) 22%, var(--surface))}
+.banner.warn,.demo-banner{background:var(--warn-soft);box-shadow:0 0 0 1px color-mix(in oklab, var(--warn) 22%, var(--surface))}
+.banner.info{background:var(--info-soft);box-shadow:0 0 0 1px color-mix(in oklab, var(--info) 20%, var(--surface))}
+.banner.neg{background:var(--neg-soft);box-shadow:0 0 0 1px color-mix(in oklab, var(--neg) 22%, var(--surface))}
 .demo-banner,.pocket-bar{justify-content:space-between;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);font-weight:500}
 .demo-banner > span,.pocket-bar > span{display:inline-flex;align-items:center;gap:var(--s-2)}
 .demo-banner form,.pocket-bar form{margin:0}

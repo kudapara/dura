@@ -44,13 +44,13 @@
 
   a{color:var(--accent-text);text-decoration:none;text-underline-offset:3px;text-decoration-thickness:1px}
   a:hover{text-decoration:underline}
-  p a,li a,.note a,.small a,.hint a,dd a{text-decoration:underline;text-decoration-color:color-mix(in oklch, currentColor 40%, transparent)}
+  p a,li a,.note a,.small a,.hint a,dd a{text-decoration:underline;text-decoration-color:color-mix(in oklab, currentColor 40%, transparent)}
   p a:hover,li a:hover{text-decoration-color:currentColor}
 
   /* Amounts: tabular figures everywhere a number lines up. */
   .num,.amt,.money,.onhand,.kv b,.kv span:last-child,.bal,td,th,[data-num]{font-variant-numeric:tabular-nums}
 
-  ::selection{background:color-mix(in oklch, var(--accent) 22%, transparent);color:var(--text)}
+  ::selection{background:color-mix(in oklab, var(--accent) 22%, transparent);color:var(--text)}
 
   /* Focus: one ring for everything, always visible on keyboard focus. */
   :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-xs)}
