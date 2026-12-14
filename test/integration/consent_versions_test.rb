@@ -62,11 +62,15 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
   end
 
-  test "Privacy 1.4: the -12-14 text differs from -12-11 only in the notice version the checkbox names" do
+  test "Privacy 1.4: the -12-14 text differs from -12-11 only in the notice version and one coach line" do
     old, new = Consent.text("dura-consent-2026-12-11"), Consent.text(Consent::VERSION)
     assert_equal old[:core][:checkbox].sub("(version 1.3)", "(version 1.4)"), new[:core][:checkbox]
     assert_includes new[:core][:checkbox], "Privacy Notice (version 1.4)."
-    assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
+    line = "The coach can draft a change for you, but nothing changes unless you tap Confirm."
+    assert_includes new[:ai][:body], line
+    assert_equal old[:ai][:body].strip, new[:ai][:body].sub(line, "").strip
+    assert_equal old.merge(core: old[:core].except(:checkbox), ai: old[:ai].except(:body)),
+                 new.merge(core: new[:core].except(:checkbox), ai: new[:ai].except(:body))
   end
 
   test "a -29 user is not asked again and keeps AI" do

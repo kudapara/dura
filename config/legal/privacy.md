@@ -72,7 +72,7 @@ These features are optional, and you can turn AI on or off for yourself at any t
 - **Receipt reading** receives the receipt image or email, your envelope names and budgets, and the envelopes your household chose for similar items before.
 - We send these to **OpenRouter**, which passes each request to a company that runs the AI model we use. At present that is a **DeepSeek** model for the coach and weekly check-in, and a **Google** (Gemini) model for receipt reading. The company that runs the model may be the model's maker or another hosting company that OpenRouter chooses. We use OpenRouter's setting that routes only to model providers that do not use your requests to train their models. Some providers may keep a request for a limited time to detect abuse or meet legal duties, and then delete it. **Do not write passwords, PINs, card or account numbers or ID numbers in notes or coach questions.** Dura does not need them.
 - **Savings groups never use Dura's AI.** Dura sends nothing from a group's book to the coach, the weekly check-in, receipt reading or any AI company, whatever anyone's AI setting. A member can still read the group's book with an AI tool of her own (section 6A).
-- **The coach does not make decisions about you.** Nothing it drafts changes your records until you confirm it. Receipt lines are recorded only when a person confirms them.
+- **The coach does not make decisions about you.** Nothing it says changes your records by itself: a drafted change happens only when you tap Confirm. Receipt lines are recorded only when a person confirms them.
 
 ## 6. Who sees your information
 
