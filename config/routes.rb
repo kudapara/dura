@@ -256,6 +256,8 @@ Rails.application.routes.draw do
     end
   end
   resource :month_summary, only: :show
+  # Achievements ("stamps"): their own quiet page, a one-line hint on the table.
+  resource :stamps, only: :show
   # The month or year in review, and the JSON behind its share card.
   resource :recap, only: :show
   get "recap/card" => "recaps#card", as: :card_recap

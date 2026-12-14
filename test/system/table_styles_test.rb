@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# Table styles in a real browser: the picker saves in place, Neat really is
+# Table styles in a real browser: the picker saves in place, List really is
 # straight (computed transforms, not just an attribute) and a List row opens
 # the same sheet as a card.
 class TableStylesSystemTest < ApplicationSystemTestCase
@@ -18,21 +18,21 @@ class TableStylesSystemTest < ApplicationSystemTestCase
 
   test "pick a style in Settings, then the table follows it" do
     sign_in_through_ui @kuda
-    assert_selector "section.tbl[data-table-style=scattered]"
+    assert_selector "section.tbl[data-table-style=grid]"
     # The rebrand dropped the tilt: every style draws straight cards.
     assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "cards are never tilted"
 
     visit settings_path
     within "#table-style" do
-      find("label.style-opt", text: "Neat").click
-      assert_selector "[role=status]", text: "Saved. Your table is Neat."
+      find("label.style-opt", text: "List").click
+      assert_selector "[role=status]", text: "Saved. Your table is List."
     end
     assert_current_path settings_path
-    assert_equal "neat", @kuda.reload.table_style
+    assert_equal "list", @kuda.reload.table_style
 
     click_on "Back to the table"
-    assert_selector "section.tbl[data-table-style=neat]"
-    assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "neat cards must be straight"
+    assert_selector "section.tbl[data-table-style=list]"
+    assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "list rows must be straight"
     assert_envelope "Groceries", "$50.00"
   end
 

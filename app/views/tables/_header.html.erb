@@ -1,21 +1,23 @@
 <%# The table's hero: the household, the cash in its envelopes, one line of
     context. Same HTML for every member (Ledger::Broadcaster renders it
-    outside a request), so it never looks at the viewer. %>
+    outside a request), so it never looks at the viewer. The figure links to
+    the month page. %>
 <header class="hero" id="table_header">
   <div class="hero-head">
     <% if household.pocket? %>
       <h1 class="hh pocket-mark"><%= icon "lock-simple" %>Private pocket</h1>
     <% else %>
-      <h1 class="hh"><%= household.name %>'s table</h1>
+      <h1 class="hh"><%= household.name %></h1>
     <% end %>
-    <span class="hero-label" aria-hidden="true">Cash in envelopes</span>
+    <span class="hero-label" aria-hidden="true">Cash on hand</span>
   </div>
-  <p class="onhand"><%= hero_money(snapshot.cash_in_envelopes_cents, household) %><span class="sr-only"> in envelopes</span></p>
+  <a class="onhand" href="/month_summary" aria-label="<%= household.format_money(snapshot.cash_in_envelopes_cents) %> in envelopes. Open this month">
+    <span class="onhand-fig"><%= hero_money(snapshot.cash_in_envelopes_cents, household) %></span>
+  </a>
   <p class="sub">
     <%= safe_join([
+      (snapshot.cashed_in_cents.positive? ? tag.span(safe_join([ tag.b("+#{household.format_money(snapshot.cashed_in_cents)}", class: "num"), " this month" ])) : nil),
       pluralize(snapshot.spendable.size, "envelope"),
-      (snapshot.piggy ? "#{household.format_money(snapshot.piggy_cents)} in the piggy" : nil),
-      (snapshot.exchange_cost_cents.positive? ? "#{household.format_money(snapshot.exchange_cost_cents)} lost to cash exchange this month" : nil),
       (snapshot.streak_days > 1 ? tag.span(safe_join([ icon("flame"), "#{snapshot.streak_days}-day streak" ]), class: "streak") : nil)
     ].compact, " · ") %>
   </p>

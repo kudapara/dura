@@ -47,7 +47,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     get pocket_path
     post switch_household_path(@household)
     follow_redirect!
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
   end
 
   test "settings inside the pocket: no members, joining or sample data, and it can be deleted" do
@@ -67,7 +67,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs
     assert_not Household.exists?(pocket_id)
     follow_redirect!
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
   end
 
   # --- Landing ----------------------------------------------------------------
@@ -76,7 +76,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     Users::Pocket.find_or_create_for(@kuda, like: @household)
     sign_in_as @kuda
     get root_path
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
   end
 
   test "landing prefers a real shared household, then a sample one, and the pocket only when there's nothing else" do
@@ -85,7 +85,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     demo = Households::DemoBuilder.call(user: user)
     sign_in_as user
     get root_path
-    assert_select ".hh", text: "Sample household's table"
+    assert_select ".hh", text: "Sample household"
 
     Membership.where(household: demo).delete_all
     get root_path
@@ -101,7 +101,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
 
     travel 13.hours do
       get root_path
-      assert_select ".hh", text: "Kuda & family's table"
+      assert_select ".hh", text: "Kuda & family"
     end
   end
 
@@ -137,7 +137,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
 
     # The household side: just the spend.
     get root_path
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
     get entries_path
     assert_select "#activity_entries li", 2
     assert_select "#activity_entries", text: /Allowance → Kuda/

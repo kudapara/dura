@@ -1,0 +1,42 @@
+<% content_for :title, "Stamps" %>
+<% how = {
+     "table_ready" => "Do each step of Learn the table once.",
+     "first_stuffing" => "Cash in and split it into envelopes.",
+     "receipt_keeper" => "Keep a receipt with five spends.",
+     "square_deal" => "Square up money one envelope owes another.",
+     "piggy_halfway" => "Get the savings pot halfway to its goal.",
+     "steady_month" => "Spend steadily through a month without going over.",
+     "all_squared_up" => "Have no envelope owing another.",
+     "counted_and_correct" => "Count an envelope and find it matches.",
+     "two_person_team" => "Run the table with someone else in the household.",
+     "exchange_hawk" => "Keep the cost of changing money low for a month."
+   } %>
+<div class="wrap page stamps-page">
+  <%= back_link "Back to the table", root_path %>
+  <div class="page-head">
+    <div>
+      <h1>Stamps</h1>
+      <p class="hint"><%= @earned.size %> of <%= @stamps.size %> collected. Each marks a habit that keeps the table honest.</p>
+    </div>
+  </div>
+  <div class="stamp-meter" role="progressbar" aria-label="Stamps collected" aria-valuemin="0" aria-valuemax="<%= @stamps.size %>" aria-valuenow="<%= @earned.size %>">
+    <i style="width:<%= (@earned.size * 100.0 / @stamps.size).round(1) %>%"></i>
+  </div>
+  <ul class="stamp-list">
+    <% @stamps.sort_by { |s| @earned.key?(s.key) ? 0 : 1 }.each do |stamp| %>
+      <% at = @earned[stamp.key] %>
+      <li class="stamp-row <%= "got" if at %>">
+        <span class="stamp-ico" aria-hidden="true"><%= icon stamp.icon %></span>
+        <span class="bd">
+          <span class="t"><%= stamp.name %></span>
+          <span class="d"><%= how.fetch(stamp.key, "Keep using the table.") %></span>
+        </span>
+        <% if at %>
+          <span class="stamp-when"><%= icon "check" %><span class="sr-only">Earned </span><%= l(at.in_time_zone(Current.household.zone).to_date, format: :short) %></span>
+        <% else %>
+          <span class="stamp-when todo">Not yet</span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

@@ -2065,7 +2065,7 @@ CREATE TABLE public.users (
     visa_linked_at timestamp(6) without time zone,
     visa_link_notice_version character varying,
     weekly_digest_opted_out_at timestamp(6) without time zone,
-    table_style character varying DEFAULT 'scattered'::character varying NOT NULL,
+    table_style character varying DEFAULT 'grid'::character varying NOT NULL,
     terms_version character varying,
     terms_accepted_at timestamp(6) without time zone,
     closure_requested_at timestamp(6) without time zone,
@@ -2083,7 +2083,7 @@ CREATE TABLE public.users (
     CONSTRAINT users_appearance CHECK (((appearance)::text = ANY ((ARRAY['system'::character varying, 'light'::character varying, 'dark'::character varying])::text[]))),
     CONSTRAINT users_bill_reminder_days_before CHECK (((bill_reminder_days_before >= 1) AND (bill_reminder_days_before <= 14))),
     CONSTRAINT users_motion CHECK (((motion)::text = ANY ((ARRAY['system'::character varying, 'reduced'::character varying])::text[]))),
-    CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['scattered'::character varying, 'neat'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
+    CONSTRAINT users_table_style CHECK (((table_style)::text = ANY ((ARRAY['grid'::character varying, 'list'::character varying, 'groups'::character varying])::text[])))
 );
 
 
@@ -5435,6 +5435,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215130000'),
 ('20261215090100'),
 ('20261215090000'),
 ('20261214120000'),

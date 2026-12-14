@@ -1,0 +1,54 @@
+<%# Everything that wants attention above the envelopes, as one quiet stack of
+    single-line rows in one card, so the first envelope stays in view on a
+    phone. Each row: an icon, one line that says what it is, one action, and a
+    dismiss where the notice can be dismissed. %>
+<div class="notices" id="notices">
+  <%= render "tables/bills_strip", snapshot: snapshot %>
+  <%= render "receipt_scans/inbox", household: Current.household %>
+  <% if tour&.card? %>
+    <%= render "tours/card", tour: tour, household: Current.household, just_finished: tour_just_finished %>
+  <% end %>
+  <% if tour&.install_offer? %>
+    <%= render "shared/install", mode: "card" %>
+  <% end %>
+  <% if ai_notice_names.any? %>
+    <div class="nrow" id="ai-notice" role="status">
+      <%= icon "sparkle" %>
+      <p class="nrow-t"><b><%= ai_notice_names.to_sentence %> turned on AI</b> for weekly check-ins and emailed receipts.</p>
+      <%= link_to "Details", agreement_path, class: "nrow-a", aria: { label: "What turning on AI means" } %>
+      <%= button_to icon("x"), ai_notice_path, method: :delete, class: "nrow-x", aria: { label: "Dismiss AI notice" } %>
+    </div>
+  <% end %>
+  <% if PrivacyNotice.pending?(Current.user) %>
+    <%# Legal: Privacy 1.4 is announced, never blocked on. %>
+    <div class="nrow" id="privacy-notice" role="status">
+      <%= icon "lock-simple" %>
+      <p class="nrow-t"><b>Privacy Notice <%= Consent::PRIVACY_VERSION %>.</b> The coach can now draft a change for you to confirm. Nothing to do.</p>
+      <%= link_to "Read", privacy_path, class: "nrow-a", aria: { label: "Read what changed in the Privacy Notice" } %>
+      <%= button_to icon("x"), privacy_notice_path, method: :delete, class: "nrow-x", aria: { label: "Dismiss privacy notice" } %>
+    </div>
+  <% end %>
+  <% if loan_requests.any? %>
+    <%# N8: requests this member can approve, until they act or dismiss. %>
+    <div class="nrow loan-notice" id="loan-notice" role="status">
+      <%= icon "handshake" %>
+      <div class="nrow-t">
+        <% loan_requests.each do |loan| %>
+          <p><b><%= loan.requested_by.display_name %> asks to borrow <%= Current.household.format_money(loan.principal_cents) %> from the piggy</b>
+            for <%= loan.label %>, over <%= pluralize(loan.months, "month") %> at <%= Loan.format_rate(loan.rate_bps) %> flat.
+            <%= link_to "Review the request", loan_path(loan), class: "nrow-a review" %></p>
+        <% end %>
+      </div>
+      <%= button_to icon("x"), loan_notice_path, method: :delete, class: "nrow-x", aria: { label: "Dismiss loan requests" } %>
+    </div>
+  <% end %>
+  <%= render "mukando/shared/notices", waiting: mukando_waiting, flagged: mukando_flagged %>
+  <% if insight %>
+    <div class="nrow" id="<%= dom_id(insight) %>">
+      <%= icon "lightbulb" %>
+      <p class="nrow-t"><%= insight.content %> <span class="ai-by"><%= household_ai_status(Current.household) %></span></p>
+      <%= button_to icon("x"), dismiss_insight_path(insight), class: "nrow-x", aria: { label: "Dismiss insight" } %>
+    </div>
+  <% end %>
+  <%= render "tables/ious", household: Current.household, snapshot: snapshot %>
+</div>

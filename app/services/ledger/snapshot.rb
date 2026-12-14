@@ -59,6 +59,14 @@ module Ledger
         .sum("cash_ins.electronic_cents - cash_ins.cash_cents").to_i
     end
 
+    # Cash that came in this month (the hero's "+$320.00 this month").
+    def cashed_in_cents
+      @cashed_in_cents ||= household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range }).sum(:cash_cents).to_i
+    end
+
+    # Spent this month across every envelope.
+    def spent_total_cents = spent_by_envelope.values.sum
+
     def electronic_cents
       household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range }).sum(:electronic_cents).to_i
     end

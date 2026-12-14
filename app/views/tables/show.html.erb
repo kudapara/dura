@@ -13,59 +13,9 @@
   <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
   <%= render "tables/actions" %>
 
-  <div class="notices">
-    <%= render "tables/bills_strip", snapshot: @snapshot %>
-    <%= render "receipt_scans/inbox", household: Current.household %>
-    <% if @tour&.card? %>
-      <%= render "tours/card", tour: @tour, household: Current.household, just_finished: @tour_just_finished %>
-    <% end %>
-    <% if @tour&.install_offer? %>
-      <%= render "shared/install", mode: "card" %>
-    <% end %>
-    <% if @ai_notice_names.any? %>
-      <div class="insight ai-notice" id="ai-notice" role="status">
-        <%= icon "sparkle" %>
-        <p><b><%= @ai_notice_names.to_sentence %> turned on AI for <%= Current.household.name %>.</b>
-          The weekly check-in and emailed receipts now use AI, including entries you make.
-          <%= link_to "Here is what that means", agreement_path %></p>
-        <%= button_to icon("x"), ai_notice_path, method: :delete, aria: { label: "Dismiss AI notice" } %>
-      </div>
-    <% end %>
-    <% if PrivacyNotice.pending?(Current.user) %>
-      <%# Legal: Privacy 1.4 is announced, never blocked on. %>
-      <div class="insight" id="privacy-notice" role="status">
-        <%= icon "lock-simple" %>
-        <p><b>We updated our Privacy Notice to version <%= Consent::PRIVACY_VERSION %>.</b>
-          It now says the coach can draft a change for you to confirm. Nothing you need to do.
-          <%= link_to "Read what changed", privacy_path %></p>
-        <%= button_to icon("x"), privacy_notice_path, method: :delete, aria: { label: "Dismiss privacy notice" } %>
-      </div>
-    <% end %>
-    <% if @loan_requests.any? %>
-      <%# N8: requests this member can approve, until they act or dismiss. %>
-      <div class="insight loan-notice" id="loan-notice" role="status">
-        <%= icon "handshake" %>
-        <div class="bd">
-          <% @loan_requests.each do |loan| %>
-            <p><b><%= loan.requested_by.display_name %> asks to borrow <%= Current.household.format_money(loan.principal_cents) %> from the piggy</b>
-              for <%= loan.label %>, over <%= pluralize(loan.months, "month") %> at <%= Loan.format_rate(loan.rate_bps) %> flat.
-              </p>
-            <%= link_to "Review the request", loan_path(loan), class: "btn review" %>
-          <% end %>
-        </div>
-        <%= button_to icon("x"), loan_notice_path, method: :delete, aria: { label: "Dismiss loan requests" } %>
-      </div>
-    <% end %>
-    <%= render "mukando/shared/notices", waiting: @mukando_waiting, flagged: @mukando_flagged %>
-    <% if @insight %>
-      <div class="insight" id="<%= dom_id(@insight) %>">
-        <%= icon "sparkle" %>
-        <p><%= @insight.content %><span class="ai-by"><%= household_ai_status(Current.household) %></span></p>
-        <%= button_to icon("x"), dismiss_insight_path(@insight), aria: { label: "Dismiss insight" } %>
-      </div>
-    <% end %>
-    <%= render "tables/ious", household: Current.household, snapshot: @snapshot %>
-  </div>
+  <%= render "tables/notices", snapshot: @snapshot, tour: @tour, tour_just_finished: @tour_just_finished,
+        ai_notice_names: @ai_notice_names, loan_requests: @loan_requests, insight: @insight,
+        mukando_waiting: @mukando_waiting, mukando_flagged: @mukando_flagged %>
 
   <%# Per-user style on the container only: the cards are the same HTML for every member (Ledger::Broadcaster). %>
   <%# Groups adds sections around the same cards; collapsed sections are remembered per device. %>
