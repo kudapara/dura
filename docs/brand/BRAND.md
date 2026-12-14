@@ -115,11 +115,12 @@ picker offer only these.
 
 ## Type
 
-One family for the interface: **Inter**, variable, with the optical-size axis,
-self-hosted as WOFF2 (latin subset), SIL OFL. It carries headings, body and
-numbers. Features: `"tnum"` on every amount, `"cv11"` off, `"calt"` on,
-`"case"` on uppercase labels. No second UI typeface; a system monospace stack
-for codes and tokens only.
+One family for the interface: **Geist** (Vercel, SIL OFL), variable, self-hosted
+as WOFF2 (latin subset). It carries headings, body and numbers. Turn on
+tabular numerals (`"tnum"`) for every amount. **Geist Mono** (same licence,
+loaded only where used) is for codes, tokens and reference numbers. No other
+typeface in the interface. The wordmark is outlines drawn from Inter and is
+the one place Inter appears.
 
 | Token | Size / line (px) | Weight, tracking | Use |
 |---|---|---|---|
