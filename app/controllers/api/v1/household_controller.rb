@@ -46,6 +46,15 @@ module Api
           render_data({ entry: s.entry(entry), envelopes: envelopes.map { |e| s.envelope(e) } }.merge(extra), status: status)
         end
 
+        # A member of this household by user id, or "me"/"mine" for the token's
+        # user. "all", "everyone" or blank is nil. Anyone else is a 404.
+        def member_id_param(value)
+          value = value.to_s
+          return nil if value.blank? || %w[all everyone].include?(value)
+          return Current.user.id if %w[me mine].include?(value)
+          household.memberships.find_by!(user_id: Integer(value, exception: false) || -1).user_id
+        end
+
         # Envelope by id, scoped to the household (404 otherwise).
         def envelope_id_param(key)
           id = params[key].presence or return nil

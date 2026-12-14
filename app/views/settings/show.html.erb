@@ -108,6 +108,11 @@
       <p class="small">Times are read in each household's own time zone (<%= Current.household.time_zone %> here).</p>
       <label class="f"><%= hidden_field_tag :show_amounts, "0" %><%= check_box_tag :show_amounts, "1", Current.user.bill_reminder_show_amounts %> Show amounts in notifications</label>
       <p class="small">Off by default: a notification shows on your lock screen, where someone near you may see it. It always names the bill and when it is due.</p>
+      <% unless Current.household.pocket? %>
+        <%= label_tag :scope, "Which bills", class: "f" %>
+        <%= select_tag :scope, options_for_select([ [ "Bills I pay (and everyone's)", "mine" ], [ "Every bill in #{Current.household.name}", "all" ] ], current_membership.bill_reminder_scope), class: "inp" %>
+        <p class="small">For <%= Current.household.name %> only. A bill shared by everyone counts as yours.</p>
+      <% end %>
       <%= submit_tag "Save reminders", class: "btn pri full" %>
     <% end %>
     <div data-controller="push" data-push-public-key-value="<%= WebPush.vapid_public_key %>" data-push-subscribe-url-value="<%= push_subscriptions_path %>" data-push-unsubscribe-url-value="<%= push_subscription_path %>">
@@ -123,6 +128,7 @@
     <% current_membership.ensure_calendar_feed_token! %>
     <% if current_membership.calendar_feed_active? %>
       <p class="note">Bill due dates in Google Calendar, Apple Calendar or any calendar app, as a private link. Anyone with the link can read this household's bills<%= current_membership.calendar_show_amounts ? " and the amounts" : "" %>, so keep it to yourself.</p>
+      <% if current_membership.calendar_scope == "mine" %><p class="small">Only the bills you pay (and everyone's) are in it.</p><% end %>
       <p class="small">Your calendar app (Google, Apple) keeps its own copy on its servers, and the amounts go with it if you turn them on.</p>
       <div class="copy-row" data-controller="copy">
         <input class="inp" type="text" readonly value="<%= calendar_feed_file_url(token: current_membership.calendar_feed_token_param) %>" aria-label="Calendar feed URL" data-copy-target="source">
@@ -130,6 +136,10 @@
       </div>
       <%= button_to current_membership.calendar_show_amounts ? "Take amounts out" : "Put amounts in", calendar_feed_path,
         method: :patch, params: { show_amounts: !current_membership.calendar_show_amounts }, class: "btn full ghost" %>
+      <% unless Current.household.pocket? %>
+        <%= button_to current_membership.calendar_scope == "mine" ? "Show every bill" : "Only my bills", calendar_feed_path,
+          method: :patch, params: { scope: current_membership.calendar_scope == "mine" ? "all" : "mine" }, class: "btn full ghost" %>
+      <% end %>
       <%= button_to "Make a new link", rotate_calendar_feed_path, class: "btn full ghost" %>
       <%= button_to "Stop the feed", revoke_calendar_feed_path, class: "btn full ghost danger",
         form: { data: { turbo_confirm: "Every calendar app using this link stops updating. Continue?" } } %>

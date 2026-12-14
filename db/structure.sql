@@ -342,6 +342,41 @@ ALTER SEQUENCE public.bill_reminders_id_seq OWNED BY public.bill_reminders.id;
 
 
 --
+-- Name: bill_shares; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bill_shares (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    bill_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    share_cents bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bill_shares_share_not_negative CHECK (((share_cents IS NULL) OR (share_cents >= 0)))
+);
+
+
+--
+-- Name: bill_shares_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bill_shares_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bill_shares_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bill_shares_id_seq OWNED BY public.bill_shares.id;
+
+
+--
 -- Name: bills; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -358,9 +393,11 @@ CREATE TABLE public.bills (
     archived_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    split character varying DEFAULT 'everyone'::character varying NOT NULL,
     CONSTRAINT bills_amount_positive CHECK ((amount_cents > 0)),
     CONSTRAINT bills_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
-    CONSTRAINT bills_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))
+    CONSTRAINT bills_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[]))),
+    CONSTRAINT bills_split CHECK (((split)::text = ANY ((ARRAY['everyone'::character varying, 'equal'::character varying, 'custom'::character varying])::text[])))
 );
 
 
@@ -827,6 +864,7 @@ CREATE TABLE public.envelopes (
     envelope_group_id bigint,
     goal_due_on date,
     goal_set_on date,
+    owner_id bigint,
     CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
@@ -1348,6 +1386,11 @@ CREATE TABLE public.memberships (
     calendar_feed_token character varying,
     calendar_feed_revoked_at timestamp(6) without time zone,
     calendar_show_amounts boolean DEFAULT false NOT NULL,
+    member_filter character varying DEFAULT 'all'::character varying NOT NULL,
+    bill_reminder_scope character varying DEFAULT 'mine'::character varying NOT NULL,
+    calendar_scope character varying DEFAULT 'all'::character varying NOT NULL,
+    CONSTRAINT memberships_bill_reminder_scope CHECK (((bill_reminder_scope)::text = ANY ((ARRAY['mine'::character varying, 'all'::character varying])::text[]))),
+    CONSTRAINT memberships_calendar_scope CHECK (((calendar_scope)::text = ANY ((ARRAY['mine'::character varying, 'all'::character varying])::text[]))),
     CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
 );
 
@@ -2263,6 +2306,13 @@ ALTER TABLE ONLY public.bill_reminders ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: bill_shares id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares ALTER COLUMN id SET DEFAULT nextval('public.bill_shares_id_seq'::regclass);
+
+
+--
 -- Name: bills id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2661,6 +2711,14 @@ ALTER TABLE ONLY public.bill_payments
 
 ALTER TABLE ONLY public.bill_reminders
     ADD CONSTRAINT bill_reminders_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: bill_shares bill_shares_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT bill_shares_pkey PRIMARY KEY (id);
 
 
 --
@@ -3238,6 +3296,34 @@ CREATE INDEX index_bill_reminders_on_user_id_and_snoozed_on ON public.bill_remin
 
 
 --
+-- Name: index_bill_shares_on_bill_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_shares_on_bill_id ON public.bill_shares USING btree (bill_id);
+
+
+--
+-- Name: index_bill_shares_on_bill_id_and_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_bill_shares_on_bill_id_and_user_id ON public.bill_shares USING btree (bill_id, user_id);
+
+
+--
+-- Name: index_bill_shares_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_shares_on_household_id ON public.bill_shares USING btree (household_id);
+
+
+--
+-- Name: index_bill_shares_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_shares_on_user_id ON public.bill_shares USING btree (user_id);
+
+
+--
 -- Name: index_bills_on_created_by_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3466,6 +3552,13 @@ CREATE INDEX index_envelopes_on_household_id ON public.envelopes USING btree (ho
 --
 
 CREATE INDEX index_envelopes_on_household_id_and_position ON public.envelopes USING btree (household_id, "position");
+
+
+--
+-- Name: index_envelopes_on_owner_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_envelopes_on_owner_id ON public.envelopes USING btree (owner_id);
 
 
 --
@@ -4526,6 +4619,22 @@ ALTER TABLE ONLY public.cash_counts
 
 
 --
+-- Name: bill_shares fk_rails_2ecd4b39f0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT fk_rails_2ecd4b39f0 FOREIGN KEY (bill_id) REFERENCES public.bills(id) ON DELETE CASCADE;
+
+
+--
+-- Name: bill_shares fk_rails_2f602bd0d2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT fk_rails_2f602bd0d2 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: entry_note_edits fk_rails_3200ef5041; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5126,6 +5235,14 @@ ALTER TABLE ONLY public.mukando_confirmations
 
 
 --
+-- Name: envelopes fk_rails_b57b6bd2ad; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.envelopes
+    ADD CONSTRAINT fk_rails_b57b6bd2ad FOREIGN KEY (owner_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: bill_payments fk_rails_b7915d2220; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5235,6 +5352,14 @@ ALTER TABLE ONLY public.cash_counts
 
 ALTER TABLE ONLY public.debt_events
     ADD CONSTRAINT fk_rails_ca34ee4cf6 FOREIGN KEY (actor_id) REFERENCES public.users(id);
+
+
+--
+-- Name: bill_shares fk_rails_c9ec88b2ff; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT fk_rails_c9ec88b2ff FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --

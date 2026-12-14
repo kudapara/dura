@@ -19,7 +19,13 @@ class CalendarFeedsController < ApplicationController
     render plain: Calendars::Feed.new(membership).to_ics, content_type: "text/calendar; charset=utf-8"
   end
 
+  # show_amounts, and scope (mine | all: only the bills this member pays).
   def update
+    if params.key?(:scope)
+      current_membership.update!(calendar_scope: Membership::SCOPES.include?(params[:scope]) ? params[:scope] : "all")
+      return redirect_to settings_path(anchor: "calendar-feed"), status: :see_other,
+        notice: current_membership.calendar_scope == "mine" ? "The calendar feed now has only your bills." : "The calendar feed has every bill again."
+    end
     current_membership.update!(calendar_show_amounts: ActiveModel::Type::Boolean.new.cast(params[:show_amounts]))
     redirect_to settings_path(anchor: "calendar-feed"), status: :see_other,
       notice: current_membership.calendar_show_amounts ? "Amounts are now in the calendar feed." : "Amounts are out of the calendar feed."

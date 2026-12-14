@@ -132,7 +132,7 @@ it on its own retries.
 | Method | Path | |
 |---|---|---|
 | GET | `/households` | Households you belong to, with your role and `private` (your private pocket) |
-| GET | `/households/:id` | **The table**: totals (incl. `lent_out`: what open loans still owe the piggy, not counted in `piggy`), every envelope (balance, budget, spent, needs), IOUs, receipts to check, streak, `loan_repayments_due` |
+| GET | `/households/:id` | **The table**: totals (incl. `lent_out`: what open loans still owe the piggy, not counted in `piggy`), every envelope (balance, budget, spent, needs), `envelope_totals_by_member` (see below), IOUs, receipts to check, streak, `loan_repayments_due` |
 | GET | `/households/:hid/members` | People in the household (first name, role) |
 | GET | `/households/:hid/month_summary?month=YYYY-MM` | Budget vs spent per envelope, exchange cost, saved |
 | GET | `/households/:hid/recap?month=YYYY-MM` (or `?year=YYYY`) | The month or year in review: cash in, spent, saved, exchange cost, top envelopes, stamps earned, best streak, piggy progress |
@@ -142,10 +142,10 @@ it on its own retries.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/households/:hid/envelopes?include_archived=true` | |
+| GET | `/households/:hid/envelopes?include_archived=true&owner=me` | `owner`: `me`, a member's user id, or `everyone` (nobody keeps it) |
 | GET | `/households/:hid/envelopes/:id` | Envelope + its 10 most recent entries |
-| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id` |
-| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group) |
+| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id`, `owner_id` |
+| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group, `owner_id: null` makes it everyone's); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group or a keeper) |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
 | PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
 
@@ -159,6 +159,15 @@ you read the list, it's `409 arrangement_stale` and nothing is written;
 another household, the piggy, repeats or non-ids are `422 invalid_envelope_ids`.
 How the table looks (scattered, neat, list, groups) is a per-person setting in
 the web app and isn't part of the API.
+
+**Whose envelope.** `owner_id` is the member who keeps an envelope (a user id
+from `/members`, or `"me"`); `null` is everyone's, the default. It is a label
+and a filter only: every member still sees every envelope and may spend from
+it, and it doesn't change pockets or allowances. A user id from another
+household is `404`. The table's `envelope_totals_by_member` is one row per
+member (`user_id, first_name, cash(_cents), monthly_budget(_cents),
+spent_this_month(_cents)` over the envelopes they keep), then an `everyone:
+true` row for the envelopes nobody keeps.
 
 ### Envelope groups
 
@@ -336,8 +345,8 @@ spend reopens the due date. Every write takes an `Idempotency-Key`.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/households/:hid/bills` | This month's `totals` and the due dates grouped `overdue`, `due_soon`, `later`, `paid`, `skipped` |
-| POST | `/households/:hid/bills` | `name` (1-60), `amount`, `envelope_id` (which envelope pays it), `due_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note` |
+| GET | `/households/:hid/bills?member=me` | This month's `totals`, each member's figures (`members`) and the due dates grouped `overdue`, `due_soon`, `later`, `paid`, `skipped`. `member` (`me` or a user id) narrows it to one person (see below) |
+| POST | `/households/:hid/bills` | `name` (1-60), `amount`, `envelope_id` (which envelope pays it), `due_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note`, and who pays it: `split`, `member_ids`, `shares` (see below) |
 | GET | `/households/:hid/bills/:id` | The bill and its due dates |
 | PATCH | `/households/:hid/bills/:id` | Any of the above, "all future": future unpaid due dates follow. A new `due_on` or `repeat` regenerates them from the new anchor (paid ones stay as history) |
 | DELETE | `/households/:hid/bills/:id` | Archive. Past due dates and their payments stay |
@@ -389,6 +398,32 @@ confirmed receipt scans when a similar line is found (`estimate_source:
 "history"`; typed ones are `"member"`). Estimates are never a quote: show them
 as estimates. When a receipt scan is confirmed, open items its lines clearly
 name are ticked (`ticked_from_receipt_scan_id`); nothing is finished for you.
+**Who pays a bill.** `split` is `everyone` (the default, and what every
+older bill is: every member, equal shares), `equal` with `member_ids` (those
+members, equal shares; one id makes it theirs alone; `"me"` is you) or
+`custom` with `shares: [{user_id, amount | amount_cents}]`, which must add up
+to the amount (`422` otherwise, and nothing is written). Leave `split` out
+of a PATCH to keep who pays it; changing a custom bill's `amount` needs new
+`shares` too. Shares are whole cents: an equal split gives the odd cent to
+the member with the lowest user id (10.01 between two is 5.01 and 5.00), and
+a due date changed on its own is split in the bill's proportions the same
+way. A user id from another household is `404`. Someone who leaves the
+household stops being anyone's share (a custom bill becomes equal between who
+is left; a bill with nobody left is everyone's again).
+
+A bill adds `split` and `responsible [{user_id, first_name, share(_cents)}]`.
+A due date adds `shares [{user_id, first_name, share(_cents), still_due(_cents)}]`,
+and each payment `paid_by {id, first_name}`: whoever recorded the spend.
+
+**Per person.** `members` on `GET .../bills` is each member's month:
+`committed` (their shares), `paid` (live payments **they** recorded, on anyone's
+bill) and `still_due` (their part of what is left). A payment by A on B's bill
+pays the bill and counts as paid by A; B owes nothing more and no IOU is made
+(envelope IOUs stay the only IOUs). Everyone's `committed` and `still_due` add
+up to the household's; `paid_by_others(_cents)` is what people who have left
+paid. With `?member=`, `member_id` is set, `totals` are that member's, the
+due dates are the ones they are responsible for or paid towards, and `bills`
+the ones they are responsible for.
 
 ### Expected income and the month plan
 
@@ -425,12 +460,14 @@ A nudge before a bill is due, by email and (for the installed app) web push:
 "how early" days before, the day before, and on the day while it is unpaid.
 These are **your** settings, not the household's: one switch covers every
 household you belong to, and the time of day is read in each household's own
-time zone. Every email carries a one-click unsubscribe link.
+time zone. Every email carries a one-click unsubscribe link. Which bills is
+per household (`scope`): `mine` (the default) nudges you for the bills you are
+responsible for, and everyone's; `all` for every bill in that household.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `show_amounts`, `push_devices` |
-| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at`, `show_amounts` |
+| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `show_amounts`, `push_devices`, `scopes [{household_id, scope}]` |
+| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at`, `show_amounts`; `scope` (`mine` / `all`) with `household_id` |
 | POST | `/reminder_settings/test` | `household_id` (optional). Sends one email and one push now, nothing is claimed |
 | POST | `/push_subscriptions` | `endpoint`, `keys: { p256dh, auth }` from the browser's `PushSubscription` |
 | DELETE | `/push_subscriptions` | `endpoint`. Forgets that device (a sign-out does the same for that device) |
@@ -446,8 +483,8 @@ body, which by default carries only the bill name and when it is due.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/households/:hid/calendar_feed` | `active`, `show_amounts`, `url` |
-| PATCH | `/households/:hid/calendar_feed` | `show_amounts` (`true` / `false`) |
+| GET | `/households/:hid/calendar_feed` | `active`, `show_amounts`, `scope`, `url` |
+| PATCH | `/households/:hid/calendar_feed` | `show_amounts` (`true` / `false`), `scope` (`all`, the default, or `mine`: only the bills you pay, and everyone's) |
 | POST | `/households/:hid/calendar_feed/rotate` | A new URL; the old one stops working |
 | POST | `/households/:hid/calendar_feed/revoke` | Stop the feed. Every old URL is dead |
 
@@ -576,8 +613,8 @@ Entry kinds for `POST /mukando/groups/:gid/entries`:
 
 ## Objects
 
-**Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, archived,
-balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
+**Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, owner_id,
+owner_name, archived, balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
 needs(_cents), budget_state (null | "warn" | "over")`; a savings goal adds
 `goal(_cents), goal_name, goal_due_on, goal_percent, goal_remaining(_cents),
 goal_monthly(_cents), goal_state ("ahead" | "behind" | "reached" | null)`. The
@@ -649,11 +686,15 @@ settled_from_share_out(_cents), left_to_repay(_cents), lent_on, due_on, past_due
 
 **IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
 
-**Bill**: `id, name, amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived`;
+**Bill**: `id, name, amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived,
+split ("everyone" | "equal" | "custom"), responsible [{user_id, first_name, share(_cents)}]`;
 one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), paid(_cents),
-remaining(_cents), state, skipped, overdue}]`. `GET /households/:hid/bills` adds
-`month {starts_on, ends_on}`, `totals {committed(_cents), paid(_cents), still_due(_cents),
-carried_over(_cents)}` and `occurrences {overdue, due_soon, later, paid, skipped}`.
+remaining(_cents), state, skipped, overdue, shares [{user_id, first_name, share(_cents),
+still_due(_cents)}], payments [{entry_id, amount(_cents), undone, paid_by {id, first_name}}]}]`.
+`GET /households/:hid/bills` adds `month {starts_on, ends_on}`, `member_id`, `totals
+{committed(_cents), paid(_cents), still_due(_cents), carried_over(_cents)}`, `members [{user_id,
+first_name, committed(_cents), paid(_cents), still_due(_cents)}]`, `paid_by_others(_cents)` and
+`occurrences {overdue, due_soon, later, paid, skipped}`.
 
 **Debt**: `id, name, kind, kind_label, lender, status ("active" | "paid_off" | "archived"),
 balance(_cents), annual_rate(_bps), minimum_payment(_cents), monthly_interest(_cents), due_day, note,

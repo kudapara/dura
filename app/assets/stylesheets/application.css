@@ -1163,3 +1163,34 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .coach-card .btn.small{min-height:36px;padding:4px 12px;font-size:.85rem}
 .coach-card.dismissed,.coach-card.expired{opacity:.7}
 .coach-card .muted{color:var(--ink-soft)}
+/* Per person: avatars, the member filter, the bills month bar, who pays a bill,
+   and the keeper on an envelope. Member colours come in as --m (MembersHelper). */
+.avatar{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--m,var(--ink-soft));color:#fff;font-size:.72rem;font-weight:800;line-height:1;flex:none;vertical-align:middle}
+.avatar.sm{width:18px;height:18px;font-size:.62rem}
+.member-chips{margin:12px 0 4px}
+.member-chips .chip{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit}
+.member-chips .chip.on .avatar{box-shadow:0 0 0 2px var(--sheet)}
+.member-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--line);margin:0 0 6px;gap:2px}
+.member-bar i{display:block;min-width:4px;background:var(--m)}
+.member-bar i.togo{background:repeating-linear-gradient(135deg,var(--line-strong) 0 4px,transparent 4px 8px)}
+.member-legend{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:0 0 10px;color:var(--ink-soft)}
+.member-legend span{display:inline-flex;align-items:center;gap:4px}
+.member-legend .togo{font-weight:700;color:var(--warn)}
+.bills .bill-row .paid-avatars{margin:4px 0 0;display:flex;align-items:center;gap:4px;color:var(--ink-soft);font-size:.78rem}
+.bills .bill-row .paid-avatars .names{margin-left:2px}
+.bill-split{border:0;padding:0;margin:14px 0 0}
+.bill-split legend{padding:0}
+.bill-split .split-everyone,.bill-split .split-equal,.bill-split .split-custom{display:none}
+.bill-split:has(#bill_split_everyone:checked) .split-everyone{display:block}
+.bill-split:has(#bill_split_equal:checked) .split-equal{display:block}
+.bill-split:has(#bill_split_custom:checked) .split-custom{display:block}
+.bill-split .chips label.chip{gap:6px}
+.share-row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.share-row label{flex:1;display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.share-row .inp{width:9em;flex:none}
+.bill-strip .mine{display:block;font-weight:700}
+.slot:has(.keeper){position:relative}
+.slot .keeper{position:absolute;top:6px;right:6px;z-index:3}
+.tbl[data-table-style="list"] .slot .keeper{top:auto;right:auto;left:36px;bottom:6px}
+.member-totals{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;font-size:.85rem;color:var(--ink-soft)}
+.member-totals b{color:var(--ink);font-variant-numeric:tabular-nums}

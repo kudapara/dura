@@ -4,9 +4,34 @@ class Membership < ApplicationRecord
   belongs_to :household
   belongs_to :user
 
+  SCOPES = %w[mine all].freeze
+
   validates :role, inclusion: { in: ROLES }
   validates :user_id, uniqueness: { scope: :household_id }
+  validates :bill_reminder_scope, :calendar_scope, inclusion: { in: SCOPES }
+  validates :member_filter, format: { with: /\A(all|mine|\d+)\z/ }
   validate :pocket_stays_private
+
+  # Someone who leaves (or is removed) stops being anyone's envelope keeper
+  # or anyone's bill share. Bills with nobody named left go back to everyone;
+  # a custom split that lost a share becomes equal between who is left, so
+  # its shares never stop adding up. Other members' filters on them reset.
+  before_destroy :release_per_person_labels
+
+  private def release_per_person_labels
+    household.envelopes.where(owner_id: user_id).update_all(owner_id: nil)
+    household.memberships.where(member_filter: user_id.to_s).update_all(member_filter: "all")
+    household.bills.where(id: BillShare.where(household_id: household_id, user_id: user_id).select(:bill_id)).find_each do |bill|
+      bill.shares.where(user_id: user_id).delete_all
+      left = bill.shares.reload.map(&:user_id)
+      if left.empty?
+        bill.update_columns(split: "everyone")
+      elsif bill.split == "custom"
+        bill.shares.update_all(share_cents: nil)
+        bill.update_columns(split: "equal")
+      end
+    end
+  end
 
   # A private pocket has exactly one member: its owner. This is the last line
   # behind every path that adds people (invitations, join codes, transfers).
@@ -16,6 +41,17 @@ class Membership < ApplicationRecord
   end
 
   scope :owners, -> { where(role: "owner") }
+
+  # The member filter on the Bills page and the table, remembered per person
+  # per household: nil (everyone), this member ("mine") or another member.
+  # A member who has since left reads as everyone.
+  def member_filter_user_id
+    case member_filter
+    when "all" then nil
+    when "mine" then user_id
+    else household.memberships.exists?(user_id: member_filter.to_i) ? member_filter.to_i : nil
+    end
+  end
 
   def owner? = role == "owner"
 

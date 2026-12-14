@@ -60,7 +60,11 @@ dura bills unskip rent
 dura bills match rent 41                            # link a spend you already recorded
 dura bills edit rent --amount 850 --due 2027-01-01  # the plan; future due dates follow
 dura bills archive rent                             # its history stays
-dura bill rent                                      # the plan and every due date</code></pre>
+dura bill rent                                      # the plan and every due date
+dura bills add Phone 60 --due 2026-12-20 --envelope airtime --mine
+dura bills add "School fees" 100 --due 2026-12-05 --envelope school --share alex=70 --share sam=30
+dura bills --member me                              # your share, what you paid, what's still due</code></pre>
+<p>Whose a bill is: everyone's (the default, equal shares; the odd cent goes to whoever joined first), <code>--mine</code>, <code>--for sam,alex</code> (equal shares) or <code>--share MEMBER=AMOUNT</code> (adding up to the amount). A payment counts for whoever paid it and pays the bill for everyone. <code>envelopes edit fun --owner sam</code> labels who keeps an envelope (everyone can still spend from it) and <code>envelopes --owner me</code> filters by it.</p>
 <p>A bill is a plan, not money: nothing leaves an envelope until you pay it, and paying records an ordinary spend from the bill's envelope (undo the spend and the due date reopens). A bill is its id or a unique part of its name; a due date can be picked by its own id as <code>dura bills</code> lists it.</p>
 
 <h2 id="debts">Paying off debt</h2>

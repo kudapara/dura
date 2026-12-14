@@ -11,11 +11,17 @@ class Bill < ApplicationRecord
 
   REPEATS = RepeatSchedule::REPEATS
   NAME_LENGTH = 60
+  # Whose bill it is (Bills::Responsibility writes it, Bills::Split does the
+  # cents): everyone (every member, equal shares, no bill_shares rows), equal
+  # (the members in bill_shares, equal shares; one member = theirs alone) or
+  # custom (each member's share_cents, adding up to the amount).
+  SPLITS = %w[everyone equal custom].freeze
 
   belongs_to :household
   belongs_to :envelope
   belongs_to :created_by, class_name: "User"
   has_many :occurrences, -> { order(:due_on, :id) }, class_name: "BillOccurrence", dependent: :delete_all
+  has_many :shares, -> { order(:user_id) }, class_name: "BillShare", dependent: :delete_all
 
   encrypts :note
   normalizes :name, with: ->(n) { n.to_s.squish }
@@ -23,6 +29,7 @@ class Bill < ApplicationRecord
   validates :name, presence: true, length: { maximum: NAME_LENGTH }
   validates :repeat, inclusion: { in: REPEATS }
   validates :due_on, presence: true
+  validates :split, inclusion: { in: SPLITS }
   validates :note, length: { maximum: 1000 }
   validate :amount_is_positive
   validate :envelope_in_household
@@ -44,6 +51,31 @@ class Bill < ApplicationRecord
   # sum of its occurrence amounts. Bills::Month subtracts what is paid.
   def committed_in(range)
     due_dates_between(range.begin.to_date, range.end.to_date).sum { amount_cents }
+  end
+
+  def everyone? = split == "everyone"
+
+  # The members responsible for this bill, given the household's current
+  # member ids (sorted). Someone who has left stops counting; if nobody named
+  # is left, the bill falls back to everyone.
+  def responsible_user_ids(member_ids)
+    return member_ids if everyone?
+    ids = shares.map(&:user_id) & member_ids
+    ids.empty? ? member_ids : ids
+  end
+
+  # { user_id => cents } for one due date's amount. A custom split is used
+  # as entered when the amount is the bill's own; a due date changed on its
+  # own ("this one") is apportioned in the same proportions (Bills::Split).
+  def shares_for(amount_cents, member_ids)
+    ids = responsible_user_ids(member_ids)
+    if split == "custom" && shares.any? { |s| ids.include?(s.user_id) && s.share_cents.to_i.positive? }
+      weights = shares.select { |s| ids.include?(s.user_id) }.to_h { |s| [ s.user_id, s.share_cents.to_i ] }
+      return weights if weights.values.sum == amount_cents
+      Bills::Split.apportion(amount_cents, weights)
+    else
+      Bills::Split.equal(amount_cents, ids)
+    end
   end
 
   private

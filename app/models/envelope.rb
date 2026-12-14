@@ -13,6 +13,9 @@ class Envelope < ApplicationRecord
   # At most one group, always one of this household's (BRIEF R5/R8; the DB
   # enforces the household match too). Archiving keeps the group.
   belongs_to :envelope_group, optional: true
+  # Who keeps it: a label and a filter on the table, never a privacy line.
+  # Every member still sees it and may spend from it. nil is "everyone's".
+  belongs_to :owner, class_name: "User", optional: true
 
   normalizes :name, with: ->(n) { n.to_s.strip }
   normalizes :emoji, with: ->(e) { e.to_s.strip }
@@ -25,12 +28,16 @@ class Envelope < ApplicationRecord
   validates :goal_name, length: { maximum: 60 }
   validate :due_date_needs_a_target
   validate :group_in_household
+  validate :owner_in_household
 
-  after_update_commit -> { household.broadcast_table_refresh }, if: :saved_change_to_envelope_group_id?
+  # A new group or keeper changes where the card sits in each viewer's table
+  # (groups, member filter), so open tables re-render themselves.
+  after_update_commit -> { household.broadcast_table_refresh }, if: -> { saved_change_to_envelope_group_id? || saved_change_to_owner_id? }
 
   scope :active, -> { where(archived_at: nil) }
   scope :ordered, -> { order(:position, :id) }
   scope :spendable, -> { active.where(kind: "envelope") }
+  scope :owned_by, ->(user_id) { where(owner_id: user_id) }
 
   before_create :assign_position
 
@@ -66,6 +73,15 @@ class Envelope < ApplicationRecord
         errors.add(:envelope_group, "can't hold the piggy bank")
       elsif envelope_group.nil? || envelope_group.household_id != household_id
         errors.add(:envelope_group, "must be one of this household's groups")
+      end
+    end
+
+    def owner_in_household
+      return if owner_id.nil?
+      if piggy?
+        errors.add(:owner, "can't be set on the piggy bank: it is everyone's")
+      elsif !household.memberships.exists?(user_id: owner_id)
+        errors.add(:owner, "must be a member of this household")
       end
     end
 

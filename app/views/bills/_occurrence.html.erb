@@ -1,6 +1,11 @@
 <%# One due date, as a row. manage: true (the bill page) adds skip, match and
     "change this one"; the Bills page keeps to Pay. %>
 <% manage = local_assigns.fetch(:manage, false) %>
+<%# Who paid: small avatars of the people who recorded its live payments. A
+    payment by A on B's bill pays the bill and shows as "paid by A". %>
+<% month = local_assigns[:month] %>
+<% members = local_assigns[:members] || month&.members || [] %>
+<% payers = occurrence.payments.filter_map { |p| p.entry.created_by if p.entry && !p.entry.voided? }.uniq %>
 <li class="bill-row" id="<%= dom_id(occurrence, :row) %>">
   <div class="bd">
     <p class="t">
@@ -13,7 +18,14 @@
       <%= money(occurrence.amount_cents) %>
       <% if occurrence.paid_cents.positive? %> · <%= money(occurrence.paid_cents) %> paid<% end %>
       <% if occurrence.open? && occurrence.paid_cents.positive? %> · <b><%= money(occurrence.remaining_cents) %> still due</b><% end %>
+      <% if members.size > 1 && !occurrence.bill.everyone? %> · <span class="whose"><%= bill_whose_line(occurrence.bill, members) %></span><% end %>
     </p>
+    <% if payers.any? && members.size > 1 %>
+      <p class="paid-avatars small" aria-label="Paid by <%= payers.map(&:display_name).to_sentence %>">
+        paid by <% payers.each do |payer| %><%= member_avatar(payer, members, css: "sm") %><% end %>
+        <span class="names"><%= payers.map(&:display_name).to_sentence %></span>
+      </p>
+    <% end %>
   </div>
   <% if occurrence.open? %>
     <%= sheet_link "Pay", pay_bill_occurrence_path(occurrence.bill, occurrence), class: "go pri" %>

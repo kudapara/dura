@@ -69,7 +69,9 @@ class EnvelopesController < ApplicationController
     end
 
     def envelope_params
-      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id goal goal_name goal_due_on])
+      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id owner_id goal goal_name goal_due_on])
+      # Optional keeper: a member of this household (Envelope validates it), or "" for everyone's.
+      permitted[:owner_id] = permitted[:owner_id].presence if permitted.key?(:owner_id)
       budget = permitted.delete(:monthly_budget)
       permitted[:monthly_budget_cents] = Money.parse(budget) || 0 unless budget.nil?
       # Optional group: one of this household's (another's id is a 404), or none.

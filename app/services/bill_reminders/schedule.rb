@@ -5,6 +5,11 @@ module BillReminders
   #
   # A due date that is paid (or skipped) gets no nudge, and neither does an
   # archived bill's.
+  #
+  # By default a person is nudged only for the bills they are responsible
+  # for (Bill#responsible_user_ids: a bill shared by everyone is everyone's,
+  # so existing bills nudge everyone as before). Membership#bill_reminder_scope
+  # "all" asks for every bill in the household.
   class Schedule
     Nudge = Struct.new(:occurrence, :kind, keyword_init: true)
 
@@ -23,9 +28,12 @@ module BillReminders
       return [] if offsets.empty?
 
       Bills::Occurrences.ensure_for(@household, from: @on, to: @on + offsets.max)
-      @household.bill_occurrences.includes(:bill).where(due_on: @on..(@on + offsets.max)).ordered.filter_map do |occurrence|
+      member_ids = @household.memberships.order(:user_id).pluck(:user_id)
+      everything = @household.memberships.find_by(user_id: @user.id)&.bill_reminder_scope == "all"
+      @household.bill_occurrences.includes(bill: :shares).where(due_on: @on..(@on + offsets.max)).ordered.filter_map do |occurrence|
         next if occurrence.bill.nil? || occurrence.bill.archived?
         next unless occurrence.open?
+        next unless everything || occurrence.bill.responsible_user_ids(member_ids).include?(@user.id)
 
         kind = kind_for((occurrence.due_on - @on).to_i, offsets)
         Nudge.new(occurrence: occurrence, kind: kind) if kind

@@ -168,6 +168,20 @@ dura shopping finish 23.40 --from transport           # paid with Transport's ca
 dura shopping clear                                   # ticked items off, no spend (already recorded)
 dura shopping archive --list bulk
 ```
+Whose a bill is: shared by everyone (the default, equal shares), one member's,
+a few members' (equal shares) or custom shares that add up to the amount. A
+member is a user id or part of a first name; `me` is you. The odd cent of an
+equal split goes to whoever joined first. A payment counts for whoever paid
+it, and pays the bill for everyone.
+
+```sh
+dura bills add Phone 60 --due 2026-12-20 --envelope airtime --mine
+dura bills add Water 45 --due 2026-12-20 --envelope bills --for sam,alex
+dura bills add "School fees" 100 --due 2026-12-05 --envelope school --share alex=70 --share sam=30
+dura bills edit phone --everyone                      # back to everyone, equal shares
+dura bills --member me                                # your bills: your share, what you paid, what's still due
+dura bills --member sam                               # someone else's
+```
 
 Expected income: money you know is coming. Also a plan: nothing moves until
 the cash-in is recorded, and matching a cash-in to a pay date marks it
@@ -213,9 +227,11 @@ dura reminders                                        # on/off, how early, time 
 dura reminders on                                     # or off (email and push together)
 dura reminders days 5                                 # the first nudge, 1-14 days before
 dura reminders time 07:30                             # read in each household's own time zone
+dura reminders bills mine                             # this household: your bills and everyone's (default), or all
 dura reminders test                                   # one email and one push now
 dura calendar                                         # the private .ics URL
 dura calendar amounts on                              # put amounts in the events (off by default)
+dura calendar bills mine                              # only your bills (and everyone's); `all` is the default
 dura calendar rotate                                  # a new URL; the old one stops working
 dura calendar revoke                                  # stop the feed for good
 ```
@@ -234,6 +250,9 @@ bottom; the order is the same for everyone in the household),
 finish month at this pace and, with more than one member, who has put in
 what), `move groceries piggy 20 --for rudo` (records Rudo's contribution to a
 goal; without `--for` it counts as yours),
+`envelopes edit fun --owner sam` / `--owner me` / `--everyone` (who keeps it: a
+label and a filter, everyone can still spend from it), `envelopes --owner me`
+(or a member, or `everyone`),
 `sources`, `sources add NAME`, `members`, `ious`, `tokens`, `tokens revoke ID`,
 `whoami`, `logout [--revoke]`, and `dura api METHOD PATH [JSON]` for anything else.
 `dura help COMMAND` shows the options.
