@@ -94,10 +94,13 @@ Settled on 14 December 2026.
    big change, bump `Tour::VERSION` and rewrite the refresher steps in
    `tours/_welcome.html.erb`; no migration is needed.
 4. **A launch email.** `AnnouncementsMailer#product_update_2026_12`, "Dura has
-   a new look". Preview it at `/rails/mailers`. Send it only once the redesign
-   is live in production:
-   `bin/rails announcements:product_update_2026_12 REPLY_TO="Name <addr>"`
-   is a dry run; add `SEND=1` to send (try `ONLY=<your id>` first).
+   a new look". Preview it at `/rails/mailers`. It sends itself: the migration
+   `SendTheRedesignAnnouncement` queues `Announcements::SendJob` twenty
+   minutes after the production deploy, once per person. Set
+   `ANNOUNCEMENTS_REPLY_TO` in the deploy environment so replies reach a
+   person; without it they go to `MAILER_FROM`. The rake task
+   `announcements:product_update_2026_12` still exists and skips anyone the
+   job already reached.
 5. **The granary picture on the landing page is AI generated.** Its caption
    and alt text describe a dura without calling the image a photograph or
    placing it anywhere.
