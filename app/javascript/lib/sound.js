@@ -285,7 +285,7 @@ export const ALIASES = {
   flap: "open",
   chaching: "spend",
   oink: "save",
-  thud: "nope",
+  thud: "close",
   fanfare: "goal"
 }
 
