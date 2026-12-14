@@ -2,8 +2,8 @@
 
 Source of truth for the December 2026 rebrand. Where code and this file
 disagree, fix the code or change this file in the same pull request.
-`docs/brand/direction.png` is the approved look: the logo options and a phone
-mock in light and dark. When a value here is silent, match that picture.
+`docs/brand/direction.png` is the approved look: a phone mock of the home
+screen in light and dark. When a value here is silent, match that picture.
 
 ## The bar
 
@@ -33,18 +33,18 @@ Files: `app/assets/images/brand/dura-wordmark.svg` and `dura-mark.svg` (both
 `currentColor`), app icons in `docs/brand/icon.svg`, `icon-maskable.svg`,
 `icon-mono.svg`.
 
-- **Wordmark.** Lowercase `dura`, heavy and wide, tightly spaced. It is drawn
-  from Archivo (SIL OFL) at width 125, weight 800, tracked -3.5%, converted to
-  outlines. The principle is the one behind the Apple Music and Tinder redraws:
-  heavier, wider, lowercase, nothing else.
-- **Mark.** The `d` of the wordmark. The app icon is the white `d` on the
+- **Wordmark.** Lowercase `dura`, drawn from Inter (SIL OFL) at display optical
+  size, weight 700, tracked -4.5%, converted to outlines. One custom gesture:
+  the top of the `d` ascender is cut at an angle, rising to the right. Never
+  add a second one. `docs/brand/logo.png` shows it.
+- **Mark.** The cut `d` of the wordmark. The app icon is the white `d` on the
   default accent (`#5B4FE9`); `icon-mono.svg` is the same on Ink.
 - **Clear space:** the height of the `u` on all sides. **Minimum:** wordmark
   56 px wide, mark 16 px.
 - One colour only: Ink on light, white on dark or on the accent. Never
   outlined, never a gradient, never rotated, never re-typed in another font.
-- The wordmark is a logo, not a headline style. Archivo is not used anywhere
-  else in the interface.
+- The wordmark is a logo, not a headline style: never type "dura" in Inter Bold
+  as a stand-in for it. Use the SVG.
 - The product is **Dura** in sentences. "Kitchen Table" is retired as a product
   name; "the table" stays as the name of the home screen.
 
