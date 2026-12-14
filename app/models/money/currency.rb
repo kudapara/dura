@@ -26,7 +26,7 @@ class Money
 
     def format(cents, symbol: self.symbol) = Money.format(cents, symbol: symbol, minor_units: minor_units)
 
-    def label = "#{name} (#{symbol})"
+    def label = name == symbol ? name : "#{name} (#{symbol})"
 
     def to_s = code
   end

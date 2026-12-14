@@ -277,3 +277,16 @@
     a: No. The bill is paid for everyone and shows "paid by" you, and your payment counts in your paid figure. Dura doesn't make an IOU for it; envelope IOUs work as they always have.
   - q: Does putting my name on an envelope stop others spending from it?
     a: No. It is a label and a filter on the table. Everyone in the household can still see the envelope and spend from it. Your private pocket stays the place for money only you can see.
+
+- slug: zig-rand-and-us-dollars-in-one-household
+  title: 'ZiG, rand and US dollars in one household'
+  seo_title: 'Keep ZiG, rand and US dollars in one budget | Dura'
+  description: Give an envelope its own currency, record changing money at the rate you really got, and see one total per currency. Nothing is ever added across currencies.
+  category: Releases
+  summary: 'Envelopes in ZiG, rand, pula, pounds or euros next to your US dollars, with Change money and per-currency totals.'
+  published: 2026-12-14
+  faq:
+  - q: Does Dura look up exchange rates?
+    a: No. You enter what really changed hands, for example $20 for ZiG600, and the rate follows from that. The last rate you used is remembered for the next change and for the "≈" line on the table, which always says which rate and date it used.
+  - q: I only use US dollars. Does anything change for me?
+    a: No. Until you give an envelope another currency, your table, emails, exports and coach look exactly as they did.

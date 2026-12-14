@@ -86,14 +86,15 @@ class Envelope < ApplicationRecord
       end
     end
 
-<<<<<<< HEAD
     def owner_in_household
       return if owner_id.nil?
       if piggy?
         errors.add(:owner, "can't be set on the piggy bank: it is everyone's")
       elsif !household.memberships.exists?(user_id: owner_id)
         errors.add(:owner, "must be a member of this household")
-=======
+      end
+    end
+
     def currency_known
       return if currency_code == household&.currency_code
       errors.add(:currency_code, "isn't a currency Dura knows") unless Money::Currency.known?(currency_code)
@@ -107,7 +108,6 @@ class Envelope < ApplicationRecord
       return unless currency_code_changed?
       if household.postings.where(account_type: "Envelope", account_id: id.to_s).exists?
         errors.add(:currency_code, "can't change once the envelope has been used")
->>>>>>> 6868336 (Give every envelope and posting a currency; balance per currency)
       end
     end
 
