@@ -1,0 +1,9 @@
+<% locals = { list: @list, household: Current.household, summary: @summary } %>
+<%= turbo_stream.replace dom_id(@list, :summary), partial: "grocery_lists/summary", locals: locals %>
+<%= turbo_stream.replace dom_id(@list, :items), partial: "grocery_lists/items", locals: locals %>
+<% if @added %>
+  <%= turbo_stream.replace "add_item", partial: "grocery_lists/add_form", locals: { list: @list } %>
+<% end %>
+<%= turbo_stream.update "shop_alert" do %>
+  <% if @alert %><div class="flash alert" role="alert"><%= @alert %></div><% end %>
+<% end %>

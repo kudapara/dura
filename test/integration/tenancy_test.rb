@@ -77,6 +77,48 @@ class TenancyTest < ActionDispatch::IntegrationTest
     assert_no_match "Their salary", response.body
   end
 
+  test "cannot read, change or finish another household's shopping list" do
+    their_owner = owner_of(@theirs)
+    list = @theirs.grocery_lists.create!(name: "Their groceries", envelope: @their_groceries, created_by: their_owner)
+    item = Groceries::AddItem.call(list: list, user: their_owner, name: "Their bread", estimate: "2")
+    Groceries::Tick.call(item: item, user: their_owner)
+
+    [ grocery_list_path(list), edit_grocery_list_path(list), new_grocery_list_finish_path(list),
+      edit_grocery_list_item_path(list, item) ].each do |path|
+      get path
+      assert_response :not_found, "#{path} leaked"
+    end
+    patch grocery_list_path(list), params: { grocery_list: { name: "Mine now" } }
+    assert_response :not_found
+    [ archive_grocery_list_path(list), clear_grocery_list_path(list), grocery_list_items_path(list),
+      claim_grocery_list_item_path(list, item), tick_grocery_list_item_path(list, item),
+      grocery_list_finish_path(list) ].each do |path|
+      post path, params: { item: { name: "x" }, finish: { amount: "1" } }
+      assert_response :not_found, "POST #{path} leaked"
+    end
+    delete tick_grocery_list_item_path(list, item)
+    assert_response :not_found
+    delete grocery_list_item_path(list, item)
+    assert_response :not_found
+
+    # My own list can't point at their envelope or finish into it.
+    post grocery_lists_path, params: { grocery_list: { name: "Sneaky", envelope_id: @their_groceries.id } }
+    assert_response :not_found
+    mine = @mine.grocery_lists.create!(name: "Mine", envelope: env(@mine, "Groceries"), created_by: @me)
+    Groceries::Tick.call(item: Groceries::AddItem.call(list: mine, user: @me, name: "Milk"), user: @me)
+    post grocery_list_finish_path(mine), params: { finish: { amount: "1", envelope_id: @their_groceries.id } }
+    assert_response :not_found
+
+    get grocery_lists_path
+    assert_no_match "Their groceries", response.body
+    item.reload
+    assert_equal [ "Their bread", false, true ], [ item.name, item.done?, item.ticked? ]
+    assert_equal "Their groceries", list.reload.name
+    assert_not list.archived?
+    assert_equal 1, @theirs.entries.count
+    assert_equal 0, @mine.entries.count
+  end
+
   test "cannot switch into, update or delete a household you don't belong to" do
     post switch_household_path(@theirs)
     assert_response :not_found

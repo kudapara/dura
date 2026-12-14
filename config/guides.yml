@@ -244,3 +244,15 @@
   summary: 'Outside debts as records, plus your Dura loans, in one payoff plan with a debt-free date.'
   published: 2026-12-14
   faq: []
+- slug: shared-shopping-list
+  title: 'A shared shopping list for the household'
+  seo_title: 'Shared shopping list | Dura'
+  description: Plan the shop together. Say who is getting what so nothing is bought twice, see the estimate against the envelope, and turn the trolley into one spend.
+  category: Releases
+  summary: 'Shared shopping lists with aisles, "I''ll get this", live ticks, estimates from your own receipts and Finish the shop.'
+  published: 2026-12-14
+  faq:
+  - q: Is the estimate what I will pay?
+    a: No. An estimate is a guide, either typed by someone in the household or taken from your own confirmed receipts. When you finish the shop you type what you actually paid, and only that is recorded.
+  - q: Does ticking an item take money out of the envelope?
+    a: No. Adding, claiming and ticking never move money. Only Finish the shop records a spend, once, for everything that is ticked.

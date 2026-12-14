@@ -42,10 +42,19 @@ module Receipts
         end
         @scan.update!(status: "confirmed", confirmed_at: Time.current)
       end
+      tick_shopping_lists
       entries
     end
 
     private
+      # Tick shopping-list items this receipt clearly names. Best effort and
+      # after the commit: the receipt is recorded whatever happens here.
+      def tick_shopping_lists
+        Groceries::TickFromReceipt.call(scan: @scan, user: @user)
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { receipt_scan_id: @scan.id })
+      end
+
       def envelopes
         @envelopes ||= @household.envelopes.spendable.index_by(&:id)
       end

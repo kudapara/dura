@@ -62,7 +62,11 @@ module Users
       [ "Bill", :created_by_id ],
       [ "ExpectedIncome", :created_by_id ],
       [ "Debt", :created_by_id ],
-      [ "DebtEvent", :actor_id ]
+      [ "DebtEvent", :actor_id ],
+      [ "GroceryList", :created_by_id ],
+      [ "GroceryItem", :added_by_id ],
+      [ "GroceryItem", :claimed_by_id ],
+      [ "GroceryItem", :ticked_by_id ]
     ].freeze
 
     # An owner asked to close while a shared household still needs them.

@@ -922,6 +922,94 @@ ALTER SEQUENCE public.funding_sources_id_seq OWNED BY public.funding_sources.id;
 
 
 --
+-- Name: grocery_items; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.grocery_items (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    grocery_list_id bigint NOT NULL,
+    name character varying NOT NULL,
+    quantity character varying,
+    aisle character varying DEFAULT 'other'::character varying NOT NULL,
+    estimate_cents bigint,
+    estimate_source character varying,
+    added_by_id bigint NOT NULL,
+    claimed_by_id bigint,
+    claimed_at timestamp(6) without time zone,
+    ticked_by_id bigint,
+    ticked_at timestamp(6) without time zone,
+    receipt_scan_id bigint,
+    done_at timestamp(6) without time zone,
+    entry_id bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT grocery_items_aisle CHECK (((aisle)::text = ANY ((ARRAY['produce'::character varying, 'dairy'::character varying, 'meat'::character varying, 'pantry'::character varying, 'household'::character varying, 'care'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT grocery_items_claimed_pair CHECK (((claimed_at IS NULL) = (claimed_by_id IS NULL))),
+    CONSTRAINT grocery_items_estimate_not_negative CHECK (((estimate_cents IS NULL) OR (estimate_cents >= 0))),
+    CONSTRAINT grocery_items_estimate_source CHECK (((estimate_source IS NULL) OR ((estimate_source)::text = ANY ((ARRAY['history'::character varying, 'member'::character varying])::text[])))),
+    CONSTRAINT grocery_items_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 80))),
+    CONSTRAINT grocery_items_quantity_length CHECK (((quantity IS NULL) OR (char_length((quantity)::text) <= 40))),
+    CONSTRAINT grocery_items_ticked_pair CHECK (((ticked_at IS NULL) = (ticked_by_id IS NULL)))
+);
+
+
+--
+-- Name: grocery_items_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.grocery_items_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: grocery_items_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.grocery_items_id_seq OWNED BY public.grocery_items.id;
+
+
+--
+-- Name: grocery_lists; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.grocery_lists (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    envelope_id bigint,
+    created_by_id bigint NOT NULL,
+    name character varying NOT NULL,
+    archived_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT grocery_lists_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60)))
+);
+
+
+--
+-- Name: grocery_lists_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.grocery_lists_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: grocery_lists_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.grocery_lists_id_seq OWNED BY public.grocery_lists.id;
+
+
+--
 -- Name: households; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2239,6 +2327,20 @@ ALTER TABLE ONLY public.funding_sources ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: grocery_items id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items ALTER COLUMN id SET DEFAULT nextval('public.grocery_items_id_seq'::regclass);
+
+
+--
+-- Name: grocery_lists id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_lists ALTER COLUMN id SET DEFAULT nextval('public.grocery_lists_id_seq'::regclass);
+
+
+--
 -- Name: households id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2631,6 +2733,22 @@ ALTER TABLE ONLY public.expected_incomes
 
 ALTER TABLE ONLY public.funding_sources
     ADD CONSTRAINT funding_sources_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: grocery_items grocery_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT grocery_items_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: grocery_lists grocery_lists_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_lists
+    ADD CONSTRAINT grocery_lists_pkey PRIMARY KEY (id);
 
 
 --
@@ -3334,6 +3452,90 @@ CREATE INDEX index_expected_incomes_on_household_id_and_archived_at ON public.ex
 --
 
 CREATE INDEX index_funding_sources_on_household_id ON public.funding_sources USING btree (household_id);
+
+
+--
+-- Name: index_grocery_items_on_added_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_added_by_id ON public.grocery_items USING btree (added_by_id);
+
+
+--
+-- Name: index_grocery_items_on_claimed_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_claimed_by_id ON public.grocery_items USING btree (claimed_by_id);
+
+
+--
+-- Name: index_grocery_items_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_entry_id ON public.grocery_items USING btree (entry_id);
+
+
+--
+-- Name: index_grocery_items_on_grocery_list_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_grocery_list_id ON public.grocery_items USING btree (grocery_list_id);
+
+
+--
+-- Name: index_grocery_items_on_grocery_list_id_and_done_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_grocery_list_id_and_done_at ON public.grocery_items USING btree (grocery_list_id, done_at);
+
+
+--
+-- Name: index_grocery_items_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_household_id ON public.grocery_items USING btree (household_id);
+
+
+--
+-- Name: index_grocery_items_on_receipt_scan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_receipt_scan_id ON public.grocery_items USING btree (receipt_scan_id);
+
+
+--
+-- Name: index_grocery_items_on_ticked_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_items_on_ticked_by_id ON public.grocery_items USING btree (ticked_by_id);
+
+
+--
+-- Name: index_grocery_lists_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_lists_on_created_by_id ON public.grocery_lists USING btree (created_by_id);
+
+
+--
+-- Name: index_grocery_lists_on_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_lists_on_envelope_id ON public.grocery_lists USING btree (envelope_id);
+
+
+--
+-- Name: index_grocery_lists_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_lists_on_household_id ON public.grocery_lists USING btree (household_id);
+
+
+--
+-- Name: index_grocery_lists_on_household_id_and_archived_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_grocery_lists_on_household_id_and_archived_at ON public.grocery_lists USING btree (household_id, archived_at);
 
 
 --
@@ -4080,6 +4282,14 @@ ALTER TABLE ONLY public.piggy_milestones
 
 
 --
+-- Name: grocery_items fk_rails_1231c96147; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_1231c96147 FOREIGN KEY (added_by_id) REFERENCES public.users(id);
+
+
+--
 -- Name: expected_income_occurrences fk_rails_1254c5f8b0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4109,6 +4319,14 @@ ALTER TABLE ONLY public.mukando_locations
 
 ALTER TABLE ONLY public.mukando_entries
     ADD CONSTRAINT fk_rails_16fa1c9f40 FOREIGN KEY (reverses_id) REFERENCES public.mukando_entries(id);
+
+
+--
+-- Name: grocery_items fk_rails_18d10edc96; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_18d10edc96 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
 
 
 --
@@ -4184,6 +4402,14 @@ ALTER TABLE ONLY public.receipt_scan_items
 
 
 --
+-- Name: grocery_items fk_rails_2b68e0cdd7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_2b68e0cdd7 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE SET NULL;
+
+
+--
 -- Name: cash_counts fk_rails_2be2ff0e2c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4253,6 +4479,14 @@ ALTER TABLE ONLY public.receipt_scans
 
 ALTER TABLE ONLY public.entries
     ADD CONSTRAINT fk_rails_367d1ab731 FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: grocery_items fk_rails_36c5e828f8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_36c5e828f8 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -4384,6 +4618,14 @@ ALTER TABLE ONLY public.mukando_entries
 
 
 --
+-- Name: grocery_items fk_rails_5b308d95cb; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_5b308d95cb FOREIGN KEY (claimed_by_id) REFERENCES public.users(id);
+
+
+--
 -- Name: allowance_transfers fk_rails_5bea2bcefe; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4437,6 +4679,14 @@ ALTER TABLE ONLY public.entries
 
 ALTER TABLE ONLY public.loan_events
     ADD CONSTRAINT fk_rails_5dd8f62a7f FOREIGN KEY (loan_id) REFERENCES public.loans(id) ON DELETE CASCADE;
+
+
+--
+-- Name: grocery_items fk_rails_5f914b77c4; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_5f914b77c4 FOREIGN KEY (ticked_by_id) REFERENCES public.users(id);
 
 
 --
@@ -4501,6 +4751,14 @@ ALTER TABLE ONLY public.loan_events
 
 ALTER TABLE ONLY public.bill_payments
     ADD CONSTRAINT fk_rails_6e18c38529 FOREIGN KEY (bill_occurrence_id) REFERENCES public.bill_occurrences(id) ON DELETE CASCADE;
+
+
+--
+-- Name: grocery_lists fk_rails_6fae980060; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_lists
+    ADD CONSTRAINT fk_rails_6fae980060 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -4629,6 +4887,14 @@ ALTER TABLE ONLY public.postings
 
 ALTER TABLE ONLY public.bill_occurrences
     ADD CONSTRAINT fk_rails_8a7e82a089 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: grocery_items fk_rails_8be729796f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_8be729796f FOREIGN KEY (grocery_list_id) REFERENCES public.grocery_lists(id) ON DELETE CASCADE;
 
 
 --
@@ -4976,11 +5242,27 @@ ALTER TABLE ONLY public.mukando_entries
 
 
 --
+-- Name: grocery_lists fk_rails_f28be5ef50; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_lists
+    ADD CONSTRAINT fk_rails_f28be5ef50 FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id) ON DELETE SET NULL;
+
+
+--
 -- Name: mukando_cycles fk_rails_f364e337bd; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.mukando_cycles
     ADD CONSTRAINT fk_rails_f364e337bd FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
+
+
+--
+-- Name: grocery_lists fk_rails_f5231a0eb9; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_lists
+    ADD CONSTRAINT fk_rails_f5231a0eb9 FOREIGN KEY (created_by_id) REFERENCES public.users(id);
 
 
 --
