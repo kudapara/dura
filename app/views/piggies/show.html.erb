@@ -26,7 +26,7 @@
     </div>
     <% if @entries.any? %>
       <ul class="elist">
-        <%= render "entries/day_list", entries: @entries, envelopes: @envelopes %>
+        <%= render "entries/day_list", entries: @entries, envelopes: @envelopes, context: @piggy %>
       </ul>
     <% else %>
       <p class="note">Nothing saved yet. Feed it from any envelope, or send the rest of a cash in here.</p>

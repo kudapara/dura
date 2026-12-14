@@ -44,7 +44,7 @@
     </div>
     <% if @entries.any? %>
       <ul class="elist">
-        <%= render "entries/day_list", entries: @entries, envelopes: @envelopes %>
+        <%= render "entries/day_list", entries: @entries, envelopes: @envelopes, context: @envelope %>
       </ul>
     <% else %>
       <p class="note">Nothing has gone in or out of <%= @envelope.name %> yet.</p>
