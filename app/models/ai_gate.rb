@@ -17,6 +17,12 @@
 module AiGate
   OFF_MESSAGE = "Switched off: AI isn't turned on for you.".freeze
 
+  # OpenRouter prices a request at the model's full output ceiling when the
+  # payload carries no max_tokens, so a thin credit balance rejects even a
+  # cheap receipt read ("This request's maximum cost exceeds your available
+  # credits"). Every chat gets an output cap unless its caller sets one.
+  DEFAULT_MAX_OUTPUT_TOKENS = 8192
+
   # Raised by AiGate.chat when the rule says no. Call sites check allowed?
   # first and show OFF_MESSAGE; this is the backstop, so a missed check fails
   # loudly instead of sending data.
@@ -31,13 +37,13 @@ module AiGate
     user ? interactive_allowed?(household, user) : background_allowed?(household)
   end
 
-  def chat(household:, user:, **options)
+  def chat(household:, user:, max_output_tokens: nil, **options)
     unless allowed?(household: household, user: user)
       Rails.logger.info({ event: "ai.blocked", household_id: household&.id, user_id: user&.id,
         mode: user ? "interactive" : "background" }.to_json)
       raise Off, OFF_MESSAGE
     end
-    RubyLLM.chat(**options)
+    RubyLLM.chat(**options).with_max_output_tokens(max_output_tokens || DEFAULT_MAX_OUTPUT_TOKENS)
   end
 
   # Current members whose AI consent switches background AI on for this

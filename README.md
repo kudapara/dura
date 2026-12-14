@@ -134,6 +134,12 @@ come from credentials under `ai:` (`provider`, `model`, `<provider>_api_key`).
 Switching away from OpenRouter needs a Legal review of the Privacy Notice
 first.
 
+Every chat goes through `AiGate.chat`, which caps output at
+`AiGate::DEFAULT_MAX_OUTPUT_TOKENS` (8192) unless the caller passes its own
+`max_output_tokens:`. Without a cap OpenRouter prices a request at the
+model's full output ceiling, so a thin credit balance rejects even a cheap
+receipt read with a 402 "maximum cost exceeds your available credits".
+
 Every request to OpenRouter carries `provider: { data_collection: "deny" }`
 plus a pinned `only`/`order` list of US/EU hosts for its model and
 `allow_fallbacks: false` (`OpenRouterPrivacy`, applied to all RubyLLM POSTs in
