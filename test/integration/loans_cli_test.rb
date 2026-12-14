@@ -58,7 +58,7 @@ class LoansCliTest < ActionDispatch::IntegrationTest
     code, out, err = back_then(Time.zone.local(2026, 9, 20, 12)) { dura(:tendai, "loans", "ask", "2000", "--months", "12", "--rate", "10", "--start", "2026-10-01", "New", "phone") }
     assert_equal 0, code, err
     assert_match "Asked. Nothing leaves the piggy", out
-    assert_match "Money lent $2,000 · Amount paid to borrower $2,000 · Interest rate (flat) 10%, about 18% a year (APR)", out
+    assert_match "Money lent $2,000.00 · Amount paid to borrower $2,000.00 · Interest rate (flat) 10%, about 18% a year (APR)", out
     assert_match "That's about 18% a year. Zimbabwe's law limits interest on any loan, even between family, to 5% a year at present. " \
       "Interest above that can't be enforced, and the borrower can claim back what was paid above it for two years. " \
       "You can still go ahead: the rate is your household's own agreement. Dura doesn't set or advise on rates.", out
@@ -71,10 +71,10 @@ class LoansCliTest < ActionDispatch::IntegrationTest
 
     code, out, = dura(:rudo, "loans", "approve", "phone", "--note", "Sure")
     assert_equal 0, code
-    assert_match "Approved. $2,000 left the piggy.", out
+    assert_match "Approved. $2,000.00 left the piggy.", out
 
     code, out, = dura(:rudo, "table")
-    assert_match "Lent out from the piggy $2,200, coming back", out
+    assert_match "Lent out from the piggy $2,200.00, coming back", out
 
     code, out, err = dura(:tendai, "loans", "repay", "phone", "--from", "spending")
     assert_equal 0, code, err
@@ -102,11 +102,11 @@ class LoansCliTest < ActionDispatch::IntegrationTest
     assert loan.open?
 
     code, out, = dura(:rudo, "table")
-    assert_match "Due now: repay piggy $100 for Date night", out
+    assert_match "Due now: repay piggy $100.00 for Date night", out
 
     code, out, err = dura(:rudo, "cash-in", "150", "--split", "groceries=50", "--repay", "date=100")
     assert_equal 0, code, err
-    assert_match "Repaid $100 on Date night: $200 left", out
+    assert_match "Repaid $100.00 on Date night: $200.00 left", out
 
     code, _out, err = dura(:rudo, "loans", "repay", "date", "50")
     assert_equal 2, code
@@ -115,7 +115,7 @@ class LoansCliTest < ActionDispatch::IntegrationTest
     assert_equal 0, dura(:rudo, "loans", "skip", "date").first
     code, out, = dura(:rudo, "loans", "reschedule", "date", "4", "--start", "2026-11-01")
     assert_equal 0, code
-    assert_match "New plan. The total is the same: $300.", out
+    assert_match "New plan. The total is the same: $300.00.", out
     assert_equal 5, loan.instalments.count, "1 paid + 4 new"
 
     code, _out, err = dura(:rudo, "loans", "forgive", "date", "200")

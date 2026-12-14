@@ -126,7 +126,7 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     groceries = env(@household, "Groceries")
     assert_select "section.tbl[data-table-style=list] a.slot[href='/envelopes/#{groceries.id}'][data-turbo-frame=sheet]" do
       assert_select ".env-name .label", "Groceries"
-      assert_select ".bal", "$50"
+      assert_select ".bal", "$50.00"
     end
   end
 end

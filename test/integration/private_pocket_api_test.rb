@@ -27,9 +27,9 @@ class PrivatePocketApiTest < ActionDispatch::IntegrationTest
     data = body["data"]
     assert_equal "spend", data.dig("entry", "kind")
     assert_equal "allowance", data.dig("entry", "spend", "category")
-    assert_equal "Spent $25 from Transport: Allowance → Kuda: October", data.dig("entry", "summary")
+    assert_equal "Spent $25.00 from Transport: Allowance → Kuda: October", data.dig("entry", "summary")
     assert_equal [ [ @fun.id, 2_500 ] ], data["envelopes"].map { |e| [ e["id"], e["balance_cents"] ] }
-    assert_equal({ "member_id" => @kuda.id, "first_name" => "Kuda", "amount_cents" => 2_500, "amount" => "$25" }, data["allowance"])
+    assert_equal({ "member_id" => @kuda.id, "first_name" => "Kuda", "amount_cents" => 2_500, "amount" => "$25.00" }, data["allowance"])
     [ "Spending", "pocket", "Private" ].each { |word| assert_no_match word, response.body }
 
     pocket = @kuda.reload.pocket

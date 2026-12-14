@@ -51,7 +51,7 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
     get grocery_list_path(list)
     assert_select ".shop-aisle[aria-label=Dairy] .gi", text: /Milk/
     assert_select ".shop-summary .to-buy b", text: "~$1.50"
-    assert_select ".shop-summary .left", text: /Left in Groceries\s*\$50/
+    assert_select ".shop-summary .left", text: /Left in Groceries\s*\$50\.00/
 
     post claim_grocery_list_item_path(list, item), as: :turbo_stream
     assert_equal @rudo, item.reload.claimed_by

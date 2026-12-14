@@ -40,13 +40,13 @@ class KitchenTableTest < ApplicationSystemTestCase
       assert_text "Cash in"
       fill_in "Sent electronically", with: "420"
       fill_in "Cash in hand", with: "400"
-      assert_text "Exchange cost $20 (4.8%)"
+      assert_text "Exchange cost $20.00 (4.8%)"
       click_on "Fill to budget"
       click_on "Rest to piggy"
       assert_text "Every note has a home"
       click_on "Stuff the envelopes"
     end
-    assert_selector "#table_header .onhand", text: /\$235\s*in envelopes/
+    assert_selector "#table_header .onhand", text: /\$235\.00\s*in envelopes/
     assert_selector ".stamp.got", text: "First stuffing"
     assert_selector "#tour .tour-count", text: "1 of 6 done"
     assert_selector "#tour li.done", text: "Put cash in"
@@ -56,12 +56,12 @@ class KitchenTableTest < ApplicationSystemTestCase
     within "#sheet" do
       fill_in "How much?", with: "35"
       fill_in "What for?", with: "Bread & milk"
-      select "Transport ($60)", from: "Whose cash did you actually hand over?"
-      assert_text "Transport will lend Groceries $35"
-      click_on "Pay $35"
+      select "Transport ($60.00)", from: "Whose cash did you actually hand over?"
+      assert_text "Transport will lend Groceries $35.00"
+      click_on "Pay $35.00"
     end
-    assert_selector "#ious", text: "Groceries owes Transport $35"
-    assert_envelope "Transport", "$25"
+    assert_selector "#ious", text: "Groceries owes Transport $35.00"
+    assert_envelope "Transport", "$25.00"
 
     within("#ious") { click_on "Square up" }
     within("#sheet") { click_on "Move the cash back" }
@@ -73,7 +73,7 @@ class KitchenTableTest < ApplicationSystemTestCase
     accept_confirm { find("#activity_entries li", text: "squared up").find("button[aria-label=Undo]").click }
     assert_text "Undone. Balances updated."
     visit root_path
-    assert_selector "#ious", text: "Groceries owes Transport $35"
+    assert_selector "#ious", text: "Groceries owes Transport $35.00"
   end
 
   test "a partner's spend appears live on the other phone" do
@@ -86,7 +86,7 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     using_session(:kuda) do
       sign_in_through_ui kuda
-      assert_envelope "Groceries", "$100"
+      assert_envelope "Groceries", "$100.00"
     end
 
     using_session(:rudo) do
@@ -116,11 +116,11 @@ class KitchenTableTest < ApplicationSystemTestCase
     within("#sheet") { click_on "Count cash" }
     within "#sheet" do
       fill_in "Counted", with: "22"
-      assert_text "$3 less than the app says"
+      assert_text "$3.00 less than the app says"
       pick_chip "Lost"
       click_on "Accept as an adjustment"
     end
-    assert_envelope "Gas", "$22"
+    assert_envelope "Gas", "$22.00"
   end
 
   test "the sample household is separate and deletable" do

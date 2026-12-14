@@ -37,7 +37,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_includes response.body, %(target="table_header")
-    assert_includes response.body, "$20 lost to cash exchange"
+    assert_includes response.body, "$20.00 lost to cash exchange"
     assert_equal 12_000, @groceries.reload.balance_cents
   end
 
@@ -45,7 +45,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post cash_ins_path, headers: FRAME, params: { cash_in: { funding_source_id: @household.funding_sources.first.id,
       cash: "100", splits: { @groceries.id => "60" } } }
     assert_response :unprocessable_entity
-    assert_includes response.body, "Splits add up to $60 but you have $100"
+    assert_includes response.body, "Splits add up to $60.00 but you have $100.00"
     assert_equal 0, @household.entries.count
   end
 
@@ -55,7 +55,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post envelope_spends_path(@groceries), headers: FRAME,
       params: { spend: { amount: "35", note: "Bread", cash_envelope_id: @transport.id } }
     assert_response :success
-    assert_includes response.body, %(Groceries</b> owes <b>Transport</b> <span class="num">$35</span>)
+    assert_includes response.body, %(Groceries</b> owes <b>Transport</b> <span class="num">$35.00</span>)
 
     post settlements_path, headers: FRAME,
       params: { settlement: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "35", note: "Share of the taxi" } }
@@ -79,7 +79,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post write_offs_path, headers: FRAME,
       params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "20", note: "Moving on" } }
     assert_response :success
-    assert_includes response.body, %(owes <b>Transport</b> <span class="num">$15</span>)
+    assert_includes response.body, %(owes <b>Transport</b> <span class="num">$15.00</span>)
     assert_equal 1_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
 
     entry = @household.entries.find_by!(kind: "write_off")
@@ -96,7 +96,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post write_offs_path, headers: FRAME,
       params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "40" } }
     assert_response :unprocessable_entity
-    assert_includes response.body, "only owes Transport $35"
+    assert_includes response.body, "only owes Transport $35.00"
     assert_equal 3_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
   end
 

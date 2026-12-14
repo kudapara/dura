@@ -90,7 +90,7 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
     debt = add_debt!(name: "Lender", balance: "1000", rate: "36", minimum: "30")
     get debt_plan_path
     assert_select "#debt-free-by", "None of these get paid off at their minimums"
-    assert_select "#plan-debt-#{debt.id}.stuck", /Never paid off at \$30 a month: the interest is \$30 a month/
+    assert_select "#plan-debt-#{debt.id}.stuck", /Never paid off at \$30\.00 a month: the interest is \$30\.00 a month/
   end
 
   test "log a payment, also as a spend, correct the balance, archive and reopen" do
@@ -102,7 +102,7 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
     post debt_payments_path(debt), params: { payment: { amount: "50" } }
     assert_redirected_to debt_path(debt)
     follow_redirect!
-    assert_select ".flash", /\$250 left on Edgars\. Nothing moved in your envelopes/
+    assert_select ".flash", /\$250\.00 left on Edgars\. Nothing moved in your envelopes/
     assert_equal 50_000, @groceries.reload.balance_cents
 
     post debt_payments_path(debt), params: { payment: { amount: "50", record_spend_from: @groceries.id } }
@@ -113,12 +113,12 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
 
     post debt_payments_path(debt), params: { payment: { amount: "500" } }
     assert_response :unprocessable_entity
-    assert_select ".err", /more than the \$200 owed/
+    assert_select ".err", /more than the \$200\.00 owed/
 
     post debt_balance_path(debt), params: { correction: { balance: "210", note: "Fee" } }
     follow_redirect!
-    assert_select "#debt-balance", "$210"
-    assert_select ".debt-history", /Rudo corrected the balance to \$210/
+    assert_select "#debt-balance", "$210.00"
+    assert_select ".debt-history", /Rudo corrected the balance to \$210\.00/
 
     patch debt_path(debt), params: { debt: { name: "Edgars card", balance: "1" } }
     assert_equal [ "Edgars card", 21_000 ], debt.reload.then { [ it.name, it.balance_cents ] }
@@ -149,14 +149,14 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
     get debt_plan_path
     assert_select "#plan-loan-#{joint.id}", /Dura loan/
     assert_select "#plan-loan-#{joint.id} a[href=?]", loan_path(joint)
-    assert_select "#plan-loan-#{mine.id}", /\$300/
+    assert_select "#plan-loan-#{mine.id}", /\$300\.00/
     assert_select "#plan-loan-#{theirs.id}", 0
     assert_select ".note", /Paying one early brings its date forward but saves no interest/
-    # $600 over 6 and $300 over 3: $200 a month. Jan-Mar pay $100 each; from
-    # April the $100 freed by the paid-off loan rolls into the joint one
-    # ($300 left: $200 in April, $100 in May). Minimums only: June.
+    # $600.00 over 6 and $300.00 over 3: $200.00 a month. Jan-Mar pay $100.00 each; from
+    # April the $100.00 freed by the paid-off loan rolls into the joint one
+    # ($300.00 left: $200.00 in April, $100.00 in May). Minimums only: June.
     assert_select "#debt-free-by", "Debt-free by May 2027"
-    assert_select "#debt-comparison", /1 month sooner and \$0 less interest/
+    assert_select "#debt-comparison", /1 month sooner and \$0\.00 less interest/
 
     sign_in_with_household(@tendai, @household)
     get debt_plan_path

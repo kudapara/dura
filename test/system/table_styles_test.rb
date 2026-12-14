@@ -33,7 +33,7 @@ class TableStylesSystemTest < ApplicationSystemTestCase
     click_on "Back to the table"
     assert_selector "section.tbl[data-table-style=neat]"
     assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "neat cards must be straight"
-    assert_envelope "Groceries", "$50"
+    assert_envelope "Groceries", "$50.00"
   end
 
   test "a list row is one big tap target that opens the envelope sheet" do
@@ -41,7 +41,7 @@ class TableStylesSystemTest < ApplicationSystemTestCase
     sign_in_through_ui @kuda
     assert_selector "section.tbl[data-table-style=list]"
     row = find(".slot", text: "Groceries")
-    assert_text "$50"
+    assert_text "$50.00"
     height = evaluate_script("document.getElementById(#{row[:id].to_json}).getBoundingClientRect().height")
     assert_operator height, :>=, 44
     row.click

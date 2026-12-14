@@ -20,17 +20,18 @@ class MoneyTest < ActiveSupport::TestCase
     assert_equal 30, Money.parse("0.1") + Money.parse("0.2")
   end
 
-  test "formats like the prototype" do
-    assert_equal "$12", Money.format(1200)
+  test "always shows cents and uses a true minus sign" do
+    assert_equal "$12.00", Money.format(1200)
     assert_equal "$12.50", Money.format(1250)
-    assert_equal "-$5", Money.format(-500)
-    assert_equal "R0", Money.format(0, symbol: "R")
+    assert_equal "\u2212$5.00", Money.format(-500)
+    assert_equal "R0.00", Money.format(0, symbol: "R")
   end
 
   test "groups thousands, and the display string parses back" do
-    assert_equal "$1,250", Money.format(125_000)
-    assert_equal "-$1,000.99", Money.format(-100_099)
-    assert_equal "$1,234,567", Money.format(123_456_700)
+    assert_equal "$1,250.00", Money.format(125_000)
+    assert_equal "\u2212$1,000.99", Money.format(-100_099)
+    assert_equal(-100_099, Money.parse(Money.format(-100_099)))
+    assert_equal "$1,234,567.00", Money.format(123_456_700)
     assert_equal 123_456_700, Money.parse(Money.format(123_456_700))
   end
 

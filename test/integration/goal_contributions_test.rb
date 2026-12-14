@@ -34,11 +34,11 @@ class GoalContributionsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".goal-who h3", "Who's put in"
     assert_select ".goal-who li", 2
-    assert_select ".goal-who li", text: /Kuda\s+\$300/
-    assert_select ".goal-who li", text: /Rudo\s+\$100/
-    assert_select ".goalbar.split[role=img][aria-label=?]", "40% saved: Kuda $300, Rudo $100"
+    assert_select ".goal-who li", text: /Kuda\s+\$300\.00/
+    assert_select ".goal-who li", text: /Rudo\s+\$100\.00/
+    assert_select ".goalbar.split[role=img][aria-label=?]", "40% saved: Kuda $300.00, Rudo $100.00"
     assert_select ".goalbar.split i", 2
-    assert_match "$600 still to save", response.body
+    assert_match "$600.00 still to save", response.body
   end
 
   test "web: feeding the piggy for your partner counts for them" do
@@ -50,7 +50,7 @@ class GoalContributionsTest < ActionDispatch::IntegrationTest
     assert_equal @rudo.id, entry.attributed_to_id
     assert_equal @kuda.id, entry.created_by_id
     get piggy_path
-    assert_select ".goal-who li", text: /Rudo\s+\$25/
+    assert_select ".goal-who li", text: /Rudo\s+\$25\.00/
   end
 
   test "web: crediting someone outside the household is refused and writes nothing" do
@@ -93,7 +93,7 @@ class GoalContributionsTest < ActionDispatch::IntegrationTest
     c = piggy["goal_contributions"]
     assert_equal @household.today.iso8601, c["counted_since"]
     assert_equal [ [ "Kuda", 0 ], [ "Rudo", 4_000 ] ], c["members"].map { |m| [ m["first_name"], m["amount_cents"] ] }
-    assert_equal "$40", c["members"].last["amount"]
+    assert_equal "$40.00", c["members"].last["amount"]
     assert c["members"].all? { |m| m["current_member"] && m["color"].match?(/\A#\h{6}\z/) }
     assert_equal 0, c["spent_cents"]
     assert piggy.key?("goal_projected_month")

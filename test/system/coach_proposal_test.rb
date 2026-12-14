@@ -28,11 +28,11 @@ class CoachProposalSystemTest < ApplicationSystemTestCase
 
       within ".coach-card.proposal" do
         assert_selector ".pill", text: /needs your ok/i
-        assert_text "Record a $12 spend from"
+        assert_text "Record a $12.00 spend from"
         assert_selector "button", text: "Not now"
         click_on "Confirm"
         assert_selector ".pill", text: /done/i
-        assert_text "Recorded $12 from Groceries: Bread."
+        assert_text "Recorded $12.00 from Groceries: Bread."
         assert_selector "button", text: "Undo"
       end
       assert_selector ".ui-bars .ui-bar", minimum: 1

@@ -20,7 +20,7 @@ module MukandoTestHelper
 
   def mem(group, user) = group.members.find_by(user_id: user.id)
 
-  # Rules: $100 round + $20 savings a month, 10% loan charge, payout order as
+  # Rules: $100.00 round + $20.00 savings a month, 10% loan charge, payout order as
   # given (default: join order).
   def start_cycle!(group, keeper, round: 10_000, savings: 2_000, charge_bps: 1_000, month: Date.new(2026, 11, 1), order: nil)
     Mukando::StartCycle.call(group: group, user: keeper, round_cents: round, savings_cents: savings,

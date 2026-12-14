@@ -105,12 +105,12 @@ class MukandoMonthTest < ApplicationSystemTestCase
           select "Chipo cash (cash, held by Chipo)", from: "Where is the money now?"
           click_on "Record it"
         end
-        assert_text "Recorded $120 from #{name}."
+        assert_text "Recorded $120.00 from #{name}."
       end
       # Chipo recorded her own: it counts at once. Tsitsi's waits for her.
       assert_selector "#mk-this-month li.paid", text: "Chipo"
-      assert_selector "#mk-this-month li.missing", text: /Tsitsi\s*\$120 waiting for confirmation/
-      assert_selector "#mk-pool .kv.total", text: "$120"
+      assert_selector "#mk-this-month li.missing", text: /Tsitsi\s*\$120\.00 waiting for confirmation/
+      assert_selector "#mk-pool .kv.total", text: "$120.00"
     end
 
     using_session(:tsitsi) do
@@ -123,16 +123,16 @@ class MukandoMonthTest < ApplicationSystemTestCase
     using_session(:chipo) do
       visit mukando_root_path
       click_on "Sisters circle"
-      assert_selector "#mk-this-month .kv", text: /Pot so far \(confirmed\)\s*\$200/
+      assert_selector "#mk-this-month .kv", text: /Pot so far \(confirmed\)\s*\$200\.00/
       assert_no_selector "#mk-this-month li.missing"
       click_on "Record"
       within("#sheet") do
         click_on "The pot was paid out"
-        assert_text "Month 1's pot has $200 confirmed and not yet paid out."
+        assert_text "Month 1's pot has $200.00 confirmed and not yet paid out."
         select "Chipo cash (cash, held by Chipo)", from: "From where?"
         click_on "Record it"
       end
-      assert_text "Recorded the $200 payout to Tsitsi. It counts once Tsitsi confirms it."
+      assert_text "Recorded the $200.00 payout to Tsitsi. It counts once Tsitsi confirms it."
     end
 
     using_session(:tsitsi) do
@@ -141,8 +141,8 @@ class MukandoMonthTest < ApplicationSystemTestCase
       click_on "Sisters circle"
       within("#mk-waiting") { click_on "Yes, that's right" }
       assert_text "Confirmed: Payout to Tsitsi for month 1."
-      assert_selector "#mk-position .kv", text: /I received\s*\$200/
-      assert_selector "#mk-pool .kv.total", text: "$40"
+      assert_selector "#mk-position .kv", text: /I received\s*\$200\.00/
+      assert_selector "#mk-pool .kv.total", text: "$40.00"
     end
   end
 end
