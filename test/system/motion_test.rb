@@ -106,6 +106,19 @@ class MotionSystemTest < ApplicationSystemTestCase
     assert_selector "#table_header .onhand", text: /\$88/
   end
 
+  test "changing the theme cross-fades through a view transition" do
+    sign_in_through_ui @kuda
+    visit settings_path
+    execute_script(<<~JS)
+      window.__transitions = 0
+      const start = document.startViewTransition?.bind(document)
+      if (start) document.startViewTransition = (cb) => { window.__transitions++; return start(cb) }
+    JS
+    within("#appearance") { find(".seg label", text: "Dark").click }
+    assert_selector "html[data-theme=dark]", visible: :all
+    assert_equal 1, evaluate_script("window.__transitions")
+  end
+
   test "the styleguide plays every cue and replays every animation without errors" do
     @kuda.update!(sound_enabled: true)
     sign_in_through_ui @kuda

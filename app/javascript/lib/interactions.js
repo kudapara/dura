@@ -312,23 +312,33 @@ document.addEventListener("turbo:load", () => {
 // ---------------------------------------------------------------------------
 // Appearance: the theme and accent cross-fade (a view transition)
 // ---------------------------------------------------------------------------
-// appearance_controller sets the attribute on <html> synchronously in the same
-// event. Here, after it has, the attribute goes back for one microtask so the
-// browser can capture the old look, then the new value is applied inside the
-// transition. No frame renders in between, so nothing flickers.
-document.addEventListener("change", (event) => {
+// appearance_controller sets the attribute on <html> on the input itself (a
+// Stimulus action). The old value is read on the way down (capture), and on
+// the way back up, after the controller has run, it is put back for a moment
+// so the browser can capture the old look; the new value is then applied
+// inside the transition. No frame renders in between, so nothing flickers.
+// Stimulus runs the action on "input" for inputs and "change" for selects.
+let lookBefore = null
+const rememberLook = (event) => {
   const attr = event.target.dataset?.appearanceAttrParam
-  if (!attr || attr === "motion" || !document.startViewTransition || reduced()) return
-  const root = document.documentElement
-  const old = root.dataset[attr]
-  queueMicrotask(() => {
-    const next = root.dataset[attr]
-    if (next === old) return
-    if (old === undefined) delete root.dataset[attr]
-    else root.dataset[attr] = old
-    document.startViewTransition(() => { root.dataset[attr] = next })
-  })
-}, true)
+  lookBefore = attr ? { attr, value: document.documentElement.dataset[attr] } : null
+}
+const crossFadeLook = (event) => {
+  const before = lookBefore
+  lookBefore = null
+  if (!before || before.attr === "motion" || !document.startViewTransition || reduced()) return
+  if (event.target.dataset?.appearanceAttrParam !== before.attr) return
+  const root = document.documentElement, { attr, value: old } = before
+  const next = root.dataset[attr]
+  if (next === old) return
+  if (old === undefined) delete root.dataset[attr]
+  else root.dataset[attr] = old
+  document.startViewTransition(() => { root.dataset[attr] = next })
+}
+for (const type of [ "input", "change" ]) {
+  document.addEventListener(type, rememberLook, true)
+  document.addEventListener(type, crossFadeLook)
+}
 
 // ---------------------------------------------------------------------------
 // Arrange: rows slide to their new place when moved with the buttons
