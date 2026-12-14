@@ -59,7 +59,7 @@ class GroceryListTest < ApplicationSystemTestCase
 
     click_on "Finish the shop"
     within "#sheet" do
-      assert_field "How much did you pay?", with: "2.7"
+      assert_field "How much did you pay?", with: "2.70"
       fill_in "How much did you pay?", with: "2.90"
       click_on "Record the shop"
     end

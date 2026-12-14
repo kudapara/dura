@@ -82,7 +82,7 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
     [ bread, milk ].each { Groceries::Tick.call(item: it, user: @rudo) }
 
     get new_grocery_list_finish_path(list)
-    assert_select "input#finish_amount[value=?]", "3.2"
+    assert_select "input#finish_amount[value=?]", "3.20"
     assert_select "input#finish_note[value=?]", "Groceries: Bread, Milk"
     assert_select "select#finish_envelope_id option[selected][value=?]", @groceries.id.to_s
 
