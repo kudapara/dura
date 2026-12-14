@@ -11,7 +11,7 @@
 // It also receives receipts shared from other apps (Web Share Target): the
 // shared file is parked in a cache, and the scan page picks it up and uploads
 // it with the signed-in session.
-const VERSION = "v3"
+const VERSION = "v4"
 const ASSETS = `dura-assets-${VERSION}`
 const PAGES = `dura-pages-${VERSION}`
 const SHARE = "dura-share"
@@ -55,7 +55,7 @@ self.addEventListener("fetch", (event) => {
 
 function isStatic(url) {
   return url.pathname.startsWith("/assets/") ||
-    /^\/(icon(-maskable)?(-\d+)?\.(png|svg)|shortcut-[a-z-]+\.png|apple-touch-icon\.png|favicon-48\.png)$/.test(url.pathname)
+    /^\/(icon(-maskable)?(-\d+)?\.(png|svg)|shortcut-[a-z-]+\.png|badge-96\.png|apple-touch-icon\.png|favicon-48\.png)$/.test(url.pathname)
 }
 
 async function cacheFirst(request) {
@@ -115,7 +115,7 @@ self.addEventListener("push", (event) => {
     body: data.body || "",
     tag: data.tag,
     icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    badge: "/badge-96.png",
     data: { url: data.url, actions: data.actions || [] },
     actions
   }))
