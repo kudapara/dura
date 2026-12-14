@@ -1,89 +1,87 @@
 <% c = EmailHelper::C %>
 <% font = EmailHelper::FONT %>
 <% home = root_url %>
+<%# Links and images use the mailer's configured host (default_url_options), never a hard-coded one. %>
+<% asset = ->(path) { "#{home.chomp("/")}#{path}" } %>
 <!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="x-apple-disable-message-reformatting">
+    <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
     <meta name="color-scheme" content="light dark">
     <meta name="supported-color-schemes" content="light dark">
     <title><%= message.subject %></title>
+    <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
     <style>
-      body{margin:0;padding:0;-webkit-text-size-adjust:100%;}
-      a{color:<%= c[:accent] %>;}
+      @font-face{font-family:Geist;src:url("<%= asset.(asset_path("geist-latin-var.woff2")) %>") format("woff2");font-weight:100 900;font-style:normal;}
+      body{margin:0;padding:0;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;}
+      table{border-collapse:collapse;mso-table-lspace:0;mso-table-rspace:0;}
+      img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;}
+      a{color:<%= c[:accent_text] %>;}
       @media (max-width:620px){
         .em-shell{width:100% !important;}
-        .em-pad{padding-left:22px !important;padding-right:22px !important;}
-        .em-out{padding-left:12px !important;padding-right:12px !important;}
+        .em-pad{padding:28px 22px 22px !important;}
+        .em-out{padding:20px 12px 28px !important;}
       }
+      :root{color-scheme:light dark;supported-color-schemes:light dark;}
       @media (prefers-color-scheme:dark){
-        .em-bg{background:#0A0F17 !important;}
-        .em-card{background:#111926 !important;border-color:#1D2839 !important;}
-        .em-ink{color:#E8EEF6 !important;}
-        .em-ink2{color:#9AA8BA !important;}
-        .em-accent{color:#8077FD !important;}
-        .em-btn{background:#6E62E6 !important;}
-        .em-btn-a{color:#FFFFFF !important;}
-        .em-paper{background:#172131 !important;color:#E8EEF6 !important;}
-        .em-line{background:#1D2839 !important;}
-        .em-logo-light{display:none !important;}
-        .em-logo-dark{display:block !important;max-height:none !important;overflow:visible !important;}
+        <%= EmailHelper.dark_css.html_safe %>
       }
     </style>
   </head>
-  <body class="em-bg" style="margin:0;padding:0;background:<%= c[:bg] %>;">
-    <%# Preview text shown after the subject in the inbox, padded so the body doesn't leak in. %>
-    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:<%= c[:bg] %>;opacity:0;">
+  <body class="em-bg" style="margin:0;padding:0;background:<%= c[:bg] %>;word-spacing:normal;">
+    <%# Preview text: shown after the subject in the inbox list, padded so the body doesn't leak in. %>
+    <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;color:<%= c[:bg] %>;">
       <%= content_for?(:preheader) ? yield(:preheader) : message.subject %><%= ("&#847;&zwnj;&nbsp;" * 60).html_safe %>
     </div>
 
     <table role="presentation" class="em-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:<%= c[:bg] %>;">
       <tr>
-        <td align="center" class="em-out" style="padding:32px 16px 40px;">
-          <table role="presentation" class="em-shell" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px;">
+        <td align="center" class="em-out" style="padding:36px 16px 44px;">
+          <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+          <table role="presentation" class="em-shell" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
             <tr>
-              <td style="padding:0 4px 18px;">
-                <a href="<%= home %>" target="_blank" rel="noopener" style="text-decoration:none;">
-                  <img class="em-logo-light" src="<%= home %>email/wordmark.png" width="72" height="28" alt="Dura" style="display:block;border:0;">
+              <td style="padding:0 2px 20px;">
+                <a href="<%= home %>" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;">
+                  <img class="em-logo-light" src="<%= asset.("/email/lockup.png") %>" width="92" height="28" alt="Dura" style="display:block;border:0;width:92px;height:28px;">
                   <%# Dark-mode clients that honour the media query swap in the light wordmark. %>
-                  <div class="em-logo-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><img src="<%= home %>email/wordmark-light.png" width="72" height="28" alt="Dura" style="display:block;border:0;"></div>
+                  <!--[if !mso]><!--><div class="em-logo-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all;"><img src="<%= asset.("/email/lockup-dark.png") %>" width="92" height="28" alt="Dura" style="display:block;border:0;width:92px;height:28px;"></div><!--<![endif]-->
                 </a>
               </td>
             </tr>
 
             <tr>
-              <td class="em-card em-pad" style="background:<%= c[:card] %>;border:1px solid <%= c[:line] %>;border-radius:14px;padding:36px 40px 28px;">
+              <td class="em-card em-pad" style="background:<%= c[:card] %>;border:1px solid <%= c[:line] %>;border-radius:10px;padding:36px 40px 28px;">
                 <%= yield %>
               </td>
             </tr>
 
             <tr>
-              <td style="padding:22px 8px 0;text-align:center;">
+              <td style="padding:24px 8px 0;">
                 <% if content_for?(:footer_note) %>
-                  <p class="em-ink2" style="margin:0 0 10px;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;"><%= yield(:footer_note) %></p>
+                  <p class="em-ink2" style="margin:0 0 12px;font-family:<%= font %>;font-size:12.5px;line-height:19px;color:<%= c[:ink2] %>;"><%= yield(:footer_note) %></p>
                 <% end %>
                 <%# Legal E-8: every news email (AnnouncementsMailer#news_mail) carries this link. %>
                 <% if @news_unsubscribe_url %>
-                  <p class="em-ink2" style="margin:0 0 10px;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;">
+                  <p class="em-ink2" style="margin:0 0 12px;font-family:<%= font %>;font-size:12.5px;line-height:19px;color:<%= c[:ink2] %>;">
                     <a href="<%= @news_unsubscribe_url %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:underline;">Don't send me Dura news</a>
                   </p>
                 <% end %>
-                <p class="em-ink2" style="margin:0;font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;">
-                  <a href="<%= home %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:none;font-weight:600;">Dura</a>
-                  &middot; a shared cash envelope budget &middot;
-                  <a href="<%= guides_url %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:underline;">Guides</a>
+                <p class="em-ink3" style="margin:0;font-family:<%= font %>;font-size:12px;line-height:19px;color:<%= c[:ink3] %>;">
+                  Dura, a shared cash envelope budget for households.<br>
+                  <a href="<%= guides_url %>" class="em-ink3" style="color:<%= c[:ink3] %>;text-decoration:underline;">Guides</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="<%= terms_url %>" class="em-ink3" style="color:<%= c[:ink3] %>;text-decoration:underline;">Terms of Use</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="<%= privacy_url %>" class="em-ink3" style="color:<%= c[:ink3] %>;text-decoration:underline;">Privacy Notice</a>
                 </p>
-                <p class="em-ink2" style="margin:6px 0 0;font-family:<%= font %>;font-size:12px;line-height:18px;color:<%= c[:ink2] %>;">
-                  <a href="<%= terms_url %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:underline;">Terms of Use</a>
-                  &middot;
-                  <a href="<%= privacy_url %>" class="em-ink2" style="color:<%= c[:ink2] %>;text-decoration:underline;">Privacy Notice</a>
-                </p>
-                <p class="em-ink2" style="margin:6px 0 0;font-family:<%= font %>;font-size:12px;line-height:18px;color:<%= c[:ink2] %>;">A Muchiround product.</p>
+                <p class="em-ink3" style="margin:8px 0 0;font-family:<%= font %>;font-size:12px;line-height:19px;color:<%= c[:ink3] %>;">A Muchiround product.</p>
               </td>
             </tr>
           </table>
+          <!--[if mso]></td></tr></table><![endif]-->
         </td>
       </tr>
     </table>

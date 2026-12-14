@@ -78,7 +78,7 @@ class BrandedEmailsTest < ActionMailer::TestCase
 
     def assert_branded(mail)
       html = html_of(mail)
-      assert_includes html, "http://example.com/email/wordmark.png", "brand wordmark"
+      assert_includes html, "http://example.com/email/lockup.png", "brand wordmark"
       assert_includes html, "#5B4FE9", "brand accent"
       assert_includes html, "A Muchiround product."
       assert_includes html, "prefers-color-scheme:dark"

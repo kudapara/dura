@@ -30,7 +30,7 @@ class BillRemindersMailer < ApplicationMailer
 
     headers["List-Unsubscribe"] = "<#{@unsubscribe_url}>"
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-    mail to: user.email_address, subject: "Test: your Dura bill reminder"
+    mail to: user.email_address, subject: "Test: your Dura bill reminder", template_name: "reminder"
   end
 
   private

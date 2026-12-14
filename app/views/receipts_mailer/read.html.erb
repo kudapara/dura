@@ -1,5 +1,3 @@
-<% c = EmailHelper::C %>
-<% font = EmailHelper::FONT %>
 <% content_for :footer_note, "Sent because a receipt was forwarded to your private Dura receipts address for #{@household.name}. You can make a new address in Settings at any time." %>
 <% if @scan.failed? %>
   <% content_for :preheader, "We couldn't read the receipt you forwarded. You can try again or enter it by hand." %>
@@ -13,46 +11,9 @@
   <%= email_heading "#{@scan.title} is ready to confirm" %>
   <%= email_p "Hi #{@scan.user.display_name}, we read the receipt you forwarded and suggested an envelope for each line." %>
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="em-paper" style="margin:4px 0 20px;background:<%= c[:paper] %>;border-radius:10px;">
-    <tr>
-      <td style="padding:16px 18px 6px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-          <tr>
-            <td class="em-ink" style="font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:600;color:<%= c[:ink] %>;"><%= @scan.title %></td>
-            <td align="right" class="em-ink2" style="font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;"><%= @scan.purchased_on&.strftime("%-d %b %Y") %></td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-    <% @items.first(12).each do |item| %>
-      <tr>
-        <td style="padding:0 18px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid <%= c[:kraft] %>;">
-            <tr>
-              <td class="em-ink" style="padding:10px 12px 11px 0;font-family:<%= font %>;font-size:14px;line-height:19px;color:<%= c[:ink] %>;">
-                <%= item.name %><br>
-                <span class="em-ink2" style="font-size:12px;line-height:17px;color:<%= c[:ink2] %>;"><%= item.envelope_id ? "to #{@envelope_names[item.envelope_id]}" : "no envelope yet" %></span>
-              </td>
-              <td align="right" valign="top" class="em-ink" style="padding:10px 0 11px;font-family:<%= font %>;font-size:14px;line-height:19px;font-weight:600;color:<%= c[:ink] %>;white-space:nowrap;"><%= @household.format_money(item.amount_cents) %></td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    <% end %>
-    <% if @items.size > 12 %>
-      <tr><td class="em-ink2" style="padding:0 18px 6px;font-family:<%= font %>;font-size:13px;line-height:19px;color:<%= c[:ink2] %>;">and <%= @items.size - 12 %> more <%= "line".pluralize(@items.size - 12) %></td></tr>
-    <% end %>
-    <tr>
-      <td style="padding:0 18px 14px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid <%= c[:kraft] %>;">
-          <tr>
-            <td class="em-ink" style="padding:12px 0 0;font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:600;color:<%= c[:ink] %>;">Total</td>
-            <td align="right" class="em-ink" style="padding:12px 0 0;font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:600;color:<%= c[:ink] %>;"><%= @household.format_money(@scan.items_total_cents) %></td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
+  <% rows = @items.first(12).map { |item| [ item.name, (item.envelope_id ? "to #{@envelope_names[item.envelope_id]}" : "no envelope yet"), @household.format_money(item.amount_cents) ] } %>
+  <% rows << [ "and #{@items.size - 12} more #{"line".pluralize(@items.size - 12)}", nil, "" ] if @items.size > 12 %>
+  <%= email_rows rows, title: @scan.title, aside: @scan.purchased_on&.strftime("%-d %b %Y"), total: [ "Total", @household.format_money(@scan.items_total_cents) ] %>
 
   <%= email_p "Nothing comes out of any envelope until you check the lines and tap Confirm.", muted: true %>
   <%= email_button "Check and confirm", @url %>

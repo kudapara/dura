@@ -11,7 +11,7 @@
 // It also receives receipts shared from other apps (Web Share Target): the
 // shared file is parked in a cache, and the scan page picks it up and uploads
 // it with the signed-in session.
-const VERSION = "v4"
+const VERSION = "v5"
 const ASSETS = `dura-assets-${VERSION}`
 const PAGES = `dura-pages-${VERSION}`
 const SHARE = "dura-share"

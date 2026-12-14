@@ -1,0 +1,99 @@
+<%# The hero product: the home screen ("the table"), drawn in HTML and CSS from the
+    app's own tokens, so it is sharp at any size, follows light and dark, and
+    weighs a few hundred bytes. Server-rendered in its final state; with motion
+    allowed, the inline script below rewinds it one spend and landing.js plays
+    that spend landing. Numbers carry data-before / data-after for the replay. %>
+<figure class="hero-ui" id="hero-ui" aria-labelledby="hero-ui-cap">
+  <figcaption id="hero-ui-cap" class="sr-only">Dura's home screen for the Moyo household: $1,284.50 cash on hand across four envelopes. Groceries has $89.50 of $120 left after Tendai's $12.40 spend at OK Mart.</figcaption>
+
+  <div class="ui ui-app" aria-hidden="true">
+    <div class="ui-top">
+      <span class="ui-logo"><%= brand_logo label: nil %></span>
+      <span class="ui-av">RM</span>
+    </div>
+    <p class="ui-cap">Moyo household · Cash on hand</p>
+    <p class="ui-hero"><span data-tick data-before="1296.90" data-after="1284.50">$1,284</span><span class="ui-cents" data-cents>.50</span></p>
+    <p class="ui-sub"><b class="ui-pos">+$320.00</b> this month · 4 envelopes</p>
+    <div class="ui-acts">
+      <span class="ui-btn ui-pri">Record spend</span>
+      <span class="ui-btn">Cash in</span>
+      <span class="ui-btn">Move</span>
+    </div>
+
+    <div class="ui-sec"><span>Envelopes</span><span class="ui-link">Arrange</span></div>
+    <div class="ui-envs">
+      <div class="ui-env" data-env-color="amber" data-hit>
+        <span class="ui-env-name"><i class="dot"></i>Groceries</span>
+        <span class="ui-env-amt" data-tick data-before="101.90" data-after="89.50">$89.50</span>
+        <span class="ui-env-of">of $120 left</span>
+        <span class="meter"><i style="--w:.746" data-before-w=".849"></i></span>
+      </div>
+      <div class="ui-env" data-env-color="blue">
+        <span class="ui-env-name"><i class="dot"></i>Transport</span>
+        <span class="ui-env-amt">$46.00</span>
+        <span class="ui-env-of">of $60 left</span>
+        <span class="meter"><i style="--w:.767"></i></span>
+      </div>
+      <div class="ui-env" data-env-color="rose">
+        <span class="ui-env-name"><i class="dot"></i>School fees</span>
+        <span class="ui-env-amt">$15.00</span>
+        <span class="ui-env-of">of $50 left</span>
+        <span class="meter"><i style="--w:.3"></i></span>
+      </div>
+      <div class="ui-env" data-env-color="teal">
+        <span class="ui-env-name"><i class="dot"></i>Airtime &amp; data</span>
+        <span class="ui-env-amt">$3.00</span>
+        <span class="ui-env-of">of $30 left</span>
+        <span class="meter"><i style="--w:.1"></i></span>
+      </div>
+    </div>
+
+    <div class="ui-sec ui-sec-recent"><span>Recent</span><span class="ui-link">All activity</span></div>
+    <ul class="ui-rows">
+      <li class="ui-row-new" data-new>
+        <span class="ui-row-in"><span class="ui-row-t">OK Mart</span><span class="ui-row-d">Groceries · Just now · Tendai</span></span>
+        <span class="ui-amt">−$12.40</span>
+      </li>
+      <li>
+        <span class="ui-row-in"><span class="ui-row-t">Cash in</span><span class="ui-row-d">Payoneer → 4 envelopes · Yesterday</span></span>
+        <span class="ui-amt ui-pos">+$320.00</span>
+      </li>
+      <li>
+        <span class="ui-row-in"><span class="ui-row-t">Kombi</span><span class="ui-row-d">Transport · Yesterday · Rudo</span></span>
+        <span class="ui-amt">−$2.00</span>
+      </li>
+      <li>
+        <span class="ui-row-in"><span class="ui-row-t">ZESA prepaid</span><span class="ui-row-d">Utilities · Monday · Rudo</span></span>
+        <span class="ui-amt">−$20.00</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="ui ui-note" aria-hidden="true" data-note>
+    <span class="ui-av ui-av-t">T</span>
+    <span class="ui-note-in"><span class="ui-note-t">Tendai recorded a spend</span><span class="ui-note-d">OK Mart · from Groceries</span></span>
+    <span class="ui-amt">−$12.40</span>
+  </div>
+</figure>
+<%= javascript_tag nonce: true do %>
+  (function(){
+    var m = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (m || document.documentElement.dataset.motion === "reduced") return
+    var f = document.getElementById("hero-ui"); if (!f) return
+    f.dataset.state = "before"
+    f.querySelectorAll("[data-tick]").forEach(function(el){
+      var v = +el.dataset.before, whole = el.parentNode.querySelector("[data-cents]")
+      el.dataset.final = el.textContent; if (whole) whole.dataset.final = whole.textContent
+      el.textContent = "$" + (whole ? Math.floor(v).toLocaleString("en-US") : v.toFixed(2))
+      if (whole) whole.textContent = "." + v.toFixed(2).split(".")[1]
+    })
+    f.querySelectorAll("[data-before-w]").forEach(function(el){ el.dataset.afterW = el.style.getPropertyValue("--w"); el.style.setProperty("--w", el.dataset.beforeW) })
+    // If landing.js never arrives, settle on the real numbers rather than stay rewound.
+    setTimeout(function(){
+      if (f.dataset.state !== "before") return
+      f.querySelectorAll("[data-final]").forEach(function(el){ el.textContent = el.dataset.final })
+      f.querySelectorAll("[data-after-w]").forEach(function(el){ el.style.setProperty("--w", el.dataset.afterW) })
+      f.dataset.state = "after"
+    }, 8000)
+  })()
+<% end %>

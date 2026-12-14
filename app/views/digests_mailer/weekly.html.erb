@@ -9,57 +9,40 @@
 <%= email_p "Hi #{@user.display_name}, here's where the money stands this Monday." %>
 
 <% if @insight %>
-  <%= email_note do %><b>This week's check-in</b><br><%= @insight.content %><br><span style="font-size:13px;">AI wrote this. <%= household_ai_status(h) %></span><% end %>
+  <%= email_note do %><b>This week's check-in</b><br><%= @insight.content %><br><span class="em-ink2" style="font-size:13px;color:<%= c[:ink2] %>;">AI wrote this. <%= household_ai_status(h) %></span><% end %>
 <% end %>
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;">
   <tr>
     <td width="50%" valign="top" style="padding:0 8px 0 0;">
-      <p class="em-ink2" style="margin:0;font-family:<%= font %>;font-size:13px;line-height:18px;color:<%= c[:ink2] %>;">Cash in envelopes</p>
-      <p class="em-ink" style="margin:2px 0 0;font-family:<%= font %>;font-size:22px;line-height:28px;font-weight:600;color:<%= c[:ink] %>;"><%= h.format_money(s.cash_in_envelopes_cents) %></p>
+      <%= email_figure "Cash in envelopes", h.format_money(s.cash_in_envelopes_cents) %>
     </td>
     <% if s.piggy %>
       <td width="50%" valign="top" style="padding:0 0 0 8px;">
-        <p class="em-ink2" style="margin:0;font-family:<%= font %>;font-size:13px;line-height:18px;color:<%= c[:ink2] %>;">In the piggy</p>
-        <p class="em-ink" style="margin:2px 0 0;font-family:<%= font %>;font-size:22px;line-height:28px;font-weight:600;color:<%= c[:ink] %>;"><%= h.format_money(s.piggy_cents) %></p>
-        <% if s.piggy.goal_cents.positive? %>
-          <p class="em-ink2" style="margin:2px 0 0;font-family:<%= font %>;font-size:12px;line-height:17px;color:<%= c[:ink2] %>;"><%= (s.piggy_pct * 100).round %>% of <%= h.format_money(s.piggy.goal_cents) %> for <%= s.piggy.goal_name.presence || "the goal" %></p>
-        <% end %>
+        <%= email_figure "In the piggy", h.format_money(s.piggy_cents),
+              note: (s.piggy.goal_cents.positive? ? "#{(s.piggy_pct * 100).round}% of #{h.format_money(s.piggy.goal_cents)} for #{s.piggy.goal_name.presence || "the goal"}" : nil) %>
       </td>
     <% end %>
   </tr>
 </table>
 
 <% if @envelopes.any? %>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="em-paper" style="margin:0 0 20px;background:<%= c[:paper] %>;border-radius:10px;">
-    <tr>
-      <td class="em-ink" style="padding:16px 18px 6px;font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:600;color:<%= c[:ink] %>;">Envelopes this month</td>
-    </tr>
-    <% @envelopes.first(DigestsMailer::ENVELOPE_ROWS).each do |e| %>
-      <% state = s.budget_state(e) %>
-      <tr>
-        <td style="padding:0 18px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid <%= c[:kraft] %>;">
-            <tr>
-              <td class="em-ink" style="padding:10px 12px 11px 0;font-family:<%= font %>;font-size:14px;line-height:19px;color:<%= c[:ink] %>;">
-                <%= e.label %><% if state == "over" %> <b style="color:#C0362C;">Over budget</b><% elsif state == "warn" %> <b style="color:<%= c[:hand] %>;">Nearly spent</b><% end %><br>
-                <span class="em-ink2" style="font-size:12px;line-height:17px;color:<%= c[:ink2] %>;"><%= e.budget? ? "#{h.format_money(s.spent_cents(e))} of #{h.format_money(e.monthly_budget_cents)} spent" : "#{h.format_money(s.spent_cents(e))} spent, no budget" %></span>
-              </td>
-              <td align="right" valign="top" class="em-ink" style="padding:10px 0 11px;font-family:<%= font %>;font-size:14px;line-height:19px;font-weight:600;color:<%= c[:ink] %>;white-space:nowrap;"><%= h.format_money(e.balance_cents) %></td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    <% end %>
-    <% if @envelopes.size > DigestsMailer::ENVELOPE_ROWS %>
-      <tr><td class="em-ink2" style="padding:0 18px 6px;font-family:<%= font %>;font-size:13px;line-height:19px;color:<%= c[:ink2] %>;">and <%= @envelopes.size - DigestsMailer::ENVELOPE_ROWS %> more</td></tr>
-    <% end %>
-    <tr><td style="padding:0 0 8px;font-size:1px;line-height:1px;">&nbsp;</td></tr>
-  </table>
+  <%
+    rows = @envelopes.first(DigestsMailer::ENVELOPE_ROWS).map do |e|
+      badge = { "over" => [ "Over budget", :neg ], "warn" => [ "Nearly spent", :warn ] }[s.budget_state(e)]
+      label = badge ? safe_join([ e.label, " ", email_badge(*badge) ]) : e.label
+      detail = e.budget? ? "#{h.format_money(s.spent_cents(e))} of #{h.format_money(e.monthly_budget_cents)} spent" : "#{h.format_money(s.spent_cents(e))} spent, no budget"
+      [ label, detail, h.format_money(e.balance_cents) ]
+    end
+  %>
+  <% if @envelopes.size > DigestsMailer::ENVELOPE_ROWS %>
+    <% rows << [ "and #{@envelopes.size - DigestsMailer::ENVELOPE_ROWS} more", nil, "" ] %>
+  <% end %>
+  <%= email_rows rows, title: "Envelopes this month", aside: "Left" %>
 <% end %>
 
 <% if @needs.any? %>
-  <%= email_p do %><b>Needs topping up</b><% end %>
+  <%= email_subheading "Needs topping up" %>
   <% @needs.first(DigestsMailer::ENVELOPE_ROWS).each do |e, cents| %>
     <%= email_small "#{e.label}: needs #{h.format_money(cents)} to cover the month" %>
   <% end %>
@@ -69,7 +52,7 @@
 <%= email_p do %><b>Last week</b> (<%= @last_week[:from].strftime("%-d %b") %> to <%= @last_week[:to].strftime("%-d %b") %>): <%= h.format_money(@last_week[:total_cents]) %> spent in <%= pluralize(@last_week[:count], "spend") %>.<% end %>
 
 <% if s.ious.any? %>
-  <%= email_p do %><b>Still owed between envelopes</b><% end %>
+  <%= email_subheading "Still owed between envelopes" %>
   <% s.ious.each do |iou| %>
     <%= email_small "#{s.envelope(iou.debtor_id).name} owes #{s.envelope(iou.creditor_id).name} #{h.format_money(iou.amount_cents)}" %>
   <% end %>
