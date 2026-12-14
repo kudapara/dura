@@ -39,9 +39,32 @@ module Planning
 
     # Everything expected this month, whether it arrived or not: once it
     # arrived the cash is in the envelopes and the bills still come out of it.
-    def expected_cents = month_occurrences.sum(&:amount_cents)
-    def received_cents = month_occurrences.select(&:received?).sum(&:amount_cents)
-    def still_expected_cents = month_occurrences.reject(&:received?).sum(&:amount_cents)
+    # Multi-currency: these are the home currency's (exactly as before for a
+    # single-currency household); by_currency has the plan per currency. The
+    # plan never adds income or bills across currencies.
+    def home = household.currency_code
+    def home_occurrences = month_occurrences.select { |o| o.expected_income.currency_code == home }
+    def expected_cents = home_occurrences.sum(&:amount_cents)
+    def received_cents = home_occurrences.select(&:received?).sum(&:amount_cents)
+    def still_expected_cents = home_occurrences.reject(&:received?).sum(&:amount_cents)
+
+    def currency_codes
+      ([ home ] + month_occurrences.map { it.expected_income.currency_code }.uniq.sort + bills.currency_codes).uniq
+    end
+
+    def multi_currency? = currency_codes.size > 1
+
+    # { "ZWG" => { expected:, received:, still_expected:, bills_due:, left_after_commitments: } }
+    def by_currency
+      @by_currency ||= currency_codes.index_with do |code|
+        incomes = month_occurrences.select { |o| o.expected_income.currency_code == code }
+        expected = incomes.sum(&:amount_cents)
+        due = bills.totals_by_currency.dig(code, :still_due).to_i
+        { expected: expected, received: incomes.select(&:received?).sum(&:amount_cents),
+          still_expected: incomes.reject(&:received?).sum(&:amount_cents), bills_due: due,
+          left_after_commitments: expected - due }
+      end
+    end
 
     # --- Bills -----------------------------------------------------------------
 

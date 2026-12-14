@@ -19,7 +19,7 @@ module ExpectedIncomes
         Occurrences.ensure_for(household, from: date - WINDOW, to: date + WINDOW)
         household.expected_income_occurrences.includes(:expected_income, :received_entry)
           .joins(:expected_income)
-          .where(expected_incomes: { funding_source_id: cash_in.funding_source_id })
+          .where(expected_incomes: { funding_source_id: cash_in.funding_source_id, currency_code: cash_in.electronic_currency_code })
           .where(expected_on: (date - WINDOW)..(date + WINDOW))
           .select(&:open?)
           .sort_by { |o| [ (o.expected_on - date).abs, o.expected_on, o.id ] }
@@ -37,6 +37,9 @@ module ExpectedIncomes
         raise Ledger::Error, "Only a cash-in can answer expected income." unless entry.cash_in
         raise Ledger::Error, "That cash-in was undone." if entry.voided?
         raise Ledger::Error, "That income already arrived." if occurrence.received?
+        if occurrence.expected_income.currency_code != entry.cash_in.electronic_currency_code
+          raise Ledger::Error, "That cash-in arrived in another currency than this income."
+        end
         unless occurrence.household_id == entry.household_id
           raise Ledger::Error, "That income belongs to another household."
         end

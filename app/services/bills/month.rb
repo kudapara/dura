@@ -103,19 +103,38 @@ module Bills
       responsible?(occurrence, user_id) || breakdown(occurrence).paid[user_id].positive?
     end
 
+    # Multi-currency: the plain *_cents figures are the home currency's (a
+    # single-currency household's are exactly as before); *_by_currency hold
+    # every currency, home first. Never one summed figure across currencies.
+    def home = household.currency_code
+    def in_home(list) = list.select { |o| o.bill.currency_code == home }
+    def currency_codes = ([ home ] + all_month_occurrences.map { it.bill.currency_code }.uniq.sort).uniq
+    def multi_currency? = currency_codes.size > 1
+
     # --- The three totals (this month, the whole household) ------------------
 
-    def committed_cents = all_month_occurrences.reject(&:skipped?).sum(&:amount_cents)
+    def committed_cents = committed_in(in_home(all_month_occurrences))
+    def committed_in(list) = list.reject(&:skipped?).sum(&:amount_cents)
 
-    def paid_cents = all_month_occurrences.reject(&:skipped?).sum { |o| [ o.paid_cents, o.amount_cents ].min }
+    def paid_cents = paid_in(in_home(all_month_occurrences))
+    def paid_in(list) = list.reject(&:skipped?).sum { |o| [ o.paid_cents, o.amount_cents ].min }
 
     def still_due_cents = committed_cents - paid_cents
+
+    # { "USD" => { committed:, paid:, still_due: }, "ZWG" => ... }
+    def totals_by_currency
+      @totals_by_currency ||= currency_codes.index_with do |code|
+        list = all_month_occurrences.select { |o| o.bill.currency_code == code }
+        committed, paid = committed_in(list), paid_in(list)
+        { committed: committed, paid: paid, still_due: committed - paid }
+      end
+    end
 
     # Unpaid occurrences from before this month: not in committed_cents, but
     # still owed, so the page says so on its own line. With a member, their
     # part of it.
     def carried_over_cents(user_id = member_id)
-      before = all_occurrences.select { |o| o.open? && o.due_on < month_dates.begin }
+      before = in_home(all_occurrences.select { |o| o.open? && o.due_on < month_dates.begin })
       user_id ? before.sum { |o| breakdown(o).owed[user_id].to_i } : before.sum(&:remaining_cents)
     end
 

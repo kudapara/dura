@@ -10,7 +10,7 @@
             <label class="pick">
               <%= radio_button_tag "entry_id", entry.id, false, id: "entry_#{entry.id}" %>
               <span class="bd">
-                <span class="t"><%= entry.spend ? money(entry.spend.amount_cents) : "" %> <%= entry.note %></span>
+                <span class="t"><%= entry.spend ? Current.household.format_money(entry.spend.amount_cents, entry.postings.first&.currency_code) : "" %> <%= entry.note %></span>
                 <span class="d"><%= l(entry.occurred_at.in_time_zone(Current.household.zone).to_date, format: :short) %> · <%= entry.created_by.display_name %></span>
               </span>
             </label>

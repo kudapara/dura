@@ -714,14 +714,15 @@ settled_from_share_out(_cents), left_to_repay(_cents), lent_on, due_on, past_due
 
 **IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, currency_code, amount(_cents), summary`.
 
-**Bill**: `id, name, amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived,
+**Bill**: `id, name, currency_code (its envelope's), amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived,
 split ("everyone" | "equal" | "custom"), responsible [{user_id, first_name, share(_cents)}]`;
 one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), paid(_cents),
 remaining(_cents), state, skipped, overdue, shares [{user_id, first_name, share(_cents),
 still_due(_cents)}], payments [{entry_id, amount(_cents), undone, paid_by {id, first_name}}]}]`.
 `GET /households/:hid/bills` adds `month {starts_on, ends_on}`, `member_id`, `totals
-{committed(_cents), paid(_cents), still_due(_cents), carried_over(_cents)}`, `members [{user_id,
-first_name, committed(_cents), paid(_cents), still_due(_cents)}]`, `paid_by_others(_cents)` and
+{committed(_cents), paid(_cents), still_due(_cents), carried_over(_cents)}` (home currency),
+`members [{user_id, first_name, committed(_cents), paid(_cents), still_due(_cents)}]`,
+`paid_by_others(_cents)`, `totals_by_currency [{currency_code, committed, paid, still_due}]` and
 `occurrences {overdue, due_soon, later, paid, skipped}`.
 
 **Debt**: `id, name, kind, kind_label, lender, status ("active" | "paid_off" | "archived"),
@@ -736,12 +737,13 @@ estimates_are_not_quotes}`; one list adds `items`. **Shopping item**: `id, list_
 aisle, aisle_name, estimate(_cents), estimate_source, added_by, claimed_by, claimed_at, ticked,
 ticked_by, ticked_at, ticked_from_receipt_scan_id, done, done_at, entry_id` (people are `{id, first_name}`).
 
-**Expected income**: `id, name, amount(_cents), funding_source_id, funding_source_name,
+**Expected income**: `id, name, currency_code (default: its funding source's), amount(_cents), funding_source_id, funding_source_name,
 expected_on, repeat, note, archived`; one income adds `occurrences [{id, expected_income_id,
 expected_income_name, expected_on, amount(_cents), received, overdue, received_entry_id}]`.
 A plan adds `month {starts_on, ends_on}, expected_income {expected(_cents), received(_cents),
 still_expected(_cents)}, bills {committed(_cents), still_due(_cents)}, left_after_commitments(_cents),
-plan_not_balance, warnings [{code, message}]`. A payday plan adds `payday_on, allocated(_cents),
+plan_not_balance, warnings [{code, message}]` (home currency) and `by_currency [{currency_code,
+expected, received, still_expected, bills_still_due, left_after_commitments}]`. A payday plan adds `payday_on, allocated(_cents),
 unallocated(_cents), lines [{envelope_id, envelope_name, reason, amount(_cents)}]`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),

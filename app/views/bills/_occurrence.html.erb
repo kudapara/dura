@@ -15,9 +15,9 @@
     </p>
     <p class="d">
       <%= l(occurrence.due_on, format: :short) %> · <%= occurrence.bill.envelope.label %> ·
-      <%= money(occurrence.amount_cents) %>
-      <% if occurrence.paid_cents.positive? %> · <%= money(occurrence.paid_cents) %> paid<% end %>
-      <% if occurrence.open? && occurrence.paid_cents.positive? %> · <b><%= money(occurrence.remaining_cents) %> still due</b><% end %>
+      <%= occurrence.bill.format_money(occurrence.amount_cents) %>
+      <% if occurrence.paid_cents.positive? %> · <%= occurrence.bill.format_money(occurrence.paid_cents) %> paid<% end %>
+      <% if occurrence.open? && occurrence.paid_cents.positive? %> · <b><%= occurrence.bill.format_money(occurrence.remaining_cents) %> still due</b><% end %>
       <% if members.size > 1 && !occurrence.bill.everyone? %> · <span class="whose"><%= bill_whose_line(occurrence.bill, members) %></span><% end %>
     </p>
     <% if payers.any? && members.size > 1 %>
@@ -51,7 +51,7 @@
         <% occurrence.payments.each do |payment| %>
           <li>
             <% entry = payment.entry %>
-            <%= money(payment.amount_cents) %> by
+            <%= occurrence.bill.format_money(payment.amount_cents) %> by
             <% if entry.voided? %>
               <span class="undone">an undone spend</span>
             <% else %>

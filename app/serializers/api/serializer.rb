@@ -216,7 +216,7 @@ module Api
       {
         id: b.id, name: b.name, envelope_id: b.envelope_id, envelope_name: b.envelope&.name,
         repeat: b.repeat, due_on: b.due_on.iso8601, archived: b.archived?, note: b.note,
-        **amount(:amount, b.amount_cents),
+        currency_code: b.currency_code, **amount(:amount, b.amount_cents, b.currency_code),
         split: b.split,
         responsible: b.shares_for(b.amount_cents, member_ids).map { |id, cents| { user_id: id, first_name: member_name(id), **amount(:share, cents) } }
       }
@@ -234,11 +234,11 @@ module Api
       split = Bills::Month.person_split(o, member_ids)
       {
         id: o.id, bill_id: o.bill_id, bill_name: o.bill.name, due_on: o.due_on.iso8601,
-        state: o.state, overdue: o.overdue?, skipped: o.skipped?,
-        **amount(:amount, o.amount_cents), **amount(:paid, o.paid_cents), **amount(:remaining, o.remaining_cents),
+        state: o.state, overdue: o.overdue?, skipped: o.skipped?, currency_code: code = o.bill.currency_code,
+        **amount(:amount, o.amount_cents, code), **amount(:paid, o.paid_cents, code), **amount(:remaining, o.remaining_cents, code),
         shares: split.shares.map { |id, cents| { user_id: id, first_name: member_name(id), **amount(:share, cents), **amount(:still_due, split.owed[id].to_i) } },
         payments: o.payments.map do |p|
-          { entry_id: p.entry_id, **amount(:amount, p.amount_cents), undone: p.entry.voided?,
+          { entry_id: p.entry_id, **amount(:amount, p.amount_cents, code), undone: p.entry.voided?,
             paid_by: { id: p.entry.created_by_id, first_name: p.entry.created_by.display_name } }
         end
       }
@@ -296,7 +296,7 @@ module Api
       {
         id: e.id, name: e.name, funding_source_id: e.funding_source_id, funding_source_name: e.funding_source.name,
         repeat: e.repeat, expected_on: e.expected_on.iso8601, archived: e.archived?, note: e.note,
-        **amount(:amount, e.amount_cents)
+        currency_code: e.currency_code, **amount(:amount, e.amount_cents, e.currency_code)
       }
     end
 
@@ -309,7 +309,7 @@ module Api
         id: o.id, expected_income_id: o.expected_income_id, expected_income_name: o.expected_income.name,
         expected_on: o.expected_on.iso8601, received: o.received?, overdue: o.overdue?,
         received_entry_id: o.received? ? o.received_entry_id : nil,
-        **amount(:amount, o.amount_cents)
+        currency_code: o.expected_income.currency_code, **amount(:amount, o.amount_cents, o.expected_income.currency_code)
       }
     end
 
@@ -326,7 +326,13 @@ module Api
         bills: { **amount(:committed, month.bills_committed_cents), **amount(:still_due, month.bills_due_cents) },
         **amount(:left_after_commitments, month.left_after_commitments_cents),
         plan_not_balance: true,
-        warnings: month.warnings
+        warnings: month.warnings,
+        # The figures above are the home currency's; one row per currency.
+        by_currency: month.by_currency.map do |code, t|
+          { currency_code: code, **amount(:expected, t[:expected], code), **amount(:received, t[:received], code),
+            **amount(:still_expected, t[:still_expected], code), **amount(:bills_still_due, t[:bills_due], code),
+            **amount(:left_after_commitments, t[:left_after_commitments], code) }
+        end
       }
     end
 

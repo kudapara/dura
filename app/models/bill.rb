@@ -34,10 +34,16 @@ class Bill < ApplicationRecord
   validate :amount_is_positive
   validate :envelope_in_household
 
+  # Multi-currency (slice 7): a bill is in the currency of the envelope that
+  # pays it, and follows the envelope if the bill moves to another. It never
+  # stores a rate: paying from another currency is exchange, then pay.
+  before_validation -> { self.currency_code = envelope.currency_code if envelope && (currency_code.blank? || envelope_id_changed?) }
+
   scope :active, -> { where(archived_at: nil) }
   scope :ordered, -> { order(:due_on, :id) }
 
   def archived? = archived_at.present?
+  def format_money(cents = amount_cents) = household.format_money(cents, currency_code)
   def repeat_anchor = due_on
 
   # The form's amount field, in currency units. Money.parse turns "12.50"

@@ -85,6 +85,22 @@ $$;
 
 
 --
+-- Name: fill_bill_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_bill_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM envelopes WHERE id = NEW.envelope_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
 -- Name: fill_cash_in_currency(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -111,6 +127,22 @@ CREATE FUNCTION public.fill_currency_from_household() RETURNS trigger
 BEGIN
   IF NEW.currency_code IS NULL THEN
     SELECT currency_code INTO NEW.currency_code FROM households WHERE id = NEW.household_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: fill_expected_income_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_expected_income_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM funding_sources WHERE id = NEW.funding_source_id;
   END IF;
   RETURN NEW;
 END;
@@ -486,6 +518,7 @@ CREATE TABLE public.bills (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     split character varying DEFAULT 'everyone'::character varying NOT NULL,
+    currency_code character varying NOT NULL,
     CONSTRAINT bills_amount_positive CHECK ((amount_cents > 0)),
     CONSTRAINT bills_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
     CONSTRAINT bills_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[]))),
@@ -1079,6 +1112,7 @@ CREATE TABLE public.expected_incomes (
     archived_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL,
     CONSTRAINT expected_incomes_amount_positive CHECK ((amount_cents > 0)),
     CONSTRAINT expected_incomes_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
     CONSTRAINT expected_incomes_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))
@@ -4570,6 +4604,13 @@ CREATE INDEX index_write_offs_on_household_id ON public.write_offs USING btree (
 
 
 --
+-- Name: bills bills_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER bills_fill_currency BEFORE INSERT ON public.bills FOR EACH ROW EXECUTE FUNCTION public.fill_bill_currency();
+
+
+--
 -- Name: cash_ins cash_ins_fill_currency; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -4595,6 +4636,13 @@ CREATE CONSTRAINT TRIGGER envelopes_currency_change AFTER UPDATE OF currency_cod
 --
 
 CREATE TRIGGER envelopes_fill_currency BEFORE INSERT ON public.envelopes FOR EACH ROW EXECUTE FUNCTION public.fill_currency_from_household();
+
+
+--
+-- Name: expected_incomes expected_incomes_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER expected_incomes_fill_currency BEFORE INSERT ON public.expected_incomes FOR EACH ROW EXECUTE FUNCTION public.fill_expected_income_currency();
 
 
 --

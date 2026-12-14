@@ -1,7 +1,7 @@
 <%= sheet(title: "Pay #{@occurrence.bill.name}") do %>
-  <p class="hint"><%= money(@occurrence.remaining_cents) %> still due.
+  <p class="hint"><%= @occurrence.bill.format_money(@occurrence.remaining_cents) %> still due.
     It comes out of <%= @occurrence.bill.envelope.label %>, which holds
-    <%= money(@occurrence.bill.envelope.balance_cents) %>.</p>
+    <%= @occurrence.bill.envelope.format_money %>.</p>
   <%= form_with url: record_payment_bill_occurrence_path(@bill, @occurrence), method: :post, data: { turbo_frame: "_top" } do %>
     <label class="f" for="bill_amount">How much?</label>
     <%= money_input "amount", @amount, id: "bill_amount", autofocus: true, required: true %>

@@ -7,7 +7,7 @@
   <%= flash_messages %>
 
   <div class="card">
-    <div class="kv"><span>Amount</span><b><%= money(@bill.amount_cents) %></b></div>
+    <div class="kv"><span>Amount</span><b><%= @bill.format_money %></b></div>
     <div class="kv"><span>First due</span><b><%= l(@bill.due_on, format: :short) %></b></div>
     <div class="kv"><span>Repeats</span><b><%= bill_repeat_label(@bill.repeat) %></b></div>
     <% if @members.size > 1 %>
