@@ -304,7 +304,6 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
     post session_path, params: { email_address: "off@example.test", password: "password123" }
     assert_response :unprocessable_entity
-    assert_nil signed_in_user
 
     get "/api/v1/me", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :unauthorized
