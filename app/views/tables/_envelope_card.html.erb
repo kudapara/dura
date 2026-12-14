@@ -8,8 +8,12 @@
 <% balance = envelope.balance_cents %>
 <% left_pct = envelope.budget? ? (balance.to_f / budget * 100).clamp(0, 100).round(1) : nil %>
 <% over_cents = envelope.budget? ? snapshot.spent_cents(envelope) - budget : 0 %>
+<% state = "empty" if balance.zero? && state.nil? %>
+<% state = "short" if balance.negative? %>
 <% caption = if state == "over"
      "#{household.format_money(over_cents)} over budget"
+   elsif balance.zero?
+     envelope.budget? ? "Empty · #{household.format_money(budget)} budget" : "Empty"
    elsif envelope.budget?
      "of #{household.format_money(budget)} left"
    else
@@ -19,8 +23,9 @@
    data-env="<%= envelope.id %>" data-env-color="<%= envelope.color %>"<% if state %> data-state="<%= state %>"<% end %>
    aria-label="<%= [ envelope.name, "#{household.format_money(balance)} inside", (envelope.budget? ? "#{household.format_money(snapshot.spent_cents(envelope))} of #{household.format_money(budget)} spent" : nil), (state == "over" ? "over budget" : nil) ].compact.join(", ") %>">
   <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= envelope.name %></span></span>
-  <span class="bal<%= " neg" if balance.negative? %>"><%= household.format_money(balance) %></span>
-  <span class="cap"><%= caption %><% if goal %><span class="goalhint"> · <%= goal.percent %>% of <%= envelope.goal_name.presence || "goal" %></span><% end %></span>
+  <% shown = household.format_money(balance) %>
+  <span class="bal<%= " neg" if balance.negative? %>"<% if shown.length > 10 %> data-len="long"<% end %>><%= shown %></span>
+  <span class="cap"><% if state == "over" || state == "short" %><%= icon "warning", css: "cap-ico" %><% end %><%= caption %><% if goal %><span class="goalhint"> · <%= goal.percent %>% of <%= envelope.goal_name.presence || "goal" %></span><% end %></span>
   <% if envelope.budget? %>
     <span class="meter" aria-hidden="true"><i style="width:<%= left_pct %>%"></i></span>
   <% elsif goal %>
