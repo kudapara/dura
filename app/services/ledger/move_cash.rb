@@ -18,6 +18,8 @@ module Ledger
         to = envelope!(@to_id)
         raise Ledger::Error, "Pick two different envelopes." if from.id == to.id
         positive_amount!(@amount_cents)
+        # R15 (the piggy too) and R14 (a settle): same currency only.
+        same_currency!(from, to)
         validate!(from, to)
 
         entry = new_entry(kind, note: @note, occurred_at: @occurred_at)

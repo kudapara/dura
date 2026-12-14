@@ -41,10 +41,14 @@ module Ledger
           category: CATEGORY, occurred_at: @occurred_at).send(:silently).call
 
         pocket = Users::Pocket.find_or_create_for(recipient, like: household)
+        # R16: the allowance is in the cash envelope's currency, and the
+        # pocket must hold that currency. Same privacy-safe refusal as ever.
+        code = spend.postings.first.currency_code
         unless pocket.currency_code == household.currency_code && pocket.currency_symbol == household.currency_symbol
           raise Ledger::Error, refusal(recipient)
         end
-        envelope = pocket.envelopes.spendable.ordered.first || pocket.piggy or raise(Ledger::Error, refusal(recipient))
+        envelope = pocket.envelopes.spendable.ordered.find_by(currency_code: code) ||
+          (pocket.piggy if pocket.piggy&.currency_code == code) or raise(Ledger::Error, refusal(recipient))
 
         cash_in = Ledger::RecordCashIn.new(household: pocket, user: recipient, funding_source_id: funding_source(pocket).id,
           cash_cents: @amount_cents, electronic_cents: @amount_cents, splits: { envelope.id => @amount_cents },

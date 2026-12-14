@@ -27,7 +27,9 @@ module Loans
           unless pocket.currency_code == household.currency_code && pocket.currency_symbol == household.currency_symbol
             raise Ledger::Error, refusal(borrower)
           end
-          envelope = pocket.envelopes.spendable.ordered.first || pocket.piggy or raise(Ledger::Error, refusal(borrower))
+          # R17: paid out in the piggy's currency, into a pocket envelope of it.
+          envelope = pocket.envelopes.spendable.ordered.find_by(currency_code: piggy.currency_code) ||
+            (pocket.piggy if pocket.piggy&.currency_code == piggy.currency_code) or raise(Ledger::Error, refusal(borrower))
           pocket_entry = Ledger::RecordLoan.call(household: pocket, user: borrower,
             legs: [ [ :loans, nil, -principal ], [ :envelope, envelope.id, principal ] ],
             note: "Loan from the piggy in #{household.name}: #{loan.label}")

@@ -8,7 +8,7 @@ module Api
       end
 
       def create
-        source = household.funding_sources.create!(name: params.require(:name))
+        source = household.funding_sources.create!(name: params.require(:name), currency_code: params[:currency_code].presence&.upcase)
         render_data(serializer.funding_source(source), status: :created)
       end
 

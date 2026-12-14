@@ -30,6 +30,8 @@ module Loans
           member!
           raise Ledger::Error, "Pick the envelope the repayment comes from." if @from_envelope_id.blank?
           raise Ledger::Error, "Pick an envelope other than the piggy." if @from_envelope_id.to_i == piggy.id
+          from = household.envelopes.find(@from_envelope_id)
+          raise Ledger::Error, repay_currency_message(piggy) if from.currency_code != piggy.currency_code
           entry = Ledger::RecordLoan.call(household: household, user: user, occurred_at: @occurred_at,
             legs: [ [ :envelope, @from_envelope_id, -@amount_cents ], [ :envelope, piggy.id, @amount_cents ] ],
             note: "Repaid the piggy: #{what}")
@@ -42,6 +44,7 @@ module Loans
           pocket = loan.pocket
           from = @from_envelope_id.present? ? pocket.envelopes.find(@from_envelope_id) : pocket.envelopes.spendable.ordered.first
           raise Ledger::Error, "Pick the pocket envelope the repayment comes from." if from.nil?
+          raise Ledger::Error, repay_currency_message(piggy) if from.currency_code != piggy.currency_code
           pocket_entry = Ledger::RecordLoan.call(household: pocket, user: user, occurred_at: @occurred_at,
             legs: [ [ :envelope, from.id, -@amount_cents ], [ :loans, nil, @amount_cents ] ],
             note: "Repaid the piggy in #{household.name}: #{what}")
@@ -54,6 +57,12 @@ module Loans
           note: @note.presence, details: { of: progress })
         close_if_settled!
         entry
+      end
+
+      # R17: repayments are in the piggy's currency. Said to the person paying
+      # (a member, or the borrower about their own pocket), so it can be plain.
+      def repay_currency_message(piggy)
+        "Repayments go back to the piggy in #{piggy.currency.name}. Change the money into an envelope of #{piggy.currency.name} first."
       end
   end
 end

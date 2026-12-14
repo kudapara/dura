@@ -59,6 +59,14 @@ module Ledger
         envelope
       end
 
+      # Notes of one currency never become another's except by an exchange
+      # (D3). The message names both and points at the way through.
+      def same_currency!(a, b)
+        return if a.currency_code == b.currency_code
+        raise Ledger::Error, "#{a.name} holds #{a.currency.name} and #{b.name} holds #{b.currency.name}. " \
+          "Change the money first (Change money), then try again."
+      end
+
       def positive_amount!(cents, label = "Amount")
         raise Ledger::Error, "#{label} must be more than zero." unless cents.is_a?(Integer) && cents.positive?
         cents

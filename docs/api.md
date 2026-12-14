@@ -232,7 +232,7 @@ or non-ids are `422 invalid_envelope_ids`. Another household's group in
 | Method | Path | Body |
 |---|---|---|
 | POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (one file) and/or `receipts[]` (several; multipart). See [Receipt files](#receipt-files) |
-| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `repayments` (see Loans), `note`, `occurred_at` |
+| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits` (all in one currency), `repayments` (see Loans), `note`, `occurred_at`, `electronic_currency_code` (when the money arrived in another currency than the cash: then send both `electronic` and `cash`) |
 | POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`, `attributed_to_member_id` (optional: whose money it is, for goal contributions; a member id from `/members`, default you). Feed the piggy by moving to it |
 | POST | `/households/:hid/exchanges` | `from_envelope_id`, `to_envelope_id` (another currency), `from_amount` (what was handed over), `to_amount` (what came back) **or** `rate` (a rate the person gave: `"30"` = 30 of the to-currency per 1 of the from-currency; `to_amount` is then rounded half up), `fee` (kept by the changer, on top of `from_amount`), `note`, `occurred_at`. Undo with `POST .../entries/:id/reverse` |
 | POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU), `note` |
@@ -551,7 +551,7 @@ line, you check and confirm. Nothing is deducted until you confirm.
 | Method | Path | |
 |---|---|---|
 | GET | `/households/:hid/funding_sources?include_archived=true` | |
-| POST | `/households/:hid/funding_sources` | `name` |
+| POST | `/households/:hid/funding_sources` | `name`, `currency_code` (default: the home currency; "FNB Rand" is `ZAR`) |
 | PATCH | `/households/:hid/funding_sources/:id` | `name`; `archived: false` restores |
 | DELETE | `/households/:hid/funding_sources/:id` | Archive |
 

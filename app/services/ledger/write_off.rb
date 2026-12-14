@@ -18,6 +18,7 @@ module Ledger
         debtor = envelope!(@debtor_id, allow_archived: true)
         creditor = envelope!(@creditor_id, allow_archived: true)
         raise Ledger::Error, "Pick two different envelopes." if debtor.id == creditor.id
+        same_currency!(debtor, creditor)
 
         owed = Ious::Calculator.new(household).owed(debtor.id, creditor.id)
         raise Ledger::Error, "#{debtor.name} doesn't owe #{creditor.name} anything." unless owed.positive?
