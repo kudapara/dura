@@ -178,6 +178,10 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
     tendai_pocket = @tendai.reload.pocket
     scan = @household.receipt_scans.create!(user: @tendai, source: "email", status: "ready",
       email_text: "From: Tendai <#{email.upcase}>\nOK Mart: bread 1.20")
+    # A debt Tendai added and paid on: both user references re-point on closure.
+    debt = Debts::Add.call(household: @household, user: @tendai,
+      attributes: { name: "Tendai card", balance: "100", rate: "12", minimum_payment: "10" })
+    Debts::Pay.call(debt: debt, user: @tendai, amount_cents: 1_000)
     # A household Tendai left earlier still holds an entry Tendai made.
     left = create_household(user: create_user("Chipo"), name: "Old flat")
     left.memberships.create!(user: @tendai, role: "member")
@@ -217,6 +221,8 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
     assert_equal stand_in, @household.cash_counts.sole.counted_by
     assert_equal stand_in, scan.reload.user
     assert_includes scan.email_text, "[address removed]"
+    assert_equal stand_in, debt.reload.created_by
+    assert_equal [ stand_in ], debt.events.map(&:actor).uniq
     assert_equal [ stand_in.id ], AllowanceTransfer.where(household: @household).where.not(created_by_id: @rudo.id).pluck(:created_by_id)
     assert_not_includes @household.reload.users.map(&:id), stand_in.id
     other = left.entries.sole.created_by

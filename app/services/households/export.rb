@@ -32,6 +32,7 @@ module Households
           end
         end
         loans_csv(csv)
+        debts_csv(csv)
       end
     end
 
@@ -57,6 +58,23 @@ module Households
     def dollars(cents) = format("%.2f", cents / 100.0)
     def percent(bps) = format("%.2f", bps / 100.0)
 
+    DEBT_CSV_HEADER = %w[debt_id name kind lender status balance rate_percent minimum_payment due_day
+      opened_on closed_on note].freeze
+
+    # Debts owed outside Dura, after the loans: a blank line, then its own
+    # header, one row per debt with its current figures.
+    def debts_csv(csv)
+      debts = @household.debts.order(:id).to_a
+      return if debts.empty?
+      csv << []
+      csv << DEBT_CSV_HEADER
+      debts.each do |debt|
+        csv << [ debt.id, debt.name, debt.kind, debt.lender, debt.status, dollars(debt.balance_cents),
+          percent(debt.rate_bps), dollars(debt.minimum_payment_cents), debt.due_day,
+          debt.created_at.to_date.iso8601, debt.closed_at&.to_date&.iso8601, debt.note ]
+      end
+    end
+
     def to_json(*)
       {
         household: @household.slice(:name, :currency_code, :currency_symbol, :time_zone, :month_start_day),
@@ -79,7 +97,9 @@ module Households
         end,
         cash_counts: @household.cash_counts.order(:id).map { |c| c.slice(:envelope_id, :counted_cents, :expected_cents, :reason, :entry_id, :created_at) },
         stamps: @household.stamps.pluck(:key),
-        loans: loans
+        loans: loans,
+        debts: debts,
+        debt_plan: @household.debt_plan&.slice(:strategy, :extra_cents)
       }.to_json
     end
 
@@ -99,6 +119,25 @@ module Households
           paid: format("%.2f", loan.paid_cents / 100.0), forgiven: format("%.2f", loan.forgiven_cents / 100.0),
           schedule: loan.schedule.rows.map { |r| { position: r.position, due_on: r.due_on.iso8601, amount: format("%.2f", r.amount_cents / 100.0) } },
           history: loan.events.map { |e| { at: e.created_at.iso8601, kind: e.kind, by: e.actor.display_name, summary: e.summary, note: e.note }.compact }
+        }
+      end
+    end
+
+    # Debts owed outside Dura with their history, and the planner's saved
+    # choices. A record of what was agreed, not money.
+    def debts
+      @household.debts.includes(:created_by, events: :actor).order(:id).map do |debt|
+        {
+          id: debt.id, name: debt.name, kind: debt.kind, lender: debt.lender, status: debt.status,
+          balance_cents: debt.balance_cents, rate_bps: debt.rate_bps,
+          minimum_payment_cents: debt.minimum_payment_cents, due_day: debt.due_day, note: debt.note,
+          created_by: debt.created_by.display_name, created_at: debt.created_at.iso8601,
+          closed_at: debt.closed_at&.iso8601,
+          history: debt.events.map do |event|
+            { at: event.created_at.iso8601, kind: event.kind, by: event.actor.display_name,
+              occurred_on: event.occurred_on.iso8601, amount_cents: event.amount_cents,
+              balance_after_cents: event.balance_after_cents, note: event.note, entry_id: event.entry_id }
+          end
         }
       end
     end

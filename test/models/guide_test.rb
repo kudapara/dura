@@ -111,7 +111,7 @@ class GuideTest < ActiveSupport::TestCase
   # M16 / Legal rulings 5.2 and 6: release 11 announces Privacy 1.2 and Terms
   # 1.1, links both, says nobody is asked again, and mentions dura mukando.
   test "release 11 announces savings groups, Privacy 1.2 and Terms 1.1 without asking anyone again" do
-    eleven = Guide.releases.sixth
+    eleven = Guide.releases[5]
     assert_equal "Mukando: your savings group, on the record", eleven.title
     assert_includes eleven.text, "The Privacy Notice is now version 1.2 and the Terms of Use version 1.1"
     assert_includes eleven.text, "Nobody is asked to agree again"
