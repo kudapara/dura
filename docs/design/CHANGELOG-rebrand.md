@@ -76,25 +76,41 @@ what was left for later on purpose. The design system itself is in
 
 ## Owner decisions
 
-1. **Sound for existing people.** New people start with sound off. Existing
-   rows keep their stored `sound_enabled` (the column default is still
-   `true`), so everyone who has used Dura before will hear the new cues on
-   their next visit. Turn them off in a data migration, or leave them on?
-2. **"Savings pot" or "Piggy bank".** The navigation and hubs say "Savings
-   pot"; the pot itself is still named "Piggy bank" by default, and loans are
-   "Loans from the piggy". Pick one word for both.
-3. **No "what's new" guide for the rebrand.** The guide count is pinned by
-   tests and the guides already describe the new product. Add one if you
-   want a release note people can read.
-4. **The `dura` CLI** still prints emoji and has an `--emoji` flag. It is a
-   developer tool outside the app; change it to match the brand?
-5. **The service worker is `v4`.** Production runs `v3`; deploying this
+Settled on 14 December 2026.
+
+1. **Sound stays on for existing people.** New people start with sound off.
+   Existing rows keep their stored `sound_enabled`, so everyone who has used
+   Dura before hears the new cues on their next visit. No data migration. The
+   launch email says where to turn them off.
+2. **"Piggy bank", not "Savings pot".** The navigation, hubs, guides and tour
+   all say "Piggy bank", matching the pot's default name and "Loans from the
+   piggy".
+3. **Everyone is shown around again.** `Tour::VERSION` is 2. The migration
+   `RestartTourForTheRedesign` gives existing accounts `tour_version` 1 and
+   clears `tour_seen_at`, so each person sees a six-step "what moved" spotlight
+   once (table, record a spend, Plan, Money, You). People who had hidden an
+   unfinished checklist get it back; a finished one stays put away. New
+   accounts start on version 2 and get the first-time welcome. For the next
+   big change, bump `Tour::VERSION` and rewrite the refresher steps in
+   `tours/_welcome.html.erb`; no migration is needed.
+4. **A launch email.** `AnnouncementsMailer#product_update_2026_12`, "Dura has
+   a new look". Preview it at `/rails/mailers`. Send it only once the redesign
+   is live in production:
+   `bin/rails announcements:product_update_2026_12 REPLY_TO="Name <addr>"`
+   is a dry run; add `SEND=1` to send (try `ONLY=<your id>` first).
+5. **The granary picture on the landing page is AI generated.** Its caption
+   and alt text describe a dura without calling the image a photograph or
+   placing it anywhere.
+6. **The install card stays on the table** until the person installs or
+   dismisses it. Installs matter more than the space it takes.
+7. **The service worker is `v4`.** Production runs `v3`; deploying this
    clears every device's cache once. That is intended. Just don't bump it
    again before this ships.
-6. **The install card on the table** shows for everyone until they install
-   or dismiss it. For an established household on a phone it pushes the
-   envelopes below the fold until then. Keep it on the table, or show it only
-   in Settings after the first week?
+8. **Dura will be open sourced after this launches.** Not part of this
+   branch. The repository has not been scrubbed for that yet.
+
+Still open: the `dura` CLI prints emoji and has an `--emoji` flag. It is a
+developer tool outside the app.
 
 ## Deferred on purpose
 

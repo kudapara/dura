@@ -11,7 +11,7 @@ class ToursController < ApplicationController
 
   # Welcome spotlight finished or skipped.
   def seen
-    Current.user.update!(tour_seen_at: Time.current) if Current.user.tour_seen_at.nil?
+    Tour.new(Current.user).seen!
     head :no_content
   end
 

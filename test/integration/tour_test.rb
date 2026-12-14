@@ -122,6 +122,42 @@ class TourTest < ActionDispatch::IntegrationTest
     assert_select "#tour", 0
   end
 
+  test "after a redesign, someone who already knew Dura is shown around once" do
+    do_everything!
+    @user.update!(tour_version: 1, tour_seen_at: nil, tour_dismissed_at: 1.day.ago, tour_completed_at: 1.day.ago)
+    assert tour.refresher?
+
+    get root_path
+    assert_select "[data-controller=welcome]", 1
+    steps = JSON.parse(css_select("[data-controller=welcome]").first["data-welcome-steps-value"])
+    assert_match(/Dura has a new look/, steps.first["title"])
+    assert_equal %w[[data-tour='plan'] [data-tour='money'] [data-tour='you']], steps.last(3).map { it["target"] }
+    assert steps.none? { it["last"] }, "the refresher does not open cash in at the end"
+    steps.filter_map { it["target"] }.each { |t| assert_select t, { minimum: 1 }, "no #{t} to point at" }
+    assert_select "#tour", 0, "the finished checklist and its sticker do not come back"
+
+    post seen_tour_path
+    assert_equal Tour::VERSION, @user.reload.tour_version
+    get root_path
+    assert_select "[data-controller=welcome]", 0
+  end
+
+  test "a new account starts on the current tour and gets the first-time welcome" do
+    assert_equal Tour::VERSION, @user.tour_version
+    assert_not tour.refresher?
+    get root_path
+    steps = JSON.parse(css_select("[data-controller=welcome]").first["data-welcome-steps-value"])
+    assert_match(/Welcome to your table/, steps.first["title"])
+    assert steps.last["last"]
+  end
+
+  test "restarting the tour from settings replays the first-time welcome, not the refresher" do
+    post seen_tour_path
+    tour.restart!
+    assert_not tour.refresher?
+    assert tour.welcome?
+  end
+
   test "the tour endpoints need a signed-in member" do
     sign_out
     post seen_tour_path

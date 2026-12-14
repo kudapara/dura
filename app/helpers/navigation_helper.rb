@@ -145,7 +145,7 @@ module NavigationHelper
           controllers: %w[month_summaries recaps])
         money << NavItem.new(key: :stamps, label: "Stamps", icon: "seal-check", path: stamps_path,
           controllers: %w[stamps], rail: false)
-        money << NavItem.new(key: :savings, label: "Savings pot", icon: "piggy-bank", path: piggy_path,
+        money << NavItem.new(key: :savings, label: "Piggy bank", icon: "piggy-bank", path: piggy_path,
           controllers: %w[piggies], sheet: true)
         if household.loans?
           money << NavItem.new(key: :loans, label: "Loans", icon: "handshake", path: loans_path,

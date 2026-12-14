@@ -19,7 +19,7 @@
     </div>
     <% if @snapshot.piggy %>
       <div class="hub-fig">
-        <span class="eyebrow">Savings pot</span>
+        <span class="eyebrow">Piggy bank</span>
         <b class="num"><%= money(@snapshot.piggy_cents) %></b>
         <span class="hub-fig-d"><%= @snapshot.piggy.goal? && @snapshot.piggy.goal_name.present? ? "For #{@snapshot.piggy.goal_name}" : "Kept aside" %></span>
       </div>
@@ -47,7 +47,7 @@
     <% end %>
     <% if items[:loans] %>
       <%= render "hubs/row", item: items[:loans],
-        meta: @loans.any? ? "#{pluralize(@loans.count { |l| l.status == "open" }, "open loan")}#{", #{@loans.count { |l| l.status == "pending" }} waiting" if @loans.any? { |l| l.status == "pending" }}" : "Borrow from the savings pot and pay it back",
+        meta: @loans.any? ? "#{pluralize(@loans.count { |l| l.status == "open" }, "open loan")}#{", #{@loans.count { |l| l.status == "pending" }} waiting" if @loans.any? { |l| l.status == "pending" }}" : "Borrow from the piggy bank and pay it back",
         badge: (@loans.count { |l| l.status == "pending" }.then { |n| "#{n} to approve" if n.positive? }) %>
     <% end %>
     <%= render "hubs/row", item: items[:mukando],

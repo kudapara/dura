@@ -31,7 +31,7 @@
   </nav>
   <div class="rail-foot">
     <% if (you = nav_section(:you)) %>
-      <%= link_to settings_path, class: "rail-link rail-top", aria: { current: nav_section_current(you) }, id: "rail-settings" do %>
+      <%= link_to settings_path, class: "rail-link rail-top", aria: { current: nav_section_current(you) }, id: "rail-settings", data: { tour: :you } do %>
         <%= icon "gear-six" %><span>Settings</span>
       <% end %>
     <% end %>

@@ -7,6 +7,7 @@
 # "Don't send me Dura news" link (it renders in the footer of both parts).
 class AnnouncementsMailer < ApplicationMailer
   PRODUCT_UPDATE_2026_10 = "product_update_2026_10".freeze
+  PRODUCT_UPDATE_2026_12 = "product_update_2026_12".freeze
 
   # Everyone who can get email and still wants news: enabled accounts with a
   # real address (Visa placeholder addresses can't receive mail) that haven't
@@ -23,6 +24,16 @@ class AnnouncementsMailer < ApplicationMailer
     @url = arrangement_url
     @img = "#{root_url}email/updates/2026-10/"
     news_mail user, reply_to: reply_to, subject: "You can move your envelopes now"
+  end
+
+  # The redesign: new brand, the five places, one-step spend, your own colours.
+  # Send it once the redesign is live in production, not before: it tells
+  # people what they will see the next time they open Dura.
+  def product_update_2026_12(user, reply_to:)
+    @name = user.first_name.presence || "there"
+    @url = root_url
+    @img = "#{root_url}email/updates/2026-12/"
+    news_mail user, reply_to: reply_to, subject: "Dura has a new look"
   end
 
   private

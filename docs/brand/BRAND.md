@@ -185,7 +185,7 @@ and in `--text-2`.
   content area up to 1120 px on a 12-column grid, and forms that open as a
   right-hand drawer or centred dialog (max 480 px), never a bottom sheet.
   Ordinary pages are 760 px wide; a page that is the full-page version of a
-  sheet (an entry, the savings pot) is 560 px; the table and the styleguide use
+  sheet (an entry, the piggy bank) is 560 px; the table and the styleguide use
   the full 1120 px.
 
 ## Navigation
@@ -195,10 +195,10 @@ bar, the rail and the hubs can never disagree:
 
 | Section | Holds | Phone | Desktop |
 |---|---|---|---|
-| Table | envelopes, the savings pot card, IOUs, Arrange | tab | rail |
+| Table | envelopes, the piggy bank card, IOUs, Arrange | tab | rail |
 | Plan | Bills, Expected income, Shopping lists, Paying off debt, Coach | tab, opens the Plan hub | rail group |
 | Spend | the daily act | the raised centre tab, opens the spend sheet | "Record spend" under the switcher, key `S` |
-| Money | Activity, Month summary, Stamps, Savings pot, Loans, Funding sources, Count everything, Scan a receipt, Mukando | tab, opens the Money hub | rail group (Stamps, Count and Scan stay on the hub) |
+| Money | Activity, Month summary, Stamps, Piggy bank, Loans, Funding sources, Count everything, Scan a receipt, Mukando | tab, opens the Money hub | rail group (Stamps, Count and Scan stay on the hub) |
 | You | Settings, Appearance, Stamps, Help, sign out | tab, opens the account menu | the person at the foot of the rail |
 
 - Every feature is at most two taps from the table: a tab, then a hub row.
@@ -293,7 +293,7 @@ agree. Peak level is low; most cues are under 200 ms.
 | `spend` | a spend is recorded | two soft descending plucks |
 | `move` | cash moves between envelopes | one pluck panning from source to target |
 | `settle` | an IOU is squared | a resolved two-note chord |
-| `save` | the savings pot is fed | three rising plucks |
+| `save` | the piggy bank is fed | three rising plucks |
 | `goal` | a goal or milestone is reached | a five-note run and a held chord, under 1 s |
 | `nope` | an action is refused | one dull low note |
 

@@ -35,6 +35,34 @@ class AnnouncementsMailerTest < ActionMailer::TestCase
     assert_includes body, "You're getting this one-off update because you have a Dura account."
   end
 
+  def redesign(user = @user) = AnnouncementsMailer.product_update_2026_12(user, reply_to: "Kuda <kuda@example.test>")
+
+  test "the redesign update: subject, parts, images that exist, and where things went" do
+    mail = redesign
+    assert_equal "Dura has a new look", mail.subject
+    assert_equal [ @user.email_address ], mail.to
+    assert_equal [ "kuda@example.test" ], mail.reply_to
+    html, text = html_of(mail), mail.text_part.decoded
+    [ html, text ].each do |body|
+      assert_includes body, "Hi Tendai,"
+      assert_includes body, "Nothing about your money has changed."
+      assert_includes body, "the piggy bank"
+      assert_includes body, "Settings, then Appearance"
+      assert_no_match(/[\u2013\u2014]/, body, "house style: no dashes")
+    end
+    assert_no_match(/!/, text, "house style: no exclamation marks")
+    assert_includes text, "Open my table: http://example.com/"
+    srcs = html.scan(%r{src="(http://example\.com/email/updates/2026-12/[^"]+)"}).flatten
+    assert_equal %w[table.jpg spend.jpg appearance.jpg], srcs.map { File.basename(it) }
+    srcs.each { |s| assert Rails.root.join("public", URI(s).path.delete_prefix("/")).file?, "missing #{s}" }
+  end
+
+  test "the redesign update respects the news opt-out" do
+    out = create_user("Farai")
+    out.unsubscribe_from_news!
+    assert_nil redesign(out).message.to
+  end
+
   test "a name is escaped" do
     @user.update_columns(first_name: "<b>Rudo</b>")
     html = update.html_part.decoded

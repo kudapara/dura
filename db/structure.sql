@@ -2079,6 +2079,7 @@ CREATE TABLE public.users (
     accent character varying DEFAULT 'jacaranda'::character varying NOT NULL,
     appearance character varying DEFAULT 'system'::character varying NOT NULL,
     motion character varying DEFAULT 'system'::character varying NOT NULL,
+    tour_version integer DEFAULT 2 NOT NULL,
     CONSTRAINT users_accent CHECK (((accent)::text = ANY ((ARRAY['jacaranda'::character varying, 'kariba'::character varying, 'baobab'::character varying, 'msasa'::character varying, 'flamelily'::character varying, 'maize'::character varying, 'ink'::character varying])::text[]))),
     CONSTRAINT users_appearance CHECK (((appearance)::text = ANY ((ARRAY['system'::character varying, 'light'::character varying, 'dark'::character varying])::text[]))),
     CONSTRAINT users_bill_reminder_days_before CHECK (((bill_reminder_days_before >= 1) AND (bill_reminder_days_before <= 14))),
@@ -5435,6 +5436,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215140000'),
 ('20261215130000'),
 ('20261215090100'),
 ('20261215090000'),
