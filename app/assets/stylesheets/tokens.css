@@ -59,6 +59,13 @@
     --scrim:       light-dark(rgb(11 27 43 / .36), rgb(0 0 0 / .6));
     --ink:         #0B1B2B;                        /* the brand Ink, fixed */
     --white:       #FFFFFF;
+    /* text and lines over photographs (landing): fixed, the photo is the surface */
+    --on-photo-text:  rgb(255 255 255 / .88);
+    --on-photo-line:  rgb(255 255 255 / .7);
+    --on-photo-hover: rgb(255 255 255 / .12);
+    --photo-scrim-2:  rgb(7 11 17 / .66);
+    --photo-scrim-3:  rgb(7 11 17 / .86);
+    --device:         #0A0F17;                        /* phone bezel in screenshots */
 
     /* ---------- money and status (never themed) ---------- */
     --pos:  light-dark(#0E7C52, #3FCF8E);

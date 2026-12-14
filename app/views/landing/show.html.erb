@@ -26,9 +26,11 @@
         <%= landing_picture "hero", widths: [ 640, 896 ], sizes: "(min-width: 1024px) 44vw, 100vw",
               alt: "Two people at a wooden kitchen table in morning light, sliding dollar notes into kraft envelopes with blank paper tags",
               width: 896, height: 1200, eager: true, css: "photo" %>
-        <div class="hero-note" aria-hidden="true">
-          <span class="hand">Groceries</span>
-          <span class="num">$89.50 left</span>
+        <div class="hero-note" aria-hidden="true" data-env-color="amber">
+          <span class="hn-name"><span class="dot"></span>Groceries</span>
+          <span class="num">$89.50</span>
+          <span class="hn-cap">of $120 left</span>
+          <span class="meter"><i style="width:74%"></i></span>
         </div>
       </figure>
     </div>
@@ -59,45 +61,32 @@
       </div>
 
       <div class="demo-wrap" data-controller="reveal">
-        <div class="demo" role="group" aria-label="An example Dura table: four envelopes. Open one to see the cash inside.">
-          <button class="slot" type="button" style="--tilt:-1.4deg" aria-label="Groceries envelope, $89.50 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">Groceries</span><span class="bal">$89.50 left</span><span class="meter"><i style="width:74%"></i></span></span>
-            </span>
-          </button>
-          <button class="slot" type="button" style="--tilt:1.1deg" aria-label="Transport envelope, $32.00 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">Transport</span><span class="bal">$32.00 left</span><span class="meter"><i style="width:41%"></i></span></span>
-            </span>
-          </button>
-          <button class="slot" type="button" style="--tilt:.8deg" aria-label="School envelope, $140.00 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">School</span><span class="bal">$140.00 left</span><span class="meter"><i style="width:88%"></i></span></span>
-            </span>
-          </button>
-          <button class="slot" type="button" style="--tilt:-.9deg" aria-label="Airtime and data envelope, $12.00 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">Airtime &amp; data</span><span class="bal">$12.00 left</span><span class="meter low"><i style="width:22%"></i></span></span>
-            </span>
-          </button>
-        </div>
-        <p class="demo-hint" aria-hidden="true">Tap an envelope</p>
+        <ul class="demo" aria-label="An example Dura table: four envelopes and the cash left in each.">
+          <li class="demo-card" data-env-color="amber">
+            <span class="env-name"><span class="dot" aria-hidden="true"></span>Groceries</span>
+            <span class="bal">$89.50</span>
+            <span class="cap">of $120 left</span>
+            <span class="meter" aria-hidden="true"><i style="width:74%"></i></span>
+          </li>
+          <li class="demo-card" data-env-color="clay">
+            <span class="env-name"><span class="dot" aria-hidden="true"></span>Transport</span>
+            <span class="bal">$32.00</span>
+            <span class="cap">of $80 left</span>
+            <span class="meter" aria-hidden="true"><i style="width:41%"></i></span>
+          </li>
+          <li class="demo-card" data-env-color="rose">
+            <span class="env-name"><span class="dot" aria-hidden="true"></span>School</span>
+            <span class="bal">$140.00</span>
+            <span class="cap">of $160 left</span>
+            <span class="meter" aria-hidden="true"><i style="width:88%"></i></span>
+          </li>
+          <li class="demo-card warn" data-env-color="teal">
+            <span class="env-name"><span class="dot" aria-hidden="true"></span>Airtime &amp; data</span>
+            <span class="bal">$12.00</span>
+            <span class="cap">of $55 left</span>
+            <span class="meter" aria-hidden="true"><i style="width:22%"></i></span>
+          </li>
+        </ul>
       </div>
     </div>
   </section>
