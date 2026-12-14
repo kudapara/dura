@@ -198,6 +198,8 @@ class TenancyTest < ActionDispatch::IntegrationTest
     get debt_plan_path
     assert_response :success
     assert_no_match "Their card", response.body
+  end
+
   test "cannot see or answer another household's coach card" do
     their_owner = owner_of(@theirs)
     message = CoachMessage.create!(household: @theirs, user: their_owner, role: "assistant", content: "Card")
