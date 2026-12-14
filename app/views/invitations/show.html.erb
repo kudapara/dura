@@ -1,6 +1,6 @@
 <% content_for :title, "Join #{@invitation.household.name}" %>
 <div class="wrap auth">
-  <p class="brand">Dura</p>
+  <p class="brand"><%= brand_logo %></p>
   <h1 class="h-sm"><%= @invitation.invited_by.display_name %> invited you to <%= @invitation.household.name %>'s table</h1>
   <p class="hint">You'll both see the same envelopes, live.</p>
   <% if (ai_notice = join_ai_notice(@invitation.household)) %>

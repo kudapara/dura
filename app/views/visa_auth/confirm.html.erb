@@ -1,6 +1,6 @@
 <% content_for :title, "Link Muchiround Visa" %>
 <div class="wrap auth" id="visa-confirm">
-  <p class="brand">Dura</p>
+  <p class="brand"><%= brand_logo %></p>
   <p class="hint"><%= @link["mode"] == "settings" ? "One account for every Muchiround app" : "We found your Dura account, #{@user.display_name}" %></p>
   <h1 class="visa-title">Sign in to Dura with your Muchiround Visa</h1>
   <%= render "visa_auth/notice" %>

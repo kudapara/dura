@@ -1,6 +1,7 @@
 <% content_for :title, "Sign in" %>
 <div class="wrap auth">
-  <p class="brand">Dura</p>
+  <p class="brand"><%= brand_logo %></p>
+  <h1>Sign in</h1>
   <p class="hint">Cash envelopes for the household.</p>
   <%= flash_messages %>
   <%= render "shared/visa_button" %>

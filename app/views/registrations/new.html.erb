@@ -1,6 +1,7 @@
 <% content_for :title, "Create an account" %>
 <div class="wrap auth">
-  <p class="brand">Dura</p>
+  <p class="brand"><%= brand_logo %></p>
+  <h1>Create your account</h1>
   <p class="hint">One account each. You'll share a household with your partner.</p>
   <%= render "shared/visa_button" %>
   <%= form_with model: @user, url: registration_path do |f| %>

@@ -1,7 +1,7 @@
 <% content_for :title, "Join #{@group.name}" %>
 <div class="wrap">
   <div class="auth consent mukando" id="mukando-join" data-controller="consent">
-    <p class="brand">Dura</p>
+    <p class="brand"><%= brand_logo %></p>
     <%= flash_messages %>
     <% if authenticated? && @text %>
       <% if @already %>

@@ -1,6 +1,6 @@
 <% content_for :title, "Welcome to Dura" %>
 <div class="wrap auth" id="visa-welcome">
-  <p class="brand">Dura</p>
+  <p class="brand"><%= brand_logo %></p>
   <p class="hint">You're signed in to Muchiround Visa<%= " as #{@pending["first_name"]}" if @pending["first_name"] %></p>
   <h1 class="visa-title">Sign in to Dura with your Muchiround Visa</h1>
   <%= render "visa_auth/notice" %>
