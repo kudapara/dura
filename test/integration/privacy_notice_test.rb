@@ -17,7 +17,7 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
     sign_in_with_household @kuda, @household
     get root_path
     assert_response :success
-    assert_select "#privacy-notice", text: /Privacy Notice to version 1\.3/
+    assert_select "#privacy-notice", text: /Privacy Notice to version 1\.4/
     assert_select "#privacy-notice a[href=?]", privacy_path
 
     delete privacy_notice_path

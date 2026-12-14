@@ -56,7 +56,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
   end
 
   test "D2: the -12-11 text differs from -29 only in the notice version the checkbox names" do
-    old, new = Consent.text("dura-consent-2026-10-29"), Consent.text(Consent::VERSION)
+    old, new = Consent.text("dura-consent-2026-10-29"), Consent.text("dura-consent-2026-12-11")
     assert_equal old[:core][:checkbox].sub("(version 1.2)", "(version 1.3)"), new[:core][:checkbox]
     assert_includes new[:core][:checkbox], "Privacy Notice (version 1.3)."
     assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
