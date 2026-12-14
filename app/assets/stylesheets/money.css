@@ -141,3 +141,25 @@
 .move-after{margin:var(--s-2) 0 0;font:var(--t-sm);color:var(--text-2);font-variant-numeric:tabular-nums}
 .move-after:empty{display:none}
 }
+@layer features{
+/* ---------- cash in: two steps, a running "left to place" ---------- */
+.step-h{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-2) 0 0;font:var(--t-h3);letter-spacing:var(--tr-h3)}
+.step-h h3{display:flex;align-items:center;gap:var(--s-2);font:inherit;margin:0}
+.step-n{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line-strong);font:600 11px/1 var(--font);color:var(--text-2)}
+.split-head{justify-content:space-between;margin-top:var(--s-6);padding-top:var(--s-4);border-top:1px solid var(--line)}
+.left-place{display:flex;flex-direction:column;align-items:flex-end;gap:1px;margin:0}
+.left-place b{font:var(--t-num-lg);letter-spacing:var(--tr-num);color:var(--text)}
+.left-place[data-tone="warn"] b{color:var(--warn)}
+.left-place[data-tone="neg"] b{color:var(--neg)}
+.left-place[data-tone="pos"] b{color:var(--pos)}
+.quick-fill{display:flex;flex-wrap:wrap;gap:var(--s-2);margin:var(--s-3) 0 var(--s-1)}
+.quick-fill .chip{min-height:32px}
+.cashin-sheet .split .money-field{width:128px;flex:none}
+.cashin-sheet .split{border-bottom:1px solid var(--line)}
+.sheet-foot .help[data-tone="warn"]{color:var(--warn)}
+.sheet-foot .help[data-tone="neg"]{color:var(--neg)}
+.sheet-foot .help[data-tone="pos"]{color:var(--pos)}
+}
+@layer features{
+.cashin-sheet .split .money-field > .inp{width:auto;flex:1}
+}
