@@ -1,0 +1,22 @@
+<%# The list header. Locals only (also broadcast to every member's open list). %>
+<% envelope = summary.envelope %>
+<div class="card shop-summary" id="<%= dom_id(list, :summary) %>">
+  <div class="kv to-buy"><span>Still to buy</span><b>~<%= household.format_money(summary.still_to_buy_cents) %></b></div>
+  <% if summary.unestimated_count.positive? %>
+    <p class="small no-estimate"><%= pluralize(summary.unestimated_count, "item") %> <%= summary.unestimated_count == 1 ? "has" : "have" %> no estimate</p>
+  <% end %>
+  <% if envelope %>
+    <div class="kv left"><span>Left in <%= envelope.label %></span><b><%= household.format_money(summary.cash_left_cents) %></b></div>
+    <% unless summary.budget_left_cents.nil? %>
+      <div class="kv"><span>Budget left this month</span><b><%= household.format_money(summary.budget_left_cents) %></b></div>
+    <% end %>
+    <% if summary.over_cash? %>
+      <p class="note warn" role="status">Heads up: the estimate is more than the <%= household.format_money(summary.cash_left_cents) %> in <%= envelope.name %>. Top it up, or leave something for next time.</p>
+    <% elsif summary.over_budget? %>
+      <p class="note warn" role="status">Heads up: the estimate is more than what's left of the <%= envelope.name %> budget this month.</p>
+    <% end %>
+  <% else %>
+    <p class="small">No envelope linked yet. Edit the list to pick the one this shop comes from.</p>
+  <% end %>
+  <p class="small">Estimates only, from what you typed or your own past receipts. Never a quote.</p>
+</div>

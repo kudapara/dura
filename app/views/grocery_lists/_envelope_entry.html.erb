@@ -1,0 +1,10 @@
+<%# From an envelope's sheet: its shopping list (or a new one, for the
+    groceries envelope). Nothing for the piggy or envelopes nobody shops from. %>
+<% unless envelope.piggy? %>
+  <% list = Current.household.grocery_lists.active.where(envelope: envelope).order(:id).first %>
+  <% if list %>
+    <p class="center"><%= link_to safe_join([ icon("basket"), "Shopping list: #{list.name}" ]), grocery_list_path(list), class: "shop-entry", data: { turbo_frame: "_top" } %></p>
+  <% elsif GroceryList.default_envelope(Current.household)&.id == envelope.id %>
+    <p class="center"><%= link_to safe_join([ icon("basket"), "Start a shopping list" ]), grocery_lists_path, class: "shop-entry", data: { turbo_frame: "_top" } %></p>
+  <% end %>
+<% end %>

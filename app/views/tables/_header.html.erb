@@ -16,6 +16,7 @@
     <% if snapshot.spendable.size > 1 %>
       <a class="arrange-btn" href="<%= arrangement_path %>"><%= icon "arrows-down-up" %>Arrange</a>
     <% end %>
+    <a class="shop-pill" href="<%= grocery_lists_path %>" id="shopping-entry"><%= icon "basket" %>Shopping list</a>
   </div>
   <div class="icons">
     <%= render "receipt_scans/picker", trigger_class: "ibtn scan-btn", trigger_html: icon("scan"), aria_label: "Scan a receipt" %>

@@ -1,0 +1,14 @@
+<%# One list on the lists page. Locals only (also broadcast). %>
+<li class="bill-row" id="<%= dom_id(list, :card) %>">
+  <div class="bd">
+    <p class="t"><%= link_to list.name, grocery_list_path(list) %></p>
+    <p class="d">
+      <% count = summary.to_buy.size %>
+      <%= count.zero? ? "Nothing to buy" : pluralize(count, "item") + " to buy" %>
+      <% if summary.still_to_buy_cents.positive? %> · ~<%= household.format_money(summary.still_to_buy_cents) %> estimated<% end %>
+      <% if summary.ticked.any? %> · <%= summary.ticked.size %> in the trolley<% end %>
+      <% if summary.envelope %> · <%= summary.envelope.label %><% end %>
+    </p>
+  </div>
+  <%= link_to "Open", grocery_list_path(list), class: "go pri" %>
+</li>

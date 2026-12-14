@@ -72,6 +72,15 @@ dura debts pay visa 60 --from groceries             # also records a spend
 dura debts correct visa 1185 --note "Statement"
 dura debt visa                                      # one debt with its history</code></pre>
 <p>A debt owed outside Dura is a record, not money. The plan adds the Dura loans you're paying back and is an estimate from the figures entered.</p>
+<h2 id="shopping">Shopping lists</h2>
+<pre><code>dura shopping                                       # the list by aisle, estimates, what's left in its envelope
+dura shopping new "Month-end bulk shop" --envelope groceries
+dura shopping add bread --qty 2                     # aisle from the name; estimate from your past receipts
+dura shopping claim bread                           # I'll get this
+dura shopping tick bread                            # in the trolley
+dura shopping finish 23.40                          # one spend for what's ticked; the rest stays
+dura shopping clear                                 # ticked items off, no spend</code></pre>
+<p>A list is a plan: only <code>finish</code> moves money, as one ordinary spend from the list's envelope. Estimates are never a quote. Pick a list with <code>--list</code> when there is more than one.</p>
 
 <h2 id="expected-income">Expected income</h2>
 <pre><code>dura income                                         # expected incomes, open pay dates, this month's plan

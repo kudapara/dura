@@ -184,6 +184,23 @@ Rails.application.routes.draw do
       end
     end
   end
+  # Shared shopping lists: a plan, not money. Finishing the shop records an
+  # ordinary spend (Groceries::FinishShop -> Ledger::RecordSpend).
+  resources :grocery_lists, path: "shopping", except: :destroy do
+    member do
+      post :archive
+      post :clear
+    end
+    resource :finish, only: %i[new create], module: :grocery_lists
+    resources :items, only: %i[edit update destroy create], controller: "grocery_items" do
+      member do
+        post :claim
+        delete :claim, action: :unclaim
+        post :tick
+        delete :tick, action: :untick
+      end
+    end
+  end
   # Expected income: money the household knows is coming. Also a plan: the
   # cash-in moves the money, and matching it answers "did it arrive?".
   resources :expected_incomes, except: :destroy do
@@ -371,6 +388,21 @@ Rails.application.routes.draw do
               post :skip
               delete :skip, action: :unskip
               post :match
+            end
+          end
+        end
+        # Shopping lists (a plan, not money). finish records a normal spend.
+        resources :grocery_lists, only: %i[index show create update destroy] do
+          member do
+            post :finish
+            post :clear
+          end
+          resources :items, only: %i[index create update destroy], controller: "grocery_items" do
+            member do
+              post :claim
+              delete :claim, action: :unclaim
+              post :tick
+              delete :tick, action: :untick
             end
           end
         end

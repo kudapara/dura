@@ -148,6 +148,27 @@ dura bills archive rent                               # its history stays
 dura bill rent                                        # the plan and every due date
 ```
 
+Shopping lists: a shared list for the shop. Add, claim ("I'll get this") and
+tick from anywhere; everyone's open list updates live. `finish` records one
+spend for what's ticked and keeps the rest for next time. Pick the list with
+`--list` when you have more than one.
+
+```sh
+dura shopping                                         # the list by aisle, estimates, what's left in its envelope
+dura shopping lists
+dura shopping new "Month-end bulk shop" --envelope groceries
+dura shopping add bread --qty 2                       # aisle from the name; estimate from your past receipts
+dura shopping add "Cooking oil" --qty "2 L" --estimate 4.50 --list bulk
+dura shopping claim bread                             # I'll get this (unclaim: only you)
+dura shopping tick bread                              # in the trolley (untick to undo)
+dura shopping edit oil --aisle pantry --estimate 5
+dura shopping remove matches
+dura shopping finish 23.40                            # one spend from the list's envelope
+dura shopping finish 23.40 --from transport           # paid with Transport's cash: IOU
+dura shopping clear                                   # ticked items off, no spend (already recorded)
+dura shopping archive --list bulk
+```
+
 Expected income: money you know is coming. Also a plan: nothing moves until
 the cash-in is recorded, and matching a cash-in to a pay date marks it
 received. `plan` is the month's figure (a plan, not a balance) and `payday`

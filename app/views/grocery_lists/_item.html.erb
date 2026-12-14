@@ -1,0 +1,43 @@
+<%# One item. Locals only (broadcast). Claim wording for the viewer is set
+    in the browser from data-claimed-by-id (grocery controller). %>
+<% zone = household.zone %>
+<li class="gi<%= " ticked" if item.ticked? %><%= " claimed" if item.claimed? %>" id="<%= dom_id(item) %>"
+    data-claimed-by-id="<%= item.claimed_by_id %>" data-grocery-target="item">
+  <% unless list.archived? %>
+    <%= button_to tick_grocery_list_item_path(list, item), method: item.ticked? ? :delete : :post,
+          class: "tick", form: { class: "tick-form" },
+          aria: { label: item.ticked? ? "Untick #{item.name}" : "Tick #{item.name}", pressed: item.ticked? } do %>
+      <%= icon("check-circle") if item.ticked? %>
+    <% end %>
+  <% end %>
+  <div class="bd">
+    <p class="t"><span class="nm"><%= item.name %></span><% if item.quantity %> <span class="qty"><%= item.quantity %></span><% end %></p>
+    <p class="d">
+      <% if item.estimate? %>
+        <span class="est">~<%= household.format_money(item.estimate_cents) %> est.<%= " from your receipts" if item.from_history? %></span> ·
+      <% end %>
+      added by <%= item.added_by.display_name %>
+    </p>
+    <% if item.ticked? %>
+      <p class="d got">✓ <%= item.ticked_by.display_name %> got it, <%= item.ticked_at.in_time_zone(zone).strftime("%H:%M") %><%= " (from a receipt)" if item.receipt_scan_id %></p>
+    <% elsif item.claimed? %>
+      <p class="d who"><span class="claim-other"><%= item.claimed_by.display_name %> is getting this</span><span class="claim-me">You're getting this</span></p>
+    <% end %>
+  </div>
+  <% unless list.archived? || item.ticked? %>
+    <% if item.claimed? %>
+      <%= button_to "Unclaim", claim_grocery_list_item_path(list, item), method: :delete, class: "go mine-only",
+            form: { class: "claim-form" }, aria: { label: "Unclaim #{item.name}" } %>
+    <% else %>
+      <%= button_to "I'll get this", claim_grocery_list_item_path(list, item), method: :post, class: "go",
+            form: { class: "claim-form" }, aria: { label: "I'll get #{item.name}" } %>
+    <% end %>
+  <% end %>
+  <% unless list.archived? %>
+    <div class="mini">
+      <%= sheet_link "Edit", edit_grocery_list_item_path(list, item), aria: { label: "Edit #{item.name}" } %>
+      <%= button_to "Remove", grocery_list_item_path(list, item), method: :delete, form: { class: "mini-form" },
+            aria: { label: "Remove #{item.name}" } %>
+    </div>
+  <% end %>
+</li>

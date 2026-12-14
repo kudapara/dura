@@ -166,6 +166,7 @@ module Dura
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
       "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
       "bill" => "bill REF  One bill with its due dates",
+      "shopping" => "shopping [--list L] | shopping lists | shopping new NAME [--envelope E] | shopping add NAME [--qty Q --aisle A --estimate N] | shopping edit ITEM [--name N --qty Q --aisle A --estimate N] | shopping claim|unclaim|tick|untick|remove ITEM | shopping finish [AMOUNT] [--from ENVELOPE] [--envelope E] [--note N] | shopping clear | shopping archive  Shared shopping lists; finish records one spend for what's ticked",
       "income" => "income | income add NAME AMOUNT --on D [--source S] [--repeat R] [--note N] | income edit REF [...] | income archive REF | income received OCCURRENCE [--entry ENTRY] | income plan [--month YYYY-MM] | income payday AMOUNT  Money you expect to come in; plan is what's left after bills, payday suggests a split",
       "debts" => "debts | debts plan [--strategy highest-interest|smallest-balance] [--extra N] [--save] | debts add NAME BALANCE [--rate PERCENT --minimum N --kind K --lender L --due-day D --note N] | debts pay REF AMOUNT [--from ENVELOPE] [--note N] | debts correct REF BALANCE [--note N] | debts edit REF [--name --rate --minimum --kind --lender --due-day --note] | debts paid-off REF | debts archive REF | debts reopen REF  Debts owed outside Dura and the payoff plan; a record, nothing moves unless --from records a spend",
       "debt" => "debt REF  One debt owed outside Dura, with its history",
@@ -202,7 +203,7 @@ module Dura
     }.freeze
 
     ALIASES = { "status" => "table", "cashin" => "cash-in", "cash_in" => "cash-in", "reverse" => "undo",
-                "household" => "use", "source" => "sources", "group" => "groups" }.freeze
+                "household" => "use", "source" => "sources", "group" => "groups", "shop" => "shopping" }.freeze
 
     def self.start(argv, out: $stdout, err: $stderr)
       new(argv, out: out, err: err).run
@@ -789,6 +790,189 @@ module Dura
         open.first || raise(UsageError, "#{bill["name"]} has nothing due right now.")
       end
 
+
+      # Shopping lists: a shared plan for the shop. Nothing moves money except
+      # `shopping finish`, which records one ordinary spend for what's ticked.
+      # The list is --list REF, or the only active list. An item is its id or
+      # a unique part of its name among the list's open items.
+      def cmd_shopping
+        list_ref = nil
+        rest = []
+        until @argv.empty?
+          arg = @argv.shift
+          if arg == "--list" then list_ref = @argv.shift
+          else rest << arg
+          end
+        end
+        @argv = rest
+        @shopping_list_ref = list_ref
+        case @argv.first
+        when "lists" then @argv.shift; shopping_lists
+        when "new", "create" then @argv.shift; shopping_new
+        when "add" then @argv.shift; shopping_add
+        when "edit", "update" then @argv.shift; shopping_edit
+        when "claim" then @argv.shift; shopping_item_action("claim", :post, "✓ You're getting")
+        when "unclaim" then @argv.shift; shopping_item_action("claim", :delete, "✓ Unclaimed")
+        when "tick", "got" then @argv.shift; shopping_item_action("tick", :post, "✓ Ticked")
+        when "untick" then @argv.shift; shopping_item_action("tick", :delete, "✓ Unticked")
+        when "remove", "delete" then @argv.shift; shopping_remove
+        when "finish" then @argv.shift; shopping_finish
+        when "clear" then @argv.shift; shopping_clear
+        when "archive" then @argv.shift; shopping_archive
+        else shopping_show
+        end
+      end
+
+      def shopping_lists
+        emit(client.get(hh("/grocery_lists"))) do |lists|
+          next say("No shopping lists yet. Start one: dura shopping new Groceries") if lists.empty?
+          lists.each do |l|
+            s = l["summary"]
+            line = "  ##{l["id"]} #{l["name"]}: #{s["items_to_buy"]} to buy, ~#{s["still_to_buy"]} estimated"
+            line += ", #{s["items_ticked"]} ticked" if s["items_ticked"].to_i.positive?
+            line += " (#{l["envelope_name"]})" if l["envelope_name"]
+            say line
+          end
+        end
+      end
+
+      def shopping_show
+        list = shopping_list
+        emit(client.get(hh("/grocery_lists/#{list["id"]}"))) { |l| print_shopping_list(l) }
+      end
+
+      def print_shopping_list(l)
+        s = l["summary"]
+        say "#{l["name"]}: ~#{s["still_to_buy"]} still to buy (estimates, not quotes)"
+        say "  #{s["items_without_estimate"]} #{s["items_without_estimate"] == 1 ? "item has" : "items have"} no estimate" if s["items_without_estimate"].to_i.positive?
+        if l["envelope_name"]
+          say "  #{s["envelope_cash_left"]} left in #{l["envelope_name"]}#{s["envelope_budget_left"] ? ", #{s["envelope_budget_left"]} of its budget left this month" : ""}"
+          say "  Heads up: the estimate is more than the cash in #{l["envelope_name"]}." if s["over_envelope_cash"]
+        end
+        to_buy, ticked = l["items"].partition { |i| !i["ticked"] }
+        say "  The list is empty. Add something: dura shopping add bread" if l["items"].empty?
+        to_buy.group_by { |i| i["aisle_name"] }.each do |aisle, items|
+          say "\n#{aisle}:"
+          items.each { |i| print_shopping_item(i) }
+        end
+        unless ticked.empty?
+          say "\nIn the trolley (#{ticked.size}, ~#{s["ticked_estimate"]}): `dura shopping finish` records the spend"
+          ticked.each { |i| print_shopping_item(i) }
+        end
+      end
+
+      def print_shopping_item(i)
+        line = format("  #%-5s %s", i["id"], i["name"])
+        line += " (#{i["quantity"]})" if i["quantity"]
+        line += "  ~#{i["estimate"]}#{i["estimate_source"] == "history" ? " from your receipts" : ""}" if i["estimate_cents"]
+        line += "  ✓ #{i.dig("ticked_by", "first_name")}" if i["ticked"]
+        line += "  → #{i.dig("claimed_by", "first_name")} is getting it" if i["claimed_by"] && !i["ticked"]
+        say line
+      end
+
+      def shopping_new
+        body = {}
+        options { |o| o.on("--envelope ENVELOPE", "Which envelope pays for the shop") { |v| body[:envelope_id] = envelope_id(v) } }
+        name = @argv.join(" ").strip
+        raise UsageError, "Missing name. e.g. dura shopping new \"Month-end bulk shop\"" if name.empty?
+        emit(client.post(hh("/grocery_lists"), { name: name }.merge(body))) do |l|
+          say "✓ Started #{l["name"]} (##{l["id"]})#{l["envelope_name"] ? ", paid from #{l["envelope_name"]}" : ""}"
+        end
+      end
+
+      def shopping_item_options(body, o)
+        o.on("--qty QUANTITY", "--quantity QUANTITY", "e.g. \"2 kg\"") { |v| body[:quantity] = v }
+        o.on("--aisle AISLE", "produce, dairy, meat, pantry, household, care or other") { |v| body[:aisle] = v }
+        o.on("--estimate AMOUNT", "Price estimate in your currency") { |v| body[:estimate] = v }
+      end
+
+      def shopping_add
+        body = {}
+        options { |o| shopping_item_options(body, o) }
+        name = @argv.join(" ").strip
+        raise UsageError, "Missing item. e.g. dura shopping add bread --qty 2" if name.empty?
+        list = shopping_list
+        emit(client.post(hh("/grocery_lists/#{list["id"]}/items"), { name: name }.merge(body))) do |i|
+          say "✓ Added #{i["name"]} to #{list["name"]} (#{i["aisle_name"]}#{i["estimate_cents"] ? ", ~#{i["estimate"]} estimated" : ""}) ##{i["id"]}"
+        end
+      end
+
+      def shopping_edit
+        body = {}
+        options do |o|
+          o.on("--name NAME") { |v| body[:name] = v }
+          shopping_item_options(body, o)
+        end
+        raise UsageError, "Nothing to change. Try --name, --qty, --aisle or --estimate." if body.empty?
+        list = shopping_list
+        item = shopping_item(list, arg!("item"))
+        emit(client.patch(hh("/grocery_lists/#{list["id"]}/items/#{item["id"]}"), body)) do |i|
+          say "✓ Saved #{i["name"]} (#{i["aisle_name"]}#{i["estimate_cents"] ? ", ~#{i["estimate"]}" : ""})"
+        end
+      end
+
+      def shopping_item_action(action, verb, done)
+        list = shopping_list
+        item = shopping_item(list, arg!("item"))
+        path = hh("/grocery_lists/#{list["id"]}/items/#{item["id"]}/#{action}")
+        emit(verb == :post ? client.post(path, {}) : client.delete(path)) { |i| say "#{done} #{i["name"]}." }
+      end
+
+      def shopping_remove
+        list = shopping_list
+        item = shopping_item(list, arg!("item"))
+        emit(client.delete(hh("/grocery_lists/#{list["id"]}/items/#{item["id"]}"))) { |i| say "✓ Removed #{i["name"]}." }
+      end
+
+      def shopping_finish
+        body = {}
+        options do |o|
+          o.on("--from ENVELOPE", "--paid-from ENVELOPE", "Whose cash paid (creates an IOU)") { |v| body[:paid_from_envelope_id] = envelope_id(v) }
+          o.on("--envelope ENVELOPE", "Counts against this envelope (default: the list's)") { |v| body[:envelope_id] = envelope_id(v) }
+          o.on("--note NOTE") { |v| body[:note] = v }
+          o.on("--date DATE", "YYYY-MM-DD or ISO 8601") { |v| body[:occurred_at] = v }
+        end
+        amount = @argv.shift
+        body[:amount] = amount if amount
+        list = shopping_list
+        emit(client.post(hh("/grocery_lists/#{list["id"]}/finish"), body)) do |d|
+          print_write(d)
+          left = d.dig("list", "summary", "items_to_buy").to_i
+          say "  #{left.zero? ? "Nothing left on #{list["name"]}." : "#{left} still on #{list["name"]} for next time."}"
+        end
+      end
+
+      def shopping_clear
+        list = shopping_list
+        emit(client.post(hh("/grocery_lists/#{list["id"]}/clear"), {})) do |_l, body|
+          say "✓ Cleared #{body.dig("meta", "cleared")} ticked from #{list["name"]}. No spend was recorded."
+        end
+      end
+
+      def shopping_archive
+        list = shopping_list
+        emit(client.delete(hh("/grocery_lists/#{list["id"]}"))) { |l| say "✓ Archived #{l["name"]}. Its history stays." }
+      end
+
+      def shopping_list
+        @shopping_list ||= begin
+          lists = client.get(hh("/grocery_lists"))["data"]
+          if @shopping_list_ref
+            match(lists, @shopping_list_ref, "shopping list")
+          elsif lists.size == 1
+            lists.first
+          elsif lists.empty?
+            raise UsageError, "No shopping lists yet. Start one: dura shopping new Groceries"
+          else
+            raise UsageError, "You have several lists (#{lists.map { |l| "#{l["id"]} #{l["name"]}" }.join(", ")}). Pick one with --list."
+          end
+        end
+      end
+
+      def shopping_item(list, ref)
+        items = client.get(hh("/grocery_lists/#{list["id"]}/items"))["data"]
+        match(items, ref, "item")
+      end
 
       # Expected income: money you know is coming. A plan like bills: nothing
       # moves until the cash-in is recorded, and matching a cash-in to a date is

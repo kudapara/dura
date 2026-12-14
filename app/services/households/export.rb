@@ -33,6 +33,29 @@ module Households
         end
         loans_csv(csv)
         debts_csv(csv)
+        shopping_csv(csv)
+      end
+    end
+
+    SHOPPING_CSV_HEADER = %w[list_id list_name list_archived_at item_id item_name quantity aisle estimate_cents
+      estimate_source added_by claimed_by ticked_by ticked_at done_at entry_id].freeze
+
+    # Shopping lists after the loans: a plan, not money, but household records
+    # like any other, so a full export carries them. One row per item (a list
+    # with no items gets a row of its own), with people by first name.
+    def shopping_csv(csv)
+      lists = @household.grocery_lists.includes(:items).order(:id).to_a
+      return if lists.empty?
+      csv << []
+      csv << SHOPPING_CSV_HEADER
+      lists.each do |list|
+        rows = list.items.sort_by(&:id).map do |item|
+          [ item.id, item.name, item.quantity, item.aisle, item.estimate_cents, item.estimate_source,
+            item.added_by&.display_name, item.claimed_by&.display_name, item.ticked_by&.display_name,
+            item.ticked_at&.iso8601, item.done_at&.iso8601, item.entry_id ]
+        end
+        rows = [ Array.new(SHOPPING_CSV_HEADER.size - 3) ] if rows.empty?
+        rows.each { |row| csv << [ list.id, list.name, list.archived_at&.iso8601, *row ] }
       end
     end
 
@@ -99,8 +122,31 @@ module Households
         stamps: @household.stamps.pluck(:key),
         loans: loans,
         debts: debts,
-        debt_plan: @household.debt_plan&.slice(:strategy, :extra_cents)
+        debt_plan: @household.debt_plan&.slice(:strategy, :extra_cents),
+        grocery_lists: grocery_lists
       }.to_json
+    end
+
+    # Shopping lists with their items: the plan, who added, claimed or ticked
+    # each thing, and the spend an item became (entry_id) once the shop was
+    # finished. People by first name, like the rest of the export.
+    def grocery_lists
+      @household.grocery_lists.includes(:envelope, items: [ :added_by, :claimed_by, :ticked_by ]).order(:id).map do |list|
+        {
+          id: list.id, name: list.name, envelope_id: list.envelope_id, envelope_name: list.envelope&.name,
+          archived_at: list.archived_at&.iso8601, created_at: list.created_at.iso8601,
+          items: list.items.sort_by(&:id).map do |item|
+            {
+              id: item.id, name: item.name, quantity: item.quantity, aisle: item.aisle,
+              estimate_cents: item.estimate_cents, estimate_source: item.estimate_source,
+              added_by: item.added_by&.display_name, claimed_by: item.claimed_by&.display_name,
+              claimed_at: item.claimed_at&.iso8601, ticked_by: item.ticked_by&.display_name,
+              ticked_at: item.ticked_at&.iso8601, receipt_scan_id: item.receipt_scan_id,
+              done_at: item.done_at&.iso8601, entry_id: item.entry_id, created_at: item.created_at.iso8601
+            }
+          end
+        }
+      end
     end
 
     # L-1 (N6): money lent, amount paid to the borrower and the flat rate,

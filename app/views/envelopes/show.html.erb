@@ -25,6 +25,7 @@
     <%= link_to "Count cash", new_envelope_cash_count_path(@envelope) %>
     <%= link_to "Edit", @envelope.piggy? ? edit_piggy_path : edit_envelope_path(@envelope) %>
   </div>
+  <%= render "grocery_lists/envelope_entry", envelope: @envelope %>
   <% if @entries.any? %>
     <ul class="list">
       <% @entries.each do |entry| %>

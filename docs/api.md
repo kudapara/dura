@@ -355,6 +355,41 @@ month's `totals` are `committed`, `paid`, `still_due` and `carried_over`
 `month_start_day`; monthly and yearly due dates keep the day you picked (the
 31st becomes the 28th in February and the 31st again in March).
 
+### Shopping lists
+
+A household's shared lists ("Groceries", "Month-end bulk shop"), each linked
+to the envelope the shop is paid from (the groceries envelope by default). A
+list is a **plan**: adding, claiming and ticking never move money. `finish`
+records one ordinary spend for the ticked items, through the same path as
+`POST /spends`, and takes them off the list; unticked items stay. Every change
+shows up live on the other members' open lists. Every write takes an
+`Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/grocery_lists` | The active lists with their `summary` (`?include_archived=true` adds archived ones) |
+| POST | `/households/:hid/grocery_lists` | `name` (1-60), `envelope_id` (default: the groceries envelope; `null` for none yet) |
+| GET | `/households/:hid/grocery_lists/:id` | The list, its `summary` and its open `items` |
+| PATCH | `/households/:hid/grocery_lists/:id` | `name`, `envelope_id` |
+| DELETE | `/households/:hid/grocery_lists/:id` | Archive. Bought items keep their spends |
+| POST | `/households/:hid/grocery_lists/:id/finish` | `amount` (what you paid; default: the ticked estimates, only when every ticked item has one), `envelope_id` (counts against; default: the list's), `paid_from_envelope_id` (whose cash; an IOU when it differs), `note` (default: the item names), `occurred_at`. Answers like any write, plus `list` |
+| POST | `/households/:hid/grocery_lists/:id/clear` | The ticked items off the list with **no** spend (the shop is already recorded, say by a receipt). `meta.cleared` is the count |
+| GET | `/households/:hid/grocery_lists/:lid/items` | Open items (`?include_done=true` adds bought ones with their `entry_id`) |
+| POST | `/households/:hid/grocery_lists/:lid/items` | `name` (1-80), `quantity` (free text, "2 kg"), `aisle`, `estimate` |
+| PATCH | `/households/:hid/grocery_lists/:lid/items/:id` | Any of `name`, `quantity`, `aisle`, `estimate` (`null` clears it) |
+| DELETE | `/households/:hid/grocery_lists/:lid/items/:id` | Remove an item that isn't bought yet |
+| POST | `/households/:hid/grocery_lists/:lid/items/:id/claim` | "I'll get this". Refused while someone else has it |
+| DELETE | `/households/:hid/grocery_lists/:lid/items/:id/claim` | Unclaim. Only the person who claimed it |
+| POST | `/households/:hid/grocery_lists/:lid/items/:id/tick` | Into the trolley, with who and when. `DELETE` on the same path unticks |
+
+`aisle` is `produce`, `dairy`, `meat`, `pantry`, `household`, `care` or
+`other`. Leave it out and it is suggested from the name by a small keyword
+map (no AI). Leave `estimate` out and it is filled from the household's own
+confirmed receipt scans when a similar line is found (`estimate_source:
+"history"`; typed ones are `"member"`). Estimates are never a quote: show them
+as estimates. When a receipt scan is confirmed, open items its lines clearly
+name are ticked (`ticked_from_receipt_scan_id`); nothing is finished for you.
+
 ### Expected income and the month plan
 
 Money the household knows is coming (a salary, a client payment), with a
@@ -625,6 +660,12 @@ balance(_cents), annual_rate(_bps), minimum_payment(_cents), monthly_interest(_c
 closed_at, created_at`; one debt adds `history [{id, kind ("added" | "payment" | "corrected" |
 "paid_off" | "archived" | "reopened"), on, by, amount(_cents), balance_after(_cents), summary, note,
 entry_id}]`.
+**Shopping list**: `id, name, envelope_id, envelope_name, archived, summary {items_to_buy,
+items_ticked, items_without_estimate, still_to_buy(_cents), ticked_estimate(_cents),
+envelope_cash_left(_cents), envelope_budget_left(_cents), over_envelope_cash, over_envelope_budget,
+estimates_are_not_quotes}`; one list adds `items`. **Shopping item**: `id, list_id, name, quantity,
+aisle, aisle_name, estimate(_cents), estimate_source, added_by, claimed_by, claimed_at, ticked,
+ticked_by, ticked_at, ticked_from_receipt_scan_id, done, done_at, entry_id` (people are `{id, first_name}`).
 
 **Expected income**: `id, name, amount(_cents), funding_source_id, funding_source_name,
 expected_on, repeat, note, archived`; one income adds `occurrences [{id, expected_income_id,

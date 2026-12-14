@@ -1074,3 +1074,52 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .recap-share .chips{margin:0 0 10px}
 .recap-share .chips label.chip:has(input[type=checkbox])::before{content:"☐";margin-right:6px}
 .recap-share .chips label.chip:has(input[type=checkbox]:checked)::before{content:"☑"}
+
+/* Shopping lists: a shared plan for the shop (never money until finished). */
+.shop .sec{font-family:var(--hand);font-size:1.35rem;font-weight:700;margin:22px 2px 8px;display:flex;align-items:baseline;gap:8px}
+.shop .bill-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.shop .bill-row{background:var(--sheet);border-radius:var(--r-md);padding:10px 12px;box-shadow:var(--shadow-sm);display:flex;gap:8px 10px;align-items:center}
+.shop .bill-row .bd{flex:1;min-width:0}
+.shop .bill-row .t{margin:0;font-weight:700}
+.shop .bill-row .t a{color:inherit;text-decoration:none}
+.shop .bill-row .d{margin:3px 0 0;font-size:.8rem;color:var(--ink-soft);line-height:1.4}
+.shop .go{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:var(--r-md);border:1.5px solid var(--line-strong);font-weight:700;text-decoration:none;color:inherit;background:transparent;font-size:.85rem;cursor:pointer;white-space:nowrap}
+.shop .go.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.shop-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.shop-links{display:flex;gap:14px;font-size:.85rem;font-weight:700}
+.shop-links a{color:var(--ink-soft)}
+.shop-summary .kv b{font-variant-numeric:tabular-nums}
+.shop-summary .kv.to-buy b{font-family:var(--hand);font-size:1.25rem}
+.shop-add .row{margin-top:0}
+.shop-add .btn{margin-top:12px}
+.shop-add .small{margin:6px 2px 0}
+.gi-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.gi{background:var(--sheet);border-radius:var(--r-md);padding:10px 12px;box-shadow:var(--shadow-sm);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.gi .bd{flex:1;min-width:0}
+.gi .t{margin:0;font-weight:700;font-size:.98rem}
+.gi .qty{font-weight:600;color:var(--ink-soft);font-size:.85rem}
+.gi .d{margin:3px 0 0;font-size:.8rem;color:var(--ink-soft);line-height:1.4}
+.gi .d.who{color:var(--accent);font-weight:700}
+.gi .d.got{color:#4F6B45;font-weight:600}
+.gi .tick-form,.gi .claim-form,.gi .mini-form{margin:0}
+.gi .mini-form,.gi .mini a{display:inline-flex;align-items:center}
+.gi .tick{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid var(--line-strong);background:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--accent);padding:0}
+.gi .tick .ico{width:30px;height:30px}
+.gi.ticked{opacity:.75}
+.gi.ticked .nm{text-decoration:line-through}
+.gi.ticked .tick{border-color:var(--accent)}
+.gi .mini{flex-basis:100%;display:flex;gap:14px;align-items:center;font-size:.8rem;padding-left:44px}
+.gi .mini a,.gi .mini-form button,.shop .linkish{border:0;background:none;padding:0;min-height:32px;font-size:.8rem;font-weight:700;color:var(--ink-soft);text-decoration:underline;cursor:pointer}
+.gi .claim-me,.gi .mine-only{display:none}
+.gi[data-mine] .claim-me{display:inline}
+.gi[data-mine] .claim-other{display:none}
+.gi[data-mine] .mine-only{display:inline-flex}
+.shop-finish{text-align:center}
+.shop-finish .small{text-align:left;margin:0 0 10px}
+.shop-finish .mini-form{margin-top:8px}
+.shop-ticked{margin:0 0 6px;padding-left:18px;line-height:1.5}
+.shop-entry{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.85rem;margin-top:12px}
+.shop-pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:6px;padding:0 14px 0 12px;border:1.5px solid var(--line-strong);border-radius:999px;color:var(--ink);font-weight:700;font-size:.9rem;text-decoration:none}
+.shop-pill .ico{font-size:1.05rem}
+.arrange-btn + .shop-pill,.streak + .shop-pill{margin-left:8px}
+@media (hover:hover){.shop-pill:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:var(--ink-soft)}}

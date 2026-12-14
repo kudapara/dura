@@ -1,0 +1,31 @@
+<%= sheet(title: "Finish the shop", back: [ "Back to #{@list.name}", grocery_list_path(@list) ]) do %>
+  <p class="hint">Records one spend for what's ticked. Check the amount against the till slip: the estimates are only a guide.</p>
+  <ul class="shop-ticked small">
+    <% @summary.ticked.each do |item| %>
+      <li><%= item.name %><% if item.quantity %> (<%= item.quantity %>)<% end %><% if item.estimate? %> · ~<%= money(item.estimate_cents) %><% end %></li>
+    <% end %>
+  </ul>
+  <%= form_with url: grocery_list_finish_path(@list), scope: :finish,
+        data: { controller: "receipt", receipt_url_value: direct_uploads_path } do %>
+    <label class="f" for="finish_amount">How much did you pay?</label>
+    <%= money_input "finish[amount]", @amount, id: "finish_amount", autofocus: true, required: true %>
+    <label class="f" for="finish_envelope_id">Counts against</label>
+    <select class="inp" id="finish_envelope_id" name="finish[envelope_id]" required>
+      <option value="">Pick an envelope</option>
+      <%= envelope_options(@envelopes, selected: @envelope_id, snapshot: @snapshot) %>
+    </select>
+    <label class="f" for="finish_cash_envelope_id">Whose cash did you actually hand over?</label>
+    <select class="inp" id="finish_cash_envelope_id" name="finish[cash_envelope_id]">
+      <option value="">The same envelope</option>
+      <%= envelope_options(@envelopes, selected: @cash_envelope_id, snapshot: @snapshot) %>
+    </select>
+    <label class="f" for="finish_note">What for?</label>
+    <%= text_field_tag "finish[note]", @note, id: "finish_note", class: "inp", maxlength: 500 %>
+    <label class="f">Receipt</label>
+    <button type="button" class="receipt-btn" data-action="receipt#pick" data-receipt-target="label"><%= icon "camera" %><span>Snap the receipt</span></button>
+    <input type="file" accept="image/*" capture="environment" hidden data-receipt-target="file" data-action="receipt#upload" aria-label="Receipt photo">
+    <%= hidden_field_tag "finish[receipt_signed_id]", nil, data: { receipt_target: "signedId" } %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full" data-receipt-target="submit">Record the shop</button>
+  <% end %>
+<% end %>

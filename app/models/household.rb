@@ -30,6 +30,8 @@ class Household < ApplicationRecord
   has_many :debts
   has_many :debt_events
   has_one :debt_plan
+  has_many :grocery_lists
+  has_many :grocery_items
 
   # A private pocket is a solo household owned by one user (an allowance book,
   # say). Same tenancy as any household, but nobody else can join it and it

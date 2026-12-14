@@ -1,0 +1,5 @@
+<%= turbo_stream.update "sheet", "" %>
+<% locals = { list: @list, household: Current.household, summary: Groceries::Summary.new(@list) } %>
+<%= turbo_stream.replace dom_id(@list, :summary), partial: "grocery_lists/summary", locals: locals %>
+<%= turbo_stream.replace dom_id(@list, :items), partial: "grocery_lists/items", locals: locals %>
+<%= turbo_stream_action_tag "effects", "data-effects": (@effects || []).to_json %>

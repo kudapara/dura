@@ -112,6 +112,22 @@
 </tbody>
 </table>
 
+<h2 id="shopping-lists">Shopping lists</h2>
+<p>Shared lists for the shop, each linked to the envelope it is paid from. A list is a plan: adding, claiming and ticking move nothing, and <code>finish</code> records one ordinary spend for the ticked items. Estimates come from what people type or from the household's own confirmed receipts, and are never a quote.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/grocery_lists</code></td><td>The lists with their summary: still to buy, items without an estimate, what's left in the envelope.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists</code></td><td><code>name</code>, <code>envelope_id</code> (default: the groceries envelope).</td></tr>
+<tr><td><code>GET /households/:hid/grocery_lists/:id</code></td><td>One list with its open items.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:lid/items</code></td><td><code>name</code>, <code>quantity</code>, <code>aisle</code> (suggested when left out), <code>estimate</code> (filled from past receipts when left out).</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:lid/items/:id/claim</code></td><td>"I'll get this". <code>DELETE</code> unclaims (only the person who claimed it).</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:lid/items/:id/tick</code></td><td>Into the trolley. <code>DELETE</code> unticks.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:id/finish</code></td><td><code>amount</code>, <code>paid_from_envelope_id</code>, <code>note</code>. Records the spend and answers like any write, plus <code>list</code>.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:id/clear</code></td><td>Ticked items off the list with no spend.</td></tr>
+</tbody>
+</table>
+
 <h2 id="expected-income">Expected income and the month plan</h2>
 <p>Money the household knows is coming, with a funding source and expected dates. Also a plan: nothing moves until the cash-in is recorded, and a cash-in that arrives marks a date received when exactly one fits (same source, within 14 days), or you link one.</p>
 <table>

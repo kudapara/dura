@@ -1,0 +1,22 @@
+<% content_for :title, @list.name %>
+<%= turbo_stream_from Current.household, :groceries %>
+<div class="wrap page shop">
+  <%= back_link "Back to the table", root_path %>
+  <div class="shop-head">
+    <h1><%= icon "basket" %><%= @list.name %></h1>
+    <span class="shop-links">
+      <%= link_to "All lists", grocery_lists_path %>
+      <%= sheet_link "Edit", edit_grocery_list_path(@list) %>
+    </span>
+  </div>
+  <div id="shop_alert"><%= flash_messages %></div>
+  <% if @list.archived? %>
+    <p class="note warn">This list is archived. Its history stays.</p>
+  <% end %>
+
+  <%= render "grocery_lists/summary", list: @list, household: Current.household, summary: @summary %>
+  <% unless @list.archived? %>
+    <%= render "grocery_lists/add_form", list: @list %>
+  <% end %>
+  <%= render "grocery_lists/items", list: @list, household: Current.household, summary: @summary %>
+</div>
