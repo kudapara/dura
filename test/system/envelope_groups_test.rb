@@ -92,17 +92,17 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
     assert_equal fun.id, env(@household, "Airtime & data").reload.envelope_group_id
   end
 
-  test "Back to the table asks before dropping unsaved changes, but not after Done" do
+  test "the back link asks before dropping unsaved changes, but not after Done" do
     sign_in_through_ui @kuda
     visit arrangement_path
-    click_on "Back to the table" # nothing changed: no question
+    find("a.back", text: "Table").click # nothing changed: no question
     assert_current_path root_path
 
     visit arrangement_path
     arrow("Move Gas up").click
-    dismiss_confirm("Leave without saving?") { click_on "Back to the table" }
+    dismiss_confirm("Leave without saving?") { find("a.back", text: "Table").click }
     assert_current_path arrangement_path
-    accept_confirm("Leave without saving?") { click_on "Back to the table" }
+    accept_confirm("Leave without saving?") { find("a.back", text: "Table").click }
     assert_current_path root_path
     assert_equal "Groceries", @household.envelopes.spendable.ordered.first.name
   end

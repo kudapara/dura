@@ -63,10 +63,17 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     assert_no_current_path new_session_path
   end
 
-  # Shopping, bills, mukando, the month summary and Settings live in the
-  # account menu (a popover) behind the avatar in the top bar.
+  # Every feature lives under a tab (phone width): Plan holds bills,
+  # income, shopping, debt and the coach; Money holds activity, the month,
+  # loans, the savings pot, funding and mukando. NavigationHelper.
+  def navigate_to(section, item = nil)
+    find("#tab-#{section}").click
+    find("#hub-#{item}").click if item
+  end
+
+  # The person's menu (a popover) behind the avatar in the top bar.
   def open_menu_item(selector)
-    find(".appbar .avatar-btn").click
+    find("#app-menu-button").click
     find(selector).click
   end
 
