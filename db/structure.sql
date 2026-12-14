@@ -4223,6 +4223,14 @@ ALTER TABLE ONLY public.loans
 
 
 --
+-- Name: entries fk_rails_5d6e8af222; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entries
+    ADD CONSTRAINT fk_rails_5d6e8af222 FOREIGN KEY (attributed_to_id) REFERENCES public.users(id);
+
+
+--
 -- Name: loan_events fk_rails_5dd8f62a7f; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
