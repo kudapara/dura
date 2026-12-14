@@ -20,7 +20,7 @@
 // helpers (lib/motion.js) and in motion.css.
 import { play, listenForGestures } from "lib/sound"
 import { haptic } from "lib/haptics"
-import { reduced, roll, fill, visibleText, highlight, enter, shake, stagger, measure, flip, animate } from "lib/motion"
+import { sheetWait, markSheetClosed, reduced, roll, rollState, fill, visibleText, highlight, enter, shake, stagger, measure, flip, animate } from "lib/motion"
 
 listenForGestures()
 
@@ -89,6 +89,7 @@ new MutationObserver((records) => {
     if (open === (r.oldValue !== null)) continue
     play(open ? "open" : "close")
     if (open) doneOpening()
+    else markSheetClosed()
   }
 }).observe(document.documentElement, { attributes: true, attributeFilter: [ "open" ], attributeOldValue: true, subtree: true })
 
@@ -181,7 +182,7 @@ function keyed(root, selector) {
 function snapshot(roots) {
   const amounts = new Map(), bars = new Map(), rows = new Set(), texts = new Set()
   for (const root of roots) {
-    for (const [ k, el ] of keyed(root, AMOUNT)) amounts.set(k, visibleText(el))
+    for (const [ k, el ] of keyed(root, AMOUNT)) amounts.set(k, { text: visibleText(el), roll: rollState(el) })
     for (const [ k, el ] of keyed(root, BAR)) {
       const track = el.parentElement?.getBoundingClientRect().width
       if (track) bars.set(k, el.getBoundingClientRect().width / track)
@@ -193,7 +194,7 @@ function snapshot(roots) {
   return { amounts, bars, rows, texts }
 }
 
-function settle(before, roots, { announceNew = true } = {}) {
+function settle(before, roots, { announceNew = true, delay = 0 } = {}) {
   const changedCards = new Set()
   for (const root of roots) {
     if (!root?.isConnected) continue
@@ -201,14 +202,17 @@ function settle(before, roots, { announceNew = true } = {}) {
       const old = before.amounts.get(k)
       if (old === undefined) continue
       const now = visibleText(el)
-      if (old === now) continue
-      roll(el, old)
+      // Replaced mid-roll (a partner broadcast, then this form's own streams):
+      // carry on from where the first roll started, on its clock.
+      if (old.roll) { roll(el, old.roll.fromText, { startAt: old.roll.start }); continue }
+      if (old.text === now) continue
+      roll(el, old.text, { delay })
       const card = el.closest(CARD_OF)
       if (card) changedCards.add(card)
     }
     for (const [ k, el ] of keyed(root, BAR)) {
       const old = before.bars.get(k)
-      if (old !== undefined) fill(el, old)
+      if (old !== undefined) fill(el, old, { delay })
     }
     if (announceNew) {
       const fresh = []
@@ -216,10 +220,10 @@ function settle(before, roots, { announceNew = true } = {}) {
       // Rows without ids: new if their words were not there before (only when
       // the list had rows before, so a first render does not light up).
       if (before.texts.size) root.querySelectorAll?.("li:not([id])").forEach(el => { if (!before.texts.has(el.textContent.trim()) && el.offsetParent !== null) fresh.push(el) })
-      fresh.slice(0, 8).forEach((el, i) => { enter(el, i * 20); highlight(el) })
+      fresh.slice(0, 8).forEach((el, i) => { enter(el, delay + i * 20); setTimeout(() => highlight(el), delay) })
     }
   }
-  changedCards.forEach(highlight)
+  setTimeout(() => changedCards.forEach(highlight), delay)
 }
 
 // Turbo Streams: wrap each render with a snapshot before and a settle after.
@@ -250,7 +254,8 @@ document.addEventListener("turbo:before-stream-render", (event) => {
     const after = action === "replace" || action === "morph"
       ? ids.map(id => document.getElementById(id)).filter(Boolean)
       : parents
-    requestAnimationFrame(() => settle(before, after))
+    const delay = sheetWait()
+    settle(before, after, { delay })
     return result
   }
 })
@@ -270,10 +275,8 @@ document.addEventListener("turbo:morph", () => {
   if (!morphBefore) return
   const before = morphBefore, rects = morphRects
   morphBefore = null
-  requestAnimationFrame(() => {
-    settle(before, [ document.body ])
-    flip(rects, { keyOf: (id) => document.getElementById(id) })
-  })
+  settle(before, [ document.body ])
+  flip(rects, { keyOf: (id) => document.getElementById(id) })
 })
 
 // ---------------------------------------------------------------------------

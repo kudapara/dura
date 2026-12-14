@@ -1,6 +1,6 @@
 import { play } from "lib/sound"
 import { haptic } from "lib/haptics"
-import { reduced, travel, pulse, celebrate, highlight } from "lib/motion"
+import { reduced, travel, pulse, celebrate, highlight, afterSheet } from "lib/motion"
 
 // Feedback after something happens: toasts, the money-moved dot, the
 // restrained celebration, and the server's effect scripts. Decorative motion
@@ -181,7 +181,7 @@ export function runEffects(steps) {
   const plan = interpret(steps)
   // Wait for the streams that came with the effects to render, so the dot
   // measures the cards where they are now, not where they were.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  requestAnimationFrame(() => afterSheet(() => {
     for (const [ kind, delay, ...args ] of plan) {
       setTimeout(() => runStep(kind, args), delay || 0)
     }

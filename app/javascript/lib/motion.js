@@ -48,6 +48,22 @@ export function animate(el, frames, { d = "--d-2", ease = "out", delay = 0, fill
 // The reduced-motion stand-in for any entrance: a 100 ms fade.
 export const fadeIn = (el) => animate(el, [ { opacity: 0 }, { opacity: 1 } ], { d: 100, ease: "linear" })
 
+// ---------- after the sheet ----------
+
+// Changes behind a sheet that is closing wait for it to leave (--d-2 plus a
+// beat), so the roll, the fill and the dot are seen rather than hidden.
+let lastSheetClose = -Infinity
+export const markSheetClosed = () => { lastSheetClose = performance.now() }
+export function sheetWait() {
+  if (document.querySelector("dialog[open]")) return 240
+  return Math.max(0, 240 - (performance.now() - lastSheetClose))
+}
+export function afterSheet(fn) {
+  const wait = sheetWait()
+  if (wait) setTimeout(fn, wait)
+  else requestAnimationFrame(fn)
+}
+
 // ---------- press, pulse, shake, highlight ----------
 
 // A short settle on something that just received money or changed.
@@ -162,12 +178,12 @@ export function printMoney(cents, t, decimals = !!t.decimalSep) {
 // laid over it counts. Hero amounts split into .whole and .cents keep that
 // split while rolling.
 const rolling = new WeakMap()
-export function roll(el, fromText, { d = "--d-4" } = {}) {
+export function roll(el, fromText, { d = "--d-4", delay = 0, startAt = null } = {}) {
   if (!el || reduced()) return
   const toText = visibleText(el)
   const from = parseMoney(fromText), to = parseMoney(toText)
   if (!from || !to || from.cents === to.cents) return
-  rolling.get(el)?.()
+  rolling.get(el)?.stop()
 
   const duration = ms(d)
   const decimals = !!(from.decimalSep || to.decimalSep)
@@ -192,7 +208,7 @@ export function roll(el, fromText, { d = "--d-4" } = {}) {
     } else overlay.textContent = text
   }
 
-  const start = performance.now()
+  const start = startAt ?? performance.now() + delay
   const ease = (x) => 1 - Math.pow(1 - x, 4) // ease-out quart, close to --ease-out
   let raf
   const stop = () => {
@@ -202,14 +218,20 @@ export function roll(el, fromText, { d = "--d-4" } = {}) {
     rolling.delete(el)
   }
   const frame = (now) => {
-    const x = Math.min((now - start) / duration, 1)
+    const x = Math.min(Math.max(now - start, 0) / duration, 1)
     paint(from.cents + (to.cents - from.cents) * ease(x))
     if (x < 1 && el.isConnected) raf = requestAnimationFrame(frame)
     else stop()
   }
   paint(from.cents)
   raf = requestAnimationFrame(frame)
-  rolling.set(el, stop)
+  rolling.set(el, { stop, fromText, start })
+}
+
+// An amount mid-roll: where it started and when, so a replacement can carry on.
+export const rollState = (el) => {
+  const r = rolling.get(el)
+  return r ? { fromText: r.fromText, start: r.start } : null
 }
 
 // The text a sighted person sees: skips .sr-only and any roll overlay.
@@ -226,7 +248,7 @@ export function visibleText(el) {
 
 // Draw a bar from its old fill to its new one. The bar's own width is already
 // the new value; scaleX from old/new to 1 draws it there without layout.
-export function fill(el, fromRatio) {
+export function fill(el, fromRatio, { delay = 0 } = {}) {
   if (!el || reduced()) return
   const to = el.getBoundingClientRect().width
   const track = el.parentElement?.getBoundingClientRect().width || 0
@@ -234,7 +256,7 @@ export function fill(el, fromRatio) {
   const from = fromRatio * track
   if (Math.abs(from - to) < 1) return
   el.style.transformOrigin = "left center"
-  animate(el, [ { transform: `scaleX(${Math.max(from / to, 0)})` }, { transform: "scaleX(1)" } ], { d: "--d-4", ease: "out" })
+  animate(el, [ { transform: `scaleX(${Math.max(from / to, 0)})` }, { transform: "scaleX(1)" } ], { d: "--d-4", ease: "out", delay, fill: "backwards" })
 }
 
 // ---------- money moved ----------
