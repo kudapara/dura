@@ -74,7 +74,7 @@ class LoansCliTest < ActionDispatch::IntegrationTest
     assert_match "Approved. $2,000 left the piggy.", out
 
     code, out, = dura(:rudo, "table")
-    assert_match "Lent out from the piggy $2200, coming back", out
+    assert_match "Lent out from the piggy $2,200, coming back", out
 
     code, out, err = dura(:tendai, "loans", "repay", "phone", "--from", "spending")
     assert_equal 0, code, err

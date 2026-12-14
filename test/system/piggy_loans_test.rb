@@ -104,7 +104,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
       # Live: the loan page refreshes when Rudo approves (Broadcaster refresh).
       assert_selector ".history", text: "Rudo approved"
       visit root_path
-      assert_selector "#piggy_card .lent", text: "Lent out $2200, coming back"
+      assert_selector "#piggy_card .lent", text: "Lent out $2,200, coming back"
       visit pocket_path
       assert_selector ".pocket-bar"
       find(".dock a.main").click

@@ -39,7 +39,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     sign_in_with_household(@rudo, @household)
     get root_path
     assert_select "#piggy_card", text: /\$500 in cash of \$3,000/
-    assert_select "#piggy_card .lent", text: "Lent out $2200, coming back"
+    assert_select "#piggy_card .lent", text: "Lent out $2,200, coming back"
 
     get piggy_path
     assert_select ".env-sheet-head .lent", text: /Lent out \$2,200/
