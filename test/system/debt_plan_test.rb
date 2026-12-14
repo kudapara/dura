@@ -50,7 +50,7 @@ class DebtPlanTest < ApplicationSystemTestCase
     assert_field "debt_extra", with: "200"
     assert_equal 20_000, @household.reload.debt_plan.extra_cents, "remembered for the household"
 
-    find("label.chip", text: "Smallest balance first").click
+    find("label.strategy-card", text: "Smallest balance first").click
     assert_selector ".debt-list li:first-child", text: "Edgars"
     assert_equal "smallest_balance", @household.reload.debt_plan.strategy
   end

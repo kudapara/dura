@@ -1,16 +1,43 @@
-<%# The debt-free date and the totals. Replaced on its own (Turbo Stream) when
-  the strategy or the extra changes, so the slider is never swapped mid-drag. %>
+<%# The debt-free date, the totals and the payoff chart. Replaced on its own
+  (Turbo Stream) when the strategy or the extra changes, so the slider is
+  never swapped mid-drag. %>
 <% plan = overview.plan %>
 <div id="debt-plan-headline">
-  <div class="card debt-headline">
+  <section class="card debt-headline" aria-label="The plan">
     <p class="big" id="debt-free-by"><%= debt_plan_headline(plan) %></p>
     <% if (line = debt_plan_comparison(plan)) %><p class="cmp" id="debt-comparison"><%= line %></p><% end %>
     <% unless plan.empty? %>
-      <div class="kv"><span>Owed in all</span><b><%= money(overview.total_owed_cents) %></b></div>
-      <% if plan.payable? %>
-        <div class="kv"><span>To debt each month</span><b><%= money(plan.monthly_budget_cents) %></b></div>
-        <% unless plan.capped? %><div class="kv"><span>Interest still to pay</span><b><%= money(plan.interest_cents) %></b></div><% end %>
+      <div class="stat-strip">
+        <div class="stat"><span class="eyebrow">Owed in all</span><b class="num"><%= money(overview.total_owed_cents) %></b></div>
+        <% if plan.payable? %>
+          <div class="stat"><span class="eyebrow">Each month</span><b class="num"><%= money(plan.monthly_budget_cents) %></b></div>
+          <div class="stat"><span class="eyebrow">Interest</span><b class="num"><%= plan.capped? ? "—" : money(plan.interest_cents) %></b></div>
+        <% end %>
+      </div>
+      <% if (chart = debt_payoff_chart(plan)) %>
+        <figure class="payoff-chart" id="payoff-chart">
+          <div class="pc-legend" aria-hidden="true">
+            <span class="pc-key ours">This plan</span>
+            <span class="pc-key base">Minimums only<%= " (runs past the edge)" if chart.base_runs_off %></span>
+          </div>
+          <div class="pc-plot">
+            <span class="pc-y top num" aria-hidden="true"><%= money(chart.start_cents) %></span>
+            <svg viewBox="0 0 <%= DebtsHelper::CHART_W %> <%= DebtsHelper::CHART_H %>" preserveAspectRatio="none" role="img"
+                 aria-label="<%= "Total owed falls from #{money(chart.start_cents)} to nothing by #{debt_month(plan.debt_free_on)}." %><%= plan.baseline_capped? ? " At the minimums only it takes more than #{Debts::Plan::MAX_MONTHS / 12} years." : " At the minimums only it takes until #{debt_month(plan.month_on(plan.baseline_months))}." %>">
+              <line class="pc-grid" x1="0" y1="<%= DebtsHelper::CHART_H / 2 %>" x2="<%= DebtsHelper::CHART_W %>" y2="<%= DebtsHelper::CHART_H / 2 %>" />
+              <line class="pc-axis" x1="0" y1="<%= DebtsHelper::CHART_H %>" x2="<%= DebtsHelper::CHART_W %>" y2="<%= DebtsHelper::CHART_H %>" />
+              <path class="pc-area" d="<%= chart.area %>" />
+              <path class="pc-base" d="<%= chart.baseline %>" />
+              <path class="pc-line" d="<%= chart.line %>" />
+            </svg>
+            <span class="pc-done" style="left:<%= chart.plan_x %>%" aria-hidden="true"><span class="pc-pin"></span></span>
+          </div>
+          <div class="pc-x" aria-hidden="true">
+            <% chart.ticks.each do |x, label| %><span style="left:<%= x %>%"><%= label %></span><% end %>
+          </div>
+          <figcaption class="small">What's left to pay at the end of each month. The plan's line hits zero <%= debt_month(plan.debt_free_on) %>.</figcaption>
+        </figure>
       <% end %>
     <% end %>
-  </div>
+  </section>
 </div>

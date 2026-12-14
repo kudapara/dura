@@ -169,4 +169,32 @@ class DebtsWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#debt-free-by", "No debts in the plan yet"
   end
+
+  test "both strategies side by side, the chosen one checked, and a payoff chart against minimums only" do
+    add_debt!(name: "Visa", balance: "1000", rate: "24", minimum: "50")
+    add_debt!(name: "Edgars", balance: "200", rate: "0", minimum: "20", kind: "store_account")
+    get debt_plan_path
+    assert_select "#strategy-highest_interest input[checked]"
+    assert_select "#strategy-smallest_balance", /Debt-free\s*\w+ \d{4}/
+    assert_select "#strategy-smallest_balance", /First cleared:\s*Edgars/
+    assert_select "#payoff-chart svg[role=img][aria-label^=?]", "Total owed falls from $1,200 to nothing by"
+    assert_select "#payoff-chart path.pc-line[d^=M0]"
+    assert_select "#payoff-chart path.pc-base"
+
+    patch debt_plan_path, params: { strategy: "smallest_balance", extra: "50" }, as: :turbo_stream
+    assert_match 'target="debt-plan-strategies"', response.body
+    assert_match(/id="strategy-smallest_balance".*?checked/m, response.body)
+  end
+
+  test "a debt page: one primary action, the rest in a menu, progress from what was owed" do
+    debt = add_debt!(name: "Visa", balance: "1000", rate: "0", minimum: "100")
+    Debts::Pay.call(debt: debt, user: @rudo, amount_cents: 25_000)
+    get debt_path(debt)
+    assert_select "#debt-balance", "$750"
+    assert_select "#log-payment.btn.pri"
+    assert_select ".summary-card .btn.pri", 1
+    assert_select "#debt-more .more-pop", text: /Correct the balance.*Edit details.*Mark paid off.*Archive/m
+    assert_select ".summary-card .meter[aria-label=?]", "25% paid off"
+    assert_select ".stat-foot", /\$250 paid of \$1,000/
+  end
 end

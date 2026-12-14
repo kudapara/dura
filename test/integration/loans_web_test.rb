@@ -289,7 +289,10 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     assert_select ".flash", text: "New plan saved. The total is the same: $110."
 
     get new_loan_forgiveness_path(loan)
-    assert_redirected_to loan_path(loan) if response.redirect?
+    assert_redirected_to loan_path(loan), "the borrower is sent back, not shown a form that can only refuse"
+    follow_redirect!
+    assert_select ".flash.alert", text: "Only someone other than the borrower can forgive this loan."
+    assert_select "a[href=?]", new_loan_forgiveness_path(loan), false
     post loan_forgiveness_path(loan), params: { forgiveness: { amount: "10" } }
     assert_response :unprocessable_entity
     assert_select ".err", text: "Only someone other than Tendai can forgive this loan."

@@ -23,6 +23,7 @@ class DebtPlansController < ApplicationController
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.replace("debt-plan-headline", partial: "debt_plans/headline", locals: { overview: @overview }),
+          turbo_stream.replace("debt-plan-strategies", partial: "debt_plans/strategies", locals: { overview: @overview }),
           turbo_stream.replace("debt-plan-order", partial: "debt_plans/order", locals: { overview: @overview })
         ]
       end
