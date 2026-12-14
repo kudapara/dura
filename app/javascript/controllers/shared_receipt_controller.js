@@ -32,10 +32,6 @@ export default class extends Controller {
   send() {
     const file = this.file
     this.file = null
-    const input = this.scanOutlet.fileTarget
-    const transfer = new DataTransfer()
-    transfer.items.add(file)
-    input.files = transfer.files
-    this.scanOutlet.upload()
+    this.scanOutlet.add([ file ], { auto: true })
   }
 }

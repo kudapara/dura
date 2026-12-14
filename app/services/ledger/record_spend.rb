@@ -3,14 +3,16 @@ module Ledger
   # of the cash envelope. When they differ, an IOU is derived (Ious::Calculator).
   class RecordSpend < Base
     def initialize(household:, user:, budget_envelope_id:, amount_cents:, cash_envelope_id: nil, note: nil,
-                   category: nil, receipt: nil, occurred_at: nil, receipt_scan: nil)
+                   category: nil, receipt: nil, receipts: nil, occurred_at: nil, receipt_scan: nil)
       super(household:, user:)
       @budget_envelope_id = budget_envelope_id
       @cash_envelope_id = cash_envelope_id.presence || budget_envelope_id
       @amount_cents = amount_cents
       @note = note
       @category = category.presence
-      @receipt = receipt.presence
+      # Signed direct-upload ids, uploaded files or our own blobs (see
+      # Receipts::Media). `receipt:` is the single-file form.
+      @receipts = Array(receipts).compact_blank + Array(receipt.presence)
       @occurred_at = occurred_at
       @receipt_scan = receipt_scan
     end
@@ -26,10 +28,10 @@ module Ledger
         add_posting(entry, "External", "expense", @amount_cents)
         entry.build_spend(household: household, budget_envelope: budget, cash_envelope: cash,
           amount_cents: @amount_cents, category: @category, receipt_scan: @receipt_scan)
-        entry.receipt.attach(@receipt) if @receipt
+        entry.receipts.attach(Receipts::Media.attachables(@receipts)) if @receipts.any?
         save_and_apply!(entry)
-      rescue ActiveSupport::MessageVerifier::InvalidSignature
-        raise Ledger::Error, "That receipt upload expired. Snap it again."
+      rescue Receipts::Media::Invalid => e
+        raise Ledger::Error, e.message
       end
   end
 end

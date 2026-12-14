@@ -125,6 +125,50 @@ class DuraCliTest < ActiveSupport::TestCase
     assert_equal({ envelope_id: 1, amount: "74.99", note: "Peanut butter", paid_from_envelope_id: 2 }, body)
   end
 
+  test "spend with several --receipt files sends them as receipts[]" do
+    @config.save(token: "dura_x", household_id: 9)
+    a, b = %w[front.jpg back.pdf].map { |n| File.join(@dir, n).tap { File.write(it, "x") } }
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "POST /households/9/spends" => { "data" => { "entry" => { "id" => 7, "summary" => "Spent $5 from Groceries" }, "envelopes" => [] } }
+    )
+    code, = run_cli("spend", "groceries", "5", "--receipt", a, "--receipt", b, client: client)
+    assert_equal 0, code
+    assert_equal [ [ "receipts[]", a ], [ "receipts[]", b ] ], client.requests.last.last[:files]
+
+    run_cli("spend", "groceries", "5", "--receipt", a, client: client)
+    assert_equal({ "receipt" => a }, client.requests.last.last[:files], "one file keeps the single-file field")
+  end
+
+  test "scan sends one file as image, several as pages of one receipt, or --separate" do
+    @config.save(token: "dura_x", household_id: 9)
+    a, b = %w[part1.jpg part2.heic].map { |n| File.join(@dir, n).tap { File.write(it, "x") } }
+    scan = { "id" => 4, "status" => "reading", "merchant" => nil, "lines" => [], "entry_ids" => [], "page_count" => 2 }
+    client = FakeClient.new("POST /households/9/receipt_scans" => { "data" => scan })
+
+    code, out, = run_cli("--human", "scan", a, b, client: client)
+    assert_equal 0, code
+    _, _, payload = client.requests.last
+    assert_equal "pages", payload[:mode]
+    assert_equal [ [ "images[]", a ], [ "images[]", b ] ], payload[:files]
+    assert_match "2 pages, read as one receipt", out
+
+    client = FakeClient.new("POST /households/9/receipt_scans" => { "data" => [ scan.merge("page_count" => 1), scan.merge("id" => 5, "page_count" => 1) ] })
+    code, out, = run_cli("--human", "scan", a, b, "--separate", client: client)
+    assert_equal 0, code
+    assert_equal "separate", client.requests.last.last[:mode]
+    assert_match "Receipt #4", out
+    assert_match "Receipt #5", out
+
+    client = FakeClient.new("POST /households/9/receipt_scans" => { "data" => scan.merge("page_count" => 1) })
+    run_cli("scan", a, client: client)
+    assert_equal({ "image" => a }, client.requests.last.last[:files])
+
+    code, _, err = run_cli("scan", a, File.join(@dir, "missing.png"), client: client)
+    assert_not_equal 0, code
+    assert_match "No such file", err
+  end
+
   test "cash-in splits and human output" do
     @config.save(token: "dura_x", household_id: 9)
     client = FakeClient.new(

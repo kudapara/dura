@@ -4,13 +4,11 @@ module Api
     # vision model reads it and suggests an envelope per line (status goes
     # reading -> ready), then confirm. Nothing touches the ledger until confirm.
     class ReceiptScansController < HouseholdController
-      ACCEPTED = %r{\A(image/[a-z0-9.+-]+|application/pdf)\z}
-
       before_action :set_scan, only: %i[show confirm destroy]
 
       def index
         scope = params[:status].present? ? household.receipt_scans.where(status: params[:status]) : household.receipt_scans.to_check
-        scans = scope.includes(:items, :spends).newest_first.limit(50)
+        scans = scope.includes(:items, :spends, :pages_attachments).newest_first.limit(50)
         render_data(scans.map { |s| serializer.receipt_scan(s) })
       end
 
@@ -18,21 +16,25 @@ module Api
         render_data(serializer.receipt_scan(@scan))
       end
 
-      # multipart/form-data with `image` (photo or PDF).
+      # multipart/form-data with `image` (one file) and/or `images[]` (up to
+      # Receipts::Media::MAX_PAGES): JPEG, PNG, WebP, HEIC/HEIF or PDF.
+      # `mode`: "pages" (default; the files are pages of one receipt) or
+      # "separate" (one scan per file; the response data is then a list).
       def create
-        file = params[:image]
-        raise Api::BadRequest, "Send the receipt as `image` (multipart/form-data)." unless file.respond_to?(:content_type)
-        raise Api::BadRequest, "Receipts must be a photo or a PDF." unless file.content_type.to_s.match?(ACCEPTED)
-        if ReceiptScan.limit_reached?(household)
-          return render_error(:too_many_requests, "daily_limit", "That's #{ReceiptScan::DAILY_LIMIT} receipts today. Try again tomorrow.")
+        files = (Array(params[:images]) + Array(params[:image])).compact_blank
+        if files.empty? || files.any? { |f| !f.respond_to?(:content_type) }
+          raise Api::BadRequest, "Send the receipt as `image` or `images[]` (multipart/form-data)."
         end
+        mode = params[:mode].presence || "pages"
+        raise Api::BadRequest, "mode must be pages or separate." unless Receipts::Intake::MODES.include?(mode)
 
-        scan = household.receipt_scans.new(user: Current.user, source: "camera")
-        scan.image.attach(file)
-        scan.save!
-        Receipts::ReadJob.perform_later(scan.id)
-        Receipts::Notifier.new(scan).inbox
-        render_data(serializer.receipt_scan(scan), status: :created)
+        scans = Receipts::Intake.call(household: household, user: Current.user, files: files, source: "camera", mode: mode)
+        data = scans.map { |scan| serializer.receipt_scan(scan) }
+        render_data(mode == "separate" ? data : data.first, status: :created)
+      rescue Receipts::Intake::LimitReached => e
+        render_error(:too_many_requests, "daily_limit", e.message)
+      rescue Receipts::Media::Invalid => e
+        render_error(:unprocessable_entity, "invalid_file", e.message)
       end
 
       # { lines: [{ name, amount, envelope_id }], paid_from_envelope_id }
@@ -63,7 +65,7 @@ module Api
 
       private
         def set_scan
-          @scan = household.receipt_scans.includes(:items, :spends).find(params[:id])
+          @scan = household.receipt_scans.includes(:items, :spends, :pages_attachments).find(params[:id])
         end
     end
   end

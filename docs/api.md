@@ -199,7 +199,7 @@ or non-ids are `422 invalid_envelope_ids`. Another household's group in
 
 | Method | Path | Body |
 |---|---|---|
-| POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (image, multipart) |
+| POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (one file) and/or `receipts[]` (several; multipart). See [Receipt files](#receipt-files) |
 | POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `repayments` (see Loans), `note`, `occurred_at` |
 | POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`, `attributed_to_member_id` (optional: whose money it is, for goal contributions; a member id from `/members`, default you). Feed the piggy by moving to it |
 | POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU), `note` |
@@ -387,11 +387,23 @@ line, you check and confirm. Nothing is deducted until you confirm.
 
 | Method | Path | |
 |---|---|---|
-| POST | `/households/:hid/receipt_scans` | multipart `image` (photo or PDF). `status` starts at `reading` |
+| POST | `/households/:hid/receipt_scans` | multipart `image` (one file) and/or `images[]` (several). `mode`: `pages` (default: the files are pages of one receipt, read together, one scan) or `separate` (one scan per file; `data` is then a list). `status` starts at `reading` |
 | GET | `/households/:hid/receipt_scans?status=...` | Default: the ones waiting to be checked (`reading`, `ready`, `failed`) |
 | GET | `/households/:hid/receipt_scans/:id` | Lines with suggested envelopes. Poll until `status` is `ready` (or `failed`: add the lines yourself) |
 | POST | `/households/:hid/receipt_scans/:id/confirm` | Records one spend per envelope. Omit `lines` to accept the suggestions; or send `lines: [{ name, amount, envelope_id }]` (a line without `envelope_id` is skipped). `paid_from_envelope_id`: one envelope's cash paid for everything |
 | DELETE | `/households/:hid/receipt_scans/:id` | Discard |
+
+#### Receipt files
+
+- Types: JPEG, PNG, WebP, HEIC/HEIF and PDF. The type is read from the file's
+  bytes; the `Content-Type` and file name you send are ignored. Anything else
+  is refused with `422 invalid_file`.
+- Up to 15 MB a file, and up to 8 files for one receipt (a long slip in
+  parts, front and back) or on one spend.
+- A server that can't open HEIC refuses it with a message (`422 invalid_file`);
+  send a JPEG instead.
+- The daily cap (40 scans per household per day, `429 daily_limit`) counts
+  scans: a receipt in several pages counts once; `mode=separate` counts each.
 
 ### Funding sources
 
@@ -525,7 +537,7 @@ zero.
 
 **Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name},
 attributed_to {id, first_name} (null unless someone recorded another member's money), undone,
-reversal_of_entry_id, has_receipt, postings [{account: "envelope" | "external",
+reversal_of_entry_id, has_receipt, receipt_count, postings [{account: "envelope" | "external",
 envelope_id | external, amount(_cents)}]`, plus `spend {budget_envelope_id,
 paid_from_envelope_id, borrowed, category, receipt_scan_id, amount(_cents)}` or
 `cash_in {funding_source_id, funding_source_name, electronic, cash, exchange_cost}`.
@@ -572,7 +584,7 @@ plan_not_balance, warnings [{code, message}]`. A payday plan adds `payday_on, al
 unallocated(_cents), lines [{envelope_id, envelope_name, reason, amount(_cents)}]`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),
-lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_ids, error`.
+lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_ids, error, page_count`.
 
 ## Rules for clients and agents
 

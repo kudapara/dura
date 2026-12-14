@@ -52,10 +52,7 @@
                 <% when "count" %>
                   <%= sheet_link label, new_envelope_cash_count_path(envelope), class: css, aria: { label: step.title } if envelope %>
                 <% when "receipt" %>
-                  <span class="scan-pick" data-controller="scan" data-scan-url-value="<%= receipt_scans_path %>">
-                    <a class="<%= css %>" href="<%= new_receipt_scan_path %>" data-action="scan#pick" data-turbo-frame="_top" aria-label="<%= step.title %>"><%= label %></a>
-                    <input type="file" accept="image/*,application/pdf" hidden data-scan-target="file" data-action="change->scan#upload" aria-label="Receipt photo or PDF">
-                  </span>
+                  <%= render "receipt_scans/picker", trigger_class: css, trigger_html: label, aria_label: step.title, frame: "_top" %>
                 <% when "coach" %>
                   <%= link_to label, coach_path, class: css, data: { turbo_frame: "_top" }, aria: { label: step.title } %>
                 <% end %>

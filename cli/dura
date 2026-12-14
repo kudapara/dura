@@ -71,7 +71,7 @@ module Dura
     RETRYABLE = [ Net::OpenTimeout, Net::ReadTimeout, Errno::ECONNRESET, EOFError, Errno::EPIPE ].freeze
     WRITES = %w[POST PATCH PUT DELETE].freeze
     MIME = { ".png" => "image/png", ".jpg" => "image/jpeg", ".jpeg" => "image/jpeg", ".webp" => "image/webp",
-             ".heic" => "image/heic", ".gif" => "image/gif", ".pdf" => "application/pdf" }.freeze
+             ".heic" => "image/heic", ".heif" => "image/heif", ".gif" => "image/gif", ".pdf" => "application/pdf" }.freeze
 
     attr_reader :url
 
@@ -127,6 +127,7 @@ module Dura
         req["Idempotency-Key"] = key if key
         if files
           form = flatten_form(body || {})
+          # A Hash, or [[name, path], ...] to send several files under one name.
           files.each do |name, path|
             form << [ name, File.open(path, "rb"), { filename: File.basename(path), content_type: MIME.fetch(File.extname(path).downcase, "application/octet-stream") } ]
           end
@@ -169,7 +170,7 @@ module Dura
 
       "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders test  Bill nudges by email and push, before a bill is due",
       "calendar" => "calendar | calendar amounts on|off | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
-      "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE] [--category C]",
+      "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE ...] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--repay LOAN=AMOUNT ...] [--electronic N] [--source S] [--note N] [--date D]",
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
       "loans" => "loans [--status pending|open|behind|closed|declined|cancelled] | loans ask AMOUNT --months N [PURPOSE] [--joint --into ENVELOPE] [--rate PERCENT] [--start YYYY-MM-DD] | loans approve LOAN [--note N] | loans decline LOAN [--note N] | loans cancel LOAN | loans repay LOAN [AMOUNT] [--from ENVELOPE] [--note N] | loans skip LOAN | loans reschedule LOAN MONTHS [--start YYYY-MM-DD] | loans forgive LOAN AMOUNT [--note N]  Loans from the piggy; another member approves before any cash moves",
@@ -189,7 +190,7 @@ module Dura
       "members" => "People in the household",
       "receipts" => "receipts [--status S]  Receipt scans waiting to be checked",
       "receipt" => "receipt ID  One receipt scan with its lines",
-      "scan" => "scan FILE [--wait]  Upload a receipt photo or PDF to be read",
+      "scan" => "scan FILE [FILE ...] [--separate] [--wait]  Upload receipt photos or PDFs to be read (several files = pages of one receipt)",
       "confirm" => "confirm ID [--line 'Name=12.50=Envelope' ...] [--from ENVELOPE]  Record a scanned receipt",
       "discard" => "discard ID  Throw away a receipt scan",
       "tokens" => "tokens | tokens revoke ID",
@@ -429,6 +430,7 @@ module Dura
 
       def print_scan(s)
         say "Receipt ##{s["id"]}: #{s["merchant"] || "Receipt"} — #{s["status"]}#{s["purchased_on"] ? ", #{s["purchased_on"]}" : ""}"
+        say "  #{s["page_count"]} pages, read as one receipt" if s["page_count"].to_i > 1
         say "  Total #{s["total"]}" if s["total_cents"]
         say "  #{s["error"]}" if s["error"]
         s["lines"].each { |l| say "  - #{l["name"]}: #{l["amount"]} → #{l["envelope_name"] || "(skip)"}" }
@@ -991,11 +993,11 @@ module Dura
 
       def cmd_spend
         body = {}
-        receipt = nil
+        receipts = []
         options do |o|
           o.on("--from ENVELOPE", "--paid-from ENVELOPE", "Whose cash paid (creates an IOU)") { |v| body[:paid_from] = v }
           o.on("--date DATE", "YYYY-MM-DD or ISO 8601") { |v| body[:occurred_at] = v }
-          o.on("--receipt FILE", "Receipt photo") { |v| receipt = v }
+          o.on("--receipt FILE", "Receipt photo or PDF (repeat for several)") { |v| receipts << v }
           o.on("--category CATEGORY") { |v| body[:category] = v }
           o.on("--note NOTE") { |v| body[:note] = v }
         end
@@ -1005,9 +1007,10 @@ module Dura
         paid_from = body.delete(:paid_from)
         payload = { envelope_id: envelope_id(envelope), amount: amount }.merge(body)
         payload[:paid_from_envelope_id] = envelope_id(paid_from) if paid_from
-        if receipt
-          raise UsageError, "No such file: #{receipt}" unless File.file?(receipt)
-          emit(client.post(hh("/spends"), payload, files: { "receipt" => receipt })) { |d| print_write(d) }
+        if receipts.any?
+          receipts.each { |path| raise UsageError, "No such file: #{path}" unless File.file?(path) }
+          files = receipts.one? ? { "receipt" => receipts.first } : receipts.map { |path| [ "receipts[]", path ] }
+          emit(client.post(hh("/spends"), payload, files: files)) { |d| print_write(d) }
         else
           emit(client.post(hh("/spends"), payload)) { |d| print_write(d) }
         end
@@ -1707,20 +1710,33 @@ module Dura
 
       def cmd_scan
         wait = @argv.delete("--wait")
-        path = arg!("file")
-        raise UsageError, "No such file: #{path}" unless File.file?(path)
-        body = client.post(hh("/receipt_scans"), {}, files: { "image" => path })
-        if wait
-          id = body.dig("data", "id")
-          60.times do
-            break unless body.dig("data", "status") == "reading"
-            sleep 2
-            body = client.get(hh("/receipt_scans/#{id}"))
-          end
+        separate = @argv.delete("--separate")
+        paths = []
+        paths << arg!("file")
+        paths << @argv.shift while @argv.any? && !@argv.first.start_with?("--")
+        paths.each { |path| raise UsageError, "No such file: #{path}" unless File.file?(path) }
+        if paths.one?
+          body = client.post(hh("/receipt_scans"), {}, files: { "image" => paths.first })
+        else
+          body = client.post(hh("/receipt_scans"), { mode: separate ? "separate" : "pages" }, files: paths.map { |path| [ "images[]", path ] })
         end
-        emit(body) do |s|
-          print_scan(s)
-          say(s["status"] == "reading" ? "Reading it now. Check with `dura receipt #{s["id"]}`." : "Record it with `dura confirm #{s["id"]}` (add --line to change lines).")
+        scans = body["data"].is_a?(Array) ? body["data"] : [ body["data"] ]
+        if wait
+          scans = scans.map do |scan|
+            60.times do
+              break unless scan["status"] == "reading"
+              sleep 2
+              scan = client.get(hh("/receipt_scans/#{scan["id"]}"))["data"]
+            end
+            scan
+          end
+          body = body.merge("data" => body["data"].is_a?(Array) ? scans : scans.first)
+        end
+        emit(body) do |data|
+          Array(data.is_a?(Array) ? data : [ data ]).each do |s|
+            print_scan(s)
+            say(s["status"] == "reading" ? "Reading it now. Check with `dura receipt #{s["id"]}`." : "Record it with `dura confirm #{s["id"]}` (add --line to change lines).")
+          end
         end
       end
 

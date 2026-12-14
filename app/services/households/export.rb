@@ -9,7 +9,7 @@ module Households
 
     def entries
       @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, { reversed_entry: :write_off },
-        cash_in: :funding_source).order(:occurred_at, :id).to_a
+        { cash_in: :funding_source }, :receipts_attachments).order(:occurred_at, :id).to_a
     end
 
     def to_csv
@@ -72,7 +72,9 @@ module Households
             spend: e.spend&.slice(:budget_envelope_id, :cash_envelope_id, :amount_cents, :category),
             write_off: e.write_off&.slice(:debtor_envelope_id, :creditor_envelope_id, :amount_cents),
             cash_in: e.cash_in && { funding_source: e.cash_in.funding_source.name, electronic_cents: e.cash_in.electronic_cents, cash_cents: e.cash_in.cash_cents },
-            postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents) }
+            postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents) },
+            # How many receipt files the entry carries (the files themselves aren't in the export).
+            receipt_files: e.receipts_attachments.size.nonzero?
           }.compact
         end,
         cash_counts: @household.cash_counts.order(:id).map { |c| c.slice(:envelope_id, :counted_cents, :expected_cents, :reason, :entry_id, :created_at) },

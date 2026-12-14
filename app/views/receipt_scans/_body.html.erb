@@ -8,14 +8,21 @@
     <%= [ scan.purchased_on&.to_fs(:long), { "camera" => "Snapped", "coach" => "Sent to the coach", "email" => "Emailed" }[scan.source], "by #{scan.user.display_name}" ].compact.join(" · ") %>
   </p>
 
-  <% if scan.image.attached? %>
-    <a class="scan-img" href="<%= image_receipt_scan_path(scan) %>" target="_blank" rel="noopener">
-      <% if scan.pdf? %>
-        <%= icon "receipt" %><span>Open the PDF</span>
-      <% else %>
-        <img src="<%= image_receipt_scan_path(scan) %>" alt="The receipt photo" loading="lazy">
+  <% pages = scan.pages_attachments.includes(:blob).order(:id).to_a %>
+  <% if pages.any? %>
+    <div class="scan-pages<%= " many" if pages.size > 1 %>">
+      <% pages.each_with_index do |page, i| %>
+        <% label = pages.size > 1 ? "page #{i + 1} of #{pages.size}" : "the receipt" %>
+        <a class="scan-img" href="<%= image_receipt_scan_path(scan, page: page.id) %>" target="_blank" rel="noopener">
+          <% if Receipts::Media.pdf?(page.blob.content_type) %>
+            <%= icon "receipt" %><span>Open the PDF<%= " (page #{i + 1})" if pages.size > 1 %></span>
+          <% else %>
+            <img src="<%= image_receipt_scan_path(scan, page: page.id) %>" alt="Photo of <%= label %>" loading="lazy">
+          <% end %>
+        </a>
       <% end %>
-    </a>
+    </div>
+    <% if pages.size > 1 %><p class="note"><%= pages.size %> pages, read together as one receipt.</p><% end %>
   <% end %>
 
   <% if scan.reading? %>
@@ -72,7 +79,7 @@
       <p class="note">Nothing is deducted until you confirm.</p>
     <% end %>
     <div class="scan-acts">
-      <% if scan.failed? && (scan.image.attached? || scan.email_text.present?) %>
+      <% if scan.failed? && scan.readable? %>
         <%= button_to "Try reading again", retry_receipt_scan_path(scan), class: "btn" %>
       <% end %>
       <%= button_to "Discard", receipt_scan_path(scan), method: :delete, class: "btn ghost", form: { data: { turbo_confirm: "Discard this receipt? Nothing is deducted." } } %>

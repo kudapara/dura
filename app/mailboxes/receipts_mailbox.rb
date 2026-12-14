@@ -4,7 +4,7 @@
 # Unknown tokens are dropped quietly (no bounce, so no backscatter).
 class ReceiptsMailbox < ApplicationMailbox
   MAX_ATTACHMENTS = 5
-  ACCEPTED = %r{\A(image/(jpeg|png|webp|heic|heif|gif)|application/pdf)\z}
+  ACCEPTED = %r{\A(image/(jpeg|png|webp|heic|heif)|application/pdf|application/octet-stream)\z}
 
   def process
     membership = Receipts::Inbox.membership_for(mail)
@@ -14,11 +14,16 @@ class ReceiptsMailbox < ApplicationMailbox
     return log("no_consent", household) unless user.core_consent? && !user.disabled?
     return log("daily_limit", household) if ReceiptScan.limit_reached?(household)
 
-    scans = attachments.first(MAX_ATTACHMENTS).map do |part|
+    # Each file passes Receipts::Media (type read from the bytes); one that
+    # doesn't is skipped.
+    scans = attachments.first(MAX_ATTACHMENTS).filter_map do |part|
+      page = Receipts::Media.attachable({ io: StringIO.new(part.decoded), filename: part.filename.presence || "receipt" })
       scan = household.receipt_scans.new(user: user, source: "email")
-      scan.image.attach(io: StringIO.new(part.decoded), filename: part.filename.presence || "receipt",
-        content_type: part.mime_type)
+      scan.pages.attach(page)
       scan
+    rescue Receipts::Media::Invalid
+      log("invalid", household)
+      nil
     end
     if scans.empty? && body_text.present?
       scans << household.receipt_scans.new(user: user, source: "email", email_text: "Subject: #{mail.subject}\n\n#{body_text}")
@@ -31,7 +36,7 @@ class ReceiptsMailbox < ApplicationMailbox
 
   private
     def attachments
-      mail.attachments.select { |a| a.mime_type.to_s.match?(ACCEPTED) && a.decoded.bytesize.between?(1, ReceiptScan::MAX_BYTES) }
+      mail.attachments.select { |a| a.mime_type.to_s.match?(ACCEPTED) && a.decoded.bytesize.between?(1, Receipts::Media::MAX_BYTES) }
     end
 
     def body_text

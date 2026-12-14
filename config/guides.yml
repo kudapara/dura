@@ -221,3 +221,17 @@
     a: Not unless you turn it on. The card starts with percentages and counts, such as how much of the month's budget you spent and how many stamps you earned. "Include amounts" adds the dollar figures, and "Include household name" adds your household's name.
   - q: Can my partner see my private pocket in the recap?
     a: No. A household's recap only reads the household's own entries. Your private pocket has a separate recap, and its card is only made when you share from inside the pocket.
+- slug: upload-receipts-from-your-phone-or-computer
+  title: 'Upload receipts from your phone or computer, several at once'
+  seo_title: 'Upload receipt photos and PDFs | Dura'
+  description: Take a photo or upload receipts you already have, from the gallery, screenshots or a PDF. Add a long receipt in parts, or several receipts in one go.
+  category: Releases
+  summary: 'Take a photo or upload: gallery, screenshots, HEIC, PDFs, several files at once, and more than one receipt on a spend.'
+  published: 2026-12-14
+  faq:
+  - q: My receipt is too long for one photo. What do I do?
+    a: Take two or three photos from top to bottom and upload them together. Dura asks whether they are pages of one receipt or separate receipts. Pick "One receipt" and it reads them together as a single receipt, up to 8 pages.
+  - q: Does a receipt in several photos use up more of the daily limit?
+    a: No. A receipt counts once however many pages it has. Separate receipts count one each.
+  - q: Can I upload iPhone HEIC photos?
+    a: Yes. Dura converts them to show and read them. If the server can't open one, it says so and asks you to send a JPEG or a screenshot instead.

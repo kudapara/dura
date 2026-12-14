@@ -23,9 +23,12 @@ class Entry < ApplicationRecord
   has_one :cash_count
   has_many :note_edits, class_name: "EntryNoteEdit", dependent: :delete_all
 
-  has_one_attached :receipt do |a|
-    a.variant :thumb, resize_to_fill: [ 120, 120 ], format: :webp
-    a.variant :full, resize_to_limit: [ 1600, 1600 ]
+  # Receipt photos and PDFs of a spend (several: a long slip in parts, front
+  # and back). Only served through ReceiptsController. Variants are WebP with
+  # metadata stripped (no EXIF location), which also makes HEIC viewable.
+  has_many_attached :receipts do |a|
+    a.variant :thumb, resize_to_fill: [ 120, 120 ], format: :webp, saver: { strip: true }
+    a.variant :full, resize_to_limit: [ 1600, 1600 ], format: :webp, saver: { strip: true, quality: 85 }
   end
 
   encrypts :note
@@ -34,7 +37,7 @@ class Entry < ApplicationRecord
   validates :occurred_at, presence: true
   validates :note, length: { maximum: 500 }
   validate :postings_balance
-  validate :receipt_is_image
+  validate { Receipts::Media.validate(self, :receipts) }
 
   # Visible in the default activity list: not undone and not an undo.
   scope :live, -> { where(voided_at: nil, reversed_entry_id: nil) }
@@ -53,6 +56,10 @@ class Entry < ApplicationRecord
   # The member this entry's money counts for.
   def attributed_user_id = attributed_to_id || created_by_id
 
+  # Receipts can be added or removed by anyone in the household while the
+  # spend could still be edited (the same rule as the pencil).
+  def receipts_editable? = kind == "spend" && reversible?
+
   def envelope_postings
     postings.select { |p| p.account_type == "Envelope" }
   end
@@ -62,11 +69,5 @@ class Entry < ApplicationRecord
       return if postings.empty?
       errors.add(:postings, "must sum to zero") unless postings.sum(&:amount_cents).zero?
       errors.add(:postings, "must belong to the entry's household") if postings.any? { |p| p.household_id != household_id }
-    end
-
-    def receipt_is_image
-      return unless receipt.attached?
-      errors.add(:receipt, "must be an image") unless receipt.blob.content_type.to_s.start_with?("image/")
-      errors.add(:receipt, "must be smaller than 10 MB") if receipt.blob.byte_size > 10.megabytes
     end
 end

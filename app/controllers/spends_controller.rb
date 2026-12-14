@@ -11,9 +11,9 @@ class SpendsController < ApplicationController
     entry = Ledger::RecordSpend.call(
       household: Current.household, user: Current.user, budget_envelope_id: @envelope.id,
       cash_envelope_id: spend_params[:cash_envelope_id], amount_cents: Money.parse(spend_params[:amount]),
-      note: spend_params[:note], receipt: spend_params[:receipt_signed_id]
+      note: spend_params[:note], receipts: receipt_signed_ids
     )
-    Receipts::ExtractJob.perform_later(entry.id) if entry.receipt.attached? && Rails.configuration.x.receipt_reading
+    Receipts::ExtractJob.perform_later(entry.id) if entry.receipts.attached? && Rails.configuration.x.receipt_reading
     render_ledger_success(entry, effects: effects_for(entry))
   end
 
@@ -31,7 +31,11 @@ class SpendsController < ApplicationController
     end
 
     def spend_params
-      params.fetch(:spend, {}).permit(:amount, :note, :cash_envelope_id, :receipt_signed_id)
+      params.fetch(:spend, {}).permit(:amount, :note, :cash_envelope_id, :receipt_signed_id, receipt_signed_ids: [])
+    end
+
+    def receipt_signed_ids
+      (Array(spend_params[:receipt_signed_ids]) + Array(spend_params[:receipt_signed_id])).compact_blank
     end
 
     def effects_for(entry)

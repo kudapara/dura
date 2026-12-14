@@ -8,7 +8,7 @@ class EntriesController < ApplicationController
     @filters = params.permit(:envelope_id, :kind, :member, :month, :undone).to_h.compact_blank
     scope = filtered(Current.household.entries)
       .includes(:created_by, :postings, :spend, { reversed_entry: [ :postings, :spend, { cash_in: :funding_source } ] },
-        { cash_in: :funding_source }, receipt_attachment: :blob)
+        { cash_in: :funding_source }, receipts_attachments: :blob)
       .newest_first.offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a
     @more = scope.size > PER_PAGE
     @entries = scope.first(PER_PAGE)

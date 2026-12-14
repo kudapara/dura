@@ -3,9 +3,8 @@
   <% if (edit = @entry.note_edits.order(:created_at).last) %>
     <p class="note">Note last changed by <%= edit.user.display_name %>, <%= l(edit.created_at.to_date, format: :short) %>.</p>
   <% end %>
-  <% if @entry.receipt.attached? %>
-    <div class="lightbox"><img src="<%= receipt_path(@entry, variant: "full") %>" alt="Receipt"></div>
-  <% end %>
+  <%= form_error flash[:alert] %>
+  <%= render "entries/receipts", entry: @entry %>
   <% if (x = @entry.receipt_extraction).present? %>
     <div class="extract">
       <b>Receipt reading (check it):</b> <%= x["merchant"] %>, <%= x["date"] %>, total <%= Current.household.currency_symbol %><%= x["total"] %>

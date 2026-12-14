@@ -411,7 +411,7 @@ class ApiTest < ActionDispatch::IntegrationTest
   test "receipt scans: confirm with edited lines, paid from one envelope; discard" do
     cash_in!(@household, { @groceries => 10_000, @transport => 2_000 })
     scan = @household.receipt_scans.new(user: @user, source: "camera", status: "ready", merchant: "Spar")
-    scan.image.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
+    scan.pages.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
     scan.save!
 
     body = api(:post, hh("/receipt_scans/#{scan.id}/confirm"), params: {
@@ -424,7 +424,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert body.dig("data", "entries").any? { |e| e.dig("spend", "borrowed") }
 
     other = @household.receipt_scans.new(user: @user, source: "camera", status: "ready")
-    other.image.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
+    other.pages.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
     other.save!
     api(:delete, hh("/receipt_scans/#{other.id}"))
     assert_equal "discarded", response.parsed_body.dig("data", "status")

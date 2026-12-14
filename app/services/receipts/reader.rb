@@ -43,7 +43,7 @@ module Receipts
 
       data, tokens = read
       apply(data, tokens)
-    rescue RubyLLM::Error, Faraday::Error, Timeout::Error, JSON::ParserError, ActiveStorage::FileNotFoundError => e
+    rescue RubyLLM::Error, Faraday::Error, Timeout::Error, JSON::ParserError, ActiveStorage::FileNotFoundError, Vips::Error => e
       # A JSON::ParserError message quotes the model's reply, i.e. the
       # receipt's merchant and lines, so only the class is logged for it.
       detail = e.is_a?(JSON::ParserError) ? nil : e.message.to_s.truncate(200)
@@ -113,10 +113,10 @@ module Receipts
           .with_instructions(PROMPT)
           .with_schema(schema)
           .with_temperature(0)
-        response = with_attachment do |path|
-          question = "#{context}\nRead this receipt."
-          question += "\n\nThe receipt arrived as this email:\n\n#{email_text}" if path.nil?
-          path ? chat.ask(question, with: path) : chat.ask(question)
+        response = with_attachments do |paths|
+          question = "#{context}\n#{read_request(paths.size)}"
+          question += "\n\nThe receipt arrived as this email:\n\n#{email_text}" if paths.empty?
+          paths.any? ? chat.ask(question, with: paths) : chat.ask(question)
         end
         tokens = Coach.tokens_used(response)
         Coach.log_usage(@household, tokens: tokens, kind: "receipt")
@@ -124,9 +124,30 @@ module Receipts
         [ content.is_a?(Hash) ? content : JSON.parse(content.to_s), tokens ]
       end
 
-      def with_attachment
-        return yield(nil) unless @scan.image.attached?
-        @scan.image.blob.open(tmpdir: Dir.tmpdir) { |file| yield file.path }
+      def read_request(pages)
+        return "Read this receipt." if pages <= 1
+        "Read this receipt. It comes as #{pages} files, in order: photos or PDF pages of ONE receipt (a long " \
+          "slip photographed in parts, or front and back). Read them together as one receipt: list each line " \
+          "once, even where the photos overlap, and take the total from the end of the receipt."
+      end
+
+      # Local paths of every page, in upload order. HEIC/HEIF pages are turned
+      # into JPEG first (not every model takes HEIC), with metadata stripped.
+      def with_attachments(blobs = @scan.pages_attachments.includes(:blob).order(:id).map(&:blob), paths = [], &block)
+        return yield(paths) if blobs.empty?
+        blob, *rest = blobs
+        blob.open(tmpdir: Dir.tmpdir) do |file|
+          if Receipts::Media.heif?(blob.content_type)
+            jpeg = Receipts::Media.jpeg_for_reading(file.path)
+            begin
+              with_attachments(rest, paths + [ jpeg.path ], &block)
+            ensure
+              jpeg.close!
+            end
+          else
+            with_attachments(rest, paths + [ file.path ], &block)
+          end
+        end
       end
 
       def email_text

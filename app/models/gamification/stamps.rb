@@ -18,7 +18,7 @@ module Gamification
       end,
       define("first_stuffing", "✉️", "First stuffing") { |h| live_entries(h).where(kind: "cash_in").exists? },
       define("receipt_keeper", "🧾", "Receipt keeper (5)") do |h|
-        live_entries(h).joins(:receipt_attachment).count >= 5
+        live_entries(h).joins(:receipts_attachments).distinct.count >= 5
       end,
       define("square_deal", "🤝", "Square deal") { |h| live_entries(h).where(kind: "settle").exists? },
       define("piggy_halfway", "🐷", "Piggy halfway") do |h|

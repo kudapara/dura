@@ -1,0 +1,34 @@
+<%# The receipt files of an entry as a small gallery. While the spend can
+    still be edited, anyone in the household may add or remove files. %>
+<% receipts = entry.receipts_attachments.includes(:blob).order(:id).to_a %>
+<% editable = entry.receipts_editable? %>
+<% if receipts.any? || editable %>
+  <section class="rcpt-gallery" aria-label="Receipts">
+    <% if receipts.any? %>
+      <p class="f"><%= receipts.size == 1 ? "Receipt" : "Receipts (#{receipts.size})" %></p>
+      <ul class="gallery">
+        <% receipts.each_with_index do |file, i| %>
+          <li>
+            <a href="<%= receipt_path(entry, file: file.id) %>" target="_blank" rel="noopener" aria-label="Open receipt <%= i + 1 %> of <%= receipts.size %>">
+              <% if Receipts::Media.image?(file.blob.content_type) %>
+                <img src="<%= receipt_path(entry, file: file.id, variant: "full") %>" alt="Receipt <%= i + 1 %>" loading="lazy">
+              <% else %>
+                <span class="g-pdf"><%= icon "receipt" %>PDF</span>
+              <% end %>
+            </a>
+            <% if editable %>
+              <%= button_to entry_receipt_path(entry, file), method: :delete, class: "g-x", aria: { label: "Remove receipt #{i + 1}" },
+                    form: { data: { turbo_confirm: "Remove this receipt file? The spend stays as it is." } } do %>×<% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if editable && receipts.size < Receipts::Media::MAX_PAGES %>
+      <%= form_with url: entry_receipts_path(entry), method: :post, class: "rcpt-add" do %>
+        <%= render "receipts/picker", field: "signed_ids[]", label: receipts.any? ? nil : "Add a receipt", auto: true,
+              max_files: Receipts::Media::MAX_PAGES - receipts.size %>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>
