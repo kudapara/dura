@@ -70,7 +70,7 @@ class KitchenTableTest < ApplicationSystemTestCase
     visit entries_path
     assert_selector "#activity_entries li.erow-li", count: 3
     find("#activity_entries li.erow-li", text: "squared up").click
-    within("#sheet") { accept_confirm { click_on "Undo" } }
+    accept_confirm_dialog { within("#sheet") { click_on "Undo" } }
     assert_text "Undone. Balances updated."
     visit root_path
     assert_selector "#ious", text: "Groceries owes Transport $35.00"
@@ -132,7 +132,7 @@ class KitchenTableTest < ApplicationSystemTestCase
     assert_text "Sample data. Nothing here is real."
     assert_selector ".iou"
 
-    accept_confirm { click_on "Delete it" }
+    accept_confirm_dialog { click_on "Delete it" }
     assert_selector ".hh", text: "Real"
   end
 end

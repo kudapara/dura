@@ -1,5 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import Sortable from "sortablejs"
+import { Turbo } from "@hotwired/turbo-rails"
+import { confirmDialog } from "lib/confirm"
 
 // The Arrange page. Envelopes: drag by the handle, within a group or into
 // another one, or move one step with the up/down buttons (keyboard and screen
@@ -121,7 +123,13 @@ export default class extends Controller {
 
   leave(event) {
     if (this.submitted || !this.dirty) return
-    if (!window.confirm("Leave without saving?")) event.preventDefault()
+    event.preventDefault()
+    const href = event.currentTarget.href
+    confirmDialog("Leave without saving? The new order is lost.", { confirmLabel: "Leave", danger: true }).then(ok => {
+      if (!ok) return
+      this.submitted = true
+      Turbo.visit(href)
+    })
   }
 
   get dirty() { return this.ready && this.serialize() !== this.baseline }

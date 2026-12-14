@@ -298,4 +298,12 @@ legend .opt,label .opt{margin-left:var(--s-1);font:var(--t-xs);color:var(--text-
 .tsp-groups i:nth-child(3n+1){grid-column:1/-1;height:3px;width:55%;background:var(--text-3);box-shadow:none}
 .tsp-list{grid-template-columns:1fr;gap:3px}
 .tsp-list i{height:6px}
+
+/* A labelled slider row, the same rhythm as a switch row (Settings, Appearance: volume). */
+.range-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-4);min-height:var(--tap);padding:var(--s-2) 0;border-top:1px solid var(--line)}
+.range-row .bd{flex:1;min-width:0}
+.range-row .t{display:block;font:var(--t-sm);font-weight:500;color:var(--text)}
+.range-row .d{display:block;font:var(--t-xs);font-weight:400;color:var(--text-2)}
+.range{flex:none;width:clamp(120px,40%,200px);min-height:var(--tap);margin:0;accent-color:var(--accent);cursor:pointer}
+.range:disabled{opacity:.45;cursor:default}
 }

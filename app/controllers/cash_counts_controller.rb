@@ -9,10 +9,11 @@ class CashCountsController < ApplicationController
     count = Ledger::ReconcileCount.call(household: Current.household, user: Current.user,
       envelope_id: @envelope.id, counted_cents: Money.parse(count_params[:counted]), reason: count_params[:reason])
     effects = if count.matched?
-      [ [ "sfx", 0, "coin" ], [ "toast", 0, "✅ #{@envelope.name}: counted and correct" ] ]
+      [ [ "sfx", 0, "settle" ], [ "toast", 0, "#{@envelope.name}: counted and correct" ] ]
     else
-      diff = Current.household.format_money(count.difference_cents.abs)
-      [ [ "sfx", 0, "thud" ], [ "toast", 0, "🧮 #{@envelope.name} adjusted by #{count.difference_cents.negative? ? "-" : "+"}#{diff}" ] ]
+      diff = Current.household.format_money(count.difference_cents)
+      diff = "+#{diff}" if count.difference_cents.positive?
+      [ [ "sfx", 0, "close" ], [ "toast", 0, "#{@envelope.name} adjusted by #{diff}" ] ]
     end
 
     if params[:step].present?

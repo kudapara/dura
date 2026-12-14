@@ -24,10 +24,10 @@
 
       <fieldset class="env-pick">
         <legend class="spend-lbl">From</legend>
-        <div class="env-chips" data-spend-target="chips">
+        <div class="env-opts" data-spend-target="chips">
           <% @choices.each do |envelope| %>
             <% spent = @snapshot.spent_cents(envelope) %>
-            <label class="env-chip" data-env-color="<%= envelope.color %>">
+            <label class="env-opt" data-env-color="<%= envelope.color %>">
               <%= radio_button_tag "spend[envelope_id]", envelope.id, envelope.id.to_s == @selected_id.to_s,
                     id: "spend_envelope_#{envelope.id}", data: { action: "spend#pick", name: envelope.name,
                     balance: envelope.balance_cents, budget: envelope.monthly_budget_cents, spent: spent } %>

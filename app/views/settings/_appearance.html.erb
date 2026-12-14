@@ -42,6 +42,12 @@
           <span class="switch-state" aria-hidden="true"></span>
           <%= f.check_box :sound_enabled, { class: "switch", role: "switch", data: { action: "sound#set" } }, "1", "0" %>
         </label>
+        <%# Volume is per device (lib/sound.js keeps it in localStorage): no name, so the form never sends it. %>
+        <div class="range-row">
+          <label class="bd" for="sound-volume"><span class="t">Volume</span><span class="d">On this device. Off while sound is off.</span></label>
+          <input type="range" id="sound-volume" class="range" min="0" max="1" step="0.05"
+                 data-sound-target="volume" data-action="input->sound#volume">
+        </div>
         <label class="switch-row" for="user_motion">
           <span class="bd"><span class="t">Reduce motion</span><span class="d">Shorter, simpler animations. On by default when your device asks for it.</span></span>
           <span class="switch-state" aria-hidden="true"></span>

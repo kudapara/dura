@@ -8,10 +8,16 @@
 <% @snapshot.spendable.each do |envelope| %>
   <%= turbo_stream.replace dom_id(envelope, :card), partial: "tables/envelope_card", locals: locals.merge(envelope: envelope) %>
 <% end %>
+<%# Groups-style section totals follow the cards. Ledger::Broadcaster sends the
+    same parts tagged with this request's id, and lib/stream_dedupe.js drops
+    them in this tab, so this response must cover everything tagged there. %>
+<% if @snapshot.groups.any? %>
+  <% @snapshot.groups.each do |group| %>
+    <%= turbo_stream.replace dom_id(group, :totals), partial: "tables/group_totals", locals: { household: Current.household, id: dom_id(group, :totals), envelopes: @snapshot.in_group(group) } %>
+  <% end %>
+  <%= turbo_stream.replace "envelope_group_other_totals", partial: "tables/group_totals", locals: { household: Current.household, id: "envelope_group_other_totals", envelopes: @snapshot.ungrouped } %>
+<% end %>
 <% if @removed %>
   <%= turbo_stream.remove dom_id(@removed) %>
-<% end %>
-<% if @undo_entry&.spend %>
-  <%= turbo_stream.append "toasts", partial: "shared/undo_toast", locals: { entry: @undo_entry } %>
 <% end %>
 <%= turbo_stream_action_tag "effects", "data-effects": (@effects || []).to_json %>

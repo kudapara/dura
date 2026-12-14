@@ -13,9 +13,9 @@ class MovesController < ApplicationController
     from, to = entry.envelope_postings.partition { |p| p.amount_cents.negative? }.map { |ps| ps.first.envelope_id }
     to_envelope = Current.household.envelopes.find(to)
     effects = if to_envelope.piggy?
-      [ [ "coins", 0 ], [ "sfx", 0, "save" ] ]
+      [ [ "coins", 0 ] ]
     else
-      [ [ "fly", 0, from, to ], [ "sfx", 0, "move" ], [ "toast", 0, "Moved #{Current.household.format_money(entry.envelope_postings.find { it.amount_cents.positive? }.amount_cents)} to #{to_envelope.name}" ] ]
+      [ [ "fly", 0, from, to, "move" ], [ "toast", 0, "Moved #{Current.household.format_money(entry.envelope_postings.find { it.amount_cents.positive? }.amount_cents)} to #{to_envelope.name}" ] ]
     end
     render_ledger_success(entry, effects: effects)
   end

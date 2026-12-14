@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { parse, format } from "lib/money"
 import { sfx } from "controllers/sound_controller"
+import { refuse } from "lib/interactions"
 
 // The spend sheet (spends/new): the button says the amount, a line under the
 // amount says what the envelope is left with, and a spend that takes an
@@ -69,8 +70,8 @@ export default class extends Controller {
   check(event) {
     if (parse(this.amountTarget.value) > 0) return
     event.preventDefault()
-    sfx("nope")
     const input = this.amountTarget
+    refuse(input.closest(".money-field") || input)
     input.setAttribute("aria-invalid", "true")
     let error = document.getElementById(`${input.id}_error`)
     if (!error) {

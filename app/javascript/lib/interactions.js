@@ -126,14 +126,17 @@ function refusedAfterRender(scope) {
     const root = scope.isConnected === false ? document : scope
     const field = root.querySelector?.("[aria-invalid=true], .field_with_errors .inp, .inp.is-invalid")
     const message = root.querySelector?.(".err, .flash.alert, [role=alert]")
-    const target = field?.closest(".affix") || field || message
+    const target = field?.closest(".money-field, .affix") || field || message
     if (target) { refuse(target); return }
     if (++tries < 12) requestAnimationFrame(look)
   }
   requestAnimationFrame(look)
 }
 
-function refuse(target) {
+// A refused action: the nope cue, its haptic and one shake. Exported for the
+// money sheets' own checks (spend, move, cash in), which refuse before the
+// form is sent.
+export function refuse(target) {
   play("nope")
   haptic("nope")
   shake(target)
@@ -146,7 +149,7 @@ document.addEventListener("invalid", (event) => {
   if (now - lastInvalid < 400) return
   lastInvalid = now
   const field = event.target
-  refuse(field.closest(".affix, .seg, .chips") || field)
+  refuse(field.closest(".money-field, .affix, .seg, .chips, .env-opts") || field)
 }, true)
 
 // ---------------------------------------------------------------------------

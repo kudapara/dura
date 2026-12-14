@@ -57,7 +57,7 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
 
     # Delete the group: its envelopes stay, now under Other.
     click_on "Arrange"
-    accept_confirm(/Envelopes in it move to Other/) do
+    accept_confirm_dialog(/Envelopes in it move to Other/) do
       find("button[aria-label='Delete the Bills group']").click
     end
     assert_no_selector ".agroup[data-group-id='#{bills.id}']"
@@ -100,9 +100,9 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
 
     visit arrangement_path
     arrow("Move Gas up").click
-    dismiss_confirm("Leave without saving?") { find("a.back", text: "Table").click }
+    dismiss_confirm_dialog("Leave without saving?") { find("a.back", text: "Table").click }
     assert_current_path arrangement_path
-    accept_confirm("Leave without saving?") { find("a.back", text: "Table").click }
+    accept_confirm_dialog("Leave without saving?") { find("a.back", text: "Table").click }
     assert_current_path root_path
     assert_equal "Groceries", @household.envelopes.spendable.ordered.first.name
   end

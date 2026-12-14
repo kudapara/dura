@@ -48,10 +48,13 @@
 .bill-section + .bill-section{margin-top:var(--s-6)}
 
 /* ---------- Shared detail pieces: stat strip, page head, overflow menu ---------- */
-.stat-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-3)}
+.stat-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-3);container-type:inline-size}
 .stat{display:flex;flex-direction:column;gap:var(--s-1);min-width:0}
 .stat .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat b{font:var(--t-num-lg);letter-spacing:var(--tr-num);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* every amount shows cents: on a phone three figures share ~330 px, so the
+   figure shrinks with the strip rather than losing its end to an ellipsis */
+.stat-strip .stat b{font-size:clamp(15px, 5.4cqi, 22px)}
 .stat-strip > .stat-meter,.stat-strip > .stat-foot{grid-column:1/-1}
 .stat-strip > .stat-meter{margin-top:var(--s-1)}
 .stat-foot{margin:0}

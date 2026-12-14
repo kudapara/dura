@@ -146,7 +146,7 @@ class MukandoLoanAndShareOutTest < ApplicationSystemTestCase
       visit mukando_group_share_out_path(@group)
       assert_selector "#mk-line-#{mem(@group, @rudo).id} summary", text: "$0.00"
       assert_selector "#mk-line-#{mem(@group, @tsitsi).id} summary", text: "$60.00"
-      accept_confirm { click_on "Finalise the share-out" }
+      accept_confirm_dialog { click_on "Finalise the share-out" }
       assert_text "The share-out is final and the cycle has closed. Each member now confirms what she received."
       assert_selector "#mk-line-#{mem(@group, @tsitsi).id} .mk-pill", text: "Waiting for confirmation"
     end

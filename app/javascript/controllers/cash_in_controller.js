@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 import { parse, format, toInput } from "lib/money"
 import { sfx } from "controllers/sound_controller"
+import { refuse } from "lib/interactions"
 
 // Cash in (prototype cashInSheet): live exchange cost, "every note has a home",
 // Fill to budget, Rest to piggy. "Left to place" must reach zero; pressing
@@ -32,7 +33,7 @@ export default class extends Controller {
     this.update()
     if (this.ready) return
     event.preventDefault()
-    sfx("nope")
+    refuse(this.leftTarget)
     this.leftTarget.setAttribute("role", "alert")
     ;(this.cash() > 0 ? this.splitTargets.find(i => !i.closest("[hidden]")) : this.cashTarget)?.focus()
   }

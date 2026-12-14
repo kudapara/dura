@@ -116,6 +116,6 @@ class ReceiptScansController < ApplicationController
     def effects_for(entries)
       fmt = ->(c) { Current.household.format_money(c) }
       parts = entries.map { |e| "#{e.spend.budget_envelope.name} #{fmt.(e.spend.amount_cents)}" }
-      [ [ "sfx", 0, "chaching" ], [ "toast", 300, "Receipt recorded: #{parts.to_sentence}" ] ]
+      [ [ "sfx", 0, "spend" ], [ "toast", 300, "Receipt recorded: #{parts.to_sentence}" ] ]
     end
 end

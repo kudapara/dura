@@ -77,6 +77,26 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     find(selector).click
   end
 
+  # data-turbo-confirm opens Dura's own dialog (lib/confirm.js), not the
+  # browser's confirm(): answer it like a person would.
+  def accept_confirm_dialog(text = nil)
+    yield
+    within("dialog.confirm-dialog[open]") do
+      assert_text text if text
+      find("button[value=ok]").click
+    end
+    assert_no_selector "dialog.confirm-dialog[open]"
+  end
+
+  def dismiss_confirm_dialog(text = nil)
+    yield
+    within("dialog.confirm-dialog[open]") do
+      assert_text text if text
+      find("button[value=cancel]").click
+    end
+    assert_no_selector "dialog.confirm-dialog[open]"
+  end
+
   def open_envelope(name)
     find(".slot", text: name).click
     assert_selector "#sheet .env-acts"

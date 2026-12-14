@@ -79,7 +79,7 @@ class NavigationTest < ActionDispatch::IntegrationTest
   test "back links say where they go" do
     { bills_path => "Plan", bill_path(@bill) => "Bills", entries_path => "Money", loans_path => "Money",
       month_summary_path => "Money", recap_path => "Month summary", coach_path => "Plan",
-      funding_sources_path => "Money", memberships_path => "Settings",
+      funding_sources_path => "Money", memberships_path => "Household", stamps_path => "Money",
       new_envelope_spend_path(@groceries) => "Table" }.each do |path, label|
       get path
       assert_response :success
@@ -110,11 +110,12 @@ class NavigationTest < ActionDispatch::IntegrationTest
     assert_select "select#household-switch", false
   end
 
-  test "the person's menu holds settings, appearance, sound, install, shortcuts, help and sign out" do
+  test "the person's menu holds settings, appearance, stamps, sound, install, shortcuts, help and sign out" do
     get root_path
     assert_select "#app-menu[role=menu]" do
       assert_select "a#settings-entry[href=?]", settings_path
-      assert_select "a#appearance-entry[href=?]", settings_path(anchor: "appearance")
+      assert_select "a#appearance-entry[href=?]", settings_section_path("appearance")
+      assert_select "a#stamps-entry[href=?]", stamps_path
       assert_select "[data-action='sound#toggle'][role=menuitemcheckbox]"
       assert_select "#install-entry"
       assert_select "#shortcuts-entry"

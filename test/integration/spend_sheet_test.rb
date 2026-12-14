@@ -20,7 +20,7 @@ class SpendSheetTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#sheet h2#sheet-title", "Record a spend"
     assert_select ".money-field.money-hero .cur", "$"
     assert_select "input#spend_amount[inputmode=decimal][autofocus]"
-    assert_select ".env-chips .env-chip:first-child input[value=?][checked]", @transport.id.to_s
+    assert_select ".env-opts .env-opt:first-child input[value=?][checked]", @transport.id.to_s
     assert_select "details.spend-more:not([open]) #spend_note"
     assert_select "button[type=submit]", "Record spend"
   end
@@ -28,7 +28,7 @@ class SpendSheetTest < ActionDispatch::IntegrationTest
   test "opened from an envelope, that envelope comes first and is selected" do
     spend!(@household, @transport, 100)
     get new_envelope_spend_path(@groceries), headers: { "Turbo-Frame" => "sheet" }
-    assert_select ".env-chips .env-chip:first-child input[value=?][checked]", @groceries.id.to_s
+    assert_select ".env-opts .env-opt:first-child input[value=?][checked]", @groceries.id.to_s
   end
 
   test "records against the chosen chip, closes the sheet and offers undo" do
@@ -39,9 +39,11 @@ class SpendSheetTest < ActionDispatch::IntegrationTest
     assert_equal(-119_050, @groceries.reload.balance_cents, "overdraws are allowed, after the sheet's warning")
     assert_includes response.body, %(<turbo-stream action="update" target="sheet">)
     assert_includes response.body, %(target="#{ActionView::RecordIdentifier.dom_id(@groceries, :card)}")
-    assert_includes response.body, %(<turbo-stream action="append" target="toasts">)
-    assert_includes response.body, "Recorded <b>$1,240.50</b> from Groceries"
-    assert_includes response.body, %(aria-label="Undo the $1,240.50 spend from Groceries")
+    # The Undo toast is an effects step (lib/fx.js toast with an action).
+    effects = JSON.parse(Nokogiri::HTML5.fragment(response.body).at_css("turbo-stream[action=effects]")["data-effects"])
+    toast = effects.find { it[0] == "toast" && it[2].start_with?("Recorded") }
+    assert_equal "Recorded $1,240.50 from Groceries", toast[2]
+    assert_equal({ "label" => "Undo", "href" => reverse_entry_path(entry), "method" => "post" }, toast[3]["action"])
 
     post reverse_entry_path(entry), headers: { "Accept" => "text/vnd.turbo-stream.html" }
     assert_equal 5_000, @groceries.reload.balance_cents
@@ -63,7 +65,7 @@ class SpendSheetTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#sheet"
     assert_select "input#spend_amount[aria-invalid=true][aria-describedby~=spend_amount_error]"
     assert_select ".money-field + p#spend_amount_error.field-err[role=alert]", /more than zero/
-    assert_select ".env-chip input[value=?][checked]", @transport.id.to_s
+    assert_select ".env-opt input[value=?][checked]", @transport.id.to_s
     assert_select "details.spend-more[open] #spend_note[value=Bus]"
   end
 

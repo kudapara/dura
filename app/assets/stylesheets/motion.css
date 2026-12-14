@@ -189,7 +189,6 @@ form[aria-busy="true"] button.btn[data-busy]:not([type="button"])::after,.btn.bt
   @keyframes m-toast-out{to{opacity:0;transform:translateY(calc(8px * var(--move))) scale(calc(1 - .03 * var(--move)))}}
   /* the dot replaced these; kept hidden in case an old script draws one */
   .fly,.coin{display:none}
-  #confetti{display:none}
 }
 
 /* ======================================================================

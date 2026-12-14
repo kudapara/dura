@@ -20,7 +20,6 @@ class SpendsController < ApplicationController
       note: spend_params[:note], receipts: receipt_signed_ids, occurred_at: occurred_at
     )
     Receipts::ExtractJob.perform_later(entry.id) if entry.receipts.attached? && Rails.configuration.x.receipt_reading
-    @undo_entry = entry
     render_ledger_success(entry, effects: effects_for(entry))
   end
 
@@ -78,7 +77,12 @@ class SpendsController < ApplicationController
       spend = entry.spend
       budget = spend.budget_envelope
       fmt = ->(c) { Current.household.format_money(c) }
-      effects = [ [ "fly", 0, spend.cash_envelope_id, nil ], [ "sfx", 0, "spend" ] ]
+      # The fly step plays the spend cue; the toast offers the way back
+      # (lib/fx.js toast with an action, the one toast component).
+      amount = fmt.(spend.amount_cents)
+      effects = [ [ "fly", 0, spend.cash_envelope_id, nil ],
+        [ "toast", 0, "Recorded #{amount} from #{budget.name}",
+          { action: { label: "Undo", href: reverse_entry_path(entry), method: "post" } } ] ]
       if spend.borrowed?
         effects << [ "toast", 600, "#{spend.cash_envelope.name} lent #{budget.name} #{fmt.(spend.amount_cents)}" ]
       end

@@ -15,7 +15,7 @@ class SpendSheetSystemTest < ApplicationSystemTestCase
     click_on "Record spend"
     within "#sheet" do
       assert_selector "h2", text: "Record a spend"
-      find("label.env-chip", text: "Transport").click
+      find("label.env-opt", text: "Transport").click
       find("#spend_amount").send_keys("1240.5")
       assert_equal "1,240.5", find("#spend_amount").value
       assert_selector ".spend-warn", text: "Transport only holds $20.00"
@@ -31,7 +31,7 @@ class SpendSheetSystemTest < ApplicationSystemTestCase
     end
     assert_no_selector "#sheet h2"
     assert_envelope "Transport", "$19.00"
-    within(".undo-toast") do
+    within("#toasts .toast", text: "Recorded") do
       assert_text "Recorded $1.00 from Transport"
       click_on "Undo"
     end

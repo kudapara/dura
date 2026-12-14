@@ -61,7 +61,6 @@
       </dialog>
     <% end %>
     <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
-    <canvas id="confetti" aria-hidden="true"></canvas>
     <% if flash[:effects].present? %>
       <%= turbo_stream_action_tag "effects", "data-effects": flash[:effects] %>
     <% end %>

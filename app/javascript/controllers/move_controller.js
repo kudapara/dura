@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { parse, format } from "lib/money"
-import { sfx } from "controllers/sound_controller"
+import { refuse } from "lib/interactions"
 
 // The move sheet: the button says what moves where, the line under the
 // target says what both envelopes hold afterwards, and taking the source
@@ -27,8 +27,8 @@ export default class extends Controller {
   check(event) {
     if (parse(this.amountTarget.value) > 0) return
     event.preventDefault()
-    sfx("nope")
     const input = this.amountTarget
+    refuse(input.closest(".money-field") || input)
     input.setAttribute("aria-invalid", "true")
     let error = document.getElementById(`${input.id}_error`)
     if (!error) {

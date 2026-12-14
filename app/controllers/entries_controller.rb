@@ -35,11 +35,11 @@ class EntriesController < ApplicationController
       entry = Ledger::ReviseSpend.call(household: Current.household, user: Current.user, entry_id: @entry.id,
         amount_cents: Money.parse(params.dig(:entry, :amount)), note: params.dig(:entry, :note))
       Ledger::Broadcaster.new(Current.household, actor: Current.user).broadcast
-      render_ledger_success(entry, effects: [ [ "sfx", 0, "paper" ], [ "toast", 0, "Spend updated" ] ])
+      render_ledger_success(entry, effects: [ [ "sfx", 0, "tap" ], [ "toast", 0, "Spend updated" ] ])
     else
       entry = Ledger::EditNote.call(household: Current.household, user: Current.user, entry_id: @entry.id,
         note: params.dig(:entry, :note))
-      render_ledger_success(entry, effects: [ [ "sfx", 0, "paper" ], [ "toast", 0, "Note updated" ] ])
+      render_ledger_success(entry, effects: [ [ "sfx", 0, "tap" ], [ "toast", 0, "Note updated" ] ])
     end
   rescue Ledger::Error => e
     @error = e.message
@@ -52,7 +52,7 @@ class EntriesController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         @snapshot = Ledger::Snapshot.new(Current.household)
-        @effects = [ [ "sfx", 0, "thud" ], [ "toast", 0, "Undone. Balances updated." ] ]
+        @effects = [ [ "sfx", 0, "close" ], [ "toast", 0, "Undone. Balances updated." ] ]
         @removed = @entry
         render "shared/ledger_success"
       end

@@ -10,7 +10,7 @@ import { reduced, travel, pulse, celebrate, highlight, afterSheet } from "lib/mo
 // Public API (kept from before the rebrand, other code imports these):
 //   toast(message, { action, duration })   sfx is in controllers/sound_controller
 //   flyBill(fromEnvelopeId, toEnvelopeId)  wobble(el)  dropCoins()
-//   confetti(n)                            runEffects([[kind, delayMs, ...args]])
+//   runEffects([[kind, delayMs, ...args]])
 
 // ---------- toasts ----------
 
@@ -160,19 +160,10 @@ export function dropCoins() {
 
 // ---------- celebration ----------
 
-// confetti(n) is the old name. The celebration is restrained now: a check that
-// draws itself and a brief accent glow; a reached goal (n >= 150, the old
-// "big" call) adds a short burst of accent particles. Small n is routine and
-// shows nothing extra: the sound and the number already said it.
-export function confetti(n = 0, near = null) {
-  if (n < 60) return
-  celebrate({ near, burst: n >= 150 })
-}
-
 // ---------- server effect scripts ----------
 
 // Steps: [[kind, delayMs, ...args], ...], from flash[:effects] or the
-// "effects" stream action. Kinds: fly, sfx, toast, confetti, coins, and the
+// "effects" stream action. Kinds: fly, sfx, toast, coins, and the
 // newer pulse, haptic, celebrate. The scripts were written for the old sound
 // set (paper, chaching, coins…); interpret() reads what kind of money moment
 // the script describes and gives it the one cue BRAND.md names for it.
@@ -188,7 +179,9 @@ export function runEffects(steps) {
   }))
 }
 
-const MONEY_SOUNDS = new Set([ "paper", "coin", "coins", "chaching", "oink", "flap", "fanfare" ])
+// Old names and the new money cues: a fly or coins step already plays its
+// cue, so a separate sfx step for the same moment would play it twice.
+const MONEY_SOUNDS = new Set([ "paper", "coin", "coins", "chaching", "oink", "flap", "fanfare", "spend", "move", "save", "drop", "settle" ])
 
 export function interpret(steps) {
   const flies = steps.filter(s => s[0] === "fly")
@@ -198,16 +191,17 @@ export function interpret(steps) {
   return steps.flatMap(step => {
     const [ kind, delay, ...args ] = step
     if (kind === "fly") {
-      const [ from, to ] = args
+      const [ from, to, explicit ] = args
       let cue = "move"
-      if (from && to) cue = names.has("coin") ? "settle" : "move"
+      if (explicit) cue = explicit
+      else if (from && to) cue = names.has("coin") ? "settle" : "move"
       else if (from && !to) cue = "spend"
       else if (!from && to) cue = "drop"
       return [ [ "fly", delay, from, to, cue ] ]
     }
     if (kind === "sfx" && money && MONEY_SOUNDS.has(args[0])) return []
-    // Cash-in used to throw a little confetti on every stuffing: routine now.
-    if (kind === "confetti" && money) return []
+    // There is no confetti any more: a routine moment says it with the cue.
+    if (kind === "confetti") return []
     return [ step ]
   })
 }
@@ -218,7 +212,6 @@ function runStep(kind, args) {
     case "sfx": play(args[0]); haptic(args[0]); break
     case "haptic": haptic(args[0]); break
     case "toast": toast(args[0], args[1] || {}); break
-    case "confetti": confetti(args[0], envelopeEl(args[1])); break
     case "celebrate": celebrate({ near: envelopeEl(args[0]), burst: !!args[1] }); break
     case "coins": dropCoins(); break
     case "pulse": { const el = envelopeEl(args[0]); pulse(el); highlight(el); break }

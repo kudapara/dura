@@ -2,13 +2,27 @@ module Ledger
   # After-commit Turbo Stream fan-out for one household (PRD §9). Everything
   # goes to the signed per-household stream [household, :ledger]; partials take
   # only locals so they render outside a request.
+  #
+  # The acting tab already gets the same table parts in its own response
+  # (shared/ledger_success), usually before this broadcast arrives. So the
+  # table replacements carry the submitting fetch's X-Turbo-Request-Id as
+  # request-id (Turbo.current_request_id, set per request by turbo-rails'
+  # RequestIdTracking), and lib/stream_dedupe.js drops streams whose id is one
+  # of the tab's own recent requests: that tab renders once, from its response,
+  # with or without Action Cable; every other tab renders the broadcast. Turbo
+  # itself only does this for refresh streams, not for replace.
+  #
+  # Only parts the response also renders are tagged. The activity row
+  # prepend/remove and the partner toast are not in the response, so they stay
+  # untagged and still reach the acting tab.
   class Broadcaster
     include ActionView::RecordIdentifier
 
-    def initialize(household, entry: nil, actor: nil)
+    def initialize(household, entry: nil, actor: nil, request_id: Turbo.current_request_id)
       @household = household
       @entry = entry
       @actor = actor
+      @request_id = request_id.presence
     end
 
     def broadcast
@@ -39,8 +53,14 @@ module Ledger
     end
 
     private
+      # Table parts the acting tab also gets from shared/ledger_success.
       def replace(stream, target, partial, locals)
-        Turbo::StreamsChannel.broadcast_replace_to(*stream, target: target, partial: partial, locals: locals)
+        Turbo::StreamsChannel.broadcast_replace_to(*stream, target: target, partial: partial, locals: locals,
+          attributes: origin)
+      end
+
+      def origin
+        @request_id ? { "request-id": @request_id } : {}
       end
 
       def affected_envelopes(snapshot)
