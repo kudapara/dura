@@ -28,12 +28,14 @@ class DigestsMailer < ApplicationMailer
         Households::WeeklyDigestJob.sends_for?(@household) && @household.memberships.exists?(user: @user)
     end
 
-    # The previous Monday to Sunday in the household's time zone.
+    # The previous Monday to Sunday in the household's time zone, home
+    # currency only (a spend is in its budget envelope's currency).
     def last_week_spends
       zone = @household.zone
       from = zone.local(@period_start.year, @period_start.month, @period_start.day) - 7.days
       range = from...(from + 7.days)
-      scope = @household.spends.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
-      { total_cents: scope.sum(:amount_cents).to_i, count: scope.count, from: range.begin.to_date, to: (range.end - 1.day).to_date }
+      scope = @household.spends.joins(:entry, :budget_envelope)
+        .where(entries: { voided_at: nil, occurred_at: range }, envelopes: { currency_code: @household.currency_code })
+      { total_cents: scope.sum("spends.amount_cents").to_i, count: scope.count, from: range.begin.to_date, to: (range.end - 1.day).to_date }
     end
 end

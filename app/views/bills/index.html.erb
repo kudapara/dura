@@ -13,13 +13,50 @@
   <p class="hint">What the household has committed to pay. Nothing leaves an envelope until you pay one.</p>
   <%= flash_messages %>
 
-  <section class="card bill-totals stat-strip" aria-label="This month">
-    <div class="stat"><span class="eyebrow">This month</span><b class="num"><%= money(committed) %></b></div>
-    <div class="stat"><span class="eyebrow">Paid</span><b class="num pos-text"><%= money(@month.paid_cents) %></b></div>
-    <div class="stat"><span class="eyebrow">Still due</span><b class="num"><%= money(@month.still_due_cents) %></b></div>
-    <span class="meter stat-meter" role="img" aria-label="<%= committed.positive? ? (100 * @month.paid_cents / committed) : 0 %>% paid"><i style="width:<%= committed.positive? ? (100.0 * @month.paid_cents / committed).round(1) : 0 %>%;--c:var(--pos)"></i></span>
+  <% members = @month.members %>
+  <% who = @month.members.find { it.id == @month.member_id } %>
+  <% you = who == Current.user %>
+  <%= member_chips(members, url_for_member: ->(value) { bills_path(member: value) }, label: "Whose bills") %>
+
+  <% totals = @month.totals %>
+  <section class="card bill-totals stat-strip" id="bill_totals" aria-label="This month">
+    <div class="stat"><span class="eyebrow"><%= who ? "#{you ? "Your" : "#{who.display_name}'s"} share" : "This month" %></span><b class="num"><%= money(totals.committed_cents) %></b></div>
+    <div class="stat"><span class="eyebrow"><%= who ? "Paid by #{you ? "you" : who.display_name}" : "Paid" %></span><b class="num pos-text"><%= money(totals.paid_cents) %></b></div>
+    <div class="stat due"><span class="eyebrow">Still due</span><b class="num"><%= money(totals.still_due_cents) %></b></div>
+    <% if members.size > 1 && committed.positive? %>
+      <%# The month bar: what each member has paid, then what is still to go. The
+          household's month, same for every filter (the figures above are the
+          filtered member's). %>
+      <% parts = @month.paid_by_member.select { |_, cents| cents.positive? }.map { |id, cents| [ members.find { it.id == id }, cents ] } %>
+      <% parts << [ nil, @month.others_paid_cents ] if @month.others_paid_cents.positive? %>
+      <span class="member-bar stat-meter" role="img" aria-label="<%= (parts.map { |m, c| "#{m ? m.display_name : "Others"} paid #{money(c)}" } + [ "#{money(@month.still_due_cents)} to go" ]).join(", ") %>">
+        <% parts.each do |member, cents| %>
+          <i style="flex-grow:<%= cents %>;--m:<%= member ? member_color(member, members) : "var(--text-3)" %>"></i>
+        <% end %>
+        <% if @month.still_due_cents.positive? %><i class="togo" style="flex-grow:<%= @month.still_due_cents %>"></i><% end %>
+      </span>
+      <p class="member-legend stat-foot">
+        <%= safe_join(parts.map { |member, cents| tag.span(safe_join([ (member_avatar(member, members, css: "sm") if member), "#{member ? member.display_name : "Others"} #{money(cents)}" ].compact)) } +
+              [ tag.span("#{money(@month.still_due_cents)} to go", class: "togo") ], " · ") %>
+      </p>
+    <% else %>
+      <span class="meter stat-meter" role="img" aria-label="<%= committed.positive? ? (100 * @month.paid_cents / committed) : 0 %>% paid"><i style="width:<%= committed.positive? ? (100.0 * @month.paid_cents / committed).round(1) : 0 %>%;--c:var(--pos)"></i></span>
+    <% end %>
+    <% if @month.multi_currency? %>
+      <%# Slice 7: committed / paid / still due per currency, never one summed
+          figure. The figures above are the home currency's. %>
+      <ul class="cur-lines stat-foot" aria-label="Other currencies">
+        <% @month.totals_by_currency.except(Current.household.currency_code).each do |code, t| %>
+          <li><span class="cur-name">In <%= Current.household.currency_for(code).name %></span>
+            <span class="num"><%= money(t[:committed], currency: code) %> this month · <%= money(t[:paid], currency: code) %> paid · <b><%= money(t[:still_due], currency: code) %> still due</b></span></li>
+        <% end %>
+      </ul>
+    <% end %>
     <p class="small stat-foot">
       <% if @month.carried_over_cents.positive? %><b class="warn-text">Plus <%= money(@month.carried_over_cents) %> unpaid from before.</b><% end %>
+      <% if who %>
+        The bar is the whole household's month. Paid counts what <%= you ? "you" : who.display_name %> paid, on anyone's bill; still due is <%= you ? "your" : "their" %> part of what is left.
+      <% end %>
       Your month starts on the <%= Current.household.month_start_day.ordinalize %>. <%= link_to "Income you're expecting", expected_incomes_path %>
     </p>
   </section>
@@ -27,9 +64,15 @@
   <% if groups.all? { |_, _, list| list.empty? } %>
     <div class="empty" id="bills-empty">
       <span class="empty-ico" aria-hidden="true"><%= icon "calendar-check" %></span>
-      <h2>No bills yet</h2>
-      <p>Rent, school fees, DStv, a lay-by: add what you've committed to and Dura keeps the month's totals and reminds you before each is due.</p>
-      <%= sheet_link safe_join([ icon("plus"), "Add a bill" ]), new_bill_path, class: "btn pri" %>
+      <% if who %>
+        <h2>Nothing for <%= you ? "you" : who.display_name %> this month</h2>
+        <p><%= you ? "No bills are yours" : "No bills are #{who.display_name}'s" %>, and nothing paid towards anyone's.</p>
+        <%= link_to "See everyone's bills", bills_path(member: "all"), class: "btn" %>
+      <% else %>
+        <h2>No bills yet</h2>
+        <p>Rent, school fees, DStv, a lay-by: add what you've committed to and Dura keeps the month's totals and reminds you before each is due.</p>
+        <%= sheet_link safe_join([ icon("plus"), "Add a bill" ]), new_bill_path, class: "btn pri" %>
+      <% end %>
     </div>
   <% else %>
     <% groups.each do |key, title, list| %>
@@ -41,7 +84,7 @@
         </h2>
         <ul class="bill-list">
           <% list.each do |occurrence| %>
-            <%= render "bills/occurrence", occurrence: occurrence %>
+            <%= render "bills/occurrence", occurrence: occurrence, month: @month %>
           <% end %>
         </ul>
       </section>

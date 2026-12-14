@@ -6,12 +6,13 @@
     <% debtor, creditor = snapshot.envelope(iou.debtor_id), snapshot.envelope(iou.creditor_id) %>
     <div class="nrow iou">
       <%= icon "link-simple" %>
-      <p class="nrow-t"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b> <span class="num"><%= household.format_money(iou.amount_cents) %></span></p>
+      <% amount = household.format_money(iou.amount_cents, creditor&.currency_code) %>
+      <p class="nrow-t"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b> <span class="num"><%= amount %></span></p>
       <span class="nrow-acts">
         <a class="nrow-a forgive" href="<%= new_write_off_path(debtor_id: iou.debtor_id, creditor_id: iou.creditor_id) %>" data-turbo-frame="sheet"
-           aria-label="Forgive the <%= household.format_money(iou.amount_cents) %> <%= debtor.name %> owes <%= creditor.name %>">Forgive</a>
+           aria-label="Forgive the <%= amount %> <%= debtor.name %> owes <%= creditor.name %>">Forgive</a>
         <a class="btn sm settle" href="<%= new_settlement_path(debtor_id: iou.debtor_id, creditor_id: iou.creditor_id) %>" data-turbo-frame="sheet"
-           aria-label="Square up the <%= household.format_money(iou.amount_cents) %> <%= debtor.name %> owes <%= creditor.name %>">Square up</a>
+           aria-label="Square up the <%= amount %> <%= debtor.name %> owes <%= creditor.name %>">Square up</a>
       </span>
     </div>
   <% end %>

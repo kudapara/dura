@@ -182,4 +182,28 @@ class GroceriesTest < ActiveSupport::TestCase
       end
     end
   end
+
+  test "the same item, whatever the quantity or plural" do
+    assert Groceries::Matcher.same_item?("2 kg rice", "Rice")
+    assert Groceries::Matcher.same_item?("Onions", "onion")
+    assert_not Groceries::Matcher.same_item?("Brown bread", "Bread")
+    assert_not Groceries::Matcher.same_item?("Milk", "Maas")
+  end
+
+  test "adding several: through AddItem, what is open already left off, one broadcast" do
+    add("Bread")
+    stream = Turbo::StreamsChannel.send(:stream_name_from, [ @household, :groceries ])
+    added, skipped = nil
+    assert_broadcasts(stream, 4) do # summary, items, card, one toast for the lot
+      added, skipped = Groceries::AddItems.call(list: @list, user: @tafadzwa,
+        items: [ { name: "Milk", quantity: "2 litres" }, { "name" => "bread" }, { name: "Mince" }, { name: "milk" } ])
+    end
+    assert_equal [ "Milk", "Mince" ], added.map(&:name)
+    assert_equal [ "bread", "milk" ], skipped
+    assert_equal [ "dairy", "meat" ], added.map(&:aisle)
+    assert_equal @tafadzwa, added.first.added_by
+    assert_raises(Groceries::Error) { Groceries::AddItems.call(list: @list, user: @rudo, items: Array.new(21) { { name: "Thing #{it}" } }) }
+    @list.update!(archived_at: Time.current)
+    assert_raises(Groceries::Error) { Groceries::AddItems.call(list: @list, user: @rudo, items: [ { name: "Eggs" } ]) }
+  end
 end

@@ -12,19 +12,22 @@
 <% state = "empty" if balance.zero? && state.nil? %>
 <% state = "short" if balance.negative? %>
 <% caption = if over
-     "#{household.format_money(over_cents)} over budget"
+     "#{envelope.format_money(over_cents)} over budget"
    elsif balance.zero?
-     envelope.budget? ? "Empty · #{household.format_money(budget)} budget" : "Empty"
+     envelope.budget? ? "Empty · #{envelope.format_money(budget)} budget" : "Empty"
    elsif envelope.budget?
-     "of #{household.format_money(budget)} left"
+     "of #{envelope.format_money(budget)} left"
    else
      "No monthly budget"
    end %>
+<%# The keeper (Envelope#owner) is a label only, the same for every viewer:
+    data-owner lets the table filter by member. %>
+<% keeper = envelope.owner %>
 <a class="slot env-card" id="<%= dom_id(envelope, :card) %>" href="/envelopes/<%= envelope.id %>" data-turbo-frame="sheet"
-   data-env="<%= envelope.id %>" data-env-color="<%= envelope.color %>"<% if state %> data-state="<%= state %>"<% end %>
-   aria-label="<%= [ envelope.name, "#{household.format_money(balance)} inside", (envelope.budget? ? "#{household.format_money(snapshot.spent_cents(envelope))} of #{household.format_money(budget)} spent" : nil), (over ? "over budget" : nil), (balance.negative? ? "short" : nil) ].compact.join(", ") %>">
-  <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= envelope.name %></span></span>
-  <% shown = household.format_money(balance) %>
+   data-env="<%= envelope.id %>" data-env-color="<%= envelope.color %>" data-owner="<%= envelope.owner_id %>"<% if state %> data-state="<%= state %>"<% end %>
+   aria-label="<%= [ envelope.name, "#{envelope.format_money(balance)} inside", (envelope.budget? ? "#{envelope.format_money(snapshot.spent_cents(envelope))} of #{envelope.format_money(budget)} spent" : nil), (over ? "over budget" : nil), (balance.negative? ? "short" : nil), (keeper ? "kept by #{keeper.display_name}" : nil) ].compact.join(", ") %>">
+  <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= envelope.name %></span><% if keeper %><span class="keeper"><%= member_avatar(keeper, snapshot.members, css: "sm") %></span><% end %></span>
+  <% shown = envelope.format_money(balance) %>
   <span class="bal<%= " neg" if balance.negative? %>"<% if shown.length > 10 %> data-len="long"<% end %>><%= shown %></span>
   <span class="cap"><% if over || state == "short" %><%= icon "warning", css: "cap-ico" %><% end %><%= caption %><% if goal %><span class="goalhint"> · <%= goal.percent %>% of <%= envelope.goal_name.presence || "goal" %></span><% end %></span>
   <% if envelope.budget? %>
@@ -33,6 +36,6 @@
     <span class="meter" aria-hidden="true"><i style="width:<%= goal.percent %>%"></i></span>
   <% end %>
   <% if (promised = snapshot.promised_cents(envelope)).positive? %>
-    <span class="promised"><%= household.format_money(promised) %> promised to bills</span>
+    <span class="promised"><%= envelope.format_money(promised) %> promised to bills</span>
   <% end %>
 </a>

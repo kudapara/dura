@@ -25,7 +25,7 @@ module Ledger
         loan_event = guard_loan!(original)
 
         reversal = new_entry(original.kind, reversed_entry: original, occurred_at: Time.current)
-        original.postings.each { |p| add_posting(reversal, p.account_type, p.account_id, -p.amount_cents) }
+        original.postings.each { |p| add_posting(reversal, p.account_type, p.account_id, -p.amount_cents, currency: p.currency_code) }
         save_and_apply!(reversal)
         original.update!(voided_at: Time.current)
         reverse_linked_allowance!(original)

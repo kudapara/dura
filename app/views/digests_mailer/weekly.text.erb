@@ -6,7 +6,7 @@ This week's check-in:
 AI wrote this. <%= household_ai_status(@household) %>
 
 <% end -%>
-Cash in envelopes: <%= @household.format_money(@snapshot.cash_in_envelopes_cents) %>
+Cash in envelopes: <%= @household.format_money(@snapshot.cash_in_envelopes_cents) %><% if @snapshot.multi_currency? %>, also <%= @snapshot.cash_by_currency.except(@snapshot.home).map { |code, cents| @snapshot.format(cents, code) }.join(", ") %><% end %>
 <% if @snapshot.piggy -%>
 In the piggy: <%= @household.format_money(@snapshot.piggy_cents) %><% if @snapshot.piggy.goal_cents.positive? %> (<%= (@snapshot.piggy_pct * 100).round %>% of <%= @household.format_money(@snapshot.piggy.goal_cents) %>)<% end %>
 <% end -%>
@@ -15,7 +15,7 @@ In the piggy: <%= @household.format_money(@snapshot.piggy_cents) %><% if @snapsh
 Envelopes this month:
 <% @envelopes.first(DigestsMailer::ENVELOPE_ROWS).each do |e| -%>
 <% state = @snapshot.budget_state(e) -%>
-- <%= e.name %>: <%= @household.format_money(e.balance_cents) %> left<% if e.budget? %>, <%= @household.format_money(@snapshot.spent_cents(e)) %> of <%= @household.format_money(e.monthly_budget_cents) %> spent<% end %><%= " (over budget)" if state == "over" %><%= " (nearly spent)" if state == "warn" %>
+- <%= e.name %>: <%= e.format_money(e.balance_cents) %> left<% if e.budget? %>, <%= e.format_money(@snapshot.spent_cents(e)) %> of <%= e.format_money(e.monthly_budget_cents) %> spent<% end %><%= " (over budget)" if state == "over" %><%= " (nearly spent)" if state == "warn" %>
 <% end -%>
 <% if @envelopes.size > DigestsMailer::ENVELOPE_ROWS -%>
 and <%= @envelopes.size - DigestsMailer::ENVELOPE_ROWS %> more
@@ -25,7 +25,7 @@ and <%= @envelopes.size - DigestsMailer::ENVELOPE_ROWS %> more
 <% if @needs.any? -%>
 Needs topping up:
 <% @needs.first(DigestsMailer::ENVELOPE_ROWS).each do |e, cents| -%>
-- <%= e.name %>: <%= @household.format_money(cents) %>
+- <%= e.name %>: <%= e.format_money(cents) %>
 <% end -%>
 
 <% end -%>
@@ -34,7 +34,7 @@ Last week (<%= @last_week[:from].strftime("%-d %b") %> to <%= @last_week[:to].st
 
 Still owed between envelopes:
 <% @snapshot.ious.each do |iou| -%>
-- <%= @snapshot.envelope(iou.debtor_id).name %> owes <%= @snapshot.envelope(iou.creditor_id).name %> <%= @household.format_money(iou.amount_cents) %>
+- <%= @snapshot.envelope(iou.debtor_id).name %> owes <%= @snapshot.envelope(iou.creditor_id).name %> <%= @snapshot.envelope(iou.debtor_id).format_money(iou.amount_cents) %>
 <% end -%>
 <% end -%>
 

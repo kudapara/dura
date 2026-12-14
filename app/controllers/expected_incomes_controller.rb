@@ -63,7 +63,7 @@ class ExpectedIncomesController < ApplicationController
     end
 
     def income_params
-      params.require(:expected_income).permit(:name, :amount, :expected_on, :repeat, :funding_source_id, :note)
+      params.require(:expected_income).permit(:name, :amount, :expected_on, :repeat, :funding_source_id, :note, :currency_code)
     end
 
     def prepare_form

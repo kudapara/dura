@@ -13,26 +13,59 @@ class SpendsController < ApplicationController
   end
 
   def create
-    envelope_id = spend_params[:envelope_id].presence || @envelope&.id
-    entry = Ledger::RecordSpend.call(
-      household: Current.household, user: Current.user, budget_envelope_id: envelope_id,
-      cash_envelope_id: spend_params[:cash_envelope_id], amount_cents: Money.parse(spend_params[:amount]),
-      note: spend_params[:note], receipts: receipt_signed_ids, occurred_at: occurred_at
-    )
+    budget = Current.household.envelopes.spendable.find_by(id: spend_params[:envelope_id].presence || @envelope&.id)
+    spend = { budget_envelope_id: budget&.id, cash_envelope_id: spend_params[:cash_envelope_id].presence,
+      amount_cents: Money.parse(spend_params[:amount]), note: spend_params[:note], receipts: receipt_signed_ids,
+      occurred_at: occurred_at }
+    entry = if budget && spend_params[:change_from_id].present?
+      change_then_pay(budget, spend)
+    else
+      Ledger::RecordSpend.call(household: Current.household, user: Current.user, **spend)
+    end
     Receipts::ExtractJob.perform_later(entry.id) if entry.receipts.attached? && Rails.configuration.x.receipt_reading
     render_ledger_success(entry, effects: effects_for(entry))
   end
 
   private
+    # F1: the price is in this envelope's currency but the notes handed over
+    # were another's. Exchange them into the cash envelope, then pay.
+    def change_then_pay(budget, spend)
+      from = Current.household.envelopes.active.find(spend_params[:change_from_id])
+      cash_id = spend[:cash_envelope_id].presence || budget.id
+      Ledger::ExchangeThenSpend.call(household: Current.household, user: Current.user,
+        exchange: { from_id: from.id, to_id: cash_id,
+                    from_cents: Money.parse(spend_params[:change_handed], minor_units: from.currency.minor_units),
+                    to_cents: Money.parse(spend_params[:change_worth], minor_units: budget.currency.minor_units) },
+        spend: spend)
+    end
+
     def set_envelope
       @envelope = Current.household.envelopes.spendable.find(params[:envelope_id]) if params[:envelope_id]
     end
 
     def prepare_form
       @snapshot = Ledger::Snapshot.new(Current.household)
+      # D6: the cash for a spend is in the budget's currency. Every spendable
+      # envelope is listed; spend_controller.js offers only the ones in the
+      # chosen envelope's currency (and RecordSpend refuses the rest).
       @cash_envelopes = @snapshot.spendable
       @choices = chip_order(@snapshot.spendable)
       @selected_id = (params[:spend] && spend_params[:envelope_id].presence) || @envelope&.id || @choices.first&.id
+      @selected_currency = @choices.find { it.id.to_s == @selected_id.to_s }&.currency_code
+      # F1, change then pay: notes of another currency, at the remembered
+      # rate for each pair (spend_controller.js picks the pair that applies).
+      if @snapshot.multi_currency?
+        @change_envelopes = @snapshot.envelopes
+        rates = Ledger::ExchangeRates.new(Current.household)
+        codes = @snapshot.currency_codes
+        @remembered = codes.product(codes).reject { |a, b| a == b }.to_h do |from, to|
+          r = rates.last(from, to)
+          [ "#{from}>#{to}", r && { num: r.rate.ratio.numerator, den: r.rate.ratio.denominator,
+            last: "Last used #{r.rate.describe}, #{I18n.l(r.on, format: :short)}" } ]
+        end.compact
+      else
+        @change_envelopes = []
+      end
       if params[:spend]
         @amount = spend_params[:amount]
         @note = spend_params[:note]
@@ -66,7 +99,8 @@ class SpendsController < ApplicationController
     end
 
     def spend_params
-      params.fetch(:spend, {}).permit(:amount, :note, :envelope_id, :cash_envelope_id, :date, :receipt_signed_id, receipt_signed_ids: [])
+      params.fetch(:spend, {}).permit(:amount, :note, :envelope_id, :cash_envelope_id, :date, :receipt_signed_id,
+        :change_from_id, :change_handed, :change_worth, receipt_signed_ids: [])
     end
 
     def receipt_signed_ids
@@ -76,7 +110,7 @@ class SpendsController < ApplicationController
     def effects_for(entry)
       spend = entry.spend
       budget = spend.budget_envelope
-      fmt = ->(c) { Current.household.format_money(c) }
+      fmt = ->(c) { Current.household.format_money(c, spend.cash_envelope.currency_code) }
       # The fly step plays the spend cue; the toast offers the way back
       # (lib/fx.js toast with an action, the one toast component).
       amount = fmt.(spend.amount_cents)

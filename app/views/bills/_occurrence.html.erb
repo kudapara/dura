@@ -1,8 +1,14 @@
 <%# One due date, as a row. manage: true (the bill page) gives each open due
     date one primary action (Pay) and the rest in a menu: skip, match a spend
-    already recorded, change this one's amount. %>
+    already recorded, change this one's amount.
+    Who paid: small avatars of the people who recorded its live payments. A
+    payment by A on B's bill pays the bill and shows as "paid by A". %>
 <% manage = local_assigns.fetch(:manage, false) %>
 <% bill = occurrence.bill %>
+<% month = local_assigns[:month] %>
+<% members = local_assigns[:members] || month&.members || [] %>
+<% payers = occurrence.payments.filter_map { |p| p.entry.created_by if p.entry && !p.entry.voided? }.uniq %>
+<% cur = bill.currency_code %>
 <li class="bill-row<%= " is-open" if occurrence.open? %>" id="<%= dom_id(occurrence, :row) %>" data-bill-state="<%= occurrence.overdue? ? "overdue" : occurrence.state %>">
   <span class="bill-date" aria-hidden="true"><b><%= occurrence.due_on.day %></b><small><%= l(occurrence.due_on, format: "%b") %></small></span>
   <div class="bd">
@@ -14,10 +20,17 @@
     <p class="d">
       <span class="sr-only">Due <%= l(occurrence.due_on, format: :short) %> · </span>
       <span class="env-chip" data-env-color="<%= bill.envelope.color %>"><span class="dot"></span><%= bill.envelope.label %></span>
-      <% if occurrence.paid_cents.positive? %> · <%= money(occurrence.paid_cents) %> paid<% end %>
+      <% if occurrence.paid_cents.positive? %> · <%= money(occurrence.paid_cents, currency: cur) %> paid<% end %>
+      <% if members.size > 1 && !bill.everyone? %> · <span class="whose"><%= bill_whose_line(bill, members) %></span><% end %>
     </p>
+    <% if payers.any? && members.size > 1 %>
+      <p class="paid-avatars" aria-label="Paid by <%= payers.map(&:display_name).to_sentence %>">
+        paid by <% payers.each do |payer| %><%= member_avatar(payer, members, css: "sm") %><% end %>
+        <span class="names"><%= payers.map(&:display_name).to_sentence %></span>
+      </p>
+    <% end %>
   </div>
-  <span class="amt"><%= money(occurrence.open? && occurrence.paid_cents.positive? ? occurrence.remaining_cents : occurrence.amount_cents) %><% if occurrence.open? && occurrence.paid_cents.positive? %><small>left</small><% end %></span>
+  <span class="amt"><%= money(occurrence.open? && occurrence.paid_cents.positive? ? occurrence.remaining_cents : occurrence.amount_cents, currency: cur) %><% if occurrence.open? && occurrence.paid_cents.positive? %><small>left</small><% end %></span>
   <% if occurrence.open? %>
     <%= sheet_link "Pay", pay_bill_occurrence_path(bill, occurrence), class: "go#{" pri" if occurrence.overdue?}", aria: { label: "Pay #{bill.name}, due #{l(occurrence.due_on, format: :short)}" } %>
   <% end %>
@@ -31,7 +44,8 @@
           <details class="one-edit">
             <summary class="menu-item"><%= icon "pencil-simple" %>Change this one's amount</summary>
             <%= form_with url: bill_occurrence_path(bill, occurrence), method: :patch, class: "one-edit-form" do %>
-              <%= money_input "amount", Money.to_input(occurrence.amount_cents), aria: { label: "Amount for this one" }, required: true, class: "inp" %>
+              <%= money_input "amount", Money.to_input(occurrence.amount_cents), aria: { label: "Amount for this one" }, required: true, class: "inp",
+                    currency: Current.household.symbol_for(cur) %>
               <button type="submit" class="btn sm">Save</button>
             <% end %>
           </details>
@@ -46,8 +60,8 @@
       <% occurrence.payments.each do |payment| %>
         <li>
           <% entry = payment.entry %>
-          <%= money(payment.amount_cents) %> by
-          <% if entry.voided? %><span class="undone">an undone spend</span><% else %><%= link_to entry.summary, entry_path(entry) %><% end %>
+          <%= money(payment.amount_cents, currency: cur) %> by
+          <% if entry.voided? %><span class="undone">an undone spend</span><% else %><%= link_to entry_label(entry), entry_path(entry) %><% end %>
         </li>
       <% end %>
     </ul>

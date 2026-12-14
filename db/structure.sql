@@ -18,13 +18,53 @@ CREATE FUNCTION public.check_entry_balanced() RETURNS trigger
     AS $$
 DECLARE
   eid bigint;
-  total numeric;
+  bad record;
 BEGIN
   IF TG_OP = 'DELETE' THEN eid := OLD.entry_id; ELSE eid := NEW.entry_id; END IF;
-  SELECT COALESCE(SUM(amount_cents), 0) INTO total FROM postings WHERE entry_id = eid;
-  IF total <> 0 THEN
-    RAISE EXCEPTION 'ledger imbalance: postings for entry % sum to %', eid, total
+  SELECT currency_code, SUM(amount_cents) AS total INTO bad FROM postings
+    WHERE entry_id = eid GROUP BY currency_code HAVING SUM(amount_cents) <> 0 LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'ledger imbalance: % postings for entry % sum to %', bad.currency_code, eid, bad.total
       USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: check_envelope_currency_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.check_envelope_currency_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM postings WHERE household_id = NEW.household_id AND account_type = 'Envelope'
+             AND account_id = NEW.id::text AND currency_code <> NEW.currency_code) THEN
+    RAISE EXCEPTION 'currency mismatch: envelope % holds postings in another currency than %',
+      NEW.id, NEW.currency_code USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: check_posting_envelope_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.check_posting_envelope_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  envelope_currency varchar;
+BEGIN
+  IF NEW.account_type <> 'Envelope' THEN RETURN NULL; END IF;
+  SELECT currency_code INTO envelope_currency FROM envelopes WHERE id = NEW.account_id::bigint;
+  IF envelope_currency IS DISTINCT FROM NEW.currency_code THEN
+    RAISE EXCEPTION 'currency mismatch: posting % is in % but envelope % holds %',
+      NEW.id, NEW.currency_code, NEW.account_id, envelope_currency USING ERRCODE = 'check_violation';
   END IF;
   RETURN NULL;
 END;
@@ -40,6 +80,90 @@ CREATE FUNCTION public.consents_append_only() RETURNS trigger
     AS $$
 BEGIN
   RAISE EXCEPTION 'consents is append-only: add a new row instead of updating %', OLD.id;
+END;
+$$;
+
+
+--
+-- Name: fill_bill_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_bill_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM envelopes WHERE id = NEW.envelope_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: fill_cash_in_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_cash_in_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM households WHERE id = NEW.household_id;
+  END IF;
+  IF NEW.electronic_currency_code IS NULL THEN NEW.electronic_currency_code := NEW.currency_code; END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: fill_currency_from_household(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_currency_from_household() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM households WHERE id = NEW.household_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: fill_expected_income_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_expected_income_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM funding_sources WHERE id = NEW.funding_source_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: fill_posting_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_posting_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL AND NEW.account_type = 'Envelope' THEN
+    SELECT currency_code INTO NEW.currency_code FROM envelopes WHERE id = NEW.account_id::bigint;
+  END IF;
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM households WHERE id = NEW.household_id;
+  END IF;
+  RETURN NEW;
 END;
 $$;
 
@@ -342,6 +466,41 @@ ALTER SEQUENCE public.bill_reminders_id_seq OWNED BY public.bill_reminders.id;
 
 
 --
+-- Name: bill_shares; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.bill_shares (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    bill_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    share_cents bigint,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT bill_shares_share_not_negative CHECK (((share_cents IS NULL) OR (share_cents >= 0)))
+);
+
+
+--
+-- Name: bill_shares_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.bill_shares_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: bill_shares_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.bill_shares_id_seq OWNED BY public.bill_shares.id;
+
+
+--
 -- Name: bills; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -358,9 +517,12 @@ CREATE TABLE public.bills (
     archived_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    split character varying DEFAULT 'everyone'::character varying NOT NULL,
+    currency_code character varying NOT NULL,
     CONSTRAINT bills_amount_positive CHECK ((amount_cents > 0)),
     CONSTRAINT bills_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
-    CONSTRAINT bills_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))
+    CONSTRAINT bills_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[]))),
+    CONSTRAINT bills_split CHECK (((split)::text = ANY ((ARRAY['everyone'::character varying, 'equal'::character varying, 'custom'::character varying])::text[])))
 );
 
 
@@ -432,7 +594,9 @@ CREATE TABLE public.cash_ins (
     electronic_cents bigint NOT NULL,
     cash_cents bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL,
+    electronic_currency_code character varying NOT NULL
 );
 
 
@@ -715,7 +879,7 @@ CREATE TABLE public.entries (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     attributed_to_id bigint,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying])::text[])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying, 'exchange'::character varying])::text[])))
 );
 
 
@@ -827,6 +991,8 @@ CREATE TABLE public.envelopes (
     envelope_group_id bigint,
     goal_due_on date,
     goal_set_on date,
+    owner_id bigint,
+    currency_code character varying NOT NULL,
     CONSTRAINT envelopes_color_key CHECK (((color)::text = ANY ((ARRAY['amber'::character varying, 'blue'::character varying, 'rose'::character varying, 'teal'::character varying, 'plum'::character varying, 'green'::character varying, 'clay'::character varying, 'olive'::character varying, 'slate'::character varying, 'ink'::character varying])::text[]))),
     CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
@@ -850,6 +1016,48 @@ CREATE SEQUENCE public.envelopes_id_seq
 --
 
 ALTER SEQUENCE public.envelopes_id_seq OWNED BY public.envelopes.id;
+
+
+--
+-- Name: exchanges; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exchanges (
+    id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    from_envelope_id bigint NOT NULL,
+    to_envelope_id bigint NOT NULL,
+    from_cents bigint NOT NULL,
+    to_cents bigint NOT NULL,
+    from_currency_code character varying NOT NULL,
+    to_currency_code character varying NOT NULL,
+    fee_cents bigint DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT exchanges_amounts CHECK (((from_cents > 0) AND (to_cents > 0) AND (fee_cents >= 0))),
+    CONSTRAINT exchanges_two_currencies CHECK (((from_currency_code)::text <> (to_currency_code)::text)),
+    CONSTRAINT exchanges_two_envelopes CHECK ((from_envelope_id <> to_envelope_id))
+);
+
+
+--
+-- Name: exchanges_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.exchanges_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: exchanges_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.exchanges_id_seq OWNED BY public.exchanges.id;
 
 
 --
@@ -905,6 +1113,7 @@ CREATE TABLE public.expected_incomes (
     archived_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL,
     CONSTRAINT expected_incomes_amount_positive CHECK ((amount_cents > 0)),
     CONSTRAINT expected_incomes_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
     CONSTRAINT expected_incomes_repeat CHECK (((repeat)::text = ANY ((ARRAY['none'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))
@@ -940,7 +1149,8 @@ CREATE TABLE public.funding_sources (
     name character varying NOT NULL,
     archived_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL
 );
 
 
@@ -1349,6 +1559,11 @@ CREATE TABLE public.memberships (
     calendar_feed_token character varying,
     calendar_feed_revoked_at timestamp(6) without time zone,
     calendar_show_amounts boolean DEFAULT false NOT NULL,
+    member_filter character varying DEFAULT 'all'::character varying NOT NULL,
+    bill_reminder_scope character varying DEFAULT 'mine'::character varying NOT NULL,
+    calendar_scope character varying DEFAULT 'all'::character varying NOT NULL,
+    CONSTRAINT memberships_bill_reminder_scope CHECK (((bill_reminder_scope)::text = ANY ((ARRAY['mine'::character varying, 'all'::character varying])::text[]))),
+    CONSTRAINT memberships_calendar_scope CHECK (((calendar_scope)::text = ANY ((ARRAY['mine'::character varying, 'all'::character varying])::text[]))),
     CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
 );
 
@@ -1825,8 +2040,9 @@ CREATE TABLE public.postings (
     amount_cents bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL,
     CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
-    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying])::text[]))))
+    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying, 'exchange'::character varying])::text[]))))
 );
 
 
@@ -2271,6 +2487,13 @@ ALTER TABLE ONLY public.bill_reminders ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: bill_shares id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares ALTER COLUMN id SET DEFAULT nextval('public.bill_shares_id_seq'::regclass);
+
+
+--
 -- Name: bills id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2359,6 +2582,13 @@ ALTER TABLE ONLY public.envelope_groups ALTER COLUMN id SET DEFAULT nextval('pub
 --
 
 ALTER TABLE ONLY public.envelopes ALTER COLUMN id SET DEFAULT nextval('public.envelopes_id_seq'::regclass);
+
+
+--
+-- Name: exchanges id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges ALTER COLUMN id SET DEFAULT nextval('public.exchanges_id_seq'::regclass);
 
 
 --
@@ -2672,6 +2902,14 @@ ALTER TABLE ONLY public.bill_reminders
 
 
 --
+-- Name: bill_shares bill_shares_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT bill_shares_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: bills bills_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2773,6 +3011,14 @@ ALTER TABLE ONLY public.envelope_groups
 
 ALTER TABLE ONLY public.envelopes
     ADD CONSTRAINT envelopes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: exchanges exchanges_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT exchanges_pkey PRIMARY KEY (id);
 
 
 --
@@ -3246,6 +3492,34 @@ CREATE INDEX index_bill_reminders_on_user_id_and_snoozed_on ON public.bill_remin
 
 
 --
+-- Name: index_bill_shares_on_bill_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_shares_on_bill_id ON public.bill_shares USING btree (bill_id);
+
+
+--
+-- Name: index_bill_shares_on_bill_id_and_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_bill_shares_on_bill_id_and_user_id ON public.bill_shares USING btree (bill_id, user_id);
+
+
+--
+-- Name: index_bill_shares_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_shares_on_household_id ON public.bill_shares USING btree (household_id);
+
+
+--
+-- Name: index_bill_shares_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_bill_shares_on_user_id ON public.bill_shares USING btree (user_id);
+
+
+--
 -- Name: index_bills_on_created_by_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3379,6 +3653,69 @@ CREATE INDEX index_consents_on_user_id_and_kind_and_id ON public.consents USING 
 
 
 --
+-- Name: index_debt_events_on_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_actor_id ON public.debt_events USING btree (actor_id);
+
+
+--
+-- Name: index_debt_events_on_debt_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_debt_id ON public.debt_events USING btree (debt_id);
+
+
+--
+-- Name: index_debt_events_on_debt_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_debt_id_and_created_at ON public.debt_events USING btree (debt_id, created_at);
+
+
+--
+-- Name: index_debt_events_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_entry_id ON public.debt_events USING btree (entry_id);
+
+
+--
+-- Name: index_debt_events_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_household_id ON public.debt_events USING btree (household_id);
+
+
+--
+-- Name: index_debt_plans_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_debt_plans_on_household_id ON public.debt_plans USING btree (household_id);
+
+
+--
+-- Name: index_debts_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debts_on_created_by_id ON public.debts USING btree (created_by_id);
+
+
+--
+-- Name: index_debts_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debts_on_household_id ON public.debts USING btree (household_id);
+
+
+--
+-- Name: index_debts_on_household_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debts_on_household_id_and_status ON public.debts USING btree (household_id, status);
+
+
+--
 -- Name: index_entries_on_attributed_to_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3477,10 +3814,52 @@ CREATE INDEX index_envelopes_on_household_id_and_position ON public.envelopes US
 
 
 --
+-- Name: index_envelopes_on_owner_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_envelopes_on_owner_id ON public.envelopes USING btree (owner_id);
+
+
+--
 -- Name: index_envelopes_one_piggy_per_household; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX index_envelopes_one_piggy_per_household ON public.envelopes USING btree (household_id) WHERE ((kind)::text = 'piggy'::text);
+
+
+--
+-- Name: index_exchanges_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_exchanges_on_entry_id ON public.exchanges USING btree (entry_id);
+
+
+--
+-- Name: index_exchanges_on_from_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_from_envelope_id ON public.exchanges USING btree (from_envelope_id);
+
+
+--
+-- Name: index_exchanges_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_household_id ON public.exchanges USING btree (household_id);
+
+
+--
+-- Name: index_exchanges_on_pair; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_pair ON public.exchanges USING btree (household_id, from_currency_code, to_currency_code, created_at);
+
+
+--
+-- Name: index_exchanges_on_to_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_to_envelope_id ON public.exchanges USING btree (to_envelope_id);
 
 
 --
@@ -4296,6 +4675,20 @@ CREATE INDEX index_write_offs_on_household_id ON public.write_offs USING btree (
 
 
 --
+-- Name: bills bills_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER bills_fill_currency BEFORE INSERT ON public.bills FOR EACH ROW EXECUTE FUNCTION public.fill_bill_currency();
+
+
+--
+-- Name: cash_ins cash_ins_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER cash_ins_fill_currency BEFORE INSERT ON public.cash_ins FOR EACH ROW EXECUTE FUNCTION public.fill_cash_in_currency();
+
+
+--
 -- Name: consents consents_no_update; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -4303,10 +4696,52 @@ CREATE TRIGGER consents_no_update BEFORE UPDATE ON public.consents FOR EACH ROW 
 
 
 --
+-- Name: envelopes envelopes_currency_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER envelopes_currency_change AFTER UPDATE OF currency_code ON public.envelopes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_envelope_currency_change();
+
+
+--
+-- Name: envelopes envelopes_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER envelopes_fill_currency BEFORE INSERT ON public.envelopes FOR EACH ROW EXECUTE FUNCTION public.fill_currency_from_household();
+
+
+--
+-- Name: expected_incomes expected_incomes_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER expected_incomes_fill_currency BEFORE INSERT ON public.expected_incomes FOR EACH ROW EXECUTE FUNCTION public.fill_expected_income_currency();
+
+
+--
+-- Name: funding_sources funding_sources_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER funding_sources_fill_currency BEFORE INSERT ON public.funding_sources FOR EACH ROW EXECUTE FUNCTION public.fill_currency_from_household();
+
+
+--
 -- Name: postings postings_balanced; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE CONSTRAINT TRIGGER postings_balanced AFTER INSERT OR DELETE OR UPDATE ON public.postings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_entry_balanced();
+
+
+--
+-- Name: postings postings_envelope_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER postings_envelope_currency AFTER INSERT OR UPDATE ON public.postings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_posting_envelope_currency();
+
+
+--
+-- Name: postings postings_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER postings_fill_currency BEFORE INSERT ON public.postings FOR EACH ROW EXECUTE FUNCTION public.fill_posting_currency();
 
 
 --
@@ -4374,6 +4809,14 @@ ALTER TABLE ONLY public.piggy_milestones
 
 
 --
+-- Name: exchanges fk_rails_11eb4d840d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_11eb4d840d FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: grocery_items fk_rails_1231c96147; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4419,6 +4862,14 @@ ALTER TABLE ONLY public.mukando_entries
 
 ALTER TABLE ONLY public.grocery_items
     ADD CONSTRAINT fk_rails_18d10edc96 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
+
+
+--
+-- Name: coach_proposals fk_rails_1ba2e53e02; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_1ba2e53e02 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -4531,6 +4982,22 @@ ALTER TABLE ONLY public.bill_reminders
 
 ALTER TABLE ONLY public.cash_counts
     ADD CONSTRAINT fk_rails_2ea89e9d41 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: bill_shares fk_rails_2ecd4b39f0; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT fk_rails_2ecd4b39f0 FOREIGN KEY (bill_id) REFERENCES public.bills(id) ON DELETE CASCADE;
+
+
+--
+-- Name: bill_shares fk_rails_2f602bd0d2; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT fk_rails_2f602bd0d2 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -4691,6 +5158,14 @@ ALTER TABLE ONLY public.insights
 
 ALTER TABLE ONLY public.stamps
     ADD CONSTRAINT fk_rails_4fcb2b6cc4 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coach_proposals fk_rails_53070611d7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_53070611d7 FOREIGN KEY (coach_message_id) REFERENCES public.coach_messages(id) ON DELETE CASCADE;
 
 
 --
@@ -4867,6 +5342,14 @@ ALTER TABLE ONLY public.mukando_groups
 
 ALTER TABLE ONLY public.write_offs
     ADD CONSTRAINT fk_rails_7388cd6bc1 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: exchanges fk_rails_73e28b4a09; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_73e28b4a09 FOREIGN KEY (to_envelope_id) REFERENCES public.envelopes(id);
 
 
 --
@@ -5070,6 +5553,14 @@ ALTER TABLE ONLY public.spends
 
 
 --
+-- Name: coach_proposals fk_rails_a4ff391de5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_a4ff391de5 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: write_offs fk_rails_a96a080b96; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5134,6 +5625,14 @@ ALTER TABLE ONLY public.mukando_confirmations
 
 
 --
+-- Name: envelopes fk_rails_b57b6bd2ad; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.envelopes
+    ADD CONSTRAINT fk_rails_b57b6bd2ad FOREIGN KEY (owner_id) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: bill_payments fk_rails_b7915d2220; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5190,30 +5689,6 @@ ALTER TABLE ONLY public.coach_messages
 
 
 --
--- Name: coach_proposals fk_rails_1ba2e53e02; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.coach_proposals
-    ADD CONSTRAINT fk_rails_1ba2e53e02 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
--- Name: coach_proposals fk_rails_53070611d7; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.coach_proposals
-    ADD CONSTRAINT fk_rails_53070611d7 FOREIGN KEY (coach_message_id) REFERENCES public.coach_messages(id) ON DELETE CASCADE;
-
-
---
--- Name: coach_proposals fk_rails_a4ff391de5; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.coach_proposals
-    ADD CONSTRAINT fk_rails_a4ff391de5 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
-
-
---
 -- Name: active_storage_attachments fk_rails_c3b3935057; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5238,11 +5713,27 @@ ALTER TABLE ONLY public.cash_counts
 
 
 --
+-- Name: bill_shares fk_rails_c9ec88b2ff; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.bill_shares
+    ADD CONSTRAINT fk_rails_c9ec88b2ff FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: debt_events fk_rails_ca34ee4cf6; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.debt_events
     ADD CONSTRAINT fk_rails_ca34ee4cf6 FOREIGN KEY (actor_id) REFERENCES public.users(id);
+
+
+--
+-- Name: exchanges fk_rails_ca76d2ab29; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_ca76d2ab29 FOREIGN KEY (from_envelope_id) REFERENCES public.envelopes(id);
 
 
 --
@@ -5259,6 +5750,14 @@ ALTER TABLE ONLY public.cash_ins
 
 ALTER TABLE ONLY public.loan_instalments
     ADD CONSTRAINT fk_rails_ced599be11 FOREIGN KEY (loan_id) REFERENCES public.loans(id) ON DELETE CASCADE;
+
+
+--
+-- Name: exchanges fk_rails_cf39527d03; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_cf39527d03 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
 
 
 --
@@ -5440,6 +5939,10 @@ INSERT INTO "schema_migrations" (version) VALUES
 ('20261215130000'),
 ('20261215090100'),
 ('20261215090000'),
+('20261214150000'),
+('20261214140000'),
+('20261214130000'),
+('20261214121000'),
 ('20261214120000'),
 ('20261214110000'),
 ('20261214100000'),

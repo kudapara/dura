@@ -20,7 +20,15 @@ class CalendarFeedsController < ApplicationController
     render plain: Calendars::Feed.new(membership).to_ics, content_type: "text/calendar; charset=utf-8"
   end
 
+  # show_amounts, and scope (mine | all: only the bills this member pays; the
+  # switch sends only_mine).
   def update
+    if params.key?(:scope) || params.key?(:only_mine)
+      scope = params.key?(:only_mine) ? (ActiveModel::Type::Boolean.new.cast(params[:only_mine]) ? "mine" : "all") : params[:scope]
+      current_membership.update!(calendar_scope: Membership::SCOPES.include?(scope) ? scope : "all")
+      return respond_setting "calendar", "calendar-scope",
+        current_membership.calendar_scope == "mine" ? "The calendar feed now has only your bills." : "The calendar feed has every bill again."
+    end
     current_membership.update!(calendar_show_amounts: ActiveModel::Type::Boolean.new.cast(params[:show_amounts]))
     respond_setting "calendar", "calendar-amounts",
       current_membership.calendar_show_amounts ? "Amounts are now in the calendar feed." : "Amounts are out of the calendar feed."

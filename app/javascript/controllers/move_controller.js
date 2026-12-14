@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { parse, format } from "lib/money"
+import { parse, format as formatIn } from "lib/money"
 import { refuse } from "lib/interactions"
 
 // The move sheet: the button says what moves where, the line under the
@@ -7,7 +7,10 @@ import { refuse } from "lib/interactions"
 // below zero is called out first.
 export default class extends Controller {
   static targets = [ "amount", "to", "after", "warn", "warnText", "submit" ]
-  static values = { fromName: String, fromBalance: Number }
+  static values = { fromName: String, fromBalance: Number, symbol: String }
+
+  // The envelope's currency symbol (multi-currency); the household's when unset.
+  fmt(cents) { return formatIn(cents, this.symbolValue || undefined) }
 
   connect() { this.update() }
 
@@ -18,10 +21,10 @@ export default class extends Controller {
     const toBalance = Number(option?.dataset.balance || 0)
     const left = this.fromBalanceValue - cents
     const short = cents > 0 && left < 0
-    this.submitTarget.textContent = cents > 0 ? `Move ${format(cents)} to ${toName}${short ? " anyway" : ""}` : "Move cash"
-    this.afterTarget.textContent = cents > 0 ? `After: ${this.fromNameValue} ${format(left)} · ${toName} ${format(toBalance + cents)}` : ""
+    this.submitTarget.textContent = cents > 0 ? `Move ${this.fmt(cents)} to ${toName}${short ? " anyway" : ""}` : "Move cash"
+    this.afterTarget.textContent = cents > 0 ? `After: ${this.fromNameValue} ${this.fmt(left)} · ${toName} ${this.fmt(toBalance + cents)}` : ""
     this.warnTarget.hidden = !short
-    if (short) this.warnTextTarget.textContent = `${this.fromNameValue} only holds ${format(this.fromBalanceValue)}. Moving ${format(cents)} takes it to ${format(left)}.`
+    if (short) this.warnTextTarget.textContent = `${this.fromNameValue} only holds ${this.fmt(this.fromBalanceValue)}. Moving ${this.fmt(cents)} takes it to ${this.fmt(left)}.`
   }
 
   check(event) {

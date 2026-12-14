@@ -67,7 +67,7 @@ module Api
         # Amounts arrive either as `<name>_cents` (integer) or `<name>` in
         # currency units ("12.50", 12.5 or 12 all mean twelve-and-a-bit units,
         # never cents). Returns nil when neither is given.
-        def cents_param(name, source = params)
+        def cents_param(name, source = params, minor_units: 2)
           cents = source[:"#{name}_cents"]
           if !cents.nil? && cents != ""
             return cents if cents.is_a?(Integer)
@@ -76,11 +76,11 @@ module Api
           end
           units = source[name]
           return nil if units.nil? || units == ""
-          Money.parse(units.to_s) || raise(Api::BadRequest, "#{name} must be an amount like 12.50.")
+          Money.parse(units.to_s, minor_units: minor_units) || raise(Api::BadRequest, "#{name} must be an amount like 12.50.")
         end
 
-        def require_cents!(name, source = params)
-          cents_param(name, source) || raise(ActionController::ParameterMissing.new(name))
+        def require_cents!(name, source = params, minor_units: 2)
+          cents_param(name, source, minor_units: minor_units) || raise(ActionController::ParameterMissing.new(name))
         end
 
         # ISO 8601 time, or a plain date (noon in the household's time zone).

@@ -8,14 +8,24 @@ module Households
     end
 
     def entries
-      @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, { reversed_entry: :write_off },
+      @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, :exchange, { reversed_entry: :write_off },
         { cash_in: :funding_source }, :receipts_attachments).order(:occurred_at, :id).to_a
+    end
+
+    # AE9: once a household has used a second currency, every CSV row says its
+    # currency. A single-currency household's CSV keeps its exact old shape.
+    def currency_column?
+      @currency_column ||= @household.postings.where.not(currency_code: @household.currency_code).exists? ||
+        @household.envelopes.where.not(currency_code: @household.currency_code).exists?
     end
 
     def to_csv
       names = @household.envelopes.pluck(:id, :name).to_h
       CSV.generate do |csv|
-        csv << %w[entry_id occurred_at kind recorded_by note voided_at reversal_of account amount]
+        header = %w[entry_id occurred_at kind recorded_by note voided_at reversal_of account amount]
+        header << "currency" if currency_column?
+        csv << header
+        envelope_codes = @household.envelopes.pluck(:id, :currency_code).to_h
         entries.each do |e|
           # A write-off has no postings, so it gets its own memo row: the pair it
           # forgave and the amount (negative on the undo).
@@ -23,12 +33,14 @@ module Households
           if w
             account = "forgiven:#{names[w.debtor_envelope_id]} -> #{names[w.creditor_envelope_id]}"
             csv << [ e.id, e.occurred_at.in_time_zone(@household.zone).iso8601, e.kind, e.created_by.display_name, e.note,
-              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", (e.write_off ? w.amount_cents : -w.amount_cents) / 100.0) ]
+              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", (e.write_off ? w.amount_cents : -w.amount_cents) / 100.0),
+              *([ envelope_codes[w.creditor_envelope_id] ] if currency_column?) ]
           end
           e.postings.sort_by(&:id).each do |p|
             account = p.account_type == "Envelope" ? "envelope:#{names[p.account_id.to_i]}" : "external:#{p.account_id}"
             csv << [ e.id, e.occurred_at.in_time_zone(@household.zone).iso8601, e.kind, e.created_by.display_name, e.note,
-              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", p.amount_cents / 100.0) ]
+              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", p.amount_cents / 100.0),
+              *([ p.currency_code ] if currency_column?) ]
           end
         end
         loans_csv(csv)
@@ -103,17 +115,19 @@ module Households
         household: @household.slice(:name, :currency_code, :currency_symbol, :time_zone, :month_start_day),
         exported_at: Time.current.iso8601,
         members: @household.memberships.includes(:user).map { |m| { first_name: m.user.display_name, role: m.role } },
-        envelopes: @household.envelopes.ordered.map { |e| e.slice(:id, :name, :emoji, :color, :kind, :monthly_budget_cents, :goal_cents, :goal_name, :goal_due_on, :goal_set_on, :position, :envelope_group_id, :archived_at, :balance_cents) },
+        envelopes: @household.envelopes.ordered.map { |e| e.slice(:id, :name, :emoji, :color, :kind, :monthly_budget_cents, :goal_cents, :goal_name, :goal_due_on, :goal_set_on, :position, :envelope_group_id, :archived_at, :balance_cents, :currency_code) },
         envelope_groups: @household.envelope_groups.ordered.map { |g| g.slice(:id, :name, :position) },
-        funding_sources: @household.funding_sources.map { |f| f.slice(:id, :name, :archived_at) },
+        funding_sources: @household.funding_sources.map { |f| f.slice(:id, :name, :archived_at, :currency_code) },
         entries: entries.map do |e|
           {
             id: e.id, kind: e.kind, occurred_at: e.occurred_at.iso8601, recorded_by: e.created_by.display_name, note: e.note,
             voided_at: e.voided_at&.iso8601, reversed_entry_id: e.reversed_entry_id,
             spend: e.spend&.slice(:budget_envelope_id, :cash_envelope_id, :amount_cents, :category),
             write_off: e.write_off&.slice(:debtor_envelope_id, :creditor_envelope_id, :amount_cents),
-            cash_in: e.cash_in && { funding_source: e.cash_in.funding_source.name, electronic_cents: e.cash_in.electronic_cents, cash_cents: e.cash_in.cash_cents },
-            postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents) },
+            cash_in: e.cash_in && { funding_source: e.cash_in.funding_source.name, electronic_cents: e.cash_in.electronic_cents, cash_cents: e.cash_in.cash_cents,
+                                    currency_code: e.cash_in.currency_code, electronic_currency_code: e.cash_in.electronic_currency_code },
+            exchange: e.exchange&.slice(:from_envelope_id, :to_envelope_id, :from_cents, :to_cents, :from_currency_code, :to_currency_code, :fee_cents),
+            postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents, :currency_code) },
             # How many receipt files the entry carries (the files themselves aren't in the export).
             receipt_files: e.receipts_attachments.size.nonzero?
           }.compact

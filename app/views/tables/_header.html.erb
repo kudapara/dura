@@ -11,12 +11,24 @@
     <% end %>
     <span class="hero-label" aria-hidden="true">Cash on hand</span>
   </div>
-  <a class="onhand" href="/month_summary" aria-label="<%= household.format_money(snapshot.cash_in_envelopes_cents) %> in envelopes. Open this month">
+  <% multi = snapshot.multi_currency? %>
+  <% cash = snapshot.cash_by_currency %>
+  <a class="onhand" href="/month_summary" aria-label="<%= multi ? currency_amounts(cash, household) : household.format_money(snapshot.cash_in_envelopes_cents) %> in envelopes. Open this month">
     <span class="onhand-fig"><%= hero_money(snapshot.cash_in_envelopes_cents, household) %></span>
   </a>
+  <% if multi %>
+    <%# F5 / AE8: the home currency leads; every other currency on its own,
+        then a labelled ≈ line, never a bare sum. %>
+    <% others = cash.except(household.currency_code).reject { |_, c| c.zero? } %>
+    <% if others.any? %>
+      <p class="cur-lines hero-cur" aria-hidden="true"><%= safe_join(others.map { |code, cents| tag.span(household.format_money(cents, code), class: "num") }, " · ") %></p>
+    <% end %>
+    <% if (approx = snapshot.approx_home(cash)) %><p class="approx"><%= approx.text %></p><% end %>
+  <% end %>
   <p class="sub">
     <%= safe_join([
       (snapshot.cashed_in_cents.positive? ? tag.span(safe_join([ tag.b("+#{household.format_money(snapshot.cashed_in_cents)}", class: "num"), " this month" ])) : nil),
+      (multi && snapshot.exchange_cost_by_currency.values.any?(&:positive?) ? tag.span("#{currency_amounts(snapshot.exchange_cost_by_currency.select { |_, c| c.positive? }, household, joiner: " + ")} lost to exchange") : nil),
       pluralize(snapshot.spendable.size, "envelope"),
       (snapshot.streak_days > 1 ? tag.span(safe_join([ icon("flame"), "#{snapshot.streak_days}-day streak" ]), class: "streak") : nil)
     ].compact, " · ") %>

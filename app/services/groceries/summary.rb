@@ -48,7 +48,13 @@ module Groceries
 
     # Gentle warnings, never a block: the estimate is more than the cash in
     # the envelope, or more than what is left of its budget this month.
-    def over_cash? = envelope.present? && still_to_buy_cents.positive? && still_to_buy_cents > cash_left_cents
-    def over_budget? = !budget_left_cents.nil? && still_to_buy_cents.positive? && still_to_buy_cents > budget_left_cents
+    # Estimates are in the household's currency, so they are only compared
+    # with an envelope in that same currency: never across currencies.
+    def comparable?
+      envelope.present? && envelope.currency_code == list.household.currency_code
+    end
+
+    def over_cash? = comparable? && still_to_buy_cents.positive? && still_to_buy_cents > cash_left_cents
+    def over_budget? = comparable? && !budget_left_cents.nil? && still_to_buy_cents.positive? && still_to_buy_cents > budget_left_cents
   end
 end

@@ -6,11 +6,15 @@
           placeholder: "Rent, school fees, DStv…" %>
 
     <label class="f" for="bill_amount">How much?</label>
-    <%= money_input "bill[amount]", f.object.amount, id: "bill_amount", required: true %>
+    <%= money_input "bill[amount]", f.object.amount, id: "bill_amount", required: true,
+          currency: @bill.envelope ? Current.household.symbol_for(@bill.envelope.currency_code) : nil %>
 
     <label class="f" for="bill_envelope_id">Which envelope pays it?</label>
     <%= f.select :envelope_id, envelope_options(@envelopes, selected: @bill.envelope_id, snapshot: @snapshot),
           { include_blank: "Pick an envelope" }, id: "bill_envelope_id", class: "inp" %>
+    <% if Current.household.multi_currency? %>
+      <p class="help">The amount is in the currency of the envelope that pays it.</p>
+    <% end %>
 
     <div class="row">
       <div>
@@ -23,6 +27,41 @@
       </div>
     </div>
     <p class="small">Monthly and yearly keep the day you pick: the 31st becomes the 28th in February and the 31st again in March.</p>
+
+    <% if @members.size > 1 %>
+      <%# Who pays it (Bills::Responsibility). Radios pick the mode; the CSS :has() shows that mode's fields. %>
+      <% proposed = @proposed || {} %>
+      <% split = proposed[:split].presence || @bill.split %>
+      <% chosen = proposed[:user_ids]&.map(&:to_i) || (@bill.split == "equal" ? @bill.shares.map(&:user_id) : [ Current.user.id ]) %>
+      <% custom = proposed[:shares] || (@bill.split == "custom" ? @bill.shares.to_h { [ it.user_id, it.share_cents ] } : {}) %>
+      <fieldset class="bill-split">
+        <legend class="f">Who pays it?</legend>
+        <div class="seg full">
+          <% [ [ "everyone", "Everyone" ], [ "equal", "Pick people" ], [ "custom", "Custom shares" ] ].each do |value, text| %>
+            <label><%= radio_button_tag "bill[split]", value, split == value, id: "bill_split_#{value}" %><%= text %></label>
+          <% end %>
+        </div>
+        <p class="help split-everyone">Split equally between everyone in the household. The odd cent goes to whoever joined first.</p>
+        <div class="split-equal">
+          <p class="help">One person: it's theirs. More than one: equal shares.</p>
+          <div class="chips">
+            <% @members.each do |member| %>
+              <label class="chip"><%= check_box_tag "bill[member_ids][]", member.id, chosen.include?(member.id), id: "bill_member_#{member.id}" %><%= member_avatar(member, @members, css: "sm") %><%= member.display_name %></label>
+            <% end %>
+          </div>
+        </div>
+        <div class="split-custom">
+          <p class="help">Shares must add up to the amount.</p>
+          <% @members.each do |member| %>
+            <div class="share-row">
+              <label for="bill_share_<%= member.id %>"><%= member_avatar(member, @members, css: "sm") %><%= member.display_name %></label>
+              <%= money_input "bill[shares][#{member.id}]", custom[member.id] && Money.to_input(custom[member.id]), id: "bill_share_#{member.id}", size: :sm,
+                    currency: @bill.envelope ? Current.household.symbol_for(@bill.envelope.currency_code) : nil %>
+            </div>
+          <% end %>
+        </div>
+      </fieldset>
+    <% end %>
 
     <label class="f" for="bill_note">Note <span class="opt">optional</span></label>
     <%= f.text_area :note, id: "bill_note", class: "inp", rows: 2, maxlength: 1000, placeholder: "Account number, who it's for…" %>

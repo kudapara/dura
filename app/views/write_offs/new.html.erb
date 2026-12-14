@@ -1,15 +1,16 @@
 <%= sheet title: "Forgive a debt", variant: :dialog do %>
-  <p class="hint"><%= @debtor.name %> won't pay back the <%= money(@owed) %>. No cash moves: it was already spent, so <%= @creditor.name %> carries the loss.</p>
+  <% cur = @debtor.currency_code %>
+  <p class="hint"><%= @debtor.name %> won't pay back the <%= money(@owed, currency: cur) %>. No cash moves: it was already spent, so <%= @creditor.name %> carries the loss.</p>
   <ul class="iou-pair" aria-label="What forgiving changes">
-    <li><span class="dot" data-env-color="<%= @debtor.color %>" aria-hidden="true"></span><span class="nm"><%= @debtor.name %></span><span class="num">owes <b><%= money(0) %></b></span></li>
-    <li><span class="dot" data-env-color="<%= @creditor.color %>" aria-hidden="true"></span><span class="nm"><%= @creditor.name %></span><span class="num">stays <b><%= money(@creditor.balance_cents) %></b></span></li>
+    <li><span class="dot" data-env-color="<%= @debtor.color %>" aria-hidden="true"></span><span class="nm"><%= @debtor.name %></span><span class="num">owes <b><%= money(0, currency: cur) %></b></span></li>
+    <li><span class="dot" data-env-color="<%= @creditor.color %>" aria-hidden="true"></span><span class="nm"><%= @creditor.name %></span><span class="num">stays <b><%= @creditor.format_money %></b></span></li>
   </ul>
   <%= form_with url: write_offs_path, scope: :write_off do %>
     <%= hidden_field_tag "write_off[debtor_id]", @debtor.id %>
     <%= hidden_field_tag "write_off[creditor_id]", @creditor.id %>
     <label class="f" for="write_off_amount">Amount</label>
-    <%= money_input "write_off[amount]", @amount, id: "write_off_amount", required: true, aria: { describedby: "write_off_amount_help" } %>
-    <p class="note" id="write_off_amount_help">Up to <%= money(@owed) %>. Less leaves the rest owing.</p>
+    <%= money_input "write_off[amount]", @amount, id: "write_off_amount", required: true, currency: Current.household.symbol_for(cur), aria: { describedby: "write_off_amount_help" } %>
+    <p class="note" id="write_off_amount_help">Up to <%= money(@owed, currency: cur) %>. Less leaves the rest owing.</p>
     <label class="f" for="write_off_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "write_off[note]", @note, id: "write_off_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>

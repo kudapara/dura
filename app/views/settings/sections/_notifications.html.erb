@@ -25,6 +25,11 @@
   <%= settings_switch id: "bill-reminders-amounts", url: bill_reminders_path, param: :show_amounts,
         checked: user.bill_reminder_show_amounts, label: "Show amounts on the lock screen",
         hint: "Off by default, so someone near your phone can't see them. The bill's name and due date always show." %>
+  <% unless Current.household.pocket? %>
+    <%= settings_switch id: "bill-reminders-scope", url: bill_reminders_path, param: :only_mine,
+          checked: current_membership.bill_reminder_scope == "mine", label: "Only the bills I pay",
+          hint: "For #{Current.household.name} only. A bill shared by everyone counts as yours. Off: every bill in the household." %>
+  <% end %>
   <div class="set-actions">
     <%= button_to send_test_bill_reminders_path, class: "btn sm", id: "send-test-reminder" do %><%= icon "bell-ringing" %>Send me a test<% end %>
   </div>

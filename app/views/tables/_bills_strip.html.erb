@@ -1,4 +1,7 @@
-<%# The next week's unpaid bills, one row above the envelopes. Hidden when none. %>
+<%# The next week's unpaid bills, one row above the envelopes. Hidden when none.
+    Rendered per request (never broadcast), so it may speak to the signed-in
+    member: in a household of more than one, their share of what is due.
+    Several currencies are listed side by side, never added (D8). %>
 <% due = snapshot.bills_due_soon %>
 <div id="bills_strip">
   <% if due.any? %>
@@ -6,10 +9,14 @@
       <%= icon "calendar-blank" %>
       <p class="nrow-t">
         <% if due.size == 1 %>
-          <b><%= due.first.bill.name %></b> due <%= l(due.first.due_on, format: :short) %> · <span class="num"><%= money(due.first.remaining_cents) %></span>
+          <b><%= due.first.bill.name %></b> due <%= l(due.first.due_on, format: :short) %> · <span class="num"><%= due.first.bill.format_money(due.first.remaining_cents) %></span>
         <% else %>
-          <b><%= due.size %> bills due this week</b> · <span class="num"><%= money(due.sum(&:remaining_cents)) %></span>
+          <% sums = due.group_by { it.bill.currency_code }.transform_values { |os| os.sum(&:remaining_cents) } %>
+          <b><%= due.size %> bills due this week</b> · <span class="num"><%= currency_amounts(sums) %></span>
           <span class="nrow-d"><%= due.map { |o| "#{o.bill.name} #{l(o.due_on, format: :short)}" }.join(" · ") %></span>
+        <% end %>
+        <% if snapshot.members.size > 1 %>
+          <span class="nrow-d mine">Your share still due: <%= currency_amounts(snapshot.share_due_soon_by_currency(Current.user.id)) %></span>
         <% end %>
       </p>
       <%= link_to "Bills", bills_path, class: "nrow-a", aria: { label: "Open bills" } %>

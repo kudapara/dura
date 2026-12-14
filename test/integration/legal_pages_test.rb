@@ -24,7 +24,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get privacy_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Privacy Notice" }
-    assert_select ".legal-head p", "Version 1.4. Last updated #{LegalDocument.find("privacy").last_updated}."
+    assert_select ".legal-head p", "Version #{Consent::PRIVACY_VERSION}. Last updated #{LegalDocument.find("privacy").last_updated}."
     assert_select "h2#section-6-who-sees-your-information"
     assert_select "li strong", "Hetzner"
     assert_select "table", 2
@@ -88,6 +88,16 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "4.8 <strong>Keepers and members of a savings group.</strong>"
     assert_includes response.body, "Use what you see about other members only for the group&#39;s affairs, including in any tool you connect to Dura."
     assert_includes response.body, "including a family member or a savings group"
+  end
+
+  # Legal (2026-12-14): Privacy 1.5 describes shopping lists and the coach reading them.
+  test "privacy notice 1.5 covers shopping lists and the coach reading them" do
+    get privacy_path
+    assert_includes response.body, "What changed in version 1.5:"
+    assert_select "li strong", "Shopping lists."
+    assert_includes response.body, "In a coach chat only, and never in the weekly check-in,"
+    assert_includes response.body, "but never who added, claimed or ticked it"
+    assert_includes response.body, "or items for a shopping list"
   end
 
   # Legal (2026-12-14): Privacy 1.4 says the coach can draft a change you confirm.

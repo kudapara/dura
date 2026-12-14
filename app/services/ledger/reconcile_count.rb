@@ -31,8 +31,8 @@ module Ledger
 
         raise Ledger::Error, "Pick a reason for the difference." unless CashCount::REASONS.key?(@reason)
         entry = new_entry("adjustment", note: "Cash count: #{CashCount::REASONS[@reason]}")
-        add_posting(entry, "Envelope", envelope.id, difference)
-        add_posting(entry, "External", "adjustment", -difference)
+        add_posting(entry, "Envelope", envelope.id, difference, currency: envelope.currency_code)
+        add_posting(entry, "External", "adjustment", -difference, currency: envelope.currency_code)
         save_and_apply!(entry)
         count.update!(entry: entry, reason: @reason)
         count

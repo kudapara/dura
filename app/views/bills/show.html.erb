@@ -23,15 +23,19 @@
   </header>
   <%= flash_messages %>
 
+  <% cur = @bill.currency_code %>
   <section class="card summary-card" aria-label="Summary">
     <div class="stat-strip">
-      <div class="stat"><span class="eyebrow">Amount</span><b class="num"><%= money(@bill.amount_cents) %></b></div>
+      <div class="stat"><span class="eyebrow">Amount</span><b class="num"><%= @bill.format_money %></b></div>
       <div class="stat"><span class="eyebrow">Next due</span><b class="num"><%= next_open ? l(next_open.due_on, format: :short) : "Nothing due" %></b></div>
-      <div class="stat"><span class="eyebrow">In envelope</span><b class="num<%= " neg-text" if @bill.envelope.balance_cents.negative? %>"><%= money(@bill.envelope.balance_cents) %></b></div>
+      <div class="stat"><span class="eyebrow">In envelope</span><b class="num<%= " neg-text" if @bill.envelope.balance_cents.negative? %>"><%= @bill.envelope.format_money %></b></div>
     </div>
+    <% if @members.size > 1 %>
+      <p class="bill-whose"><span class="eyebrow">Who pays it</span> <%= bill_whose_line(@bill, @members) %></p>
+    <% end %>
     <% if @bill.note.present? %><p class="note"><%= @bill.note %></p><% end %>
     <% if next_open && !@bill.archived? %>
-      <%= sheet_link "Pay #{money(next_open.remaining_cents)} due #{l(next_open.due_on, format: :short)}", pay_bill_occurrence_path(@bill, next_open), class: "btn pri full lg", id: "pay-next" %>
+      <%= sheet_link "Pay #{money(next_open.remaining_cents, currency: cur)} due #{l(next_open.due_on, format: :short)}", pay_bill_occurrence_path(@bill, next_open), class: "btn pri full lg", id: "pay-next" %>
     <% end %>
   </section>
 
@@ -41,7 +45,7 @@
   <% else %>
     <ul class="bill-list">
       <% @occurrences.each do |occurrence| %>
-        <%= render "bills/occurrence", occurrence: occurrence, manage: true %>
+        <%= render "bills/occurrence", occurrence: occurrence, manage: true, members: @members %>
       <% end %>
     </ul>
   <% end %>

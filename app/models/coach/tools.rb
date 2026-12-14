@@ -10,7 +10,8 @@ module Coach
   #   propose_*    one per Coach::Proposals type: drafts a change into the
   #                turn. Nothing is written; the person confirms the card.
   #
-  # Background work (the weekly check-in) gets the read tools only.
+  # Background work (the weekly check-in) gets the read tools only, and not
+  # the shopping lists (a chat-only read tool).
   module Tools
     class Base < RubyLLM::Tool
       # visible_user_ids: nil shows every member's notes; a list (household
@@ -40,6 +41,13 @@ module Coach
       private
         def money(cents) = Amount.new(cents)
 
+        # A household on one currency gets the rows it always did; with a
+        # second currency each amount row says which currency it is in, and
+        # totals say they are home currency only. Amounts never add across.
+        def multi? = @multi.nil? ? (@multi = @household.multi_currency?) : @multi
+        def tag(row, code) = multi? ? row.merge(currency: code.presence || @household.currency_code) : row
+        def home_only(data) = multi? ? data.merge(totals_currency: @household.currency_code) : data
+
         def note_for(entry)
           return if @visible_user_ids && !@visible_user_ids.include?(entry.created_by_id)
           entry.note&.truncate(80)
@@ -66,7 +74,7 @@ module Coach
         {
           month_starting: range.begin.to_date.iso8601,
           envelopes: @household.envelopes.active.ordered.reject(&:piggy?).map do |e|
-            { name: e.name, budget: money(e.monthly_budget_cents), spent: money(spent[e.id]) }
+            tag({ name: e.name, budget: money(e.monthly_budget_cents), spent: money(spent[e.id]) }, e.currency_code)
           end
         }
       end
@@ -85,13 +93,13 @@ module Coach
         range = @household.zone.local(start.year, start.month, start.day)..@household.zone.local(finish.year, finish.month, finish.day).end_of_day
         entries = @household.entries_touching(env).live.where(occurred_at: range)
           .includes(:postings, :spend).newest_first.limit(100)
-        {
+        tag({
           envelope: env.name,
           entries: entries.map do |e|
             { date: e.occurred_at.in_time_zone(@household.zone).to_date.iso8601, kind: e.kind,
               amount: money(e.spend&.amount_cents || e.amount_for(env)), note: note_for(e) }.compact
           end
-        }
+        }, env.currency_code)
       rescue Date::Error
         { error: "Use YYYY-MM-DD for dates." }
       end
@@ -99,7 +107,7 @@ module Coach
 
     class Affordability < Base
       description "Can the household afford an amount from an envelope? Returns remaining budget, cash and projected month-end spend."
-      parameter :amount, type: :number, description: "Amount in the household currency", required: true
+      parameter :amount, type: :number, description: "Amount in the envelope's currency (the household currency unless the envelope keeps another)", required: true
       parameter :envelope, type: :string, description: "Envelope name", required: true
 
       def execute(amount:, envelope:)
@@ -110,13 +118,13 @@ module Coach
         days_total = ((snap.range.end - snap.range.begin) / 1.day).round
         days_gone = [ ((Time.current - snap.range.begin) / 1.day).ceil, 1 ].max
         projected = days_gone >= days_total ? spent : (spent * days_total / days_gone)
-        {
+        tag({
           envelope: env.name, amount: money(cents), cash_in_envelope: money(env.balance_cents),
           budget_remaining: env.budget? ? money(env.monthly_budget_cents - spent) : nil,
           projected_month_end_spend: money(projected),
           affordable_from_cash: env.balance_cents >= cents,
           within_budget: env.budget? ? (spent + cents <= env.monthly_budget_cents) : nil
-        }.compact
+        }.compact, env.currency_code)
       end
     end
 
@@ -148,13 +156,13 @@ module Coach
       def execute
         goals = @household.envelopes.active.select(&:goal?).map do |e|
           progress = Goals::Progress.new(e, today: @household.today)
-          {
+          tag({
             envelope: e.name, goal_name: e.goal_name,
             target: money(progress.target_cents), saved: money(progress.saved_cents),
             remaining: money(progress.remaining_cents), percent: progress.percent,
             due_on: progress.due_on&.iso8601, monthly: money(progress.monthly_cents),
             state: progress.state&.to_s, reached: progress.reached?
-          }.compact
+          }.compact, e.currency_code)
         end
         { today: @household.today.iso8601, goals: goals }
       end
@@ -167,15 +175,15 @@ module Coach
       def execute(month: nil)
         range = month_range(month) or return { error: "Use YYYY-MM for month." }
         m = Bills::Month.new(@household, at: range.begin + 1.hour).prepare!
-        {
+        home_only({
           month_starting: m.month_dates.begin.iso8601,
           committed: money(m.committed_cents), paid: money(m.paid_cents),
           still_due: money(m.still_due_cents), carried_over: money(m.carried_over_cents),
           bills: (m.overdue + m.due_soon + m.later).map do |o|
-            { name: o.bill.name, envelope: o.bill.envelope.name, due: o.due_on.iso8601,
-              amount: money(o.amount_cents), remaining: money(o.remaining_cents), state: o.state }
+            tag({ name: o.bill.name, envelope: o.bill.envelope.name, due: o.due_on.iso8601,
+              amount: money(o.amount_cents), remaining: money(o.remaining_cents), state: o.state }, o.bill.currency_code)
           end
-        }
+        })
       end
     end
 
@@ -200,7 +208,7 @@ module Coach
             unallocated: money(plan[:unallocated_cents])
           }
         end
-        data
+        home_only(data)
       end
     end
 
@@ -237,7 +245,7 @@ module Coach
           end
         end
         summary = Recaps::Summary.new(@household, kind: kind, at: at)
-        {
+        home_only({
           period: summary.short_label,
           cash_in: money(summary.cash_in_cents),
           spent: money(summary.spent_cents),
@@ -247,8 +255,54 @@ module Coach
           top_envelopes: summary.top_envelopes.map { |top| { name: top.envelope.name, spent: money(top.spent_cents), share_pct: top.share_pct } },
           stamps_earned: summary.stamps.map(&:name),
           best_streak_days: summary.best_streak
-        }
+        })
       end
+    end
+
+    # The household's open shopping lists, as the list page shows them: what
+    # is on each (claimed and ticked as yes/no, never who), the "still to buy"
+    # estimate and what is left in the linked envelope. Chat only (Tools.for):
+    # the weekly check-in doesn't read lists. Estimates are in the household
+    # currency and the envelope's figures in its own: never added together.
+    class ShoppingLists < Base
+      MAX_LISTS = 5
+      MAX_ITEMS = 40
+
+      description "The household's open shopping lists: each item (quantity, aisle, estimate, claimed, ticked), the still-to-buy estimate and what is left in the list's envelope. Estimates are guides, never quotes."
+      parameter :list, type: :string, description: "A list's name, to see just that one. Omit for all open lists.", required: false
+
+      def execute(list: nil)
+        lists = @household.grocery_lists.active.includes(:envelope).ordered
+        if list.present?
+          lists = lists.where("name ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(list.to_s.strip)}%")
+          return { error: "There is no shopping list called #{list.to_s.truncate(40)}." } unless lists.exists?
+        end
+        snapshot = Ledger::Snapshot.new(@household)
+        { lists: lists.limit(MAX_LISTS).map { list_row(Groceries::Summary.new(it, snapshot: snapshot)) } }
+      end
+
+      private
+        def list_row(summary)
+          items = summary.open_items
+          row = {
+            name: summary.list.name,
+            items: items.first(MAX_ITEMS).map do |item|
+              { name: item.name, quantity: item.quantity, aisle: item.aisle_label,
+                estimate: item.estimate? ? money(item.estimate_cents) : nil,
+                claimed: item.claimed?, ticked: item.ticked? }.compact
+            end,
+            more_items: items.size > MAX_ITEMS ? items.size - MAX_ITEMS : nil,
+            still_to_buy: money(summary.still_to_buy_cents),
+            items_without_estimate: summary.unestimated_count,
+            estimates_currency: (@household.currency_code if multi?),
+            estimate_over_cash: summary.over_cash?, estimate_over_budget: summary.over_budget?
+          }
+          if (envelope = summary.envelope)
+            row[:envelope] = tag({ name: envelope.name, cash_left: money(summary.cash_left_cents),
+              budget_left: summary.budget_left_cents.nil? ? nil : money(summary.budget_left_cents) }.compact, envelope.currency_code)
+          end
+          row.compact
+        end
     end
 
     # Asks for one UI block in the answer. Every value in it comes from the
@@ -261,13 +315,14 @@ module Coach
       parameter :source, description: "The ref of the tool result to show (e.g. r1). Not needed for envelope_card.", required: false
       parameter :field, description: "figure only: the name of the number in that result to show (e.g. budget_remaining)", required: false
       parameter :envelope, description: "envelope_card and progress: the envelope's name", required: false
+      parameter :list, description: "shopping_list: the list's name, when the result has more than one", required: false
       parameter :title, description: "Optional short heading, words only (no numbers)", required: false
 
       def self.recorded? = false
 
-      def execute(component:, source: nil, field: nil, envelope: nil, title: nil)
+      def execute(component:, source: nil, field: nil, envelope: nil, list: nil, title: nil)
         return { error: "Blocks only work in a chat." } unless @turn
-        block, error = Coach::Ui.build({ component: component, source: source, field: field, envelope: envelope, title: title },
+        block, error = Coach::Ui.build({ component: component, source: source, field: field, envelope: envelope, list: list, title: title },
           turn: @turn, household: @household)
         return { error: error } if error
         if (full = @turn.add_block(block))
@@ -304,7 +359,8 @@ module Coach
         if (problem = @turn.add_line(line))
           return { error: problem }
         end
-        { drafted: line.summary, status: "Not done yet. The person sees a card with this change and must tap Confirm. Tell them to check it." }
+        { drafted: line.summary, note: line.tool_note,
+          status: "Not done yet. The person sees a card with this change and must tap Confirm. Tell them to check it." }.compact
       end
     end
 
@@ -315,7 +371,7 @@ module Coach
     def self.for(household, visible_user_ids: nil, user: nil, turn: nil)
       tools = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user, turn: turn) }
       return tools unless turn && user
-      tools + [ Show.new(household, user: user, turn: turn) ] +
+      tools + [ ShoppingLists.new(household, user: user, turn: turn), Show.new(household, user: user, turn: turn) ] +
         proposal_tools.map { it.new(household, user: user, turn: turn) }
     end
   end

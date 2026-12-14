@@ -4,10 +4,12 @@
 <% today = Current.household.today %>
 <% entries.group_by { it.occurred_at.in_time_zone(zone).to_date }.each do |day, rows| %>
   <% context = local_assigns[:context] %>
-  <% net = rows.reject(&:voided?).sum { |e| e.envelope_postings.select { context.nil? || it.account_id == context.id }.sum(&:amount_cents) } %>
+  <%# Per currency, never added across (an exchange moves two currencies). %>
+  <% nets = rows.reject(&:voided?).flat_map { |e| e.envelope_postings.select { context.nil? || it.account_id == context.id } }
+       .group_by(&:currency_code).transform_values { |ps| ps.sum(&:amount_cents) }.reject { |_, c| c.zero? } %>
   <li class="day-h" role="presentation">
     <span><%= day == today ? "Today" : day == today - 1 ? "Yesterday" : l(day, format: day.year == today.year ? "%a %-d %b" : "%a %-d %b %Y") %></span>
-    <% unless net.zero? %><span class="num"><%= net.positive? ? "+" : "" %><%= money(net) %></span><% end %>
+    <% if nets.any? %><span class="num"><%= safe_join(nets.map { |code, net| "#{"+" if net.positive?}#{money(net, currency: code)}" }, " · ") %></span><% end %>
   </li>
   <%= render partial: "entries/entry", collection: rows, as: :entry, locals: { household: Current.household, envelopes: envelopes, day: true, context: local_assigns[:context] } %>
 <% end %>

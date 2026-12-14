@@ -252,6 +252,9 @@
 .ui-bills li b{font-weight:500;font-variant-numeric:tabular-nums}
 .ui-bills li.overdue b{color:var(--neg)}
 .ui-envelope .ui-title{display:flex;align-items:center;gap:var(--s-2)}
+.ui-shopping li.ticked > span:first-child{color:var(--text-3);text-decoration:line-through}
+.ui-shopping li .small{color:var(--text-2)}
+.ui-shopping > p.small{margin:var(--s-2) 0 0;color:var(--text-2)}
 .ui-fallback{margin:0;font:var(--t-sm)}
 
 /* Coach drafted-change card */
@@ -777,3 +780,57 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .members-note{margin:var(--s-2) var(--s-1) 0;color:var(--text-2)}
 .members-page .card{margin-top:var(--s-5)}
 .members-page .card h2{margin-top:0}
+
+/* ---------- Per person (main #86): member colours come in as --m (MembersHelper,
+   the --env-* identification hues), avatars, the member filter, the bills month
+   bar, who pays a bill, and the keeper on an envelope. ---------- */
+.avatar.member{background:var(--m,var(--surface-3));color:var(--on-status);box-shadow:none}
+.avatar.sm{width:18px;height:18px;font-size:10px;letter-spacing:0}
+.member-filter{margin:0 0 var(--s-3)}
+.member-chips{margin:var(--s-2) 0 var(--s-3)}
+.member-filter .member-chips{margin:0 0 var(--s-2)}
+.member-chips .chip .avatar{margin-left:-4px}
+.member-totals{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin:0;font:var(--t-xs);color:var(--text-2)}
+.member-totals b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.member-totals .cur-note{color:var(--text-3)}
+.member-bar{display:flex;gap:2px;height:6px;border-radius:var(--r-full);overflow:hidden;background:var(--env-track)}
+.member-bar i{display:block;min-width:4px;background:var(--m)}
+.member-bar i.togo{background:var(--bg-sunk);box-shadow:inset 0 0 0 1px var(--line)}
+.member-legend{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-2);font:var(--t-xs);color:var(--text-2);font-variant-numeric:tabular-nums}
+.member-legend span{display:inline-flex;align-items:center;gap:var(--s-1)}
+.member-legend .togo{font-weight:600;color:var(--warn)}
+.bill-row .paid-avatars{display:flex;align-items:center;gap:var(--s-1);margin:var(--s-1) 0 0;font:var(--t-xs);color:var(--text-2)}
+.bill-row .paid-avatars .names{margin-left:2px}
+.bill-row .whose{color:var(--text-2)}
+.bill-whose{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s-2);margin:var(--s-3) 0 0;font:var(--t-sm);font-variant-numeric:tabular-nums}
+.bill-split{border:0;padding:0;margin:var(--s-4) 0 0;min-width:0}
+.bill-split .seg{margin-bottom:var(--s-2)}
+.bill-split .split-everyone,.bill-split .split-equal,.bill-split .split-custom{display:none}
+.bill-split:has(#bill_split_everyone:checked) .split-everyone{display:block}
+.bill-split:has(#bill_split_equal:checked) .split-equal{display:block}
+.bill-split:has(#bill_split_custom:checked) .split-custom{display:block}
+.bill-split .help{margin:0 0 var(--s-2)}
+.share-row{display:flex;align-items:center;gap:var(--s-3);margin:var(--s-2) 0}
+.share-row label{flex:1;min-width:0;display:inline-flex;align-items:center;gap:var(--s-2);font:var(--t-sm);font-weight:500}
+.share-row .money-field{flex:none;width:9.5em}
+.env-name .keeper{flex:none;margin-left:auto;line-height:0}
+.env-name:has(.keeper){align-items:center}
+.env-name:has(.keeper) .dot{margin-top:0}
+
+/* ---------- Multi-currency (main #87): per-currency lines, never a sum, and
+   the labelled ≈ figure. ---------- */
+.cur-lines{display:grid;gap:var(--s-1);margin:0;padding:0;list-style:none;font:var(--t-xs);color:var(--text-2);font-variant-numeric:tabular-nums}
+.cur-lines li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s-1) var(--s-3)}
+.cur-lines .cur-name{color:var(--text)}
+.cur-lines b{font-weight:600;color:var(--text)}
+.hero .hero-cur{display:block;margin:0 0 var(--s-1);font:var(--t-num-lg);font-size:17px;letter-spacing:var(--tr-num);color:var(--text)}
+.hero .approx,.approx{margin:0 0 var(--s-1);font:var(--t-xs);color:var(--text-2);font-variant-numeric:tabular-nums}
+.cashin-cur{margin:0 0 var(--s-4)}
+.spend-change{border:0;margin:var(--s-4) 0 0;padding:var(--s-3) 0 0;min-width:0;border-top:1px solid var(--line)}
+.spend-change .row{margin-top:var(--s-2)}
+.spend-change .help{margin:var(--s-2) 0 0}
+.xchg-rate{display:grid;gap:2px;margin:var(--s-3) 0 0;padding:var(--s-3);border-radius:var(--r-md);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);font:var(--t-sm);font-variant-numeric:tabular-nums}
+.xchg-rate:not(:has(p:not(:empty))){display:none}
+.xchg-rate p{margin:0}
+.xchg-rate p:empty{display:none}
+.xchg-rate [data-exchange-target="last"]{color:var(--text-2);font:var(--t-xs)}

@@ -1,5 +1,18 @@
 <%= sheet title: "Cash in" do %>
-  <%= form_with url: cash_ins_path, scope: :cash_in, class: "cashin-sheet", data: { controller: "cash-in", action: "input->cash-in#update submit->cash-in#check" } do %>
+  <% multi = @currencies.size > 1 %>
+  <% cross = @electronic_currency != @currency %>
+  <% if multi %>
+    <%# R12: one currency's notes per cash-in. Pick which; the rest of the form follows. %>
+    <nav class="seg full cashin-cur" aria-label="Cash currency">
+      <% @currencies.each do |code| %>
+        <%= sheet_link "#{Current.household.currency_for(code).name} cash", new_cash_in_path(currency: code),
+              class: ("on" if code == @currency), aria: { current: code == @currency ? "true" : nil } %>
+      <% end %>
+    </nav>
+  <% end %>
+  <%= form_with url: cash_ins_path, scope: :cash_in, class: "cashin-sheet", data: { controller: "cash-in", action: "input->cash-in#update submit->cash-in#check",
+        cash_in_symbol_value: Current.household.symbol_for(@currency), cash_in_cross_value: cross, cash_in_code_value: @currency } do %>
+    <%= hidden_field_tag "cash_in[currency]", @currency if multi %>
     <h3 class="step-h"><span class="step-n" aria-hidden="true">1</span>What came in</h3>
     <fieldset class="bare">
       <legend class="f">Where did the money come from?</legend>
@@ -11,20 +24,29 @@
     </fieldset>
     <div class="row">
       <div><label class="f" for="cash_in_electronic">Sent electronically</label>
-        <%= money_input "cash_in[electronic]", @values[:electronic], id: "cash_in_electronic", autofocus: true, size: :md, data: { cash_in_target: "electronic" } %></div>
+        <%= money_input "cash_in[electronic]", @values[:electronic], id: "cash_in_electronic", autofocus: true, size: :md,
+              currency: Current.household.symbol_for(@electronic_currency), data: { cash_in_target: "electronic" } %></div>
       <div><label class="f" for="cash_in_cash">Cash in hand</label>
-        <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", size: :md, data: { cash_in_target: "cash" } %></div>
+        <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", size: :md, currency: Current.household.symbol_for(@currency), data: { cash_in_target: "cash" } %></div>
     </div>
-    <p class="help">Paid by transfer and changed it to cash? Put what was sent and the cash you got: the gap is the exchange cost. Got cash straight away? Fill in cash only.</p>
+    <% if multi %>
+      <label class="f" for="cash_in_electronic_currency_code">It arrived in</label>
+      <%= select_tag "cash_in[electronic_currency_code]",
+            options_for_select(Money::Currency.all.map { [ it.label, it.code, { data: { symbol: Current.household.symbol_for(it.code) } } ] }, @electronic_currency),
+            id: "cash_in_electronic_currency_code", class: "inp", data: { action: "change->cash-in#arrived" } %>
+      <p class="help">Arrived in another currency than the cash? Then the cash-in records the rate you got, not an exchange cost.</p>
+    <% else %>
+      <p class="help">Paid by transfer and changed it to cash? Put what was sent and the cash you got: the gap is the exchange cost. Got cash straight away? Fill in cash only.</p>
+    <% end %>
     <p class="note" data-cash-in-target="fx" aria-live="polite"></p>
 
     <div class="step-h split-head">
       <h3><span class="step-n" aria-hidden="true">2</span>Split it into envelopes</h3>
-      <p class="left-place" data-cash-in-target="leftBox" aria-live="polite"><span class="spend-lbl">Left to place</span><b class="num" data-cash-in-target="leftFig"><%= money(0) %></b></p>
+      <p class="left-place" data-cash-in-target="leftBox" aria-live="polite"><span class="spend-lbl">Left to place</span><b class="num" data-cash-in-target="leftFig"><%= money(0, currency: @currency) %></b></p>
     </div>
     <div class="quick-fill" role="group" aria-label="Fill the split for me">
       <button type="button" class="chip" data-action="cash-in#fill">Fill to budget</button>
-      <button type="button" class="chip" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>">Payday plan</button>
+      <button type="button" class="chip" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>" <%= "hidden" unless @currency == Current.household.currency_code %>>Payday plan</button>
       <button type="button" class="chip" data-action="cash-in#rest">Rest to piggy</button>
     </div>
     <p class="note" data-cash-in-target="payday" aria-live="polite"></p>
@@ -35,19 +57,21 @@
         <%# One line for the label; the x sits on the caption line, so the input keeps the envelope inputs' column. %>
         <div class="nm">
           <label class="ln" for="repay_<%= loan.id %>">Repay piggy · <%= loan.label %></label>
-          <span class="need">owes <%= money(row.due_cents) %> · <%= loan.behind? ? "behind" : "due now" %>
+          <span class="need">owes <%= money(row.due_cents, currency: @currency) %> · <%= loan.behind? ? "behind" : "due now" %>
             <button type="button" class="del" data-action="cash-in#skipRepay" aria-label="Not this time: <%= loan.label %>"><%= icon "x" %></button></span>
         </div>
         <%= money_input "cash_in[repayments][#{loan.id}]", @values.dig(:repayments, loan.id.to_s), id: "repay_#{loan.id}", size: :sm,
+              currency: Current.household.symbol_for(@currency),
               data: { cash_in_target: "split", need: row.due_cents, repay: true } %>
       </div>
     <% end %>
-    <% @snapshot.envelopes.each do |envelope| %>
+    <% @envelopes.each do |envelope| %>
       <% need = @snapshot.need_cents(envelope) %>
       <div class="split">
         <label class="nm" for="split_<%= envelope.id %>" data-env-color="<%= envelope.color %>"><span class="dot" aria-hidden="true"></span><%= envelope.name %>
-          <% if need.positive? %><span class="need">needs <%= money(need) %> to cover the month</span><% end %></label>
+          <% if need.positive? %><span class="need">needs <%= envelope.format_money(need) %> to cover the month</span><% end %></label>
         <%= money_input "cash_in[splits][#{envelope.id}]", @values.dig(:splits, envelope.id.to_s), id: "split_#{envelope.id}", size: :sm,
+              currency: Current.household.symbol_for(@currency),
               data: { cash_in_target: "split", need: need, piggy: envelope.piggy?, envelope: envelope.id } %>
       </div>
     <% end %>

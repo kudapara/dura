@@ -6,16 +6,16 @@
   <a class="pigslot" id="piggy_card" href="/piggy" data-turbo-frame="sheet" data-env="<%= piggy.id %>" data-env-color="<%= piggy.color %>">
     <span class="pig-ico" aria-hidden="true"><%= icon "piggy-bank" %></span>
     <span class="pigtext">
-      <span class="pig-top"><h3><%= piggy.name %></h3><span class="pig-bal num"><%= household.format_money(piggy.balance_cents) %></span></span>
+      <span class="pig-top"><h3><%= piggy.name %></h3><span class="pig-bal num"><%= piggy.format_money %></span></span>
       <span class="pig-sub">
         <% if goal %>
-          <% if lent.positive? %><%= household.format_money(piggy.balance_cents) %> in cash of<% else %><%= goal.percent %>% of<% end %> <%= household.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% if goal.due_on && !goal.reached? %> · <%= household.format_money(goal.monthly_cents) %> a month by <%= goal.due_on.strftime("%-d %b") %><% end %>
+          <% if lent.positive? %><%= piggy.format_money %> in cash of<% else %><%= goal.percent %>% of<% end %> <%= piggy.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% if goal.due_on && !goal.reached? %> · <%= piggy.format_money(goal.monthly_cents) %> a month by <%= goal.due_on.strftime("%-d %b") %><% end %>
         <% else %>
           Savings<% if lent.positive? %> in cash<% end %>
         <% end %>
       </span>
       <%# R13 / N2: lent out is shown next to the cash, never added to it. %>
-      <% if lent.positive? %><span class="lent">Lent out <%= household.format_money(lent) %>, coming back</span><% end %>
+      <% if lent.positive? %><span class="lent">Lent out <%= piggy.format_money(lent) %>, coming back</span><% end %>
       <% if goal %>
         <span class="meter piggybar <%= goal.state %>" aria-hidden="true"><i style="width:<%= goal.percent %>%"></i></span>
         <% if goal.state && goal.due_on && !goal.reached? %>

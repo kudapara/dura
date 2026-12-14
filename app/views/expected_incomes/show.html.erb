@@ -5,7 +5,7 @@
     <span class="detail-ic" aria-hidden="true"><%= icon "money" %></span>
     <div class="bd">
       <h1 class="detail-title"><%= @income.name %></h1>
-      <p class="hint"><%= @income.funding_source.name %> · <%= money(@income.amount_cents) %> · <%= @income.repeating? ? "repeats #{@income.repeat} from" : "expected" %> <%= I18n.l(@income.expected_on, format: :short) %></p>
+      <p class="hint"><%= @income.funding_source.name %> · <%= @income.format_money %> · <%= @income.repeating? ? "repeats #{@income.repeat} from" : "expected" %> <%= I18n.l(@income.expected_on, format: :short) %></p>
     </div>
     <details class="more-menu">
       <summary class="iconbtn" aria-label="More for <%= @income.name %>"><%= icon "dots-three" %></summary>
@@ -23,7 +23,7 @@
     <% @occurrences.each do |occurrence| %>
       <li class="bill-row" id="<%= dom_id(occurrence) %>">
         <div class="bill-main">
-          <b><%= money(occurrence.amount_cents) %> · <%= I18n.l(occurrence.expected_on, format: :short) %></b>
+          <b><%= @income.format_money(occurrence.amount_cents) %> · <%= I18n.l(occurrence.expected_on, format: :short) %></b>
           <% if occurrence.received? %>
             <span class="small">Received by the cash-in on <%= I18n.l(occurrence.received_entry.occurred_at.to_date, format: :short) %>.</span>
             <%= button_to "Unlink", receive_expected_income_occurrence_path(@income, occurrence), method: :delete, class: "btn small" %>
@@ -31,7 +31,7 @@
             <span class="small"><%= occurrence.overdue? ? "Late" : "Expected" %> · not received yet</span>
             <%= form_with url: receive_expected_income_occurrence_path(@income, occurrence), method: :post, class: "row" do %>
               <%= select_tag :entry_id,
-                    options_for_select(@cash_ins.map { |e| [ "#{I18n.l(e.occurred_at.to_date, format: :short)} · #{e.cash_in.funding_source.name} · #{money(e.cash_in.cash_cents)}", e.id ] }),
+                    options_for_select(@cash_ins.map { |e| [ "#{I18n.l(e.occurred_at.to_date, format: :short)} · #{e.cash_in.funding_source.name} · #{Current.household.format_money(e.cash_in.electronic_cents, e.cash_in.electronic_currency_code)}", e.id ] }),
                     { include_blank: "Pick a cash-in…", class: "inp", id: "entry_id_#{occurrence.id}" } %>
               <button type="submit" class="btn">Mark received</button>
             <% end %>

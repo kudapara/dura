@@ -24,7 +24,7 @@ module GroceryLists
         amount_cents: Money.parse(finish_params[:amount].to_s), budget_envelope_id: finish_params[:envelope_id],
         cash_envelope_id: finish_params[:cash_envelope_id], note: finish_params[:note],
         receipt: finish_params[:receipt_signed_id])
-      @effects = [ [ "sfx", 0, "spend" ], [ "toast", 300, "Shop recorded: #{Current.household.format_money(entry.spend.amount_cents)}" ] ]
+      @effects = [ [ "sfx", 0, "spend" ], [ "toast", 300, "Shop recorded: #{entry.spend.cash_envelope.format_money(entry.spend.amount_cents)}" ] ]
       if turbo_frame_request?
         render :create, formats: :turbo_stream
       else

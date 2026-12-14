@@ -15,7 +15,7 @@ class MovesController < ApplicationController
     effects = if to_envelope.piggy?
       [ [ "coins", 0 ] ]
     else
-      [ [ "fly", 0, from, to, "move" ], [ "toast", 0, "Moved #{Current.household.format_money(entry.envelope_postings.find { it.amount_cents.positive? }.amount_cents)} to #{to_envelope.name}" ] ]
+      [ [ "fly", 0, from, to, "move" ], [ "toast", 0, "Moved #{Current.household.format_money(entry.envelope_postings.find { it.amount_cents.positive? }.amount_cents, to_envelope.currency_code)} to #{to_envelope.name}" ] ]
     end
     render_ledger_success(entry, effects: effects)
   end
@@ -27,7 +27,8 @@ class MovesController < ApplicationController
 
     def prepare_form
       @snapshot = Ledger::Snapshot.new(Current.household)
-      @targets = @snapshot.envelopes.reject { |e| e.id == @envelope.id }
+      # Cash moves within one currency (another one is an exchange).
+      @targets = @snapshot.envelopes.reject { |e| e.id == @envelope.id || e.currency_code != @envelope.currency_code }
       @to_id = params[:move] ? move_params[:to_id] : params[:to_id]
       @amount = move_params[:amount] if params[:move]
       @note = move_params[:note] if params[:move]

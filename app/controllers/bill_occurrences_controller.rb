@@ -64,7 +64,8 @@ class BillOccurrencesController < ApplicationController
         "#{name} is empty. This overspends it by #{money(amount - [ balance, 0 ].max)}."
     end
 
-    def money(cents) = Current.household.format_money(cents)
+    # In the bill's currency (multi-currency: a bill has one).
+    def money(cents) = Current.household.format_money(cents, @bill&.currency_code)
     def set_bill
       @bill = Current.household.bills.find(params[:bill_id])
     end

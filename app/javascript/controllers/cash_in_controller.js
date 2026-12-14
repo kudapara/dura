@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { parse, format, toInput } from "lib/money"
+import { parse, format as formatIn, toInput } from "lib/money"
 import { sfx } from "controllers/sound_controller"
 import { refuse } from "lib/interactions"
 
@@ -10,14 +10,19 @@ import { refuse } from "lib/interactions"
 // the form, so Fill to budget covers them first; x removes one for this time.
 export default class extends Controller {
   static targets = [ "electronic", "cash", "fx", "split", "left", "leftBox", "leftFig", "payday", "submit" ]
+  // symbol: the cash's currency (multi-currency); cross: the money arrived in
+  // another currency, so there is a rate instead of an exchange cost.
+  // code: the cash's currency code, to tell when the money arrived in another.
+  static values = { symbol: String, cross: Boolean, code: String }
 
   connect() { this.update() }
 
-  cash() { return parse(this.cashTarget.value || this.electronicTarget.value) }
+  cash() { return parse(this.cashTarget.value || (this.crossValue ? "" : this.electronicTarget.value)) }
 
   update() {
     const el = parse(this.electronicTarget.value), ca = this.cash(), loss = el - ca
-    this.fxTarget.textContent = el > 0 && ca > 0
+    const format = (cents) => formatIn(cents, this.symbolValue || undefined)
+    this.fxTarget.textContent = this.crossValue ? "" : el > 0 && ca > 0
       ? (loss > 0 ? `Exchange cost ${format(loss)} (${(loss / el * 100).toFixed(1)}%)` : loss < 0 ? `You got ${format(-loss)} extra in cash` : "Straight swap, no exchange cost")
       : ""
     const allocated = this.splitTargets.reduce((sum, i) => sum + parse(i.value), 0)
@@ -27,6 +32,16 @@ export default class extends Controller {
     this.leftFigTarget.textContent = format(ca > 0 ? left : 0)
     this.leftBoxTarget.dataset.tone = ca > 0 ? this.leftTarget.dataset.tone : "idle"
     this.ready = ca > 0 && left === 0
+  }
+
+  // "It arrived in" changed: the electronic field's prefix follows, and a
+  // cross-currency arrival has a rate instead of an exchange cost.
+  arrived(event) {
+    const option = event.currentTarget.selectedOptions[0]
+    this.crossValue = !!this.codeValue && event.currentTarget.value !== this.codeValue
+    const prefix = this.electronicTarget.closest(".money-field")?.querySelector(".cur")
+    if (prefix && option?.dataset.symbol) prefix.textContent = option.dataset.symbol
+    this.update()
   }
 
   check(event) {
@@ -79,7 +94,7 @@ export default class extends Controller {
       input.value = toInput(byEnvelope.get(String(id)) || 0)
     })
     this.paydayTarget.textContent = `Suggested for payday ${data.payday_on}: ` +
-      (data.lines.length ? data.lines.map(l => `${l.name} ${format(l.amount_cents)}`).join(", ") : "nothing to plan")
+      (data.lines.length ? data.lines.map(l => `${l.name} ${formatIn(l.amount_cents, this.symbolValue || undefined)}`).join(", ") : "nothing to plan")
     this.update(); sfx("tap")
   }
 

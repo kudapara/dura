@@ -29,6 +29,31 @@
     <p class="hint"><%= money(@snapshot.forgiven_cents) %> forgiven between envelopes.</p>
   <% end %>
 
+  <% if @snapshot.multi_currency? %>
+    <%# R20: the month per currency, then a labelled ≈ line; never a bare sum.
+        The figures above are the home currency's. %>
+    <h2 class="sec">By currency</h2>
+    <div class="card cur-card">
+      <% spent = @snapshot.spent_by_currency %>
+      <% came_in = @snapshot.cashed_in_by_currency %>
+      <table class="summary month-table">
+        <caption class="sr-only">Cash in, spent and exchange cost per currency in <%= l(month, format: :month) %></caption>
+        <thead><tr><th scope="col">Currency</th><th scope="col">Came in</th><th scope="col">Spent</th><th scope="col">Exchange cost</th></tr></thead>
+        <tbody>
+          <% @snapshot.currency_codes.each do |code| %>
+            <tr>
+              <th scope="row"><span class="nm"><%= Current.household.currency_for(code).name %></span></th>
+              <td><%= money(came_in[code].to_i, currency: code) %></td>
+              <td><%= money(spent[code].to_i, currency: code) %></td>
+              <td><%= money(@snapshot.exchange_cost_by_currency[code].to_i, currency: code) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if (approx = @snapshot.approx_home(spent)) %><p class="approx">Spent <%= approx.text %></p><% end %>
+    </div>
+  <% end %>
+
   <h2 class="sec">By envelope</h2>
   <% if @envelopes.empty? %>
     <div class="card sheet-empty"><p>No envelopes yet. <%= sheet_link "Make one", new_envelope_path %> and its month shows here.</p></div>
@@ -49,9 +74,9 @@
                   <span class="meter <%= @snapshot.budget_state(e) %>" aria-hidden="true"><i style="width:<%= pct %>%"></i></span>
                 <% end %>
               </th>
-              <td><%= e.budget? ? money(e.monthly_budget_cents) : "–" %></td>
-              <td class="<%= "over" if over %>"><%= money(spent) %></td>
-              <td class="<%= "over" if over %>"><%= e.budget? ? money(e.monthly_budget_cents - spent) : "–" %></td>
+              <td><%= e.budget? ? e.format_money(e.monthly_budget_cents) : "–" %></td>
+              <td class="<%= "over" if over %>"><%= e.format_money(spent) %></td>
+              <td class="<%= "over" if over %>"><%= e.budget? ? e.format_money(e.monthly_budget_cents - spent) : "–" %></td>
             </tr>
           <% end %>
         </tbody>

@@ -21,6 +21,11 @@
     <%= settings_switch id: "calendar-amounts", url: calendar_feed_path, param: :show_amounts,
           checked: m.calendar_show_amounts, label: "Include amounts",
           hint: "Your calendar app keeps its own copy on its servers, and the amounts go with it." %>
+    <% unless Current.household.pocket? %>
+      <%= settings_switch id: "calendar-scope", url: calendar_feed_path, param: :only_mine,
+            checked: m.calendar_scope == "mine", label: "Only the bills I pay",
+            hint: "Bills shared by everyone stay in. Off: every bill in #{Current.household.name}." %>
+    <% end %>
     <div class="set-actions">
       <%= button_to rotate_calendar_feed_path, class: "btn sm", form: { data: { turbo_confirm: "The old link stops working. Calendars using it stop updating. Continue?" } } do %><%= icon "arrow-clockwise" %>Make a new link<% end %>
       <%= button_to "Stop the feed", revoke_calendar_feed_path, class: "btn sm danger",

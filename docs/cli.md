@@ -38,6 +38,9 @@ dura spend groceries 230 --receipt front.jpg --receipt back.heic   # several rec
 dura cash-in 200 --electronic 210 --source payoneer \
   --split groceries=120 --split transport=50 --split piggy=30
 dura move groceries school 10 --note "Uniform fund"
+dura envelopes add "ZiG transport" --currency ZWG --budget 600   # an envelope of ZiG notes
+dura exchange groceries "zig transport" 1 30      # changed $1 for ZiG30 (the rate is 30)
+dura exchange groceries "zig transport" 10 --rate 32   # or HANDED and a rate the person gave
 dura allowance kuda 25 October --from fun        # pay Kuda; it lands in Kuda's private pocket
 dura settle airtime transport --note "October share"   # square up the whole IOU
 dura count gas 10 --reason lost                   # count the notes; book the difference
@@ -168,6 +171,20 @@ dura shopping finish 23.40 --from transport           # paid with Transport's ca
 dura shopping clear                                   # ticked items off, no spend (already recorded)
 dura shopping archive --list bulk
 ```
+Whose a bill is: shared by everyone (the default, equal shares), one member's,
+a few members' (equal shares) or custom shares that add up to the amount. A
+member is a user id or part of a first name; `me` is you. The odd cent of an
+equal split goes to whoever joined first. A payment counts for whoever paid
+it, and pays the bill for everyone.
+
+```sh
+dura bills add Phone 60 --due 2026-12-20 --envelope airtime --mine
+dura bills add Water 45 --due 2026-12-20 --envelope bills --for sam,alex
+dura bills add "School fees" 100 --due 2026-12-05 --envelope school --share alex=70 --share sam=30
+dura bills edit phone --everyone                      # back to everyone, equal shares
+dura bills --member me                                # your bills: your share, what you paid, what's still due
+dura bills --member sam                               # someone else's
+```
 
 Expected income: money you know is coming. Also a plan: nothing moves until
 the cash-in is recorded, and matching a cash-in to a pay date marks it
@@ -213,9 +230,11 @@ dura reminders                                        # on/off, how early, time 
 dura reminders on                                     # or off (email and push together)
 dura reminders days 5                                 # the first nudge, 1-14 days before
 dura reminders time 07:30                             # read in each household's own time zone
+dura reminders bills mine                             # this household: your bills and everyone's (default), or all
 dura reminders test                                   # one email and one push now
 dura calendar                                         # the private .ics URL
 dura calendar amounts on                              # put amounts in the events (off by default)
+dura calendar bills mine                              # only your bills (and everyone's); `all` is the default
 dura calendar rotate                                  # a new URL; the old one stops working
 dura calendar revoke                                  # stop the feed for good
 ```
@@ -237,6 +256,9 @@ bottom; the order is the same for everyone in the household),
 finish month at this pace and, with more than one member, who has put in
 what), `move groceries piggy 20 --for rudo` (records Rudo's contribution to a
 goal; without `--for` it counts as yours),
+`envelopes edit fun --owner sam` / `--owner me` / `--everyone` (who keeps it: a
+label and a filter, everyone can still spend from it), `envelopes --owner me`
+(or a member, or `everyone`),
 `sources`, `sources add NAME`, `members`, `ious`, `tokens`, `tokens revoke ID`,
 `whoami`, `logout [--revoke]`, and `dura api METHOD PATH [JSON]` for anything else.
 `dura help COMMAND` shows the options.
@@ -244,6 +266,9 @@ goal; without `--for` it counts as yours),
 ## Rules
 
 - **Amounts are in your currency**, not cents: `74.99`, `R74.99`, `$74.99`.
+  Each envelope holds one currency; an amount is in the currency of the
+  envelope it touches. Money changes currency only with `dura exchange`, and
+  `dura table` shows each currency on its own line, then a `≈` total.
 - **Envelopes and sources** take an id or a unique part of the name
   (`groc`, `airtime`, `piggy`). Partial names need at least 3 letters, and an
   ambiguous name is refused rather than guessed: money comes out of it.
@@ -265,6 +290,9 @@ goal; without `--for` it counts as yours),
   response rather than doing the arithmetic.
 - Use a key derived from the source for writes you might repeat, e.g.
   `--idempotency-key "grocery-2026-10-10-peanut-butter"`.
+- Currencies: never add amounts of different currencies and never make up a
+  rate. Record `dura exchange` with the two amounts (or the rate) the person
+  gives you.
 - Loans: approving, declining, forgiving and the interest rate are the
   person's decisions; never make them on your own, and never suggest a rate.
   Describe a loan with `money_lent`, `amount_paid_to_borrower` and

@@ -11,7 +11,7 @@ class CashCountsController < ApplicationController
     effects = if count.matched?
       [ [ "sfx", 0, "settle" ], [ "toast", 0, "#{@envelope.name}: counted and correct" ] ]
     else
-      diff = Current.household.format_money(count.difference_cents)
+      diff = @envelope.format_money(count.difference_cents)
       diff = "+#{diff}" if count.difference_cents.positive?
       [ [ "sfx", 0, "close" ], [ "toast", 0, "#{@envelope.name} adjusted by #{diff}" ] ]
     end

@@ -24,7 +24,7 @@
       <div class="kv"><dt>To</dt><dd><%= @envelopes[to&.account_id.to_i]&.name %></dd></div>
     <% elsif @entry.kind == "cash_in" %>
       <% @entry.envelope_postings.sort_by { -it.amount_cents }.each do |p| %>
-        <div class="kv"><dt><%= @envelopes[p.account_id.to_i]&.name %></dt><dd class="num">+<%= money(p.amount_cents) %></dd></div>
+        <div class="kv"><dt><%= @envelopes[p.account_id.to_i]&.name %></dt><dd class="num">+<%= money(p.amount_cents, currency: p.currency_code) %></dd></div>
       <% end %>
     <% end %>
     <div class="kv"><dt>Recorded by</dt><dd><%= @entry.created_by.display_name %></dd></div>

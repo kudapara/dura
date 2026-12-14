@@ -107,4 +107,25 @@ class CoachUiTest < ActiveSupport::TestCase
   test "show is only offered in a chat with a person" do
     assert_nil Coach::Tools.for(@household).find { it.name == "show" }
   end
+
+  test "shopping_list: built from the shopping_lists result, one list at a time, and checked again at render" do
+    list = @household.grocery_lists.create!(name: "Groceries", envelope: @groceries, created_by: @user)
+    Groceries::AddItem.call(list: list, user: @user, name: "Milk", quantity: "2 litres", estimate: "1.10")
+    ticked = Groceries::AddItem.call(list: list, user: @user, name: "Bread")
+    Groceries::Tick.call(item: ticked, user: @user)
+    ref = @tools["shopping_lists"].call[:ref]
+    assert_equal({ shown: "shopping_list" }, show(component: "shopping_list", source: ref))
+    block = @turn.blocks.last
+    assert_equal [ "Groceries", 110 ], block.values_at("title", "total_cents")
+    assert_equal [ { "label" => "Milk, 2 litres", "cents" => 110 }, { "label" => "Bread", "state" => "ticked" } ], block["rows"]
+    assert Coach::Ui.component_for(block)
+    assert_nil Coach::Ui.component_for(block.merge("rows" => [ { "label" => "Milk", "state" => "stolen" } ]))
+
+    @household.grocery_lists.create!(name: "Bulk", created_by: @user)
+    ref = @tools["shopping_lists"].call[:ref]
+    assert_match "Name the list", show(component: "shopping_list", source: ref)[:error]
+    assert_equal({ shown: "shopping_list" }, show(component: "shopping_list", source: ref, list: "groceries"))
+    other = @tools["affordability"].call(amount: 1, envelope: "Groceries")[:ref]
+    assert_match "needs shopping_lists", show(component: "shopping_list", source: other)[:error]
+  end
 end

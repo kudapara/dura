@@ -18,12 +18,14 @@ module Ledger
         to = envelope!(@to_id)
         raise Ledger::Error, "Pick two different envelopes." if from.id == to.id
         positive_amount!(@amount_cents)
+        # R15 (the piggy too) and R14 (a settle): same currency only.
+        same_currency!(from, to)
         validate!(from, to)
 
         entry = new_entry(kind, note: @note, occurred_at: @occurred_at)
         entry.attributed_to_id = attributed_member_id
-        add_posting(entry, "Envelope", from.id, -@amount_cents)
-        add_posting(entry, "Envelope", to.id, @amount_cents)
+        add_posting(entry, "Envelope", from.id, -@amount_cents, currency: from.currency_code)
+        add_posting(entry, "Envelope", to.id, @amount_cents, currency: to.currency_code)
         save_and_apply!(entry)
       end
 

@@ -1,12 +1,15 @@
 module ApplicationHelper
-  def money(cents, household = Current.household)
-    household ? household.format_money(cents) : Money.format(cents)
+  # currency: the amount's currency code when it isn't the household's (an
+  # envelope, bill or posting in another currency, multi-currency D8).
+  def money(cents, household = Current.household, currency: nil)
+    return household.format_money(cents, currency) if household
+    currency ? Money::Currency.fetch(currency).format(cents) : Money.format(cents)
   end
 
   # A hero amount: the cents are set smaller and quieter (BRAND.md, Type).
   # "$1,284.50" -> <span class="whole">$1,284</span><span class="cents">.50</span>
-  def hero_money(cents, household = Current.household)
-    text = money(cents, household)
+  def hero_money(cents, household = Current.household, currency: nil)
+    text = money(cents, household, currency: currency)
     if (m = text.match(/\A(.*\d)([.,]\d{2})(\D*)\z/))
       tag.span(m[1], class: "whole") + tag.span(m[2] + m[3], class: "cents")
     else
@@ -44,12 +47,16 @@ module ApplicationHelper
     block ? link_to(name, options, &block) : link_to(name, url, **options)
   end
 
-  def envelope_options(envelopes, selected: nil, snapshot: nil, household: Current.household)
+  # currency: offer only envelopes in that currency; the others are rendered
+  # hidden and disabled, so a script can offer them when the currency changes
+  # (the spend sheet's chips).
+  def envelope_options(envelopes, selected: nil, snapshot: nil, household: Current.household, currency: nil)
     safe_join(envelopes.map do |e|
       label = e.label
-      label += " (#{household.format_money(e.balance_cents)})" if snapshot
-      tag.option(label, value: e.id, selected: e.id.to_s == selected.to_s,
-        data: { name: e.name, balance: e.balance_cents })
+      label += " (#{household.format_money(e.balance_cents, e.currency_code)})" if snapshot
+      other = currency.present? && e.currency_code != currency
+      tag.option(label, value: e.id, selected: !other && e.id.to_s == selected.to_s, hidden: other, disabled: other,
+        data: { name: e.name, balance: e.balance_cents, currency: e.currency_code, symbol: household.symbol_for(e.currency_code) })
     end)
   end
 
@@ -84,6 +91,21 @@ module ApplicationHelper
       tag.span(currency || household&.currency_symbol || "$", class: "cur", aria: { hidden: true }) + input
     end
     field + (error.present? ? tag.p(error, id: "#{id}_error", class: "field-err", role: "alert") : "".html_safe)
+  end
+
+  # Per-currency amounts side by side, never added (D8): "$120.00 · ZiG3,400.00".
+  # Zero lines are left out unless everything is zero.
+  def currency_amounts(amounts, household = Current.household, joiner: " · ")
+    shown = amounts.reject { |_, cents| cents.to_i.zero? }
+    shown = amounts.first(1).to_h if shown.empty?
+    shown.map { |code, cents| household.format_money(cents, code) }.join(joiner)
+  end
+
+  # { code => cash } for some envelopes, home first; just home when empty.
+  def cash_by_currency(envelopes, household = Current.household)
+    sums = envelopes.group_by(&:currency_code).transform_values { |es| es.sum(&:balance_cents) }
+    sums = { household.currency_code => 0 }.merge(sums) if sums.empty? || sums.key?(household.currency_code)
+    sums.sort_by { |code, _| code == household.currency_code ? "" : code }.to_h
   end
 
   def flash_messages

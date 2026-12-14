@@ -59,7 +59,7 @@
       <%= link_to edit_envelope_path(e), class: "set-row", data: { env_color: e.color } do %>
         <span class="set-ic env" aria-hidden="true"><span class="dot"></span></span>
         <span class="t"><%= e.label %></span>
-        <span class="v"><%= e.budget? ? "#{money(e.monthly_budget_cents)} a month" : "No budget" %></span>
+        <span class="v"><%= e.budget? ? "#{money(e.monthly_budget_cents, currency: e.currency_code)} a month" : "No budget" %></span>
         <%= icon "caret-right", css: "chev" %>
       <% end %>
     </li>

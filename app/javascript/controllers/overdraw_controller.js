@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { parse, format, toInput } from "lib/money"
+import { parse, format as formatIn, toInput } from "lib/money"
 
 // Pay a bill: warns, as you type, when the amount is more than the envelope
 // holds (audit BILL-1). The button then reads "Pay anyway" and the form says
@@ -7,7 +7,10 @@ import { parse, format, toInput } from "lib/money"
 // without it. Nothing is blocked: overspending is the household's call.
 export default class extends Controller {
   static targets = [ "amount", "warning", "message", "submit", "confirm", "partial" ]
-  static values = { balance: Number, envelope: String }
+  static values = { balance: Number, envelope: String, symbol: String }
+
+  // The envelope's currency symbol (multi-currency); the household's when unset.
+  fmt(cents) { return formatIn(cents, this.symbolValue || undefined) }
 
   connect() { this.check() }
 
@@ -21,8 +24,8 @@ export default class extends Controller {
     if (over) {
       const short = cents - Math.max(this.balanceValue, 0)
       this.messageTarget.textContent = this.balanceValue > 0
-        ? `${this.envelopeValue} only holds ${format(this.balanceValue)}. This is ${format(short)} more.`
-        : `${this.envelopeValue} is empty. This overspends it by ${format(short)}.`
+        ? `${this.envelopeValue} only holds ${this.fmt(this.balanceValue)}. This is ${this.fmt(short)} more.`
+        : `${this.envelopeValue} is empty. This overspends it by ${this.fmt(short)}.`
     }
   }
 

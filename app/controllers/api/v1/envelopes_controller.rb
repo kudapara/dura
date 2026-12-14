@@ -10,8 +10,16 @@ module Api
       end
       rescue_from Envelopes::Arrange::Invalid, with: ->(e) { render_error(:unprocessable_entity, "invalid_envelope_ids", e.message) }
 
+      # ?owner=me|<user id> keeps the envelopes that member keeps;
+      # ?owner=everyone the ones nobody keeps. A filter, not a permission.
       def index
         scope = params[:include_archived].to_s == "true" ? household.envelopes.ordered : household.envelopes.active.ordered
+        scope = scope.includes(:owner)
+        if params[:owner].to_s == "everyone"
+          scope = scope.where(owner_id: nil)
+        elsif params[:owner].present? && params[:owner].to_s != "all"
+          scope = scope.owned_by(member_id_param(params[:owner]))
+        end
         render_data(scope.map { |e| serializer.envelope(e) })
       end
 
@@ -54,7 +62,7 @@ module Api
         end
 
         def envelope_attributes
-          attrs = params.permit(:name, :emoji, :color).to_h.symbolize_keys
+          attrs = params.permit(:name, :emoji, :color, :currency_code).to_h.symbolize_keys
           budget = cents_param(:monthly_budget)
           attrs[:monthly_budget_cents] = budget unless budget.nil?
           # group_id: one of this household's groups (another's is a 404), or
@@ -62,6 +70,9 @@ module Api
           if params.key?(:group_id)
             attrs[:envelope_group_id] = params[:group_id].presence && household.envelope_groups.find(params[:group_id]).id
           end
+          # owner_id: a member's user id or "me" (who keeps it), or null / ""
+          # for everyone's. Another household's person is a 404.
+          attrs[:owner_id] = member_id_param(params[:owner_id]) if params.key?(:owner_id)
           attrs
         end
 

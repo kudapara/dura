@@ -10,7 +10,7 @@ class SettlementsController < ApplicationController
     debtor, creditor = entry.envelope_postings.sort_by(&:amount_cents).map(&:envelope_id)
     amount = entry.envelope_postings.map(&:amount_cents).max
     effects = [ [ "fly", 0, debtor, creditor, "settle" ],
-      [ "toast", 0, "#{Current.household.envelopes.find(creditor).name} got its #{Current.household.format_money(amount)} back" ] ]
+      [ "toast", 0, "#{(creditor_env = Current.household.envelopes.find(creditor)).name} got its #{creditor_env.format_money(amount)} back" ] ]
     render_ledger_success(entry, effects: effects)
   end
 

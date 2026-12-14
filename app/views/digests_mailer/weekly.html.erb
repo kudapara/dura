@@ -15,7 +15,8 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;">
   <tr>
     <td width="50%" valign="top" style="padding:0 8px 0 0;">
-      <%= email_figure "Cash in envelopes", h.format_money(s.cash_in_envelopes_cents) %>
+      <%= email_figure "Cash in envelopes", h.format_money(s.cash_in_envelopes_cents),
+            note: (s.multi_currency? ? "Also #{s.cash_by_currency.except(s.home).map { |code, cents| s.format(cents, code) }.join(", ")}" : nil) %>
     </td>
     <% if s.piggy %>
       <td width="50%" valign="top" style="padding:0 0 0 8px;">
@@ -31,8 +32,8 @@
     rows = @envelopes.first(DigestsMailer::ENVELOPE_ROWS).map do |e|
       badge = { "over" => [ "Over budget", :neg ], "warn" => [ "Nearly spent", :warn ] }[s.budget_state(e)]
       label = badge ? safe_join([ e.label, " ", email_badge(*badge) ]) : e.label
-      detail = e.budget? ? "#{h.format_money(s.spent_cents(e))} of #{h.format_money(e.monthly_budget_cents)} spent" : "#{h.format_money(s.spent_cents(e))} spent, no budget"
-      [ label, detail, h.format_money(e.balance_cents) ]
+      detail = e.budget? ? "#{e.format_money(s.spent_cents(e))} of #{e.format_money(e.monthly_budget_cents)} spent" : "#{e.format_money(s.spent_cents(e))} spent, no budget"
+      [ label, detail, e.format_money(e.balance_cents) ]
     end
   %>
   <% if @envelopes.size > DigestsMailer::ENVELOPE_ROWS %>
@@ -44,7 +45,7 @@
 <% if @needs.any? %>
   <%= email_subheading "Needs topping up" %>
   <% @needs.first(DigestsMailer::ENVELOPE_ROWS).each do |e, cents| %>
-    <%= email_small "#{e.label}: needs #{h.format_money(cents)} to cover the month" %>
+    <%= email_small "#{e.label}: needs #{e.format_money(cents)} to cover the month" %>
   <% end %>
   <% if @needs.size > DigestsMailer::ENVELOPE_ROWS %><%= email_small "and #{@needs.size - DigestsMailer::ENVELOPE_ROWS} more" %><% end %>
 <% end %>
@@ -54,7 +55,7 @@
 <% if s.ious.any? %>
   <%= email_subheading "Still owed between envelopes" %>
   <% s.ious.each do |iou| %>
-    <%= email_small "#{s.envelope(iou.debtor_id).name} owes #{s.envelope(iou.creditor_id).name} #{h.format_money(iou.amount_cents)}" %>
+    <%= email_small "#{s.envelope(iou.debtor_id).name} owes #{s.envelope(iou.creditor_id).name} #{s.envelope(iou.debtor_id).format_money(iou.amount_cents)}" %>
   <% end %>
 <% end %>
 

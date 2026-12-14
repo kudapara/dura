@@ -34,12 +34,19 @@
       <% end %>
     </span>
   </div>
-  <section class="tbl" aria-labelledby="envelopes-title" data-table-style="<%= style %>"
+  <%# The member filter (MemberFilter): All / Mine / each member, with that person's envelope totals.
+      Server-side: the cards are the same HTML for everyone, the filter only picks which are drawn. %>
+  <% members = @snapshot.members %>
+  <%= render "tables/member_filter", snapshot: @snapshot, member_id: @member_id %>
+  <section class="tbl" aria-labelledby="envelopes-title" data-table-style="<%= style %>"<% if @member_id %> data-member="<%= @member_id %>"<% end %>
     <%= tag.attributes(data: { controller: "tgroups", tgroups_household_value: Current.household.id, action: "turbo:before-morph-attribute->tgroups#keep" }) if style == "groups" %>>
     <% if style == "groups" %>
-      <%= render "tables/groups", household: Current.household, snapshot: @snapshot %>
+      <%= render "tables/groups", household: Current.household, snapshot: @snapshot, member_id: @member_id %>
     <% else %>
-      <% @snapshot.spendable.each do |envelope| %>
+      <% if @member_id && @snapshot.spendable_for(@member_id).empty? %>
+        <p class="tgroups-empty tbl-none"><span>No envelopes are <%= @member_id == Current.user.id ? "yours" : "#{members.find { it.id == @member_id }.display_name}'s" %> yet. Pick a keeper when you edit an envelope.</span></p>
+      <% end %>
+      <% @snapshot.spendable_for(@member_id).each do |envelope| %>
         <%= render "tables/envelope_card", envelope: envelope, household: Current.household, snapshot: @snapshot %>
       <% end %>
     <% end %>

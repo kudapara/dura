@@ -41,16 +41,18 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     hrefs = css_select("section.shelf-releases a.shelf-item").map { |a| a["href"] }
     assert_equal Guide.releases.map { |g| guide_path(g) }, hrefs
     assert_equal Guide.releases.map(&:published).sort.reverse, Guide.releases.map(&:published)
-    assert_equal guide_path("coach-drafts-changes-you-confirm"), hrefs.first
-    assert_equal guide_path("shared-shopping-list"), hrefs.second
-    assert_equal guide_path("paying-off-debt"), hrefs.third
-    assert_equal guide_path("upload-receipts-from-your-phone-or-computer"), hrefs.fourth
-    assert_equal guide_path("monthly-and-yearly-recap"), hrefs.fifth
-    assert_equal guide_path("savings-goals-with-a-date"), hrefs[5]
-    assert_equal guide_path("forgiving-a-debt-between-envelopes"), hrefs[6]
-    assert_equal guide_path("mukando-your-savings-group-on-the-record"), hrefs[7]
-    assert_equal guide_path("household-loans-from-the-piggy"), hrefs[8], "same date as release 10, but newer"
-    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs[9], "same date as release 8, but newer"
+    assert_equal guide_path("zig-rand-and-us-dollars-in-one-household"), hrefs.first
+    assert_equal guide_path("whose-bill-whose-envelope"), hrefs.second
+    assert_equal guide_path("coach-drafts-changes-you-confirm"), hrefs.third
+    assert_equal guide_path("shared-shopping-list"), hrefs.fourth
+    assert_equal guide_path("paying-off-debt"), hrefs.fifth
+    assert_equal guide_path("upload-receipts-from-your-phone-or-computer"), hrefs[5]
+    assert_equal guide_path("monthly-and-yearly-recap"), hrefs[6]
+    assert_equal guide_path("savings-goals-with-a-date"), hrefs[7]
+    assert_equal guide_path("forgiving-a-debt-between-envelopes"), hrefs[8]
+    assert_equal guide_path("mukando-your-savings-group-on-the-record"), hrefs[9]
+    assert_equal guide_path("household-loans-from-the-piggy"), hrefs[10], "same date as release 10, but newer"
+    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs[11], "same date as release 8, but newer"
     assert_select "section.shelf-releases .shelf-meta time[datetime=?]", "2026-10-28", text: "28 October 2026"
     assert_equal [ "Money basics", "Using Dura", "Make it fun", "What's new" ], css_select("section.shelf h2").map(&:text)
     ordinary = css_select("section.shelf:not(.shelf-releases) a.shelf-item").map { |a| a["href"] }

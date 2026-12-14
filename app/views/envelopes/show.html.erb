@@ -1,21 +1,24 @@
 <%# The envelope: what is in it, how the month is going, the last months,
-    the four actions, then its history by day. %>
+    the actions, then its history by day. Every figure is in the envelope's
+    own currency. %>
 <% spent = @snapshot.spent_cents(@envelope) %>
 <% state = @snapshot.budget_state(@envelope) %>
+<% m = ->(c) { @envelope.format_money(c) } %>
 <%= sheet title: @envelope.name do %>
   <div class="env-sheet" data-env-color="<%= @envelope.color %>">
     <div class="env-sheet-head">
-      <p class="big<%= " neg" if @envelope.balance_cents.negative? %>"><%= hero_money(@envelope.balance_cents) %></p>
+      <p class="big<%= " neg" if @envelope.balance_cents.negative? %>"><%= hero_money(@envelope.balance_cents, currency: @envelope.currency_code) %></p>
       <p class="sm">
         <% if @envelope.piggy? %>
           Savings
         <% elsif @envelope.budget? %>
           <% left = @envelope.monthly_budget_cents - spent %>
-          <%= money(spent) %> of <%= money(@envelope.monthly_budget_cents) %> spent this month ·
-          <% if left.negative? %><span class="over"><%= icon "warning" %><%= money(-left) %> over</span><% else %><%= money(left) %> left to spend<% end %>
+          <%= m.(spent) %> of <%= m.(@envelope.monthly_budget_cents) %> spent this month ·
+          <% if left.negative? %><span class="over"><%= icon "warning" %><%= m.(-left) %> over</span><% else %><%= m.(left) %> left to spend<% end %>
         <% else %>
-          <%= money(spent) %> spent this month · no monthly budget
+          <%= m.(spent) %> spent this month · no monthly budget
         <% end %>
+        <% unless @envelope.home_currency? %> · <%= @envelope.currency.name %><% end %>
       </p>
       <% if @envelope.budget? %>
         <span class="meter<%= " #{state}" if state %>" role="img" aria-label="<%= (spent * 100 / @envelope.monthly_budget_cents).clamp(0, 999) %>% of the budget spent"><i style="width:<%= (spent.to_f / @envelope.monthly_budget_cents * 100).clamp(0, 100).round(1) %>%"></i></span>
@@ -31,6 +34,9 @@
       <% end %>
       <%= link_to new_envelope_move_path(@envelope), class: "env-act" do %><%= icon "arrows-left-right" %><span>Move</span><% end %>
       <%= link_to new_envelope_cash_count_path(@envelope), class: "env-act" do %><%= icon "calculator" %><span>Count</span><% end %>
+      <% if Current.household.multi_currency? %>
+        <%= link_to new_envelope_exchange_path(@envelope), class: "env-act" do %><%= icon "arrows-clockwise" %><span>Change money</span><% end %>
+      <% end %>
       <%= link_to (@envelope.piggy? ? edit_piggy_path : edit_envelope_path(@envelope)), class: "env-act" do %><%= icon "pencil-simple" %><span>Edit</span><% end %>
     </div>
     <% allowance = Current.household.allowances? && !@envelope.piggy? %>

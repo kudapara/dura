@@ -4,9 +4,18 @@
 class BillRemindersController < ApplicationController
   include SettingsResponder
 
+  # scope (mine | all, or the switch's only_mine) is the exception: which
+  # bills, per household (Membership#bill_reminder_scope). Responsible
+  # members by default.
   def update
     user = Current.user
-    if user.update(reminder_params)
+    if scope_param
+      if current_membership.update(bill_reminder_scope: scope_param)
+        respond_setting "notifications", status_id, scope_notice
+      else
+        respond_setting "notifications", status_id, current_membership.errors.full_messages.to_sentence, ok: false
+      end
+    elsif user.update(reminder_params)
       respond_setting "notifications", status_id, reminder_notice
     else
       message = user.errors.full_messages.to_sentence
@@ -26,6 +35,7 @@ class BillRemindersController < ApplicationController
   private
     # Which control on the Notifications page sent this (one form each).
     def status_id
+      return "bill-reminders-scope" if scope_param
       return "bill-reminders-enabled" if params.key?(:enabled)
       return "bill-reminders-amounts" if params.key?(:show_amounts)
       "bill-reminders-when"
@@ -43,6 +53,15 @@ class BillRemindersController < ApplicationController
       attrs[:bill_reminder_days_before] = params[:days_before] if params[:days_before].present?
       attrs[:bill_reminder_at] = params[:at] if params[:at].present?
       attrs
+    end
+
+    def scope_param
+      return ActiveModel::Type::Boolean.new.cast(params[:only_mine]) ? "mine" : "all" if params.key?(:only_mine)
+      params[:scope].presence
+    end
+
+    def scope_notice
+      current_membership.bill_reminder_scope == "mine" ? "Reminders for the bills you pay, and everyone's." : "Reminders for every bill in #{Current.household.name}."
     end
 
     def reminder_notice

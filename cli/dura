@@ -161,18 +161,18 @@ module Dura
       "households" => "List households",
       "use" => "use <household>  Set the default household (id or name)",
       "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
-      "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group | --goal N --goal-name S --goal-due D | --no-goal] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
+      "envelopes" => "envelopes [--all] [--owner me|MEMBER|everyone] | envelopes add NAME [--budget N --emoji E --group G --owner me|MEMBER --currency USD|ZWG|ZAR|...] | envelopes edit REF [... --group G | --no-group | --owner me|MEMBER | --everyone | --goal N --goal-name S --goal-due D | --no-goal] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
       "envelope" => "envelope REF  One envelope with its recent activity, and who put in what toward its goal",
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
-      "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
+      "bills" => "bills [--member me|MEMBER] | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] [--mine | --for MEMBER,MEMBER | --share MEMBER=AMOUNT ... | --everyone] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N --mine --for M,M --share M=A --everyone] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
       "bill" => "bill REF  One bill with its due dates",
       "shopping" => "shopping [--list L] | shopping lists | shopping new NAME [--envelope E] | shopping add NAME [--qty Q --aisle A --estimate N] | shopping edit ITEM [--name N --qty Q --aisle A --estimate N] | shopping claim|unclaim|tick|untick|remove ITEM | shopping finish [AMOUNT] [--from ENVELOPE] [--envelope E] [--note N] | shopping clear | shopping archive  Shared shopping lists; finish records one spend for what's ticked",
       "income" => "income | income add NAME AMOUNT --on D [--source S] [--repeat R] [--note N] | income edit REF [...] | income archive REF | income received OCCURRENCE [--entry ENTRY] | income plan [--month YYYY-MM] | income payday AMOUNT  Money you expect to come in; plan is what's left after bills, payday suggests a split",
       "debts" => "debts | debts plan [--strategy highest-interest|smallest-balance] [--extra N] [--save] | debts add NAME BALANCE [--rate PERCENT --minimum N --kind K --lender L --due-day D --note N] | debts pay REF AMOUNT [--from ENVELOPE] [--note N] | debts correct REF BALANCE [--note N] | debts edit REF [--name --rate --minimum --kind --lender --due-day --note] | debts paid-off REF | debts archive REF | debts reopen REF  Debts owed outside Dura and the payoff plan; a record, nothing moves unless --from records a spend",
       "debt" => "debt REF  One debt owed outside Dura, with its history",
 
-      "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders test  Bill nudges by email and push, before a bill is due",
-      "calendar" => "calendar | calendar amounts on|off | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
+      "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders bills mine|all | reminders test  Bill nudges by email and push, before a bill is due",
+      "calendar" => "calendar | calendar amounts on|off | calendar bills mine|all | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE ...] [--category C]",
       "cash-in" => "cash-in CASH --split ENVELOPE=AMOUNT ... [--repay LOAN=AMOUNT ...] [--electronic N] [--source S] [--note N] [--date D]",
       "allowance" => "allowance MEMBER AMOUNT --from ENVELOPE [--budget ENVELOPE] [--note N] [--date D]  Pay a member; it lands in their private pocket",
@@ -180,6 +180,7 @@ module Dura
       "loan" => "loan LOAN  One loan with its plan and history (LOAN: id or part of its purpose)",
       "mukando" => "mukando [--group G] groups | show | position | rotation | book [--status S --kind K] | entry ID | places [add LABEL --holder MEMBER --kind cash|account | archive PLACE] | loans | loan LOAN | waiting | confirm ID | dispute ID NOTE | record contribution MEMBER --month N --into PLACE [--round A --savings A] | record payout --month N --from PLACE [AMOUNT] | record loan MEMBER AMOUNT --from PLACE [--check] | record repayment LOAN [AMOUNT] --into PLACE | record handover AMOUNT --from PLACE --to PLACE | record share-out MEMBER AMOUNT --from PLACE | record write-off MEMBER [--note N] | reverse ID [--note N] | swap MEMBER | swap accept|decline|cancel ID | keeper MEMBER | keeper accept|decline | share-out [finalise]  Savings groups: the keeper records, each member confirms; confirm, dispute, swap answers, keeper answers and finalise are people's own decisions",
       "move" => "move FROM TO AMOUNT [--note N] [--for MEMBER]  (--for: whose money it is, for savings goals; defaults to you)",
+      "exchange" => "exchange FROM TO HANDED (GOT | --rate R) [--fee N] [--note N] [--date D]  Change notes of one currency for another; the rate comes from the two amounts (or a rate the person gave)",
       "settle" => "settle DEBTOR CREDITOR [AMOUNT] [--note N]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
       "entries" => "entries [--envelope E --kind K --month YYYY-MM --member ID --since D --until D --page N --limit N --undone]",
@@ -368,6 +369,28 @@ module Dura
         match(client.get(hh("/members"))["data"], ref, "member", name_key: "first_name")["id"]
       end
 
+      # me / all / everyone pass through as they are; anything else is a
+      # member's id or a unique part of their first name.
+      def member_ref(ref)
+        %w[me mine all everyone].include?(ref.to_s) ? ref.to_s : member_id(ref)
+      end
+
+      # Who pays a bill, from --mine / --for / --share / --everyone.
+      def bill_split_options(o, body)
+        o.on("--mine", "it's yours alone") { body[:split] = "equal"; body[:member_ids] = [ "me" ] }
+        o.on("--for MEMBERS", "theirs, equal shares: a member, or several with commas") do |v|
+          body[:split] = "equal"
+          body[:member_ids] = v.split(",").map { |m| member_ref(m.strip) }
+        end
+        o.on("--share MEMBER=AMOUNT", "custom shares (repeat it); they must add up to the amount") do |v|
+          who, amount = v.split("=", 2)
+          raise UsageError, "--share takes MEMBER=AMOUNT, e.g. --share sam=40" if amount.to_s.empty?
+          body[:split] = "custom"
+          (body[:shares] ||= []) << { user_id: member_ref(who.strip), amount: amount }
+        end
+        o.on("--everyone", "shared by everyone, equal shares (the default)") { body[:split] = "everyone" }
+      end
+
       def source_id(ref)
         match(client.get(hh("/funding_sources"))["data"], ref, "funding source")["id"]
       end
@@ -404,6 +427,7 @@ module Dura
           line += " by #{e["goal_due_on"]}" if e["goal_due_on"]
           line += " · #{e["goal_state"]}" if e["goal_state"]
         end
+        line += "  · #{e["owner_name"]}'s" if e["owner_name"]
         line += "  (archived)" if e["archived"]
         say "  #{line}  ##{e["id"]}"
       end
@@ -529,8 +553,20 @@ module Dura
         emit(client.get(hh)) do |d|
           t = d["totals"]
           say "#{d["name"]} — month from #{d.dig("month", "starts_at")[0, 10]}"
-          say "Cash in envelopes #{t["cash_in_envelopes"]} · piggy #{t["piggy"]} · spent #{t["spent_this_month"]} this month"
-          say "Exchange cost this month #{t["exchange_cost_this_month"]}" if t["exchange_cost_this_month_cents"].to_i.positive?
+          by_currency = Array(d["totals_by_currency"])
+          if by_currency.size > 1
+            # One line per currency, never a sum across them, then the ≈ line.
+            by_currency.each do |c|
+              line = "#{c["currency_code"]}: cash in envelopes #{c["cash_in_envelopes"]} · spent #{c["spent_this_month"]} this month"
+              line += " · exchange cost #{c["exchange_cost_this_month"]}" if c["exchange_cost_this_month_cents"].to_i.positive?
+              say line
+            end
+            say d.dig("approximate_home_total", "text") if d["approximate_home_total"]
+            say "Piggy #{t["piggy"]}"
+          else
+            say "Cash in envelopes #{t["cash_in_envelopes"]} · piggy #{t["piggy"]} · spent #{t["spent_this_month"]} this month"
+            say "Exchange cost this month #{t["exchange_cost_this_month"]}" if t["exchange_cost_this_month_cents"].to_i.positive?
+          end
           say "Lent out from the piggy #{t["lent_out"]}, coming back: `dura loans`" if t["lent_out_cents"].to_i.positive?
           Array(d["loan_repayments_due"]).each { |r| say "Due now: repay piggy #{r["due"]} for #{r["label"]} (cash-in --repay #{r["loan_id"]}=AMOUNT)" }
           say
@@ -551,7 +587,9 @@ module Dura
         when "order", "arrange" then @argv.shift; envelope_order
         else
           all = @argv.delete("--all")
-          emit(client.get(hh("/envelopes"), include_archived: all ? "true" : nil)) { |list| print_envelopes(list) }
+          owner = nil
+          options { |o| o.on("--owner MEMBER", "me, a member, or everyone (nobody keeps it)") { |v| owner = member_ref(v) } }
+          emit(client.get(hh("/envelopes"), include_archived: all ? "true" : nil, owner: owner)) { |list| print_envelopes(list) }
         end
       end
 
@@ -563,8 +601,11 @@ module Dura
           o.on("--budget AMOUNT") { |v| body[:monthly_budget] = v }
           o.on("--emoji EMOJI") { |v| body[:emoji] = v }
           o.on("--color HEX") { |v| body[:color] = v }
+          o.on("--currency CODE", "the one currency it holds (new envelopes)") { |v| body[:currency_code] = v.upcase }
           o.on("--group GROUP", "put it in this group") { |v| body[:group_id] = group_id(v) }
           o.on("--no-group", "take it out of its group") { body[:group_id] = nil }
+          o.on("--owner MEMBER", "who keeps it: me or a member (a label; everyone can still spend from it)") { |v| body[:owner_id] = member_ref(v) }
+          o.on("--everyone", "nobody in particular keeps it") { body[:owner_id] = nil }
           o.on("--goal AMOUNT", "savings goal target (any envelope)") { |v| body[:goal] = v }
           o.on("--goal-name NAME", "what you are saving for") { |v| body[:goal_name] = v }
           o.on("--goal-due DATE", "target date YYYY-MM-DD") { |v| body[:goal_due_on] = v }
@@ -672,9 +713,15 @@ module Dura
       end
 
       def bills_list
-        emit(client.get(hh("/bills"))) do |d|
+        member = nil
+        options { |o| o.on("--member MEMBER", "me or a member: their bills, share and what they paid") { |v| member = member_ref(v) } }
+        emit(client.get(hh("/bills"), member: member)) do |d|
           t = d["totals"]
-          say "This month (#{d["month"]["starts_on"]} to #{d["month"]["ends_on"]}): #{t["committed"]} committed, #{t["paid"]} paid, #{t["still_due"]} still due"
+          who = d["member_id"] && Array(d["members"]).find { |m| m["user_id"] == d["member_id"] }
+          say "This month (#{d["month"]["starts_on"]} to #{d["month"]["ends_on"]})#{who ? " for #{who["first_name"]}" : ""}: #{t["committed"]} #{who ? "share" : "committed"}, #{t["paid"]} paid, #{t["still_due"]} still due"
+          if !who && Array(d["members"]).size > 1
+            say "  Paid by: " + d["members"].map { |m| "#{m["first_name"]} #{m["paid"]}" }.join(" · ") + " · #{t["still_due"]} to go"
+          end
           say "#{t["carried_over"]} carried over from before this month" if t["carried_over_cents"].to_i.positive?
           sections = %w[overdue due_soon later paid skipped].map { |k| [ k, d["occurrences"][k] ] }
           if sections.all? { |_, list| list.empty? }
@@ -692,7 +739,9 @@ module Dura
       def print_occurrence(o)
         state = o["state"].sub("part_paid", "part paid")
         left = o["remaining_cents"].to_i.positive? && o["paid_cents"].to_i.positive? ? "  (#{o["remaining"]} left)" : ""
-        say format("  #%-5s %-10s %-9s %10s  %s%s", o["id"], o["due_on"], state, o["amount"], o["bill_name"], left)
+        payers = Array(o["payments"]).reject { |p| p["undone"] }.map { |p| p.dig("paid_by", "first_name") }.compact.uniq
+        by = payers.any? ? "  paid by #{payers.join(", ")}" : ""
+        say format("  #%-5s %-10s %-9s %10s  %s%s%s", o["id"], o["due_on"], state, o["amount"], o["bill_name"], left, by)
       end
 
       def bill_add
@@ -702,6 +751,7 @@ module Dura
           o.on("--envelope ENVELOPE", "Which envelope pays it") { |v| body[:envelope_id] = envelope_id(v) }
           o.on("--repeat R", "none, weekly, monthly or yearly") { |v| body[:repeat] = v }
           o.on("--note NOTE") { |v| body[:note] = v }
+          bill_split_options(o, body)
         end
         name = arg!("name")
         amount = arg!("amount")
@@ -721,8 +771,9 @@ module Dura
           o.on("--envelope ENVELOPE") { |v| body[:envelope_id] = envelope_id(v) }
           o.on("--repeat R") { |v| body[:repeat] = v }
           o.on("--note NOTE") { |v| body[:note] = v }
+          bill_split_options(o, body)
         end
-        raise UsageError, "Nothing to change. Try --amount, --due, --repeat, --name, --envelope or --note." if body.empty?
+        raise UsageError, "Nothing to change. Try --amount, --due, --repeat, --name, --envelope, --note or who pays it (--mine, --for, --share, --everyone)." if body.empty?
         bill = find_bill(arg!("bill"))
         emit(client.patch(hh("/bills/#{bill["id"]}"), body)) do |b|
           say "✓ Saved #{b["name"]} (#{b["amount"]}), due #{b["due_on"]}, #{b["repeat"] == "none" ? "once" : "repeats #{b["repeat"]}"}. Future due dates follow."
@@ -1268,6 +1319,11 @@ module Dura
         when "off" then @argv.shift; reminders_update(enabled: false)
         when "days" then @argv.shift; reminders_update(days_before: arg!("days"))
         when "time" then @argv.shift; reminders_update(at: arg!("time"))
+        when "bills", "scope"
+          @argv.shift
+          choice = arg!("mine|all")
+          raise UsageError, "reminders bills takes mine or all." unless %w[mine all].include?(choice)
+          reminders_update(scope: choice, household_id: household_id)
         when "test"
           @argv.shift
           emit(client.post("/reminder_settings/test", household_id: household_id)) do |d|
@@ -1278,6 +1334,8 @@ module Dura
           emit(client.get("/reminder_settings")) do |d|
             say "Bill reminders: #{d["enabled"] ? "on" : "off"} · #{d["days_before"]} days before, at #{d["at"]} (each household's own time zone)"
             say "  Push devices: #{d["push_devices"]}"
+            scope = Array(d["scopes"]).find { |sc| sc["household_id"].to_s == household_id.to_s }
+            say "  Here: #{scope["scope"] == "all" ? "every bill" : "the bills you pay (and everyone's)"}" if scope
           end
         end
       end
@@ -1299,6 +1357,13 @@ module Dura
             say "✓ Amounts are #{d["show_amounts"] ? "in" : "out of"} the calendar feed."
             say "  #{d["url"]}" if d["url"]
           end
+        when "bills", "scope"
+          @argv.shift
+          choice = arg!("mine|all")
+          raise UsageError, "calendar bills takes mine or all." unless %w[mine all].include?(choice)
+          emit(client.patch(hh("/calendar_feed"), scope: choice)) do |d|
+            say "✓ The calendar feed has #{d["scope"] == "mine" ? "only your bills (and everyone's)" : "every bill"}."
+          end
         when "rotate"
           @argv.shift
           emit(client.post(hh("/calendar_feed/rotate"))) do |d|
@@ -1313,7 +1378,7 @@ module Dura
         else
           emit(client.get(hh("/calendar_feed"))) do |d|
             if d["active"]
-              say "Calendar feed: #{d["show_amounts"] ? "with amounts" : "titles only"}"
+              say "Calendar feed: #{d["show_amounts"] ? "with amounts" : "titles only"}, #{d["scope"] == "mine" ? "only your bills" : "every bill"}"
               say "  #{d["url"]}"
               say "  Anyone with this link can read the bills. `dura calendar revoke` stops it."
             else
@@ -1914,6 +1979,26 @@ module Dura
         attributed = member && member_id(member)
         emit(client.post(hh("/moves"), { from_envelope_id: from, to_envelope_id: to, amount: amount, note: note, occurred_at: date,
           attributed_to_member_id: attributed }.compact)) { |d| print_write(d) }
+      end
+
+      # Two amounts that really changed hands; or HANDED and a rate the person
+      # gave (--rate 30 = 30 of TO's currency per 1 of FROM's). Never guessed.
+      def cmd_exchange
+        note = date = fee = rate = nil
+        options do |o|
+          o.on("--rate RATE", "what one unit of FROM's currency fetched") { |v| rate = v }
+          o.on("--fee AMOUNT", "kept by the changer, on top of HANDED") { |v| fee = v }
+          o.on("--note NOTE") { |v| note = v }
+          o.on("--date DATE") { |v| date = v }
+        end
+        from = envelope_id(arg!("from envelope"))
+        to = envelope_id(arg!("to envelope"))
+        handed = arg!("amount handed over")
+        got = @argv.shift
+        raise UsageError, "Say what you got, or the rate: dura exchange FROM TO HANDED GOT | --rate R" if got.nil? && rate.nil?
+        body = { from_envelope_id: from, to_envelope_id: to, from_amount: handed, to_amount: got, rate: got ? nil : rate,
+                 fee: fee, note: note, occurred_at: date }.compact
+        emit(client.post(hh("/exchanges"), body)) { |d| print_write(d) }
       end
 
       def cmd_settle

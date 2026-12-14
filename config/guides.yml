@@ -259,8 +259,34 @@
 - slug: coach-drafts-changes-you-confirm
   title: 'The coach can now draft changes for you to confirm'
   seo_title: 'The coach drafts changes you confirm | Dura'
-  description: Tell the coach about a spend, a move, a bill, a goal or a budget in your own words. It drafts a card, and nothing changes until you tap Confirm.
+  description: Tell the coach about a spend, a move, a bill, a goal, a budget or your shopping in your own words. It drafts a card, and nothing changes until you tap Confirm.
   category: Releases
-  summary: 'Spends, moves, bills, goals, budgets and reminder timing drafted by the coach as a card you confirm, plus small charts and lists in answers.'
+  summary: 'Spends, moves, bills, goals, budgets, reminder timing and shopping list items drafted by the coach as a card you confirm, plus small charts and lists in answers.'
   published: 2026-12-14
   faq: []
+
+- slug: whose-bill-whose-envelope
+  title: "Whose bill, whose envelope: split bills and filter by person"
+  seo_title: 'Split bills and filter by person | Dura'
+  description: Make a bill one person's, split it between some of you or set custom shares, and filter bills and envelopes by person to see each share.
+  category: Releases
+  summary: 'Bills can be one person''s or split between some of you, with each person''s share, paid and still due, and a member filter on bills and the table.'
+  published: 2026-12-14
+  faq:
+  - q: If I pay my partner's bill, does Dura say they owe me?
+    a: No. The bill is paid for everyone and shows "paid by" you, and your payment counts in your paid figure. Dura doesn't make an IOU for it; envelope IOUs work as they always have.
+  - q: Does putting my name on an envelope stop others spending from it?
+    a: No. It is a label and a filter on the table. Everyone in the household can still see the envelope and spend from it. Your private pocket stays the place for money only you can see.
+
+- slug: zig-rand-and-us-dollars-in-one-household
+  title: 'ZiG, rand and US dollars in one household'
+  seo_title: 'Keep ZiG, rand and US dollars in one budget | Dura'
+  description: Give an envelope its own currency, record changing money at the rate you really got, and see one total per currency. Nothing is ever added across currencies.
+  category: Releases
+  summary: 'Envelopes in ZiG, rand, pula, pounds or euros next to your US dollars, with Change money and per-currency totals.'
+  published: 2026-12-14
+  faq:
+  - q: Does Dura look up exchange rates?
+    a: No. You enter what really changed hands, for example $20 for ZiG600, and the rate follows from that. The last rate you used is remembered for the next change and for the "≈" line on the table, which always says which rate and date it used.
+  - q: I only use US dollars. Does anything change for me?
+    a: No. Until you give an envelope another currency, your table, emails, exports and coach look exactly as they did.

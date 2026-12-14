@@ -12,6 +12,7 @@ module FakeCoachLlm
 
     def with_instructions(text, **) = tap { @instructions << text << "\n" }
     def with_temperature(*) = self
+    def with_max_output_tokens(*) = self
     def with_schema(*) = self
     def add_message(role:, content:) = tap { @history << [ role, content ] }
 
