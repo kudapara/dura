@@ -34,6 +34,15 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
     assert_select "#privacy-notice"
   end
 
+  test "someone who just agreed to the current Privacy Notice is not told it changed" do
+    Consent.where(user: @rudo).delete_all # a newcomer who has not agreed yet
+    Consents::Grant.call(user: @rudo, kinds: %w[core])
+    assert_equal Consent::PRIVACY_VERSION, @rudo.reload.privacy_notice_seen_version
+    sign_in_with_household @rudo, @household
+    get root_path
+    assert_select "#privacy-notice", count: 0
+  end
+
   test "the reminder switch turns reminders off and amounts are opt-in" do
     sign_in_with_household @kuda, @household
     get settings_section_path("notifications")

@@ -155,9 +155,14 @@ label.tick:has(input:checked){background:var(--accent-soft);box-shadow:0 0 0 1px
 .pw-toggle .ico{font-size:18px}
 .pw-toggle .hide-ico,.pw-toggle[aria-pressed="true"] .show-ico{display:none}
 .pw-toggle[aria-pressed="true"] .hide-ico{display:block}
-.field-err{display:flex;align-items:flex-start;gap:var(--s-1);margin:0;font:var(--t-xs);font-weight:500;color:var(--neg)}
+/* field error: under the field, in words, announced. One component for every
+   form: the icon is drawn here, the slot holds only the words, and an empty
+   slot (validate_controller.js fills it) takes no room. */
+.field-err{display:flex;align-items:flex-start;gap:6px;margin:0;font:var(--t-sm);font-weight:500;color:var(--neg)}
+.field-err::before{content:"";flex:none;width:15px;height:15px;margin-top:2px;background:currentColor;
+  -webkit-mask:url("icons/warning-circle.svg") center/contain no-repeat;mask:url("icons/warning-circle.svg") center/contain no-repeat}
+.field-err:empty,.field-err[hidden]{display:none}
 .field-err:not(:empty){margin-top:var(--s-1);animation:field-err-in var(--d-2) var(--ease-out)}
-.field-err .ico{flex:none;margin-top:1px;font-size:13px}
 @keyframes field-err-in{from{opacity:0;transform:translateY(calc(-2px * var(--move)))}}
 .field .help + .field-err:not(:empty){margin-top:2px}
 .auth form .btn.lg{margin-top:var(--s-5)}

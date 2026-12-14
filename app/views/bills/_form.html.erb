@@ -6,8 +6,7 @@
           placeholder: "Rent, school fees, DStv…" %>
 
     <label class="f" for="bill_amount">How much?</label>
-    <%= f.text_field :amount, id: "bill_amount", class: "inp money", inputmode: "decimal", autocomplete: "off",
-          required: true, placeholder: "#{Current.household.currency_symbol}0" %>
+    <%= money_input "bill[amount]", f.object.amount, id: "bill_amount", required: true %>
 
     <label class="f" for="bill_envelope_id">Which envelope pays it?</label>
     <%= f.select :envelope_id, envelope_options(@envelopes, selected: @bill.envelope_id, snapshot: @snapshot),

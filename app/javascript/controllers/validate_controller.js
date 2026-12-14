@@ -32,8 +32,7 @@ export default class extends Controller {
     const slot = document.getElementById(`${field.id}-error`)
     if (message) {
       field.setAttribute("aria-invalid", "true")
-      if (slot) slot.innerHTML = `<svg class="ico" width="1em" height="1em" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg><span></span>`
-      if (slot) slot.querySelector("span").textContent = message
+      if (slot) slot.textContent = message
       return false
     }
     field.removeAttribute("aria-invalid")

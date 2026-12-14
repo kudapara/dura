@@ -13,7 +13,7 @@
             aria: { describedby: "user_first_name-hint user_first_name-error", invalid: (err.(:first_name) ? true : nil) },
             data: { validate_label: "first name" } %>
       <p class="help" id="user_first_name-hint">What the people at your table see beside your entries.</p>
-      <p class="field-err" id="user_first_name-error" role="alert"><% if err.(:first_name) %><%= icon "warning-circle" %><span><%= err.(:first_name) %>.</span><% end %></p>
+      <p class="field-err" id="user_first_name-error" role="alert"><% if err.(:first_name) %><%= err.(:first_name) %>.<% end %></p>
     </div>
     <%= render "auth/email_field", name: "user[email_address]", id: "user_email_address", value: @user.email_address,
           error: (err.(:email_address) && "#{err.(:email_address)}#{". Sign in instead?" if @user.errors.of_kind?(:email_address, :taken)}") %>

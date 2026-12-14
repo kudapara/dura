@@ -42,11 +42,6 @@
 .money-hero:has(> .inp[aria-invalid="true"]):focus-within{box-shadow:none}
 
 
-/* field error: under the field, in words, announced */
-.field-err{display:flex;align-items:flex-start;gap:6px;margin:6px 0 0;font:var(--t-sm);font-weight:500;color:var(--neg)}
-.field-err::before{content:"";flex:none;width:15px;height:15px;margin-top:2px;background:currentColor;
-  -webkit-mask:url("icons/warning-circle.svg") center/contain no-repeat;mask:url("icons/warning-circle.svg") center/contain no-repeat}
-.field-err[hidden]{display:none}
 }
 
 @layer features{

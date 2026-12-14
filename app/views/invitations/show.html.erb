@@ -19,7 +19,7 @@
         <%= text_field_tag :first_name, params[:first_name], class: "inp", required: true, autofocus: true, maxlength: 40,
               autocomplete: "given-name", autocapitalize: "words", spellcheck: false,
               aria: { describedby: "first_name-error", invalid: (@error ? true : nil) }, data: { validate_label: "first name" } %>
-        <p class="field-err" id="first_name-error" role="alert"><% if @error %><%= icon "warning-circle" %><span><%= @error %></span><% end %></p>
+        <p class="field-err" id="first_name-error" role="alert"><% if @error %><%= @error %><% end %></p>
       </div>
     <% end %>
     <button type="submit" class="btn pri full lg">Join <%= @invitation.household.name %></button>

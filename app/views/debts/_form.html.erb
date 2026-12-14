@@ -18,8 +18,7 @@
 
     <% if @debt.new_record? %>
       <label class="f" for="debt_balance">How much is owed now?</label>
-      <%= f.text_field :balance, id: "debt_balance", class: "inp money", inputmode: "decimal", autocomplete: "off",
-            required: true, placeholder: "#{Current.household.currency_symbol}0" %>
+      <%= money_input "debt[balance]", f.object.balance, id: "debt_balance", required: true %>
     <% end %>
 
     <div class="row">
@@ -29,8 +28,7 @@
       </div>
       <div>
         <label class="f" for="debt_minimum_payment">Minimum a month</label>
-        <%= f.text_field :minimum_payment, id: "debt_minimum_payment", class: "inp money", inputmode: "decimal",
-              autocomplete: "off", placeholder: "#{Current.household.currency_symbol}0" %>
+        <%= money_input "debt[minimum_payment]", f.object.minimum_payment, id: "debt_minimum_payment", size: :md %>
       </div>
     </div>
     <p class="small">The yearly rate (APR) from the statement or agreement; 0 if there's no interest.</p>

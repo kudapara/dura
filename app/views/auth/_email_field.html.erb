@@ -6,5 +6,5 @@
   <%= email_field_tag name, local_assigns[:value], id: id, class: "inp", required: true, autofocus: local_assigns[:autofocus],
         autocomplete: "username", autocapitalize: "off", autocorrect: "off", spellcheck: false, inputmode: "email",
         aria: { describedby: "#{id}-error", invalid: (error.present? || nil) }, data: { validate_label: "email address" } %>
-  <p class="field-err" id="<%= id %>-error" role="alert"><% if error.present? %><%= icon "warning-circle" %><span><%= error %></span><% end %></p>
+  <p class="field-err" id="<%= id %>-error" role="alert"><% if error.present? %><%= error %><% end %></p>
 </div>

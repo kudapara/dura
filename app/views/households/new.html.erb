@@ -43,7 +43,7 @@
       <legend class="f">Saving for <span class="opt">optional</span></legend>
       <div class="row">
         <%= text_field_tag :goal_name, params[:goal_name], class: "inp", placeholder: "Emergency fund", aria: { label: "What you're saving for" }, autocapitalize: "sentences" %>
-        <div class="narrow-money"><%= text_field_tag :goal, params[:goal], class: "inp", inputmode: "decimal", autocomplete: "off", placeholder: "Amount", aria: { label: "Goal amount" } %></div>
+        <div class="narrow-money"><%= money_input "goal", params[:goal], id: "goal", currency: (params[:currency_symbol].presence || "$"), aria: { label: "Goal amount" } %></div>
       </div>
     </fieldset>
     <%= form_error @error %>
