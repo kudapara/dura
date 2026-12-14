@@ -4,6 +4,7 @@
   <%= back_link "Back to the table", root_path %>
   <h1><%= icon "piggy-bank" %>Loans from the piggy</h1>
   <p class="hint">Borrow from your own savings and pay yourselves back. Another member approves every loan before any cash moves.</p>
+  <p class="small"><%= link_to safe_join([ icon("handshake"), "Paying off debt" ], " "), debt_plan_path, id: "loans-debt-plan" %> · these loans and what you owe outside Dura, in one plan.</p>
   <%= flash_messages %>
 
   <div class="card pig-split">

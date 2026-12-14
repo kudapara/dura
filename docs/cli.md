@@ -164,6 +164,25 @@ dura income payday 200                                # suggested split: bills f
 dura income archive salary                            # its history stays
 ```
 
+Paying off debt: debts you owe outside Dura and a plan to clear them (with
+the Dura loans you're paying back). A debt is a record: `pay` only lowers the
+recorded balance, unless `--from` names an envelope, which also records a
+spend. The plan is an estimate from the figures entered.
+
+```sh
+dura debts                                            # the plan: debt-free date, order, payoff month each
+dura debts add Visa 1200 --rate 24.5 --minimum 60 --kind credit_card --lender "First Bank"
+dura debts add "Aunt Rudo" 300 --minimum 50 --kind family   # 0% is the default rate
+dura debts plan --strategy smallest-balance --extra 50     # a what-if; nothing saved
+dura debts plan --strategy highest-interest --extra 50 --save   # remembered for the household
+dura debts pay visa 60                                # lowers the recorded balance; nothing moves
+dura debts pay visa 60 --from groceries               # also records a spend from Groceries
+dura debts correct visa 1185 --note "December statement"
+dura debts edit visa --rate 22 --minimum 70           # details; the balance is `correct`
+dura debts paid-off "aunt rudo"                       # or: dura debts archive visa, dura debts reopen visa
+dura debt visa                                        # one debt with its history
+```
+
 Bill reminders and the calendar feed. Reminders are your own settings (they
 follow you across households); the calendar URL is private to one household,
 so treat it like a password.

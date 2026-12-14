@@ -281,6 +281,51 @@ and `history`). Refusals are `422 ledger_error` with a message for people
   repayments. Nothing from the borrower's private pocket (balance, envelopes,
   entries) is ever in a loan or a household answer.
 
+### Paying off debt
+
+Debts the household owes **outside** Dura (a credit card, a store account, a
+bank loan, family or a friend) and a plan for paying everything off. A debt is
+a record of what was agreed, never a bank balance: logging a payment lowers the
+recorded balance and nothing else, unless you send `record_spend_from`, which
+also records an ordinary spend from that envelope. Every write takes an
+`Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/debts` | `?status=active` (default), `paid_off`, `archived` or `all`; `meta.count` |
+| POST | `/households/:hid/debts` | `name` (1-60), `balance` (what's owed now, 0 or more), `rate` (percent a year, 0-1000, default 0; or `rate_bps`), `minimum_payment` (a month, default 0), `kind` (`credit_card`, `store_account`, `bank_loan`, `family`, `other` default), `lender`, `due_day` (1-31), `note`. `201` with the debt |
+| GET | `/households/:hid/debts/:id` | The debt plus `history` |
+| PATCH | `/households/:hid/debts/:id` | Any detail above except `balance` (that is `correct`, so the history keeps it) |
+| DELETE | `/households/:hid/debts/:id` | Archive: it leaves the plan; history stays |
+| POST | `/households/:hid/debts/:id/pay` | `amount` (up to what's owed), `note`, `record_spend_from` (an envelope id: also records a spend). `200` with the debt; with `record_spend_from`, `201` like any write plus `debt`. Paying it all marks it `paid_off` |
+| POST | `/households/:hid/debts/:id/correct` | `balance`, `note`. A new figure from a statement; `0` marks it paid off |
+| POST | `/households/:hid/debts/:id/paid_off` | Balance to 0 (kept in the history) and `paid_off` |
+| POST | `/households/:hid/debts/:id/reopen` | Back in the plan with its last balance |
+| GET | `/households/:hid/debt_plan` | The plan with the household's saved `strategy` and `extra`; pass `?strategy=` and `?extra=` for a what-if (nothing is saved) |
+| PATCH | `/households/:hid/debt_plan` | `strategy` (`highest_interest` or `smallest_balance`), `extra` (a month, on top of the minimums). Saved for the household |
+
+- **The plan** lists outside debts plus the Dura loans the household owes
+  (open joint loans) and the token's person owes (their own open personal
+  loans; another member's personal loan is theirs). Mukando loans are not
+  included. Each month: interest on outside debts (APR ÷ 12 on the balance,
+  rounded half up to the cent), then every minimum (a Dura loan pays its next
+  agreed instalment), then the rest of the monthly budget (the minimums plus
+  `extra`) to the first debt in order. A paid-off debt's payment rolls into the
+  next one. Month 1 is next month.
+- **Order.** `highest_interest`: highest APR first; a Dura loan counts as 0%
+  because its flat interest was fixed when agreed, so paying it early saves no
+  interest (only time). `smallest_balance`: smallest balance first.
+- **Answers.** `months`, `debt_free_on` (first of the month), `interest`,
+  `monthly_budget`, `minimums_only {months, interest}`, `months_sooner`,
+  `interest_saved`, and `debts [{source ("external" | "dura_loan"), id, name,
+  position, balance, monthly_payment, annual_rate_bps, flat_interest,
+  payoff_month, payoff_on, interest, never_pays_off, monthly_interest}]`.
+  `never_pays_off` means the minimum doesn't cover the first month's interest:
+  that debt has no position and is left out of the date. Nothing is simulated
+  past `max_months` (600); `capped: true` and a null date say so.
+- These are estimates from the figures entered. Say so, and never present
+  them as balances. Nothing in the plan moves money.
+
 ### Bills
 
 What the household has committed to pay (rent, school fees, DStv, a lay-by)
@@ -574,6 +619,12 @@ one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), pai
 remaining(_cents), state, skipped, overdue}]`. `GET /households/:hid/bills` adds
 `month {starts_on, ends_on}`, `totals {committed(_cents), paid(_cents), still_due(_cents),
 carried_over(_cents)}` and `occurrences {overdue, due_soon, later, paid, skipped}`.
+
+**Debt**: `id, name, kind, kind_label, lender, status ("active" | "paid_off" | "archived"),
+balance(_cents), annual_rate(_bps), minimum_payment(_cents), monthly_interest(_cents), due_day, note,
+closed_at, created_at`; one debt adds `history [{id, kind ("added" | "payment" | "corrected" |
+"paid_off" | "archived" | "reopened"), on, by, amount(_cents), balance_after(_cents), summary, note,
+entry_id}]`.
 
 **Expected income**: `id, name, amount(_cents), funding_source_id, funding_source_name,
 expected_on, repeat, note, archived`; one income adds `occurrences [{id, expected_income_id,

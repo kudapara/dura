@@ -58,6 +58,7 @@
     <%= link_to safe_join([ icon("receipt"), "Scan a receipt" ]), new_receipt_scan_path, class: "btn full" %>
     <%= link_to "Funding sources", funding_sources_path, class: "btn full" %>
     <%= link_to "Month summary", month_summary_path, class: "btn full" %>
+    <%= link_to safe_join([ icon("handshake"), "Paying off debt" ]), debt_plan_path, class: "btn full", id: "settings-debt-plan" %>
   </div>
 
   <div class="card">

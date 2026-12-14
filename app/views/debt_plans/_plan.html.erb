@@ -1,0 +1,33 @@
+<%# The plan: the headline, the controls (strategy and extra) and the order.
+    Changing a control saves it and replaces the headline and the order. %>
+<% plan = overview.plan %>
+<div id="debt-plan">
+  <%= render "debt_plans/headline", overview: overview %>
+  <% unless plan.empty? %>
+    <%= form_with url: debt_plan_path, method: :patch, class: "card debt-controls",
+          data: { controller: "debt-plan", debt_plan_target: "form" } do %>
+      <fieldset class="bare">
+        <legend class="f">Which goes first?</legend>
+        <div class="chips">
+          <% DebtPlan::STRATEGIES.each do |strategy| %>
+            <label class="chip"><%= radio_button_tag "strategy", strategy, overview.strategy == strategy, data: { action: "debt-plan#submitNow" } %><%= DebtPlan::STRATEGY_LABELS[strategy] %></label>
+          <% end %>
+        </div>
+      </fieldset>
+      <p class="small">Highest interest first pays the least interest overall. Smallest balance first clears whole debts sooner, one at a time.</p>
+
+      <label class="f" for="debt_extra">Extra each month</label>
+      <div class="extra-row">
+        <input type="range" id="debt_extra_range" min="0" max="<%= overview.slider_max_cents / 100 %>" step="5"
+               value="<%= [ overview.extra_cents / 100, overview.slider_max_cents / 100 ].min %>" aria-label="Extra each month (slider)"
+               data-debt-plan-target="range" data-action="input->debt-plan#slide">
+        <%= money_input "extra", Money.to_input(overview.extra_cents), id: "debt_extra", class: "inp money extra-amount",
+              data: { debt_plan_target: "amount", action: "input->debt-plan#type" } %>
+      </div>
+      <p class="small">On top of the minimums. When a debt is paid off, its payment rolls into the next one.</p>
+      <noscript><button type="submit" class="btn full">Show the plan</button></noscript>
+    <% end %>
+  <% end %>
+
+  <%= render "debt_plans/order", overview: overview %>
+</div>

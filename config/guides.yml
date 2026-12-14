@@ -235,3 +235,12 @@
     a: No. A receipt counts once however many pages it has. Separate receipts count one each.
   - q: Can I upload iPhone HEIC photos?
     a: Yes. Dura converts them to show and read them. If the server can't open one, it says so and asks you to send a JPEG or a screenshot instead.
+
+- slug: paying-off-debt
+  title: 'Paying off debt: a plan and a date'
+  seo_title: 'Paying off debt: a plan and a date | Dura'
+  description: Record what you owe outside Dura, pick highest interest or smallest balance first, add an extra amount and see the month you could be debt-free.
+  category: Releases
+  summary: 'Outside debts as records, plus your Dura loans, in one payoff plan with a debt-free date.'
+  published: 2026-12-14
+  faq: []

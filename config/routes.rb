@@ -154,6 +154,19 @@ Rails.application.routes.draw do
     end
   end
   resource :loan_notice, only: :destroy
+  # Paying off debt: debts owed outside Dura (a record, not money) and the
+  # payoff plan, which also lists the Dura loans the household or you owe.
+  resource :debt_plan, path: "debt", only: %i[show update]
+  resources :debts, only: %i[show new create edit update] do
+    member do
+      post :close
+      post :reopen
+    end
+    scope module: :debts do
+      resources :payments, only: %i[new create]
+      resource :balance, only: %i[new create]
+    end
+  end
   resources :settlements, only: %i[new create]
   resources :write_offs, only: %i[new create]
   # Bills: what the household has committed to pay, with due dates. A plan,
@@ -334,6 +347,16 @@ Rails.application.routes.draw do
         end
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
+        end
+        # Debts owed outside Dura (records, not money) and the payoff plan.
+        resource :debt_plan, only: %i[show update], controller: "debt_plans"
+        resources :debts, only: %i[index show create update destroy] do
+          member do
+            post :pay
+            post :correct
+            post :paid_off
+            post :reopen
+          end
         end
         resources :ious, only: :index
         resource :month_summary, only: :show

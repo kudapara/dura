@@ -78,6 +78,23 @@
 <p>The total is fixed when the loan is asked for: the amount plus the flat interest (<code>rate</code>% of it, at most 100%). Paying early pays the agreed total; skipping or rescheduling never adds to it. Every loan comes with <code>money_lent</code>, <code>amount_paid_to_borrower</code> and <code>interest_rate_flat</code> together, plus <code>annual_equivalent</code> (the APR of the plan: the monthly rate that discounts the instalments back to the amount paid out, × 12, as a whole percent) and <code>high_annual_rate</code> on a personal loan whose APR, before rounding, is above 5% a year (never on a joint loan): show them together. Dura never suggests a rate and charges nothing. <code>you_can</code> says what the token's person may do with the loan now. Undo a repayment with <code>POST /households/:hid/entries/:id/reverse</code> on the <code>entry_id</code> in its history. Everyone in the household sees a personal loan and its repayments, never the borrower's pocket.</p>
 <p>On payday, the table's <code>loan_repayments_due</code> lists what's due in that book (a shared household's joint loans; in your private pocket, your personal loans), ready for <code>repayments</code> on a cash-in.</p>
 
+<h2 id="debts">Paying off debt</h2>
+<p>Debts the household owes outside Dura, and a plan for paying them off together with the Dura loans the household (joint) or the token's person (their own personal loans) owes. A debt is a record of what was agreed: logging a payment lowers the recorded balance and nothing moves, unless <code>record_spend_from</code> names an envelope, which also records an ordinary spend.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/debts</code></td><td>Active debts; <code>?status=paid_off</code>, <code>archived</code> or <code>all</code>.</td></tr>
+<tr><td><code>POST /households/:hid/debts</code></td><td><code>name</code>, <code>balance</code>, <code>rate</code> (percent a year, default 0), <code>minimum_payment</code>, <code>kind</code>, <code>lender</code>, <code>due_day</code>, <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/debts/:id</code></td><td>The debt and its history.</td></tr>
+<tr><td><code>PATCH /households/:hid/debts/:id</code></td><td>Details, not the balance. <code>DELETE</code> archives.</td></tr>
+<tr><td><code>POST /households/:hid/debts/:id/pay</code></td><td><code>amount</code>, <code>note</code>, <code>record_spend_from</code> (optional envelope id).</td></tr>
+<tr><td><code>POST /households/:hid/debts/:id/correct</code></td><td><code>balance</code> from a statement, <code>note</code>. Also <code>/paid_off</code> and <code>/reopen</code>.</td></tr>
+<tr><td><code>GET /households/:hid/debt_plan</code></td><td>The plan: <code>debt_free_on</code>, <code>months</code>, <code>interest</code>, <code>months_sooner</code> and <code>interest_saved</code> against minimums only, and each debt's <code>payoff_on</code>. <code>?strategy=</code> and <code>?extra=</code> for a what-if.</td></tr>
+<tr><td><code>PATCH /households/:hid/debt_plan</code></td><td><code>strategy</code> (<code>highest_interest</code> or <code>smallest_balance</code>) and <code>extra</code>, saved for the household.</td></tr>
+</tbody>
+</table>
+<p>Interest on outside debts compounds monthly from the yearly rate, rounded to the cent. A Dura loan's interest was fixed when it was agreed, so paying it early brings its date forward but saves nothing. A debt whose minimum doesn't cover its interest comes back with <code>never_pays_off: true</code> and is left out of the date. These are estimates: say so.</p>
+
 <h2 id="bills">Bills</h2>
 <p>What the household has committed to pay, with a due date. A bill is a plan: nothing moves and no balance changes until a due date is paid, and paying records an ordinary spend from the bill's envelope. Part payments are fine, and undoing the spend reopens the due date.</p>
 <table>

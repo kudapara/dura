@@ -167,6 +167,8 @@ module Dura
       "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
       "bill" => "bill REF  One bill with its due dates",
       "income" => "income | income add NAME AMOUNT --on D [--source S] [--repeat R] [--note N] | income edit REF [...] | income archive REF | income received OCCURRENCE [--entry ENTRY] | income plan [--month YYYY-MM] | income payday AMOUNT  Money you expect to come in; plan is what's left after bills, payday suggests a split",
+      "debts" => "debts | debts plan [--strategy highest-interest|smallest-balance] [--extra N] [--save] | debts add NAME BALANCE [--rate PERCENT --minimum N --kind K --lender L --due-day D --note N] | debts pay REF AMOUNT [--from ENVELOPE] [--note N] | debts correct REF BALANCE [--note N] | debts edit REF [--name --rate --minimum --kind --lender --due-day --note] | debts paid-off REF | debts archive REF | debts reopen REF  Debts owed outside Dura and the payoff plan; a record, nothing moves unless --from records a spend",
+      "debt" => "debt REF  One debt owed outside Dura, with its history",
 
       "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders test  Bill nudges by email and push, before a bill is due",
       "calendar" => "calendar | calendar amounts on|off | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
@@ -915,6 +917,152 @@ module Dura
         found = all.find { |o| o["id"] == ref.to_i }
         return found if found
         raise UsageError, "No open pay date ##{ref}. `dura income` lists them."
+      end
+
+      # Debts owed outside Dura and the payoff plan. A debt is a record, not
+      # money: `debts pay` only lowers the recorded balance, unless --from
+      # names an envelope, which also records an ordinary spend from it. A debt
+      # is its id or a unique part of its name.
+      def cmd_debts
+        case @argv.first
+        when "plan" then @argv.shift; debts_plan
+        when "add", "create" then @argv.shift; debt_add
+        when "edit", "update" then @argv.shift; debt_edit
+        when "pay" then @argv.shift; debt_pay
+        when "correct", "balance" then @argv.shift; debt_correct
+        when "paid-off", "paid_off", "paidoff" then @argv.shift; debt_action("paid_off", "is paid off. Well done")
+        when "reopen" then @argv.shift; debt_action("reopen", "is back in the plan")
+        when "archive" then @argv.shift; debt_archive
+        else debts_plan
+        end
+      end
+
+      def cmd_debt
+        debt = find_debt(arg!("debt"), status: "all")
+        emit(client.get(hh("/debts/#{debt["id"]}"))) do |d|
+          say "#{d["name"]} (#{d["kind_label"]}#{d["lender"] ? ", owed to #{d["lender"]}" : ""}) — #{d["status"].tr("_", " ")}"
+          say "  Owed #{d["balance"]} · #{d["annual_rate_bps"].zero? ? "no interest" : "#{d["annual_rate"]} a year"} · minimum #{d["minimum_payment"]} a month#{d["due_day"] ? ", due day #{d["due_day"]}" : ""}"
+          say "  Note: #{d["note"]}" if d["note"]
+          d["history"].each { |e| say "  #{e["on"]}  #{e["summary"]}#{e["note"] ? " — #{e["note"]}" : ""}#{e["entry_id"] ? " (entry ##{e["entry_id"]})" : ""}" }
+        end
+      end
+
+      def debts_plan
+        query = {}
+        save = false
+        options do |o|
+          o.on("--strategy S", "highest-interest or smallest-balance") { |v| query[:strategy] = v.tr("-", "_") }
+          o.on("--extra AMOUNT", "Extra to debt each month, on top of the minimums") { |v| query[:extra] = v }
+          o.on("--save", "Remember the strategy and extra for the household") { save = true }
+        end
+        result = save ? client.patch(hh("/debt_plan"), query) : client.get(hh("/debt_plan"), query)
+        emit(result) do |p|
+          if p["debts"].empty?
+            say "No debts in the plan. Add one: dura debts add Visa 1200 --rate 24.5 --minimum 60"
+            next
+          end
+          say "#{p["strategy"] == "smallest_balance" ? "Smallest balance first" : "Highest interest first"}, #{p["extra"]} extra a month (#{p["monthly_budget"]} to debt in all)#{save ? " — saved" : ""}"
+          if p["capped"]
+            say "Not debt-free within #{p["max_months"] / 12} years at these payments."
+          elsif p["debt_free_on"]
+            say "Debt-free by #{Date.iso8601(p["debt_free_on"]).strftime("%B %Y")} (#{p["months"]} months), #{p["interest"]} interest."
+            if p["months_sooner"]
+              say "#{p["months_sooner"]} months sooner and #{p["interest_saved"]} less interest than minimums only."
+            else
+              say "Minimums only would take more than #{p["max_months"] / 12} years."
+            end
+          else
+            say "None of these get paid off at their minimums."
+          end
+          p["debts"].each do |d|
+            when_line = if d["never_pays_off"]
+              "never paid off: interest #{d["monthly_interest"]} a month is at least the payment"
+            elsif d["payoff_on"]
+              "paid off #{Date.iso8601(d["payoff_on"]).strftime("%B %Y")}"
+            else
+              "not paid off within #{p["max_months"] / 12} years"
+            end
+            label = d["source"] == "dura_loan" ? "Dura loan ##{d["id"]}" : "##{d["id"]}"
+            say format("  %-2s %-22s %10s  %10s/mo  %s  (%s)", d["position"] || "!", d["name"], d["balance"], d["monthly_payment"], when_line, label)
+          end
+          say "Estimates from the figures entered. Nothing here moves money."
+        end
+      end
+
+      def debt_add
+        body = {}
+        options do |o|
+          o.on("--rate PERCENT", "Interest a year, e.g. 24.5 (default 0)") { |v| body[:rate] = v }
+          o.on("--minimum AMOUNT", "Minimum payment a month") { |v| body[:minimum_payment] = v }
+          o.on("--kind K", "credit_card, store_account, bank_loan, family or other") { |v| body[:kind] = v.tr("-", "_") }
+          o.on("--lender L") { |v| body[:lender] = v }
+          o.on("--due-day D", "Day of the month it's due") { |v| body[:due_day] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        name = arg!("name")
+        balance = arg!("balance")
+        emit(client.post(hh("/debts"), { name: name, balance: balance }.merge(body))) do |d|
+          say "✓ Added #{d["name"]}: #{d["balance"]} owed, #{d["annual_rate"]} a year, #{d["minimum_payment"]} a month (##{d["id"]}). Nothing moved."
+        end
+      end
+
+      def debt_edit
+        body = {}
+        options do |o|
+          o.on("--name NAME") { |v| body[:name] = v }
+          o.on("--rate PERCENT") { |v| body[:rate] = v }
+          o.on("--minimum AMOUNT") { |v| body[:minimum_payment] = v }
+          o.on("--kind K") { |v| body[:kind] = v.tr("-", "_") }
+          o.on("--lender L") { |v| body[:lender] = v }
+          o.on("--due-day D") { |v| body[:due_day] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        raise UsageError, "Nothing to change. Try --rate, --minimum, --name, --kind, --lender, --due-day or --note. The balance: dura debts correct." if body.empty?
+        debt = find_debt(arg!("debt"))
+        emit(client.patch(hh("/debts/#{debt["id"]}"), body)) do |d|
+          say "✓ Saved #{d["name"]}: #{d["annual_rate"]} a year, #{d["minimum_payment"]} a month."
+        end
+      end
+
+      def debt_pay
+        body = {}
+        options do |o|
+          o.on("--from ENVELOPE", "Also record it as a spend from this envelope") { |v| body[:record_spend_from] = envelope_id(v) }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        debt = find_debt(arg!("debt"))
+        body[:amount] = arg!("amount")
+        emit(client.post(hh("/debts/#{debt["id"]}/pay"), body)) do |d|
+          if d["entry"]
+            print_write(d)
+            d = d["debt"]
+          end
+          say "✓ Logged on #{d["name"]}: #{d["balance"]} left#{d["status"] == "paid_off" ? ", paid off" : ""}.#{body[:record_spend_from] ? "" : " Nothing moved in your envelopes."}"
+        end
+      end
+
+      def debt_correct
+        note = nil
+        options { |o| o.on("--note NOTE") { |v| note = v } }
+        debt = find_debt(arg!("debt"))
+        balance = arg!("balance")
+        emit(client.post(hh("/debts/#{debt["id"]}/correct"), { balance: balance, note: note }.compact)) do |d|
+          say "✓ #{d["name"]}: balance corrected to #{d["balance"]}."
+        end
+      end
+
+      def debt_action(action, words)
+        debt = find_debt(arg!("debt"), status: action == "reopen" ? "all" : "active")
+        emit(client.post(hh("/debts/#{debt["id"]}/#{action}"), {})) { |d| say "✓ #{d["name"]} #{words}." }
+      end
+
+      def debt_archive
+        debt = find_debt(arg!("debt"))
+        emit(client.delete(hh("/debts/#{debt["id"]}"))) { |d| say "✓ Archived #{d["name"]}. Its history stays." }
+      end
+
+      def find_debt(ref, status: "active")
+        match(client.get(hh("/debts"), status: status)["data"], ref, "debt")
       end
 
       def cmd_envelope
