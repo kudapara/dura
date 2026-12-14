@@ -20,7 +20,10 @@ class SpendSheetSystemTest < ApplicationSystemTestCase
       assert_equal "1,240.5", find("#spend_amount").value
       assert_selector ".spend-warn", text: "Transport only holds $20.00"
       assert_button "Record $1,240.50 anyway"
-      find("#spend_amount").send_keys(:backspace, :backspace, :backspace, :backspace, :backspace, :backspace)
+      # Element#send_keys clicks first, which drops the caret mid-figure;
+      # put it at the end and type through the browser's keyboard.
+      execute_script("const i = document.getElementById('spend_amount'); i.focus(); i.setSelectionRange(i.value.length, i.value.length)")
+      5.times { page.driver.browser.keyboard.type(:backspace) }
       assert_equal "1", find("#spend_amount").value
       assert_no_selector ".spend-warn"
       assert_text "Leaves $19.00 in Transport"

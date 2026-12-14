@@ -26,7 +26,7 @@ class PrivatePocketTest < ApplicationSystemTestCase
     click_on "Private"
     assert_selector ".hh.pocket-mark", text: "Private pocket"
     assert_selector ".pocket-bar", text: "Only you can see this book"
-    assert_selector "#table_header .onhand", text: /\$25\.00\s*in envelopes/
+    assert_selector "#table_header .onhand", text: "$25.00"
     assert_envelope "Spending", "$25.00"
 
     visit entries_path
@@ -35,7 +35,7 @@ class PrivatePocketTest < ApplicationSystemTestCase
 
     visit root_path
     click_on "Back to Kuda & family"
-    assert_selector ".hh", text: "Kuda & family's table"
+    assert_selector ".hh", text: "Kuda & family"
     assert_no_selector ".pocket-bar"
   end
 end

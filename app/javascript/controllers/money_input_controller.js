@@ -15,6 +15,21 @@ export default class extends Controller {
     if (event.data === "," && !this.inputTarget.value.includes(".")) {
       event.preventDefault()
       this.insert(".")
+      return
+    }
+    // Deleting a grouping comma alone would do nothing (it comes straight
+    // back): take the digit beyond it too.
+    const input = this.inputTarget
+    const start = input.selectionStart, end = input.selectionEnd
+    if (start === null || start !== end) return
+    if (event.inputType === "deleteContentBackward" && start > 1 && input.value[start - 1] === ",") {
+      event.preventDefault()
+      input.setSelectionRange(start - 2, start)
+      this.insert("")
+    } else if (event.inputType === "deleteContentForward" && input.value[start] === ",") {
+      event.preventDefault()
+      input.setSelectionRange(start, start + 2)
+      this.insert("")
     }
   }
 

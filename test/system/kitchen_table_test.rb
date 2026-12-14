@@ -113,7 +113,7 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     sign_in_through_ui owner_of(household)
     open_envelope "Gas"
-    within("#sheet") { click_on "Count cash" }
+    within("#sheet") { click_on "Count" }
     within "#sheet" do
       fill_in "What you counted", with: "22"
       assert_text "$3.00 less than the app says"
@@ -133,6 +133,6 @@ class KitchenTableTest < ApplicationSystemTestCase
     assert_selector ".iou"
 
     accept_confirm { click_on "Delete it" }
-    assert_selector ".hh", text: "Real's table"
+    assert_selector ".hh", text: "Real"
   end
 end

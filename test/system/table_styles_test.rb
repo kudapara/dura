@@ -45,7 +45,7 @@ class TableStylesSystemTest < ApplicationSystemTestCase
     height = evaluate_script("document.getElementById(#{row[:id].to_json}).getBoundingClientRect().height")
     assert_operator height, :>=, 44
     row.click
-    assert_selector "#sheet .acts"
+    assert_selector "#sheet .env-acts"
     within("#sheet") { assert_text "Groceries" }
   end
 end
