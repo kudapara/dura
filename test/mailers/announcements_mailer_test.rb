@@ -24,7 +24,7 @@ class AnnouncementsMailerTest < ActionMailer::TestCase
     srcs = html_of(update).scan(%r{src="(http://example\.com/email/updates/2026-10/[^"]+)"}).flatten
     assert_equal %w[arrange.jpg groups.jpg neat.jpg list.jpg], srcs.map { File.basename(it) }
     srcs.each { |s| assert Rails.root.join("public", URI(s).path.delete_prefix("/")).file?, "missing #{s}" }
-    assert_includes html_of(update), "http://example.com/email/mark.png"
+    assert_includes html_of(update), "http://example.com/email/wordmark.png"
   end
 
   test "the member who gave the feedback is not named, and house style has no dashes" do

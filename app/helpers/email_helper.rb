@@ -1,18 +1,19 @@
 # Building blocks for Dura's emails. Email clients ignore most CSS, so every
-# style is inline and the layout is tables. Colours are the landing palette
-# (bone + forest). Dark mode is a progressive enhancement in the layout's
+# style is inline and the layout is tables. Colours are the brand's light
+# neutrals and Jacaranda (docs/brand/BRAND.md); the font is the system stack,
+# since webfonts are unreliable in mail. Dark mode is a progressive enhancement in the layout's
 # <style> block for clients that support it (Apple Mail, iOS, Outlook.com).
 module EmailHelper
-  FONT = "'Bricolage Grotesque',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif".freeze
+  FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif".freeze
 
   C = {
-    bg: "#EEF0E8", card: "#FBFCF8", ink: "#15211B", ink2: "#4A574F", line: "#DDE2D5",
-    accent: "#2F5A3A", accent_ink: "#F4F6EF", paper: "#F4EFE4", kraft: "#CDA772", hand: "#7A5A2E"
+    bg: "#F6F8FB", card: "#FFFFFF", ink: "#0B1B2B", ink2: "#55657A", line: "#E3E8EF",
+    accent: "#5B4FE9", accent_ink: "#FFFFFF", paper: "#F1F4F8", kraft: "#E3E8EF", hand: "#9A5B00"
   }.freeze
 
   def email_heading(text)
     tag.h1(text, class: "em-ink",
-      style: "margin:0 0 14px;font-family:#{FONT};font-size:26px;line-height:32px;font-weight:800;letter-spacing:-0.5px;color:#{C[:ink]};")
+      style: "margin:0 0 14px;font-family:#{FONT};font-size:26px;line-height:32px;font-weight:600;letter-spacing:-0.5px;color:#{C[:ink]};")
   end
 
   def email_p(text = nil, muted: false, &block)
@@ -30,9 +31,9 @@ module EmailHelper
   # plain URL for when buttons don't work.
   def email_button(label, url)
     link = link_to(label, url, class: "em-btn-a", target: "_blank", rel: "noopener",
-      style: "display:inline-block;padding:15px 30px;font-family:#{FONT};font-size:16px;line-height:20px;font-weight:700;color:#{C[:accent_ink]};text-decoration:none;border-radius:999px;")
+      style: "display:inline-block;padding:15px 30px;font-family:#{FONT};font-size:16px;line-height:20px;font-weight:600;color:#{C[:accent_ink]};text-decoration:none;border-radius:8px;")
     tag.table(role: "presentation", cellpadding: 0, cellspacing: 0, border: 0, style: "margin:8px 0 24px;border-collapse:separate;") do
-      tag.tr { tag.td(link, class: "em-btn", bgcolor: C[:accent], style: "border-radius:999px;background:#{C[:accent]};") }
+      tag.tr { tag.td(link, class: "em-btn", bgcolor: C[:accent], style: "border-radius:8px;background:#{C[:accent]};") }
     end
   end
 
@@ -43,7 +44,7 @@ module EmailHelper
     end
   end
 
-  # A soft panel for the one fact that matters (an expiry, a reason). The kraft
+  # A soft panel for the one fact that matters (an expiry, a reason). The
   # bar is its own cell: a one-sided border on a rounded box curls into a bracket.
   def email_note(&block)
     tag.table(role: "presentation", width: "100%", cellpadding: 0, cellspacing: 0, border: 0, style: "margin:0 0 20px;border-collapse:separate;") do

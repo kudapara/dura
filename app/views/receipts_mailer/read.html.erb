@@ -13,12 +13,12 @@
   <%= email_heading "#{@scan.title} is ready to confirm" %>
   <%= email_p "Hi #{@scan.user.display_name}, we read the receipt you forwarded and suggested an envelope for each line." %>
 
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="em-paper" style="margin:4px 0 20px;background:<%= c[:paper] %>;border-radius:16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="em-paper" style="margin:4px 0 20px;background:<%= c[:paper] %>;border-radius:10px;">
     <tr>
       <td style="padding:16px 18px 6px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
           <tr>
-            <td class="em-ink" style="font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:800;color:<%= c[:ink] %>;"><%= @scan.title %></td>
+            <td class="em-ink" style="font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:600;color:<%= c[:ink] %>;"><%= @scan.title %></td>
             <td align="right" class="em-ink2" style="font-family:<%= font %>;font-size:13px;line-height:20px;color:<%= c[:ink2] %>;"><%= @scan.purchased_on&.strftime("%-d %b %Y") %></td>
           </tr>
         </table>
@@ -27,13 +27,13 @@
     <% @items.first(12).each do |item| %>
       <tr>
         <td style="padding:0 18px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px dashed <%= c[:kraft] %>;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid <%= c[:kraft] %>;">
             <tr>
               <td class="em-ink" style="padding:10px 12px 11px 0;font-family:<%= font %>;font-size:14px;line-height:19px;color:<%= c[:ink] %>;">
                 <%= item.name %><br>
                 <span class="em-ink2" style="font-size:12px;line-height:17px;color:<%= c[:ink2] %>;"><%= item.envelope_id ? "to #{@envelope_names[item.envelope_id]}" : "no envelope yet" %></span>
               </td>
-              <td align="right" valign="top" class="em-ink" style="padding:10px 0 11px;font-family:<%= font %>;font-size:14px;line-height:19px;font-weight:700;color:<%= c[:ink] %>;white-space:nowrap;"><%= @household.format_money(item.amount_cents) %></td>
+              <td align="right" valign="top" class="em-ink" style="padding:10px 0 11px;font-family:<%= font %>;font-size:14px;line-height:19px;font-weight:600;color:<%= c[:ink] %>;white-space:nowrap;"><%= @household.format_money(item.amount_cents) %></td>
             </tr>
           </table>
         </td>
@@ -46,8 +46,8 @@
       <td style="padding:0 18px 14px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid <%= c[:kraft] %>;">
           <tr>
-            <td class="em-ink" style="padding:12px 0 0;font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:800;color:<%= c[:ink] %>;">Total</td>
-            <td align="right" class="em-ink" style="padding:12px 0 0;font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:800;color:<%= c[:ink] %>;"><%= @household.format_money(@scan.items_total_cents) %></td>
+            <td class="em-ink" style="padding:12px 0 0;font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:600;color:<%= c[:ink] %>;">Total</td>
+            <td align="right" class="em-ink" style="padding:12px 0 0;font-family:<%= font %>;font-size:15px;line-height:20px;font-weight:600;color:<%= c[:ink] %>;"><%= @household.format_money(@scan.items_total_cents) %></td>
           </tr>
         </table>
       </td>
