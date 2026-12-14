@@ -1,114 +1,228 @@
-import { sfx } from "controllers/sound_controller"
+import { play } from "lib/sound"
+import { haptic } from "lib/haptics"
+import { reduced, travel, pulse, celebrate, highlight } from "lib/motion"
 
-// Small, quiet motion. Decorative only: every action also has a toast or a
-// visible state change, and reduced motion skips all of it. Reduced motion is
-// the device setting or the user's own (Settings > Appearance, data-motion).
-const reduced = () => document.documentElement.dataset.motion === "reduced" ||
-  matchMedia("(prefers-reduced-motion: reduce)").matches
-const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-const SPRING = "cubic-bezier(.2,.9,.3,1.1)"
+// Feedback after something happens: toasts, the money-moved dot, the
+// restrained celebration, and the server's effect scripts. Decorative motion
+// only: every action also changes a number or shows a toast, and reduced
+// motion keeps the state change while dropping the movement.
+//
+// Public API (kept from before the rebrand, other code imports these):
+//   toast(message, { action, duration })   sfx is in controllers/sound_controller
+//   flyBill(fromEnvelopeId, toEnvelopeId)  wobble(el)  dropCoins()
+//   confetti(n)                            runEffects([[kind, delayMs, ...args]])
 
-function rectOf(id) {
-  if (!id) return null
-  const el = document.querySelector(`.tbl [data-env="${id}"] .dot`) ||
-    document.querySelector(`.tbl [data-env="${id}"]`) ||
-    document.querySelector(`.pigslot[data-env="${id}"] .pig-ico`)
-  return el ? el.getBoundingClientRect() : null
+// ---------- toasts ----------
+
+const MAX_TOASTS = 3
+const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍(?:\p{Extended_Pictographic}))*\s*/u
+
+function region() {
+  let r = document.getElementById("toasts")
+  if (!r) {
+    r = document.createElement("div")
+    r.id = "toasts"
+    r.className = "toasts"
+    r.setAttribute("role", "status")
+    r.setAttribute("aria-live", "polite")
+    document.body.appendChild(r)
+  }
+  return r
 }
 
-// Toasts stack in the page's live region (#toasts), so screen readers hear them.
-export function toast(message) {
-  const region = document.getElementById("toasts")
+// toast("Spend recorded")
+// toast("Spend recorded", { action: { label: "Undo", href: "/entries/4/undo", method: "post" } })
+// toast("Copied", { action: { label: "Open", onClick: () => … } })
+// The live region already exists (empty) in the layout; each toast is added to
+// it empty and its words written a frame later, which screen readers announce
+// reliably (an element inserted already filled is often missed).
+export function toast(message, { action = null, duration = null, tone = null } = {}) {
+  const text = String(message ?? "").replace(EMOJI, "").trim()
+  if (!text) return null
+  const host = region()
   const t = document.createElement("div")
   t.className = "toast"
-  t.textContent = message
-  if (region) region.appendChild(t)
-  else { t.setAttribute("role", "status"); document.body.appendChild(t) }
-  setTimeout(() => t.remove(), 3200)
+  if (tone) t.dataset.tone = tone
+  const msg = document.createElement("span")
+  msg.className = "toast-msg"
+  t.appendChild(msg)
+  host.appendChild(t)
+
+  requestAnimationFrame(() => {
+    msg.textContent = text
+    if (action?.label) t.appendChild(actionButton(action, () => dismiss(t)))
+  })
+
+  // Stack: newest at the bottom, at most three; the oldest leaves first.
+  const live = [ ...host.querySelectorAll(".toast:not(.is-leaving)") ]
+  live.slice(0, Math.max(0, live.length - MAX_TOASTS)).forEach(dismiss)
+
+  // Auto-dismiss, paused while hovered or focused (WCAG 2.2.1).
+  let remaining = duration ?? (action ? 6000 : 4000)
+  let started = performance.now()
+  let timer = setTimeout(() => dismiss(t), remaining)
+  const pause = () => { clearTimeout(timer); remaining -= performance.now() - started }
+  const resume = () => {
+    if (t.matches(":hover, :focus-within")) return
+    started = performance.now()
+    clearTimeout(timer)
+    timer = setTimeout(() => dismiss(t), Math.max(remaining, 1200))
+  }
+  t.addEventListener("pointerenter", pause)
+  t.addEventListener("focusin", pause)
+  t.addEventListener("pointerleave", resume)
+  t.addEventListener("focusout", () => setTimeout(resume))
+  t._dismissTimer = () => clearTimeout(timer)
+  return t
 }
 
-// Cash moving: one accent dot travels from envelope to envelope on a soft arc.
-export function flyBill(from, to) {
-  if (reduced()) return
-  const a = rectOf(from) || { left: innerWidth / 2 - 6, top: innerHeight - 80, width: 12, height: 12 }
-  const b = rectOf(to) || { left: innerWidth / 2 - 6, top: -40, width: 12, height: 12 }
-  const el = document.createElement("div")
-  el.className = "fly"
-  el.style.left = (a.left + a.width / 2 - 6) + "px"
-  el.style.top = (a.top + a.height / 2 - 6) + "px"
-  document.body.appendChild(el)
-  const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2)
-  el.animate([
-    { transform: "translate(0,0) scale(.6)", opacity: 0 },
-    { transform: `translate(${dx * .1}px,${dy * .1 - 8}px) scale(1)`, opacity: 1, offset: .15 },
-    { transform: `translate(${dx * .5}px,${dy * .5 - 36}px) scale(1)`, opacity: 1 },
-    { transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: 0 }
-  ], { duration: 620, easing: "cubic-bezier(.3,.7,.4,1)" }).onfinish = () => el.remove()
+function actionButton(action, done) {
+  let el
+  if (action.href) {
+    el = document.createElement("a")
+    el.href = action.href
+    if (action.method) el.dataset.turboMethod = action.method
+  } else {
+    el = document.createElement("button")
+    el.type = "button"
+  }
+  el.className = "toast-act"
+  el.textContent = action.label
+  el.addEventListener("click", (event) => { action.onClick?.(event); done() })
+  return el
+}
+
+export function dismiss(t) {
+  if (!t || t.classList.contains("is-leaving")) return
+  t._dismissTimer?.()
+  t.classList.add("is-leaving")
+  const anims = t.getAnimations?.() || []
+  if (!anims.length) { t.remove(); return }
+  Promise.all(anims.map(a => a.finished)).then(() => t.remove(), () => t.remove())
+}
+
+// ---------- money moving ----------
+
+// The envelope on screen: a card on the table, its dot, or the piggy.
+export function envelopeEl(id) {
+  if (id === null || id === undefined || id === "") return null
+  return document.querySelector(`.tbl [data-env="${id}"]`) ||
+    document.querySelector(`.pigslot[data-env="${id}"]`) ||
+    document.querySelector(`[data-env="${id}"]`)
+}
+
+function rectOf(id) {
+  const el = envelopeEl(id)
+  const target = el?.querySelector(".dot, .pig-ico") || el
+  const r = target?.getBoundingClientRect()
+  return r && r.width && r.bottom > 0 && r.top < innerHeight ? r : null
+}
+
+// Where a panned cue should sit: -1 left edge, 1 right edge.
+const panOf = (rect) => rect ? Math.max(-0.8, Math.min(0.8, ((rect.left + rect.width / 2) / innerWidth) * 2 - 1)) : 0
+
+// Cash moving: one accent dot travels from envelope to envelope on a soft arc,
+// and the envelope that received it settles. With a cue, the sound plays as
+// the dot leaves (pan follows it) and the haptic lands with it.
+export function flyBill(from, to, cue = null) {
+  const a = rectOf(from), b = rectOf(to)
+  if (cue === "move") play("move", { from: panOf(a), to: panOf(b) })
+  else if (cue === "drop") play("drop", { pan: panOf(b) })
+  else if (cue) play(cue)
+  const land = () => {
+    if (cue) haptic(cue)
+    const target = envelopeEl(to)
+    if (target) { pulse(target, 1.02); highlight(target) }
+  }
+  // A spend leaves an envelope: nothing to travel to, the card answers.
+  if (from && !to) {
+    const source = envelopeEl(from)
+    if (cue) haptic(cue)
+    if (source) highlight(source)
+    return
+  }
+  travel(a, b, { onLand: land })
 }
 
 // A short settle on the element that received money.
-export function wobble(el) {
-  if (!el || reduced()) return
-  el.animate([ { transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" } ], { duration: 360, easing: SPRING })
-}
+export function wobble(el) { pulse(el, 1.04) }
 
-// Into the piggy: three dots drop into its icon, then it settles.
+// Into the piggy: one dot drops into its icon, then it settles.
 export function dropCoins() {
-  if (reduced()) return
-  const target = document.querySelector(".pigslot .pig-ico")
-  const r = target?.getBoundingClientRect(); if (!r) return
-  for (let i = 0; i < 3; i++) {
-    const c = document.createElement("div")
-    c.className = "coin"
-    c.style.left = (r.left + r.width / 2 - 5 + (i - 1) * 6) + "px"
-    c.style.top = (r.top - 48) + "px"
-    document.body.appendChild(c)
-    c.animate([
-      { transform: "translateY(0)", opacity: 0 }, { opacity: 1, offset: .2 },
-      { transform: "translateY(52px) scale(.6)", opacity: 0 }
-    ], { duration: 480, delay: i * 90, easing: "cubic-bezier(.5,0,.8,.6)", fill: "backwards" }).onfinish = () => c.remove()
-  }
-  setTimeout(() => wobble(target), 520)
+  const pig = document.querySelector(".pigslot")
+  const icon = pig?.querySelector(".pig-ico")
+  const r = icon?.getBoundingClientRect()
+  play("save")
+  const land = () => { haptic("save"); if (pig) { pulse(icon || pig, 1.08); highlight(pig) } }
+  if (!r || !r.width) { land(); return }
+  travel({ left: r.left, top: r.top - 64, width: r.width, height: r.height }, r, { onLand: land })
 }
 
-// Celebration: small rounded rectangles in the accent and status colours.
-let parts = [], raf = null, palette = []
-export function confetti(n) {
-  if (reduced()) return
-  const cv = document.getElementById("confetti"); if (!cv) return
-  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio
-  palette = [ "--accent", "--pos", "--env-amber", "--env-teal", "--env-rose" ].map(token).filter(Boolean)
-  for (let i = 0; i < n; i++) parts.push({ x: innerWidth * (.2 + Math.random() * .6), y: innerHeight * .35, vx: (Math.random() - .5) * 8, vy: -Math.random() * 10 - 4, r: Math.random() * 6.28, vr: (Math.random() - .5) * .25, c: palette[i % palette.length], w: 5 + Math.random() * 4, life: 0 })
-  if (!raf) loop()
+// ---------- celebration ----------
+
+// confetti(n) is the old name. The celebration is restrained now: a check that
+// draws itself and a brief accent glow; a reached goal (n >= 150, the old
+// "big" call) adds a short burst of accent particles. Small n is routine and
+// shows nothing extra: the sound and the number already said it.
+export function confetti(n = 0, near = null) {
+  if (n < 60) return
+  celebrate({ near, burst: n >= 150 })
 }
 
-function loop() {
-  const cv = document.getElementById("confetti"); if (!cv) { parts = []; raf = null; return }
-  const cx = cv.getContext("2d"), d = devicePixelRatio
-  cx.clearRect(0, 0, cv.width, cv.height)
-  parts.forEach(p => {
-    p.vy += .3; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++
-    cx.save(); cx.translate(p.x * d, p.y * d); cx.rotate(p.r)
-    cx.scale(Math.abs(Math.cos(p.r * 2)) + .2, 1)
-    cx.fillStyle = p.c
-    cx.beginPath(); cx.roundRect(-p.w * d / 2, -p.w * d * .3, p.w * d, p.w * d * .6, 1.5 * d); cx.fill()
-    cx.restore()
-  })
-  parts = parts.filter(p => p.y < innerHeight + 40 && p.life < 240)
-  raf = parts.length ? requestAnimationFrame(loop) : (cx.clearRect(0, 0, cv.width, cv.height), null)
-}
+// ---------- server effect scripts ----------
 
-// Server-chosen effect scripts: [[kind, delayMs, ...args], ...]
+// Steps: [[kind, delayMs, ...args], ...], from flash[:effects] or the
+// "effects" stream action. Kinds: fly, sfx, toast, confetti, coins, and the
+// newer pulse, haptic, celebrate. The scripts were written for the old sound
+// set (paper, chaching, coins…); interpret() reads what kind of money moment
+// the script describes and gives it the one cue BRAND.md names for it.
 export function runEffects(steps) {
-  for (const [kind, delay, ...args] of steps) {
-    setTimeout(() => {
-      switch (kind) {
-        case "fly": flyBill(args[0], args[1]); break
-        case "sfx": sfx(args[0]); break
-        case "toast": toast(args[0]); break
-        case "confetti": confetti(args[0]); break
-        case "coins": dropCoins(); break
-      }
-    }, delay || 0)
+  if (!Array.isArray(steps) || !steps.length) return
+  const plan = interpret(steps)
+  // Wait for the streams that came with the effects to render, so the dot
+  // measures the cards where they are now, not where they were.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const [ kind, delay, ...args ] of plan) {
+      setTimeout(() => runStep(kind, args), delay || 0)
+    }
+  }))
+}
+
+const MONEY_SOUNDS = new Set([ "paper", "coin", "coins", "chaching", "oink", "flap", "fanfare" ])
+
+export function interpret(steps) {
+  const flies = steps.filter(s => s[0] === "fly")
+  const names = new Set(steps.filter(s => s[0] === "sfx").map(s => s[2]))
+  const hasCoins = steps.some(s => s[0] === "coins")
+  const money = flies.length > 0 || hasCoins
+  return steps.flatMap(step => {
+    const [ kind, delay, ...args ] = step
+    if (kind === "fly") {
+      const [ from, to ] = args
+      let cue = "move"
+      if (from && to) cue = names.has("coin") ? "settle" : "move"
+      else if (from && !to) cue = "spend"
+      else if (!from && to) cue = "drop"
+      return [ [ "fly", delay, from, to, cue ] ]
+    }
+    if (kind === "sfx" && money && MONEY_SOUNDS.has(args[0])) return []
+    // Cash-in used to throw a little confetti on every stuffing: routine now.
+    if (kind === "confetti" && money) return []
+    return [ step ]
+  })
+}
+
+function runStep(kind, args) {
+  switch (kind) {
+    case "fly": flyBill(args[0], args[1], args[2] || null); break
+    case "sfx": play(args[0]); haptic(args[0]); break
+    case "haptic": haptic(args[0]); break
+    case "toast": toast(args[0], args[1] || {}); break
+    case "confetti": confetti(args[0], envelopeEl(args[1])); break
+    case "celebrate": celebrate({ near: envelopeEl(args[0]), burst: !!args[1] }); break
+    case "coins": dropCoins(); break
+    case "pulse": { const el = envelopeEl(args[0]); pulse(el); highlight(el); break }
   }
 }
+
+export { reduced }

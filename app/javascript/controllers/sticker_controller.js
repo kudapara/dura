@@ -14,6 +14,6 @@ export default class extends Controller {
     try { localStorage.setItem(this.keyValue, "1") } catch {}
     this.element.classList.add("slap")
     document.body.dataset.stickerCelebrated = String(Date.now())
-    setTimeout(() => { sfx("fanfare"); confetti(140) }, 250)
+    setTimeout(() => { sfx("fanfare"); confetti(140, this.element) }, 250)
   }
 }
