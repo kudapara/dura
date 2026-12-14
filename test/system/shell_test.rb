@@ -52,7 +52,7 @@ class ShellTest < ApplicationSystemTestCase
     x, y = evaluate_script("(() => { const r = document.querySelector('#sheet .grab').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] })()")
     mouse = page.driver.browser.mouse
     mouse.move(x: x, y: y).down
-    mouse.move(x: x, y: y + 30, steps: 4)
+    mouse.move(x: x, y: y + 20, steps: 4) # under the 24 px flick threshold
     mouse.up
     sleep 0.4
     assert sheet_open?, "a short drag keeps the sheet open"
