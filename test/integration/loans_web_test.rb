@@ -42,7 +42,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     assert_select "#piggy_card .lent", text: "Lent out $2200, coming back"
 
     get piggy_path
-    assert_select ".stage-meta .lent", text: /Lent out \$2200/
+    assert_select ".env-sheet-head .lent", text: /Lent out \$2200/
     assert_select "a[href=?]", new_loan_path, text: /Lend from the piggy/
     assert_select "a[href=?]", loans_path, text: /Loans/
   end
@@ -213,7 +213,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     end
     sign_in_with_household(@rudo, @household)
     get new_cash_in_path
-    assert_select ".split.repay .nm .ln", text: "🐷 Repay piggy · Date night"
+    assert_select ".split.repay .nm .ln", text: "Repay piggy · Date night"
     assert_select ".split.repay .need", text: "owes $40 · behind"
     assert_select ".split.repay > input:last-child#repay_#{loan.id}", 1, "the x sits before the input, so inputs line up"
     assert_select ".split.repay input[data-need='4000'][data-repay=true]"
@@ -248,7 +248,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     sign_in_with_household(@tendai, @household)
     get pocket_path
     get new_cash_in_path
-    assert_select ".split.repay .ln", text: "🐷 Repay piggy · Phone"
+    assert_select ".split.repay .ln", text: "Repay piggy · Phone"
     assert_select ".split.repay .need", text: "owes $183.33 · behind"
 
     spending = env(pocket, "Spending")
@@ -276,7 +276,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     loan = approved!(request!(10_000, months: 2, rate: "10"))
     sign_in_with_household(@tendai, @household)
     get new_loan_repayment_path(loan)
-    assert_select "select#repayment_from_envelope_id option", text: "👛 Spending"
+    assert_select "select#repayment_from_envelope_id option", text: "Spending"
     post loan_repayments_path(loan), params: { repayment: { amount: "55", from_envelope_id: env(pocket, "Spending").id } }
     assert_redirected_to loan_path(loan)
     assert_equal 5_500, loan.reload.paid_cents

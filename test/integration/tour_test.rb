@@ -52,7 +52,7 @@ class TourTest < ActionDispatch::IntegrationTest
       get root_path
     end
     assert_select ".tour-won[data-controller=sticker][data-sticker-key-value='dura-sticker-#{@user.id}']"
-    assert_select ".tour-won h2", text: "You earned the Table ready sticker"
+    assert_select ".tour-won h2", text: "You earned the Table ready stamp"
     assert @user.reload.tour_completed_at
     assert @household.stamps.exists?(key: "table_ready"), "the sticker joins the household's stamps"
 

@@ -20,14 +20,13 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_select ".stamp", Gamification::Stamps::ALL.size
   end
 
-  test "envelope labels sit above the flap and the piggy sits outside the envelope grid" do
+  test "each envelope card shows its name, and the piggy sits outside the envelope grid" do
     get root_path
-    # The label tag is rendered after the flap (later sibling = painted on top), never inside the clipped front.
-    assert_select ".env > .env-flap + .tag .label", 4
-    assert_select ".env-front .label", 0
+    assert_select ".env-card .env-name .label", 4
+    assert_select ".env-card .env-name .dot", 4
     # Piggy and stamps are their own blocks below the grid, so they can't overlap envelopes.
     assert_select ".tbl #piggy_card", 0
-    assert_select ".tbl + #piggy_card"
+    assert_select "section.tbl ~ #piggy_card"
     assert_select "ul.stampgrid > li.stamp", Gamification::Stamps::ALL.size
   end
 
@@ -56,7 +55,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post envelope_spends_path(@groceries), headers: FRAME,
       params: { spend: { amount: "35", note: "Bread", cash_envelope_id: @transport.id } }
     assert_response :success
-    assert_includes response.body, "Groceries</b> owes <b>Transport</b> $35"
+    assert_includes response.body, %(Groceries</b> owes <b>Transport</b> <span class="num">$35</span>)
 
     post settlements_path, headers: FRAME,
       params: { settlement: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "35", note: "Share of the taxi" } }
@@ -80,7 +79,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post write_offs_path, headers: FRAME,
       params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "20", note: "Moving on" } }
     assert_response :success
-    assert_includes response.body, "owes <b>Transport</b> $15"
+    assert_includes response.body, %(owes <b>Transport</b> <span class="num">$15</span>)
     assert_equal 1_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
 
     entry = @household.entries.find_by!(kind: "write_off")

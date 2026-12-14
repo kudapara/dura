@@ -15,7 +15,7 @@
     <%= safe_join([
       pluralize(snapshot.spendable.size, "envelope"),
       (snapshot.piggy ? "#{household.format_money(snapshot.piggy_cents)} in the piggy" : nil),
-      (snapshot.exchange_cost_cents.positive? ? "#{household.format_money(snapshot.exchange_cost_cents)} lost to exchange this month" : nil),
+      (snapshot.exchange_cost_cents.positive? ? "#{household.format_money(snapshot.exchange_cost_cents)} lost to cash exchange this month" : nil),
       (snapshot.streak_days > 1 ? tag.span(safe_join([ icon("flame"), "#{snapshot.streak_days}-day streak" ]), class: "streak") : nil)
     ].compact, " · ") %>
   </p>

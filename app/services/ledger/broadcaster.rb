@@ -24,6 +24,7 @@ module Ledger
       end
       group_totals(stream, snapshot)
       replace(stream, "stamps", "tables/stamps", locals)
+      replace(stream, "recent_entries", "tables/recent", locals)
 
       if @entry
         row_entry = @entry.reversal? ? nil : @entry

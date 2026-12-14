@@ -76,7 +76,8 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     sign_in_with_household(@kuda, @household)
     get settings_path
     assert_select "#table-style input[type=radio]", 4
-    assert_select "#table-style h2", /Just for you/
+    assert_select "#appearance h2", /Just for you/
+    assert_select "#appearance #table-style h3", "Table style"
     # The Groups preview draws two sections (header + two envelopes, twice).
     assert_select "#table-style .tsp-groups i", 6
     assert_select "#table-style .tsp-neat i", 4
@@ -112,10 +113,10 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     end
     assert_equal 1, renders.uniq.size
     assert_no_match "data-table-style", renders.first
-    # Both looks ship in the same markup: the envelope art and the list row.
-    assert_match 'class="env"', renders.first
-    assert_match 'class="lrow"', renders.first
-    assert_match %r{<a class="slot"[^>]*href="/envelopes/#{envelope.id}"[^>]*data-turbo-frame="sheet"}, renders.first
+    # One card serves every style: CSS lays it out as a card or a row.
+    assert_match 'class="env-name"', renders.first
+    assert_match 'class="meter"', renders.first
+    assert_match %r{<a class="slot env-card"[^>]*href="/envelopes/#{envelope.id}"[^>]*data-turbo-frame="sheet"}, renders.first
   end
 
   test "the list row lives inside the card link that opens the sheet" do
@@ -124,8 +125,8 @@ class TableStylesTest < ActionDispatch::IntegrationTest
     get root_path
     groceries = env(@household, "Groceries")
     assert_select "section.tbl[data-table-style=list] a.slot[href='/envelopes/#{groceries.id}'][data-turbo-frame=sheet]" do
-      assert_select ".lrow .lname", "Groceries"
-      assert_select ".lrow .lbal", "$50"
+      assert_select ".env-name .label", "Groceries"
+      assert_select ".bal", "$50"
     end
   end
 end

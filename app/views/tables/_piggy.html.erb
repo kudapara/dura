@@ -9,7 +9,7 @@
       <span class="pig-top"><h3><%= piggy.name %></h3><span class="pig-bal num"><%= household.format_money(piggy.balance_cents) %></span></span>
       <span class="pig-sub">
         <% if goal %>
-          <%= goal.percent %>% of <%= household.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% if goal.due_on && !goal.reached? %> · <%= household.format_money(goal.monthly_cents) %> a month by <%= goal.due_on.strftime("%-d %b") %><% end %>
+          <% if lent.positive? %><%= household.format_money(piggy.balance_cents) %> in cash of<% else %><%= goal.percent %>% of<% end %> <%= household.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% if goal.due_on && !goal.reached? %> · <%= household.format_money(goal.monthly_cents) %> a month by <%= goal.due_on.strftime("%-d %b") %><% end %>
         <% else %>
           Savings<% if lent.positive? %> in cash<% end %>
         <% end %>
