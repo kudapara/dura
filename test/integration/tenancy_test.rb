@@ -198,5 +198,16 @@ class TenancyTest < ActionDispatch::IntegrationTest
     get debt_plan_path
     assert_response :success
     assert_no_match "Their card", response.body
+  test "cannot see or answer another household's coach card" do
+    their_owner = owner_of(@theirs)
+    message = CoachMessage.create!(household: @theirs, user: their_owner, role: "assistant", content: "Card")
+    proposal = CoachProposal.create!(household: @theirs, user: their_owner, coach_message: message,
+      lines: [ { "type" => "spend", "budget_envelope_id" => @their_groceries.id, "cash_envelope_id" => @their_groceries.id, "amount_cents" => 100 } ])
+    post confirm_coach_proposal_path(proposal)
+    assert_response :not_found
+    post dismiss_coach_proposal_path(proposal)
+    assert_response :not_found
+    assert proposal.reload.pending?
+    assert_equal 5_000, @their_groceries.reload.balance_cents
   end
 end

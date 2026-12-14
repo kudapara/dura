@@ -21,8 +21,9 @@ module Coach
 
       history = CoachMessage.history_for(household, user).reject { |m| m.id == reply.id }
       question = history.pop
-      chat = Coach.chat(household, user: user)
-      history.each { |m| chat.add_message(role: m.role.to_sym, content: m.content) }
+      turn = Coach::Turn.new(household, user)
+      chat = Coach.chat(household, user: user, turn: turn)
+      history.each { |m| chat.add_message(role: m.role.to_sym, content: m.history_content) }
 
       text = +""
       response = chat.ask(question&.content.to_s) do |chunk|
@@ -31,19 +32,36 @@ module Coach
         Turbo::StreamsChannel.broadcast_update_to(*stream, target: "coach_message_#{reply.id}_content", html: ERB::Util.html_escape(text))
       end
 
-      tokens = Coach.tokens_used(response)
+      tokens = Coach.turn_tokens(chat, response)
       Coach.log_usage(household, tokens: tokens, kind: "chat")
-      finish(reply, stream, response.content.to_s.presence || text.presence || Coach::ERROR_MESSAGE, tokens: tokens)
+      content = response.content.to_s.presence || text.presence
+      content ||= turn.lines.any? ? Coach::DRAFTED_MESSAGE : Coach::ERROR_MESSAGE
+      finish(reply, stream, content, tokens: tokens, turn: turn)
     rescue RubyLLM::Error, Faraday::Error, Timeout::Error => e
       Rails.logger.warn({ event: "coach.error", household_id: reply&.household_id, error: e.class.name, message: e.message.truncate(200) }.to_json)
       finish(reply, stream, Coach::ERROR_MESSAGE, status: "error") if reply
     end
 
     private
-      def finish(reply, stream, content, status: "done", tokens: 0)
-        reply.update!(content: content, status: status, tokens: tokens)
+      # The blocks and the drafted card are saved with the answer, in one go,
+      # so the page never shows a card without its text (or the reverse).
+      def finish(reply, stream, content, status: "done", tokens: 0, turn: nil)
+        CoachMessage.transaction do
+          reply.update!(content: content, status: status, tokens: tokens, blocks: turn&.blocks || [])
+          save_proposal(reply, turn) if turn&.lines&.any?
+        end
         Turbo::StreamsChannel.broadcast_replace_to(*stream, target: "coach_message_#{reply.id}",
           partial: "coaches/message", locals: { message: reply })
+      end
+
+      # Validated again on create (CoachProposal#lines_are_valid). A draft
+      # that no longer holds (say an envelope was archived mid-reply) is
+      # dropped with a note rather than shown as something to confirm.
+      def save_proposal(reply, turn)
+        proposal = CoachProposal.new(household: reply.household, user: reply.user, coach_message: reply,
+          lines: turn.lines.map(&:to_payload))
+        return if proposal.save
+        reply.update!(content: "#{reply.content}\n\n#{Coach::DRAFT_DROPPED_MESSAGE}")
       end
   end
 end

@@ -1,0 +1,5 @@
+<div class="ui-block ui-progress">
+  <p class="ui-title"><%= block["title"] %></p>
+  <progress max="<%= block["of_cents"] %>" value="<%= [ block["cents"], 0 ].max %>"></progress>
+  <p class="small"><b><%= household.format_money(block["cents"]) %></b> of <%= household.format_money(block["of_cents"]) %> · <%= Coach::Ui::Progress.percent(block) %>%<% if block["due_on"] %> · by <%= l(Date.iso8601(block["due_on"]), format: "%-d %b %Y") %><% end %></p>
+</div>

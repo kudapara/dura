@@ -1,0 +1,9 @@
+<div class="ui-block ui-figure">
+  <span class="ui-title"><%= block["title"] %></span>
+  <b class="ui-value"><%= case block["kind"]
+    when "money" then household.format_money(block["value"])
+    when "percent" then "#{block["value"]}%"
+    when "date" then l(Date.iso8601(block["value"]), format: "%-d %b %Y")
+    else block["value"]
+    end %></b>
+</div>

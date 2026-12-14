@@ -241,6 +241,13 @@ Rails.application.routes.draw do
   end
   resource :coach, only: :show do
     resources :messages, only: :create, module: :coaches
+    # A card of changes the coach drafted: nothing happens until Confirm.
+    resources :proposals, only: [], module: :coaches do
+      member do
+        post :confirm
+        post :dismiss
+      end
+    end
   end
   resource :month_summary, only: :show
   # The month or year in review, and the JSON behind its share card.

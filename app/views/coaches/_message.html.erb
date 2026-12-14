@@ -1,8 +1,12 @@
-<div class="coach-msg <%= message.role %> <%= message.status %><%= " has-receipt" if message.receipt_scan_id %>" id="coach_message_<%= message.id || "limited" %>">
+<div class="coach-msg <%= message.role %> <%= message.status %><%= " has-receipt" if message.receipt_scan_id %><%= " has-ui" if message.role == "assistant" && (message.blocks.present? || message.proposal) %>" id="coach_message_<%= message.id || "limited" %>">
   <div class="body" id="coach_message_<%= message.id || "limited" %>_content"><%= message.content %></div>
   <% if message.receipt_scan_id && message.role == "assistant" && message.status == "done" %>
     <a class="btn pri receipt-cta" href="<%= receipt_scan_path(message.receipt_scan_id) %>"><%= icon "receipt" %>Check and confirm</a>
   <% elsif message.receipt_scan_id && message.role == "user" %>
     <span class="receipt-tag"><%= icon "receipt" %>Receipt</span>
+  <% end %>
+  <% if message.role == "assistant" && message.status == "done" && message.persisted? %>
+    <%= render "coaches/blocks", message: message if message.blocks.present? %>
+    <%= render "coaches/proposal", proposal: message.proposal if message.proposal %>
   <% end %>
 </div>

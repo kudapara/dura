@@ -1,0 +1,11 @@
+<div class="ui-block ui-bills">
+  <p class="ui-title"><%= block["title"] %></p>
+  <ul>
+    <% block["rows"].each do |row| %>
+      <li class="<%= row["state"].to_s.parameterize %>">
+        <span><%= row["label"] %><span class="small"> · due <%= l(Date.iso8601(row["due_on"]), format: "%-d %b") %><%= " · overdue" if row["state"] == "overdue" %></span></span>
+        <b><%= household.format_money(row["cents"]) %></b>
+      </li>
+    <% end %>
+  </ul>
+</div>

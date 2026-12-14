@@ -1123,3 +1123,43 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .shop-pill .ico{font-size:1.05rem}
 .arrange-btn + .shop-pill,.streak + .shop-pill{margin-left:8px}
 @media (hover:hover){.shop-pill:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);border-color:var(--ink-soft)}}
+/* Coach: rich answer blocks and drafted-change cards (Coach::Ui, CoachProposal) */
+.coach-msg{white-space:normal}.coach-msg>.body{white-space:pre-wrap}
+.coach-msg.has-ui{max-width:100%;width:100%}
+.ui-blocks,.coach-card{white-space:normal}
+.ui-blocks{display:grid;gap:8px;margin-top:10px}
+.ui-block{background:var(--table);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px}
+.ui-title{margin:0 0 6px;font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft)}
+.ui-figure .ui-title{display:block;margin:0}
+.ui-value{display:block;font-size:1.35rem;font-variant-numeric:tabular-nums}
+.ui-breakdown table{width:100%;border-collapse:collapse;font-size:.9rem}
+.ui-breakdown th{text-align:left;font-weight:600;padding:4px 0}
+.ui-breakdown td{text-align:right;font-variant-numeric:tabular-nums;padding:4px 0}
+.ui-breakdown tr+tr{border-top:1px solid var(--line)}
+.ui-block .of{color:var(--ink-soft);font-size:.82rem}
+.ui-block progress{width:100%;height:10px;accent-color:var(--c,var(--accent))}
+.ui-bar{display:grid;grid-template-columns:minmax(0,7.5em) 1fr auto;gap:8px;align-items:center;font-size:.85rem;padding:3px 0}
+.ui-bar .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-bar .amt{font-variant-numeric:tabular-nums}
+.ui-bar.over progress{accent-color:var(--neg)}
+.ui-bills ul,.coach-card .changes{list-style:none;margin:0;padding:0}
+.ui-bills li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:.9rem}
+.ui-bills li+li{border-top:1px solid var(--line)}
+.ui-bills li.overdue b{color:var(--neg)}
+.ui-envelope{border-left:4px solid var(--c,var(--accent))}
+.ui-fallback{margin:0;font-size:.9rem}
+.coach-card{margin-top:10px;background:var(--paper,var(--sheet));border:1px solid var(--line-strong,var(--line));border-radius:var(--r-md);padding:10px 12px}
+.coach-card .card-head{margin:0 0 6px}
+.coach-card .pill .ico{width:1em;height:1em;vertical-align:-2px;margin-right:4px}
+.pill.ok-needed{background:var(--kraft-l);color:var(--marker);border:1px solid var(--kraft-d)}
+.pill.warn{background:var(--kraft-l);color:var(--warn)}
+.coach-card .changes li{display:flex;flex-direction:column;gap:2px;padding:6px 0;font-weight:600}
+.coach-card .changes li+li{border-top:1px solid var(--line)}
+.coach-card .changes li .small{font-weight:400}
+.coach-card .changes.done li{flex-direction:row;justify-content:space-between;align-items:center;gap:8px;font-weight:500}
+.coach-card .acts{display:flex;gap:8px;margin:8px 0 4px}
+.coach-card .acts form.grow{flex:1}
+.coach-card .acts form.grow .btn{width:100%}
+.coach-card .btn.small{min-height:36px;padding:4px 12px;font-size:.85rem}
+.coach-card.dismissed,.coach-card.expired{opacity:.7}
+.coach-card .muted{color:var(--ink-soft)}

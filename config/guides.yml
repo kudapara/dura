@@ -256,3 +256,11 @@
     a: No. An estimate is a guide, either typed by someone in the household or taken from your own confirmed receipts. When you finish the shop you type what you actually paid, and only that is recorded.
   - q: Does ticking an item take money out of the envelope?
     a: No. Adding, claiming and ticking never move money. Only Finish the shop records a spend, once, for everything that is ticked.
+- slug: coach-drafts-changes-you-confirm
+  title: 'The coach can now draft changes for you to confirm'
+  seo_title: 'The coach drafts changes you confirm | Dura'
+  description: Tell the coach about a spend, a move, a bill, a goal or a budget in your own words. It drafts a card, and nothing changes until you tap Confirm.
+  category: Releases
+  summary: 'Spends, moves, bills, goals, budgets and reminder timing drafted by the coach as a card you confirm, plus small charts and lists in answers.'
+  published: 2026-12-14
+  faq: []

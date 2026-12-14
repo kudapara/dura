@@ -1,0 +1,11 @@
+<div class="ui-block ui-breakdown">
+  <p class="ui-title"><%= block["title"] %></p>
+  <table>
+    <% block["rows"].each do |row| %>
+      <tr>
+        <th scope="row"><%= row["label"] %></th>
+        <td><%= household.format_money(row["cents"]) %><% if row["of_cents"] %><span class="of"> of <%= household.format_money(row["of_cents"]) %></span><% end %></td>
+      </tr>
+    <% end %>
+  </table>
+</div>
