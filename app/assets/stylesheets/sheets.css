@@ -7,6 +7,7 @@
 /* ---------- page column ---------- */
 main{display:block}
 .wrap{width:100%;max-width:var(--content);margin:0 auto;padding:var(--s-3) var(--gutter) calc(96px + env(safe-area-inset-bottom,0px))}
+.wrap.auth{width:min(100% - 2 * var(--gutter), 400px);margin:clamp(24px, 8vh, 72px) auto var(--s-8);padding:0} /* .auth lives in forms; shell would otherwise win */
 @media (min-width:960px){.wrap{padding-top:var(--s-6)}}
 .page > h1,.page-head h1{margin:var(--s-2) 0 var(--s-1);display:flex;align-items:center;gap:var(--s-2)}
 .page > h1 .ico,.page-head h1 .ico{font-size:22px;color:var(--text-2)}
