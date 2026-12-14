@@ -2,7 +2,7 @@
 <%= turbo_stream_from Current.household, Current.user, :coach %>
 <div class="wrap page" data-controller="coach">
   <%= back_link %>
-  <h1><%= icon "sparkle" %>Money coach</h1>
+  <h1>Money coach</h1>
   <p class="hint">Reads only this household's envelopes and activity. It can draft a spend, a move, a bill, a goal or a budget, and nothing changes until you confirm. Tap the paperclip to send a receipt.</p>
   <% ready = @configured && @ai_allowed %>
   <% if @configured %>

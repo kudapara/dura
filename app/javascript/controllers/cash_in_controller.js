@@ -24,8 +24,8 @@ export default class extends Controller {
     const left = ca - allocated
     this.leftTarget.textContent = ca > 0 ? (left > 0 ? `${format(left)} still to put in an envelope` : left < 0 ? `That's ${format(-left)} more than you have` : "Every note has a home") : "Enter the cash you have first"
     this.leftTarget.dataset.tone = left < 0 ? "neg" : left > 0 && ca > 0 ? "warn" : left === 0 && ca > 0 ? "pos" : ""
-    this.leftFigTarget.textContent = ca > 0 ? format(left) : "—"
-    this.leftBoxTarget.dataset.tone = this.leftTarget.dataset.tone
+    this.leftFigTarget.textContent = format(ca > 0 ? left : 0)
+    this.leftBoxTarget.dataset.tone = ca > 0 ? this.leftTarget.dataset.tone : "idle"
     this.ready = ca > 0 && left === 0
   }
 

@@ -183,8 +183,9 @@ a.card:hover{box-shadow:var(--e-2);text-decoration:none}
 
 /* key-value rows */
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s-3);padding:var(--s-2) 0;border-bottom:1px solid var(--line);font:var(--t-sm)}
-.kv > :first-child{color:var(--text-2)}
+.kv > :first-child{color:var(--text-2);min-width:0}
 .kv b,.kv > :last-child{color:var(--text);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.kv > b:last-child{white-space:nowrap}
 .kv:last-child{border-bottom:0}
 .kv.total{border-top:1px solid var(--line-strong);border-bottom:0;margin-top:var(--s-1);padding-top:var(--s-3)}
 .kv.total b{font-weight:600}

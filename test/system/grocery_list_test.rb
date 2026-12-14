@@ -27,7 +27,7 @@ class GroceryListTest < ApplicationSystemTestCase
     sign_in_through_ui @rudo
     navigate_to(:plan, :shopping)
     assert_selector "h1", text: "Shopping lists"
-    click_on "Open"
+    click_on "Groceries"
     assert_selector "h1", text: "Groceries"
 
     fill_in "Add something", with: "Fresh milk"

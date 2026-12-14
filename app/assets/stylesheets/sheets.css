@@ -16,7 +16,7 @@ main:focus{outline:0}
 .has-shell .wrap:not(.auth){padding-top:var(--s-2);padding-bottom:calc(var(--tabbar-h) + var(--s-7) + env(safe-area-inset-bottom,0px))}
 @media (min-width:960px){.wrap{padding-top:var(--s-6)}}
 .page > h1,.page-head h1{margin:var(--s-2) 0 var(--s-1);display:flex;align-items:center;gap:var(--s-2)}
-.page > h1 .ico,.page-head h1 .ico{font-size:22px;color:var(--text-2)}
+
 .page h1.h-sm{font:var(--t-h2);letter-spacing:var(--tr-h2)}
 .page > .hint,.page-head .hint{margin:0 0 var(--s-4);font:var(--t-body);color:var(--text-2)}
 .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-3);margin-bottom:var(--s-4)}

@@ -130,6 +130,7 @@
 .left-place[data-tone="warn"] b{color:var(--warn)}
 .left-place[data-tone="neg"] b{color:var(--neg)}
 .left-place[data-tone="pos"] b{color:var(--pos)}
+.left-place[data-tone="idle"] b{color:var(--text-3)}
 .quick-fill{display:flex;flex-wrap:wrap;gap:var(--s-2);margin:var(--s-3) 0 var(--s-1)}
 .quick-fill .chip{min-height:32px}
 .cashin-sheet .split .money-field{width:128px;flex:none}
@@ -211,7 +212,7 @@ turbo-frame > .elist{margin-top:0;border-top:1px solid var(--line);border-radius
 .env-act.pri{background:var(--accent);color:var(--on-accent);box-shadow:var(--e-btn)}
 .env-act.pri .ico{color:var(--on-accent)}
 .env-act.pri:hover{background:var(--accent-hover)}
-.env-more{margin:0 0 var(--s-2);text-align:center}
+.env-links{margin:0 0 var(--s-4)}
 .spend-chart{margin:var(--s-4) 0 0;padding:var(--s-3) var(--s-4);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line)}
 .spend-chart svg{display:block;width:100%;height:110px;margin-top:var(--s-2);overflow:visible}
 .spend-chart .col{fill:color-mix(in oklab, var(--c, var(--text-2)) 38%, var(--surface))}

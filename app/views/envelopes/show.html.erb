@@ -33,10 +33,20 @@
       <%= link_to new_envelope_cash_count_path(@envelope), class: "env-act" do %><%= icon "calculator" %><span>Count</span><% end %>
       <%= link_to (@envelope.piggy? ? edit_piggy_path : edit_envelope_path(@envelope)), class: "env-act" do %><%= icon "pencil-simple" %><span>Edit</span><% end %>
     </div>
-    <% if Current.household.allowances? && !@envelope.piggy? %>
-      <p class="env-more"><%= link_to "Pay an allowance from #{@envelope.name}", new_envelope_allowance_path(@envelope), class: "inline-link" %></p>
+    <% allowance = Current.household.allowances? && !@envelope.piggy? %>
+    <% shop = render("grocery_lists/envelope_entry", envelope: @envelope) %>
+    <% if allowance || shop.present? %>
+      <ul class="hub-list env-links">
+        <% if allowance %>
+          <li><%= link_to new_envelope_allowance_path(@envelope), class: "hub-row" do %>
+            <span class="hub-ic" aria-hidden="true"><%= icon "hand-coins" %></span>
+            <span class="hub-bd"><span class="hub-t">Pay an allowance from <%= @envelope.name %></span><span class="hub-d">Into someone's private pocket</span></span>
+            <%= icon "caret-right", css: "hub-go" %>
+          <% end %></li>
+        <% end %>
+        <%= shop %>
+      </ul>
     <% end %>
-    <%= render "grocery_lists/envelope_entry", envelope: @envelope %>
     <%= render "envelopes/spend_chart", envelope: @envelope, months: @months if @months %>
     <div class="sec env-hist-head">
       <h3>History</h3>

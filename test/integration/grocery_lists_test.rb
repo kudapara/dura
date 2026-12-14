@@ -21,7 +21,7 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
     get plan_path
     assert_select "a#hub-shopping[href=?]", grocery_lists_path
     get envelope_path(@groceries)
-    assert_select "a", text: "Start a shopping list"
+    assert_select "a", text: /Start a shopping list/
     list = list!
     get envelope_path(@groceries)
     assert_select "a[href=?]", grocery_list_path(list), text: /Shopping list: Groceries/
