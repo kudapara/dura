@@ -1,0 +1,16 @@
+<%# The debt-free date and the totals. Replaced on its own (Turbo Stream) when
+  the strategy or the extra changes, so the slider is never swapped mid-drag. %>
+<% plan = overview.plan %>
+<div id="debt-plan-headline">
+  <div class="card debt-headline">
+    <p class="big" id="debt-free-by"><%= debt_plan_headline(plan) %></p>
+    <% if (line = debt_plan_comparison(plan)) %><p class="cmp" id="debt-comparison"><%= line %></p><% end %>
+    <% unless plan.empty? %>
+      <div class="kv"><span>Owed in all</span><b><%= money(overview.total_owed_cents) %></b></div>
+      <% if plan.payable? %>
+        <div class="kv"><span>To debt each month</span><b><%= money(plan.monthly_budget_cents) %></b></div>
+        <% unless plan.capped? %><div class="kv"><span>Interest still to pay</span><b><%= money(plan.interest_cents) %></b></div><% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

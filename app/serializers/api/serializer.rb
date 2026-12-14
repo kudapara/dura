@@ -173,6 +173,50 @@ module Api
 
     def bill_occurrences(list) = list.map { |o| bill_occurrence(o) }
 
+    # --- Debts owed outside Dura (records, not money) ------------------------
+
+    def debt(d, detail: false)
+      data = {
+        id: d.id, name: d.name, kind: d.kind, kind_label: d.kind_label, lender: d.lender, status: d.status,
+        **amount(:balance, d.balance_cents), annual_rate: Loan.format_rate(d.rate_bps), annual_rate_bps: d.rate_bps,
+        **amount(:minimum_payment, d.minimum_payment_cents), due_day: d.due_day, note: d.note,
+        **amount(:monthly_interest, d.monthly_interest_cents),
+        closed_at: d.closed_at&.iso8601, created_at: d.created_at.iso8601
+      }
+      return data unless detail
+      data.merge(history: d.events.includes(:actor, :household).map { |e| debt_event(e) })
+    end
+
+    def debt_event(e)
+      { id: e.id, kind: e.kind, on: e.occurred_on.iso8601, by: person(e.actor), **amount(:amount, e.amount_cents),
+        **amount(:balance_after, e.balance_after_cents), summary: e.summary, note: e.note, entry_id: e.entry_id }
+    end
+
+    # The payoff plan (Debts::Overview + Debts::Plan): estimates, never money.
+    def debt_plan(overview)
+      plan = overview.plan
+      {
+        strategy: overview.strategy, **amount(:extra, overview.extra_cents),
+        **amount(:total_owed, overview.total_owed_cents), **amount(:monthly_budget, plan.monthly_budget_cents),
+        starts_on: plan.start_on.iso8601, months: plan.months, debt_free_on: plan.debt_free_on&.iso8601,
+        capped: plan.capped?, max_months: plan.max_months, **amount(:interest, plan.interest_cents),
+        minimums_only: { months: plan.baseline_months, **amount(:interest, plan.baseline_interest_cents) },
+        months_sooner: plan.months_sooner, **amount(:interest_saved, plan.interest_saved_cents),
+        debts: plan.rows.map { |r| debt_plan_row(r) }
+      }
+    end
+
+    def debt_plan_row(r)
+      item = r.item
+      {
+        source: item.source.to_s, id: item.record&.id, name: item.name, position: r.position,
+        **amount(:balance, item.balance_cents), annual_rate_bps: item.flat? ? nil : item.annual_rate_bps,
+        flat_interest: item.flat?, **amount(:monthly_payment, item.first_payment_cents),
+        payoff_month: r.payoff_month, payoff_on: r.payoff_on&.iso8601, **amount(:interest, r.interest_cents),
+        never_pays_off: r.stuck?, **amount(:monthly_interest, r.first_interest_cents)
+      }
+    end
+
     # --- Expected income (the plan, not money) -------------------------------
 
     def expected_income(e)

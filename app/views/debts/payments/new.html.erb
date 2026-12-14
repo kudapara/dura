@@ -1,0 +1,19 @@
+<%= sheet(title: "Log a payment", back: [ @debt.name, debt_path(@debt) ]) do %>
+  <p class="hint"><%= @debt.name %>: <%= money(@debt.balance_cents) %> owed. Logging a payment brings the balance down and keeps it in the history.</p>
+  <%= form_with url: debt_payments_path(@debt), scope: :payment, data: { turbo_frame: "_top" } do %>
+    <label class="f" for="payment_amount">How much did you pay?</label>
+    <%= money_input "payment[amount]", @values[:amount].presence || (Money.to_input([ @debt.minimum_payment_cents, @debt.balance_cents ].min) if @debt.minimum_payment_cents.positive?),
+          id: "payment_amount", autofocus: true, required: true %>
+
+    <label class="f" for="payment_record_spend_from">Also record it as a spend?</label>
+    <%= select_tag "payment[record_spend_from]",
+          options_for_select([ [ "No, just log it (nothing moves)", "" ] ]) + envelope_options(@envelopes, selected: @values[:record_spend_from], snapshot: @snapshot),
+          id: "payment_record_spend_from", class: "inp" %>
+    <p class="small">Pick an envelope if the payment came out of envelope cash: Dura records a normal spend from it, like any other.</p>
+
+    <label class="f" for="payment_note">Note (optional)</label>
+    <%= text_field_tag "payment[note]", @values[:note], id: "payment_note", class: "inp", maxlength: 500 %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Log the payment</button>
+  <% end %>
+<% end %>

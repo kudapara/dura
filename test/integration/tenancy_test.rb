@@ -125,4 +125,36 @@ class TenancyTest < ActionDispatch::IntegrationTest
     get entries_path(envelope_id: @their_groceries.id)
     assert_response :not_found
   end
+
+  test "cannot read, pay, correct, edit, close or reopen another household's debts, nor spend their envelopes" do
+    their_debt = Debts::Add.call(household: @theirs, user: owner_of(@theirs),
+      attributes: { name: "Their card", balance: "500", rate: "20", minimum_payment: "25" })
+    [ debt_path(their_debt), edit_debt_path(their_debt), new_debt_payment_path(their_debt),
+      new_debt_balance_path(their_debt) ].each do |path|
+      get path
+      assert_response :not_found, "#{path} leaked"
+    end
+    post debt_payments_path(their_debt), params: { payment: { amount: "10" } }
+    assert_response :not_found
+    post debt_balance_path(their_debt), params: { correction: { balance: "1" } }
+    assert_response :not_found
+    patch debt_path(their_debt), params: { debt: { name: "Mine now" } }
+    assert_response :not_found
+    post close_debt_path(their_debt, as: "archived")
+    assert_response :not_found
+    post reopen_debt_path(their_debt)
+    assert_response :not_found
+    assert_equal [ "Their card", 50_000, "active" ], their_debt.reload.then { [ it.name, it.balance_cents, it.status ] }
+
+    # My own debt, paid "as a spend" from their envelope: refused, nothing written.
+    mine = Debts::Add.call(household: @mine, user: @me, attributes: { name: "My card", balance: "500" })
+    post debt_payments_path(mine), params: { payment: { amount: "10", record_spend_from: @their_groceries.id } }
+    assert_response :not_found
+    assert_equal 50_000, mine.reload.balance_cents
+    assert_equal 5_000, @their_groceries.reload.balance_cents
+
+    get debt_plan_path
+    assert_response :success
+    assert_no_match "Their card", response.body
+  end
 end

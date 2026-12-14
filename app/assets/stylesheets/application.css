@@ -907,6 +907,28 @@ html:has(.arrange-page){scroll-padding-bottom:calc(var(--done-h,78px) + 12px)}
 .loan-acts a.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .closed-line{font-family:var(--hand);font-size:1.25rem;line-height:1.35;margin:4px 0 6px}
 .schedule td,.schedule th{text-align:left!important}
+/* Paying off debt (debt_plans, debts) */
+.debts .sec{font-family:var(--hand);font-size:1.35rem;font-weight:700;margin:26px 2px 8px}
+.debts details.closed summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.debt-headline .big{font-family:var(--hand);font-size:1.7rem;font-weight:700;line-height:1.2;margin:0 0 4px}
+.debt-headline .cmp{margin:0 0 8px;font-weight:600;color:var(--accent)}
+.debt-headline .kv b{font-variant-numeric:tabular-nums}
+.debt-controls .extra-row{display:flex;gap:10px;align-items:center}
+.debt-controls .extra-row input[type=range]{flex:1;min-width:0;accent-color:var(--accent);min-height:44px}
+.debt-controls .extra-amount{flex:none;width:120px}
+.debt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.debt-row{background:var(--sheet);border-radius:var(--r-md);padding:10px 12px;box-shadow:var(--shadow-sm);display:flex;gap:10px;align-items:flex-start}
+.debt-row .pos{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--sheet);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+.debt-row.stuck .pos{background:var(--neg)}
+.debt-row .bd{flex:1;min-width:0}
+.debt-row .t{margin:0;font-weight:700;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.debt-row .t a{color:inherit}
+.debt-row .d,.debt-row .when{margin:3px 0 0;font-size:.82rem;color:var(--ink-soft);line-height:1.4}
+.debt-row .warn-line{margin:4px 0 0;font-size:.82rem;color:var(--neg);line-height:1.4}
+.debt-history{list-style:none;margin:0;padding:0}
+.debt-history li{display:flex;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line);font-size:.88rem}
+.debt-history .when{flex:none;width:4.5em;color:var(--ink-soft)}
+.debt-note{margin-top:18px}
 .schedule tr.paid td,.schedule tr.forgiven td{color:var(--ink-soft)}
 .schedule tr.behind td:last-child{color:var(--neg);font-weight:700}
 .history li{align-items:flex-start}

@@ -1,0 +1,37 @@
+<%# Release note. Facts from the debt payoff planner PR and the code. No FAQ (faq: [] in config/guides.yml). %>
+<p>Dura has always kept your cash honest. Now it can help with the money you owe, too. Write down the debts you have outside Dura (a credit card, a store account, a bank loan, money from family), and Dura puts them in one plan with the Dura loans you are paying back, then tells you the month you could be clear of all of it.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Debts owed outside Dura.</strong> Add each one with what is owed now, the yearly interest rate (0 is fine), the minimum a month and, if you like, who it's owed to and the day it's due.</li>
+<li><strong>A record, not money.</strong> Log a payment and the balance comes down, with a history line. Correct the balance from a statement and the history keeps the old figure. Mark it paid off, or archive it.</li>
+<li><strong>Also record it as a spend, if you want.</strong> When a payment came out of envelope cash, pick the envelope and Dura records an ordinary spend from it at the same time.</li>
+<li><strong>Your Dura loans join in.</strong> Open household loans from the piggy, and your own personal ones, appear in the plan on their own, with a link to the loan.</li>
+<li><strong>Two ways to go.</strong> Highest interest first costs the least interest overall. Smallest balance first clears whole debts sooner, one at a time.</li>
+<li><strong>An extra each month.</strong> Slide or type an amount on top of the minimums, and the date moves as you do. When a debt is paid off, its payment rolls into the next one.</li>
+<li><strong>A date and a comparison.</strong> "Debt-free by March 2028", and how many months sooner and how much less interest that is than paying only the minimums.</li>
+<li><strong>In the API and command line too.</strong> Add debts, log payments and read the plan from an agent or a script.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Settings and tap "Paying off debt" (or follow the link on the Loans screen).</li>
+<li>Tap "Add a debt" and fill in what is owed now, the yearly rate and the minimum a month.</li>
+<li>Pick which debt goes first and move the "Extra each month" slider. Dura remembers both for your household.</li>
+<li>When you pay, open the debt and tap "Log a payment". Pick an envelope only if the money came out of one.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>These are estimates from the figures you entered. Interest on an outside debt is worked out each month from its yearly rate, so real statements can differ a little.</li>
+<li>Nothing in the plan moves money. Logging a payment only changes your record, unless you also record it as a spend.</li>
+<li>A Dura loan's interest was fixed when it was agreed. Paying it early brings its date forward but saves no interest, and the plan says so.</li>
+<li>If a minimum payment doesn't cover a month's interest, that debt never gets paid off at that rate. The plan says so plainly and leaves it out of the date until the payment is higher.</li>
+<li>Another member's personal loan is theirs to pay, so it stays on the Loans screen and out of your plan. Mukando loans are not included.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/developers/api">The Dura API</a>: <code>/households/:hid/debts</code> and <code>/households/:hid/debt_plan</code>.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura debts add Visa 1200 --rate 24.5 --minimum 60</code>, then <code>dura debts plan --extra 50</code>.</li>
+</ul>

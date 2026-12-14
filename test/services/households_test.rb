@@ -41,6 +41,30 @@ class HouseholdsServicesTest < ActiveSupport::TestCase
     assert(data["entries"].reject { it["id"] == entry.id }.none? { it.key?("receipt_files") })
   end
 
+  test "export carries debts, their history and the planner's choices" do
+    household = create_household
+    user = owner_of(household)
+    debt = Debts::Add.call(household: household, user: user,
+      attributes: { name: "Visa", kind: "credit_card", balance: "300", rate: "18.5", minimum_payment: "50" })
+    Debts::Pay.call(debt: debt, user: user, amount_cents: 5_000, note: "December")
+    Debts::SavePreferences.call(household: household, strategy: "smallest_balance", extra_cents: 2_500)
+
+    data = JSON.parse(Households::Export.new(household).to_json)
+    json = data["debts"].sole
+    assert_equal [ "Visa", 25_000, 1_850, 5_000 ],
+      json.values_at("name", "balance_cents", "rate_bps", "minimum_payment_cents")
+    assert_equal user.display_name, json["created_by"]
+    assert_equal %w[added payment], json["history"].map { it["kind"] }
+    assert_equal [ 5_000, 25_000 ], json["history"].last.values_at("amount_cents", "balance_after_cents")
+    assert_equal({ "strategy" => "smallest_balance", "extra_cents" => 2_500 }, data["debt_plan"])
+
+    rows = CSV.parse(Households::Export.new(household).to_csv)
+    header = rows.index(Households::Export::DEBT_CSV_HEADER)
+    assert header, "the debts section has its own header"
+    assert_equal [ "Visa", "credit_card", "250.00", "18.50", "50.00", "active" ],
+      rows[header + 1].values_at(1, 2, 5, 6, 7, 4)
+  end
+
   test "export carries a forgiveness, and its undo" do
     household = create_household
     groceries, transport = env(household, "Groceries"), env(household, "Transport")

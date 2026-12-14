@@ -63,6 +63,16 @@ dura bills archive rent                             # its history stays
 dura bill rent                                      # the plan and every due date</code></pre>
 <p>A bill is a plan, not money: nothing leaves an envelope until you pay it, and paying records an ordinary spend from the bill's envelope (undo the spend and the due date reopens). A bill is its id or a unique part of its name; a due date can be picked by its own id as <code>dura bills</code> lists it.</p>
 
+<h2 id="debts">Paying off debt</h2>
+<pre><code>dura debts                                          # the plan: debt-free date and the order
+dura debts add Visa 1200 --rate 24.5 --minimum 60 --kind credit_card
+dura debts plan --strategy smallest-balance --extra 50   # what-if; add --save to remember it
+dura debts pay visa 60                              # lowers the recorded balance; nothing moves
+dura debts pay visa 60 --from groceries             # also records a spend
+dura debts correct visa 1185 --note "Statement"
+dura debt visa                                      # one debt with its history</code></pre>
+<p>A debt owed outside Dura is a record, not money. The plan adds the Dura loans you're paying back and is an estimate from the figures entered.</p>
+
 <h2 id="expected-income">Expected income</h2>
 <pre><code>dura income                                         # expected incomes, open pay dates, this month's plan
 dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly

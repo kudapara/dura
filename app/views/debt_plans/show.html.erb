@@ -1,0 +1,29 @@
+<% content_for :title, "Paying off debt" %>
+<div class="wrap page debts">
+  <%= back_link "Back to the table", root_path %>
+  <h1><%= icon "handshake" %>Paying off debt</h1>
+  <p class="hint">What you owe outside Dura, plus the Dura loans you're paying back, and a plan to clear it all.</p>
+  <%= flash_messages %>
+
+  <%= render "debt_plans/plan", overview: @overview %>
+
+  <%= sheet_link safe_join([ icon("plus"), "Add a debt" ], " "), new_debt_path, class: "btn pri full", id: "add-debt" %>
+
+  <% if @overview.closed_debts.any? %>
+    <details class="debt-section closed">
+      <summary class="sec">Paid off or archived (<%= @overview.closed_debts.size %>)</summary>
+      <ul class="debt-list">
+        <% @overview.closed_debts.each do |debt| %>
+          <li class="debt-row">
+            <div class="bd">
+              <p class="t"><%= link_to debt.name, debt_path(debt) %> <span class="lpill <%= debt.paid_off? ? "closed" : "off" %>"><%= debt.paid_off? ? "Paid off" : "Archived" %></span></p>
+              <p class="d"><%= debt.kind_label %><%= " · #{debt.lender}" if debt.lender %><% if debt.archived? && debt.balance_cents.positive? %> · <%= money(debt.balance_cents) %> owed when archived<% end %></p>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+
+  <p class="note debt-note">These are estimates from the figures you entered. Interest on outside debts is worked out each month from the yearly rate, so real statements can differ a little. Nothing here moves money: logging a payment only updates your record, unless you also record it as a spend.</p>
+</div>

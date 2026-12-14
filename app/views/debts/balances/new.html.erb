@@ -1,0 +1,11 @@
+<%= sheet(title: "Correct the balance", back: [ @debt.name, debt_path(@debt) ]) do %>
+  <p class="hint">The figure on your latest statement, with interest or fees added. The history keeps the old one: <%= money(@debt.balance_cents) %>.</p>
+  <%= form_with url: debt_balance_path(@debt), scope: :correction, data: { turbo_frame: "_top" } do %>
+    <label class="f" for="correction_balance">What is owed now?</label>
+    <%= money_input "correction[balance]", @values[:balance].presence || Money.to_input(@debt.balance_cents), id: "correction_balance", autofocus: true, required: true %>
+    <label class="f" for="correction_note">Note (optional)</label>
+    <%= text_field_tag "correction[note]", @values[:note], id: "correction_note", class: "inp", maxlength: 500, placeholder: "November statement" %>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Save the balance</button>
+  <% end %>
+<% end %>
