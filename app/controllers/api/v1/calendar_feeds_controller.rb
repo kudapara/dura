@@ -9,8 +9,15 @@ module Api
         render_data(feed)
       end
 
+      # show_amounts and/or scope ("mine": only the bills this member pays).
       def update
-        membership.update!(calendar_show_amounts: ActiveModel::Type::Boolean.new.cast(params[:show_amounts]))
+        changes = {}
+        changes[:calendar_show_amounts] = ActiveModel::Type::Boolean.new.cast(params[:show_amounts]) if params.key?(:show_amounts)
+        if params.key?(:scope)
+          raise Api::BadRequest, "scope must be mine or all." unless Membership::SCOPES.include?(params[:scope].to_s)
+          changes[:calendar_scope] = params[:scope].to_s
+        end
+        membership.update!(changes)
         render_data(feed)
       end
 
@@ -29,6 +36,7 @@ module Api
           {
             active: membership.calendar_feed_active?,
             show_amounts: membership.calendar_show_amounts,
+            scope: membership.calendar_scope,
             url: membership.calendar_feed_active? ?
               calendar_feed_file_url(token: "#{membership.calendar_feed_token_param}.ics", host: request.base_url) : nil
           }

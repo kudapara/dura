@@ -1,4 +1,6 @@
-<%# The next week's unpaid bills, small, above the envelopes. Hidden when none. %>
+<%# The next week's unpaid bills, small, above the envelopes. Hidden when none.
+    Rendered per request (never broadcast), so it may speak to the signed-in
+    member: in a household of more than one, their share of what is due. %>
 <% due = snapshot.bills_due_soon %>
 <% if due.any? %>
   <div class="bill-strip" id="bills_strip">
@@ -10,6 +12,9 @@
           else
             due.map { |o| "#{o.bill.name} #{money(o.remaining_cents)} · #{l(o.due_on, format: :short)}" }.join(" · ")
           end %>
+      <% if snapshot.members.size > 1 %>
+        <span class="mine">Your share still due: <%= money(snapshot.share_due_soon_cents(Current.user.id)) %></span>
+      <% end %>
     </div>
     <%= link_to "Bills", bills_path %>
   </div>

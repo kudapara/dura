@@ -7,6 +7,9 @@
 <% @snapshot.spendable.each do |envelope| %>
   <%= turbo_stream.replace dom_id(envelope, :card), partial: "tables/envelope_card", locals: locals.merge(envelope: envelope) %>
 <% end %>
+<% if @snapshot.members.size > 1 %>
+  <%= turbo_stream.replace "member_filter", partial: "tables/member_filter", locals: { snapshot: @snapshot, member_id: Current.membership.member_filter_user_id } %>
+<% end %>
 <% if @removed %>
   <%= turbo_stream.remove dom_id(@removed) %>
 <% end %>

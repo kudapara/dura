@@ -10,10 +10,33 @@ module Ledger
     end
 
     def envelopes
-      @envelopes ||= household.envelopes.active.ordered.to_a
+      @envelopes ||= household.envelopes.active.ordered.includes(:owner).to_a
     end
 
     def spendable = envelopes.reject(&:piggy?)
+
+    # --- Per person (the member filter on the table) -------------------------
+    # Envelope ownership is a label: these only narrow what is drawn, never
+    # what a member may see or spend from.
+
+    EnvelopeTotals = Struct.new(:cash_cents, :budget_cents, :spent_cents, keyword_init: true)
+
+    def members
+      @members ||= household.memberships.includes(:user).order(:user_id).map(&:user)
+    end
+
+    def member_ids = members.map(&:id)
+
+    # The spendable envelopes a member keeps (nil: every envelope).
+    def spendable_for(user_id) = user_id ? spendable.select { it.owner_id == user_id } : spendable
+
+    # Cash held, monthly budget and spent this month, over a list of envelopes.
+    def envelope_totals(list)
+      EnvelopeTotals.new(cash_cents: list.sum(&:balance_cents), budget_cents: list.sum(&:monthly_budget_cents),
+        spent_cents: list.sum { spent_cents(it) })
+    end
+
+    def envelope_totals_for(user_id) = envelope_totals(spendable_for(user_id))
 
     # Envelope groups (the Groups table style): the household's groups in
     # order, the spendable envelopes in each (in table order), and the rest.
@@ -96,9 +119,14 @@ module Ledger
 
     # Unpaid bill occurrences in the next week, for the strip on the table.
     def bills_due_soon
-      @bills_due_soon ||= household.bill_occurrences.includes(:bill, payments: :entry)
+      @bills_due_soon ||= household.bill_occurrences.includes({ bill: :shares }, payments: :entry)
         .where(due_on: household.today..(household.today + 7)).ordered
         .select { |o| o.open? && !o.bill.archived? }
+    end
+
+    # One member's part of what is due this week (Bills::Month.person_split).
+    def share_due_soon_cents(user_id)
+      bills_due_soon.sum { |o| Bills::Month.person_split(o, member_ids).owed[user_id].to_i }
     end
 
     # Money still needed to cover the month's budget (prototype "needs X").

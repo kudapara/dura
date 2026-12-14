@@ -264,3 +264,16 @@
   summary: 'Spends, moves, bills, goals, budgets and reminder timing drafted by the coach as a card you confirm, plus small charts and lists in answers.'
   published: 2026-12-14
   faq: []
+
+- slug: whose-bill-whose-envelope
+  title: "Whose bill, whose envelope: split bills and filter by person"
+  seo_title: 'Split bills and filter by person | Dura'
+  description: Make a bill one person's, split it between some of you or set custom shares, and filter bills and envelopes by person to see each share.
+  category: Releases
+  summary: 'Bills can be one person''s or split between some of you, with each person''s share, paid and still due, and a member filter on bills and the table.'
+  published: 2026-12-14
+  faq:
+  - q: If I pay my partner's bill, does Dura say they owe me?
+    a: No. The bill is paid for everyone and shows "paid by" you, and your payment counts in your paid figure. Dura doesn't make an IOU for it; envelope IOUs work as they always have.
+  - q: Does putting my name on an envelope stop others spending from it?
+    a: No. It is a label and a filter on the table. Everyone in the household can still see the envelope and spend from it. Your private pocket stays the place for money only you can see.

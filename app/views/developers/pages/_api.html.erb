@@ -100,8 +100,8 @@
 <table>
 <thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>GET /households/:hid/bills</code></td><td>This month's totals (<code>committed</code>, <code>paid</code>, <code>still_due</code>, <code>carried_over</code>) and every due date grouped <code>overdue</code>, <code>due_soon</code>, <code>later</code>, <code>paid</code>, <code>skipped</code>.</td></tr>
-<tr><td><code>POST /households/:hid/bills</code></td><td><code>name</code>, <code>amount</code>, <code>envelope_id</code> (which envelope pays it), <code>due_on</code>, <code>repeat</code> (<code>none</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/bills</code></td><td>This month's totals (<code>committed</code>, <code>paid</code>, <code>still_due</code>, <code>carried_over</code>), each member's figures (<code>members</code>) and every due date grouped <code>overdue</code>, <code>due_soon</code>, <code>later</code>, <code>paid</code>, <code>skipped</code>. <code>?member=me</code> (or a user id) narrows it to one person.</td></tr>
+<tr><td><code>POST /households/:hid/bills</code></td><td><code>name</code>, <code>amount</code>, <code>envelope_id</code> (which envelope pays it), <code>due_on</code>, <code>repeat</code> (<code>none</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>note</code>, and who pays it: <code>split</code> (<code>everyone</code>, <code>equal</code> with <code>member_ids</code>, or <code>custom</code> with <code>shares</code> that add up to the amount).</td></tr>
 <tr><td><code>GET /households/:hid/bills/:id</code></td><td>The bill and its due dates.</td></tr>
 <tr><td><code>PATCH /households/:hid/bills/:id</code></td><td>Any of the above, for the future: unpaid due dates follow. A new due date or repeat regenerates them; paid ones stay.</td></tr>
 <tr><td><code>DELETE /households/:hid/bills/:id</code></td><td>Archive. History stays.</td></tr>

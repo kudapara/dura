@@ -1,4 +1,6 @@
 class TablesController < ApplicationController
+  include MemberFilter
+
   # The root URL is the household table for members and the landing page for everyone else.
   allow_unauthenticated_access only: :show
   before_action :render_landing, only: :show
@@ -17,6 +19,9 @@ class TablesController < ApplicationController
     @mukando_waiting = Mukando::Notices.waiting_for(Current.user).to_a
     @mukando_flagged = Mukando::Notices.flagged_for(Current.user).to_a
     @memberships = Current.user.memberships.includes(:household).to_a
+    # The member filter (All / Mine / a member): a view of shared envelopes by
+    # keeper, never a privacy line. Nil in a household of one.
+    @member_id = @snapshot.members.size > 1 ? member_filter_user_id : nil
     load_tour
   end
 

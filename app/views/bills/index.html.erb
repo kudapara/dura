@@ -7,12 +7,42 @@
   <p class="small"><%= link_to safe_join([ icon("money"), "Income you're expecting" ], " "), expected_incomes_path %> · what is coming in, and what is left after these bills.</p>
   <%= flash_messages %>
 
-  <div class="card bill-totals">
-    <div class="kv"><span>Committed this month</span><b><%= money(@month.committed_cents) %></b></div>
-    <div class="kv"><span>Paid</span><b><%= money(@month.paid_cents) %></b></div>
-    <div class="kv due"><span>Still due</span><b><%= money(@month.still_due_cents) %></b></div>
+  <% members = @month.members %>
+  <% who = members.find { it.id == @month.member_id } %>
+  <%= member_chips(members, url_for_member: ->(value) { bills_path(member: value) }, label: "Whose bills") %>
+
+  <div class="card bill-totals" id="bill_totals">
+    <% if members.size > 1 %>
+      <%# The month bar: what each member has paid, then what is still to go. The household's
+          month, same for every filter (the totals under it are the filtered member's). %>
+      <% parts = @month.paid_by_member.select { |_, cents| cents.positive? }.map { |id, cents| [ members.find { it.id == id }, cents ] } %>
+      <% parts << [ nil, @month.others_paid_cents ] if @month.others_paid_cents.positive? %>
+      <% committed = @month.committed_cents %>
+      <% if committed.positive? %>
+        <div class="member-bar" role="img" aria-label="<%= (parts.map { |m, c| "#{m ? m.display_name : "Others"} paid #{money(c)}" } + [ "#{money(@month.still_due_cents)} to go" ]).join(", ") %>">
+          <% parts.each do |member, cents| %>
+            <i style="flex-grow:<%= cents %>;--m:<%= member ? member_color(member, members) : "var(--ink-soft)" %>"></i>
+          <% end %>
+          <% if @month.still_due_cents.positive? %><i class="togo" style="flex-grow:<%= @month.still_due_cents %>"></i><% end %>
+        </div>
+        <p class="member-legend small">
+          <%= safe_join(parts.map { |member, cents| tag.span(safe_join([ (member_avatar(member, members) if member), "#{member ? member.display_name : "Others"} #{money(cents)}" ].compact)) } +
+                [ tag.span("#{money(@month.still_due_cents)} to go", class: "togo") ], " · ") %>
+        </p>
+        <% if who %>
+          <p class="small">The bar is the whole household's month; the figures below are <%= who == Current.user ? "yours" : "#{who.display_name}'s" %>.</p>
+        <% end %>
+      <% end %>
+    <% end %>
+    <% totals = @month.totals %>
+    <div class="kv"><span><%= who ? "#{who == Current.user ? "Your" : "#{who.display_name}'s"} share this month" : "Committed this month" %></span><b><%= money(totals.committed_cents) %></b></div>
+    <div class="kv"><span><%= who ? "Paid by #{who == Current.user ? "you" : who.display_name}" : "Paid" %></span><b><%= money(totals.paid_cents) %></b></div>
+    <div class="kv due"><span>Still due</span><b><%= money(totals.still_due_cents) %></b></div>
     <% if @month.carried_over_cents.positive? %>
       <p class="small">Plus <%= money(@month.carried_over_cents) %> still unpaid from before this month.</p>
+    <% end %>
+    <% if who %>
+      <p class="small">Paid counts what <%= who == Current.user ? "you" : who.display_name %> paid, on anyone's bill. Still due is <%= who == Current.user ? "your" : "their" %> part of what is left.</p>
     <% end %>
     <p class="small">Your household's month starts on day <%= Current.household.month_start_day %>, so these totals follow it.</p>
     <%= sheet_link safe_join([ icon("plus"), "Add a bill" ], " "), new_bill_path, class: "btn pri full" %>
@@ -22,8 +52,13 @@
                 [ "Paid", @month.paid ], [ "Skipped", @month.skipped ] ] %>
   <% if groups.all? { |_, list| list.empty? } %>
     <div class="empty">
+      <% if who %>
+      <h2>Nothing for <%= who == Current.user ? "you" : who.display_name %> this month</h2>
+      <p class="hint"><%= link_to "See everyone's bills", bills_path(member: "all") %></p>
+      <% else %>
       <h2>No bills yet</h2>
       <p class="hint">Rent, school fees, DStv, a lay-by: add what you've committed to and Dura keeps the month's totals for you.</p>
+      <% end %>
     </div>
   <% else %>
     <% groups.each do |title, list| %>
@@ -32,7 +67,7 @@
         <h2 class="sec"><%= title %> <span class="small"><%= list.size %></span></h2>
         <ul class="bill-list">
           <% list.each do |occurrence| %>
-            <%= render "bills/occurrence", occurrence: occurrence %>
+            <%= render "bills/occurrence", occurrence: occurrence, month: @month %>
           <% end %>
         </ul>
       </section>

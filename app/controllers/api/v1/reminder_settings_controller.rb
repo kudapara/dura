@@ -8,8 +8,17 @@ module Api
         render_data(settings)
       end
 
+      # scope (mine | all) is per household: send household_id with it.
       def update
-        Current.user.update!(changes)
+        scope_membership = nil
+        if params.key?(:scope)
+          raise Api::BadRequest, "scope must be mine or all." unless Membership::SCOPES.include?(params[:scope].to_s)
+          scope_membership = Current.user.memberships.find_by!(household_id: params.require(:household_id))
+        end
+        User.transaction do
+          Current.user.update!(changes)
+          scope_membership&.update!(bill_reminder_scope: params[:scope].to_s)
+        end
         render_data(settings)
       end
 
@@ -44,6 +53,9 @@ module Api
             at: Current.user.bill_reminder_at,
             show_amounts: Current.user.bill_reminder_show_amounts,
             push_devices: Current.user.web_push_subscriptions.count,
+            # Which bills, per household: "mine" (the ones you pay, and
+            # everyone's) or "all".
+            scopes: Current.user.memberships.order(:household_id).map { |m| { household_id: m.household_id, scope: m.bill_reminder_scope } },
             time_zone_note: "Each household's own time zone decides when #{Current.user.bill_reminder_at} is."
           }
         end

@@ -56,6 +56,7 @@ module Api
         },
         loan_repayments_due: loan_repayments_due(membership.user),
         envelopes: snapshot.envelopes.map { |e| envelope(e) },
+        envelope_totals_by_member: envelope_totals_by_member,
         groups: envelope_groups,
         ious: ious,
         receipts_to_check: household.receipt_scans.to_check.count,
@@ -70,7 +71,8 @@ module Api
     def envelope(e)
       data = {
         id: e.id, name: e.name, emoji: e.emoji.presence, kind: e.kind, color: e.color, position: e.position,
-        group_id: e.envelope_group_id, archived: e.archived?, **amount(:balance, e.balance_cents)
+        group_id: e.envelope_group_id, owner_id: e.owner_id, owner_name: e.owner&.display_name,
+        archived: e.archived?, **amount(:balance, e.balance_cents)
       }
       data.merge!(goal(e)) if e.piggy? || e.goal?
       unless e.piggy?
@@ -150,11 +152,41 @@ module Api
 
     # --- Bills (the plan, not money) -----------------------------------------
 
+    # --- Per person ----------------------------------------------------------
+    # Only first names and ids of this household's members (never emails).
+
+    def members = snapshot.members
+    def member_ids = snapshot.member_ids
+    def member_name(id) = members.find { it.id == id }&.display_name
+
+    # Cash held, budget and spent this month for the envelopes each member
+    # keeps (Envelope#owner), then everyone's (owner null). A label, not a
+    # privacy line: every member sees every envelope.
+    def envelope_totals_by_member
+      rows = members.map { |m| { user_id: m.id, first_name: m.display_name, **envelope_totals(snapshot.envelope_totals_for(m.id)) } }
+      everyone = snapshot.envelope_totals(snapshot.spendable.select { it.owner_id.nil? })
+      rows << { user_id: nil, first_name: nil, everyone: true, **envelope_totals(everyone) }
+    end
+
+    def envelope_totals(t)
+      { **amount(:cash, t.cash_cents), **amount(:monthly_budget, t.budget_cents), **amount(:spent_this_month, t.spent_cents) }
+    end
+
+    # One member's month on the Bills page (Bills::Month#figures_for).
+    def bill_figures(month, user_id)
+      f = month.figures_for(user_id)
+      { user_id: user_id, first_name: member_name(user_id), **amount(:committed, f.committed_cents),
+        **amount(:paid, f.paid_cents), **amount(:still_due, f.still_due_cents) }
+    end
+
+    # Who pays a bill: split, and each responsible member's share of its amount.
     def bill(b)
       {
         id: b.id, name: b.name, envelope_id: b.envelope_id, envelope_name: b.envelope&.name,
         repeat: b.repeat, due_on: b.due_on.iso8601, archived: b.archived?, note: b.note,
-        **amount(:amount, b.amount_cents)
+        **amount(:amount, b.amount_cents),
+        split: b.split,
+        responsible: b.shares_for(b.amount_cents, member_ids).map { |id, cents| { user_id: id, first_name: member_name(id), **amount(:share, cents) } }
       }
     end
 
@@ -162,12 +194,21 @@ module Api
 
     # One due date. paid/remaining come from live payments only, so an undone
     # spend shows as unpaid again.
+    #
+    # shares: each responsible member's part and what they still owe on it
+    # (Bills::Month.person_split). paid_by on a payment is whoever recorded
+    # the spend, whoever's bill it is.
     def bill_occurrence(o)
+      split = Bills::Month.person_split(o, member_ids)
       {
         id: o.id, bill_id: o.bill_id, bill_name: o.bill.name, due_on: o.due_on.iso8601,
         state: o.state, overdue: o.overdue?, skipped: o.skipped?,
         **amount(:amount, o.amount_cents), **amount(:paid, o.paid_cents), **amount(:remaining, o.remaining_cents),
-        payments: o.payments.map { |p| { entry_id: p.entry_id, **amount(:amount, p.amount_cents), undone: p.entry.voided? } }
+        shares: split.shares.map { |id, cents| { user_id: id, first_name: member_name(id), **amount(:share, cents), **amount(:still_due, split.owed[id].to_i) } },
+        payments: o.payments.map do |p|
+          { entry_id: p.entry_id, **amount(:amount, p.amount_cents), undone: p.entry.voided?,
+            paid_by: { id: p.entry.created_by_id, first_name: p.entry.created_by.display_name } }
+        end
       }
     end
 

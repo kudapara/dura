@@ -3,6 +3,9 @@
     tgroups controller remembers collapsed ones in localStorage, per device.
     The cards inside are the same style-agnostic partial as every other style,
     so Ledger::Broadcaster's card replacements land inside the sections. %>
+<%# member_id (the member filter): only that member's envelopes, empty sections left out. The filtered
+    totals get their own ids so the household-wide Ledger::Broadcaster replacements don't land on them. %>
+<% member_id = local_assigns[:member_id] %>
 <% card = ->(envelope) { render "tables/envelope_card", envelope: envelope, household: household, snapshot: snapshot } %>
 <% if snapshot.groups.empty? %>
   <p class="tgroups-empty">
@@ -10,14 +13,17 @@
     <a class="arrange-btn" href="<%= arrangement_path(anchor: "groups") %>"><%= icon "plus" %>Make a group</a>
   </p>
   <div class="tgrid">
-    <% snapshot.spendable.each { |envelope| %><%= card.(envelope) %><% } %>
+    <% snapshot.spendable_for(member_id).each { |envelope| %><%= card.(envelope) %><% } %>
     <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
   </div>
 <% else %>
   <%# [storage key, section id, totals id (Ledger::Broadcaster targets it), name, envelopes] %>
-  <% sections = snapshot.groups.map { |g| [ "g#{g.id}", dom_id(g, :section), dom_id(g, :totals), g.name, snapshot.in_group(g) ] } %>
-  <% other = snapshot.ungrouped %>
-  <% sections << [ "other", "envelope_group_other_section", "envelope_group_other_totals", "Other", other ] if other.any? %>
+  <% mine = ->(list) { member_id ? list.select { it.owner_id == member_id } : list } %>
+  <% suffix = member_id ? "_member" : "" %>
+  <% sections = snapshot.groups.map { |g| [ "g#{g.id}", dom_id(g, :section), dom_id(g, :totals) + suffix, g.name, mine.(snapshot.in_group(g)) ] } %>
+  <% other = mine.(snapshot.ungrouped) %>
+  <% sections << [ "other", "envelope_group_other_section", "envelope_group_other_totals#{suffix}", "Other", other ] if other.any? %>
+  <% sections.reject! { |s| s.last.empty? } if member_id %>
   <% sections.each do |key, section_id, totals_id, name, envelopes| %>
     <details class="tsec" id="<%= section_id %>" data-key="<%= key %>" data-action="toggle->tgroups#save" open>
       <summary class="tsec-head">

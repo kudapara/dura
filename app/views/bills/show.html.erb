@@ -10,6 +10,9 @@
     <div class="kv"><span>Amount</span><b><%= money(@bill.amount_cents) %></b></div>
     <div class="kv"><span>First due</span><b><%= l(@bill.due_on, format: :short) %></b></div>
     <div class="kv"><span>Repeats</span><b><%= bill_repeat_label(@bill.repeat) %></b></div>
+    <% if @members.size > 1 %>
+      <div class="kv bill-whose"><span>Who pays it</span><b><%= bill_whose_line(@bill, @members) %></b></div>
+    <% end %>
     <% if @bill.note.present? %>
       <div class="kv"><span>Note</span><b><%= @bill.note %></b></div>
     <% end %>
@@ -28,7 +31,7 @@
   <% else %>
     <ul class="bill-list">
       <% @occurrences.each do |occurrence| %>
-        <%= render "bills/occurrence", occurrence: occurrence, manage: true %>
+        <%= render "bills/occurrence", occurrence: occurrence, manage: true, members: @members %>
       <% end %>
     </ul>
   <% end %>

@@ -2,8 +2,11 @@
     section.tbl[data-table-style] picks the look in CSS: the envelope art (scattered/neat) or the .lrow (list). %>
 <% state = snapshot.budget_state(envelope) %>
 <% goal = envelope.goal? ? Goals::Progress.new(envelope) : nil %>
-<a class="slot" id="<%= dom_id(envelope, :card) %>" href="/envelopes/<%= envelope.id %>" data-turbo-frame="sheet"
-   style="--tilt:<%= snapshot.tilt(envelope) %>deg;--c:<%= envelope.color %>" aria-label="Open <%= envelope.name %> envelope, <%= household.format_money(envelope.balance_cents) %> inside">
+<%# The keeper (Envelope#owner) is a label only, the same for every viewer: data-owner lets the table filter by member. %>
+<% keeper = envelope.owner %>
+<a class="slot" id="<%= dom_id(envelope, :card) %>" href="/envelopes/<%= envelope.id %>" data-turbo-frame="sheet" data-owner="<%= envelope.owner_id %>"
+   style="--tilt:<%= snapshot.tilt(envelope) %>deg;--c:<%= envelope.color %>" aria-label="Open <%= envelope.name %> envelope, <%= household.format_money(envelope.balance_cents) %> inside<%= ", kept by #{keeper.display_name}" if keeper %>">
+  <% if keeper %><span class="keeper"><%= member_avatar(keeper, snapshot.members) %></span><% end %>
   <%= render "tables/envelope_art", envelope: envelope, household: household, snapshot: snapshot %>
   <span class="lrow" aria-hidden="true">
     <span class="lemo"><%= envelope.emoji %></span>
