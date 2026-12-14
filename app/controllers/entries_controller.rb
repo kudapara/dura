@@ -5,7 +5,7 @@ class EntriesController < ApplicationController
 
   def index
     @page = [ params[:page].to_i, 1 ].max
-    @filters = params.permit(:envelope_id, :kind, :member, :month, :undone).to_h.compact_blank
+    @filters = params.permit(:envelope_id, :kind, :member, :month, :undone, :q).to_h.compact_blank
     scope = filtered(Current.household.entries)
       .includes(:created_by, :postings, :spend, { reversed_entry: [ :postings, :spend, { cash_in: :funding_source } ] },
         { cash_in: :funding_source }, receipts_attachments: :blob)
@@ -75,6 +75,9 @@ class EntriesController < ApplicationController
     def filtered(scope)
       scope = scope.live unless @filters["undone"] == "1"
       scope = scope.where(kind: @filters["kind"]) if @filters["kind"].in?(Entry::KINDS)
+      if @filters["q"].present?
+        scope = scope.where("entries.note ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(@filters["q"].to_s.strip)}%")
+      end
       if @filters["member"]
         scope = scope.where(created_by_id: Current.household.memberships.where(user_id: @filters["member"]).select(:user_id))
       end

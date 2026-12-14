@@ -1,5 +1,37 @@
-<%= sheet title: "Entry" do %>
-  <ul class="list"><%= render "entries/entry", entry: @entry, household: Current.household, envelopes: @envelopes %></ul>
+<%# One entry, receipt-style: the signed amount, what it was, the facts, the
+    receipt, then Edit and Undo, named. %>
+<% household = Current.household %>
+<% row = entry_row(@entry, household: household, envelopes: @envelopes) %>
+<% kind_name = { "spend" => "spend", "cash_in" => "cash in", "move" => "move", "settle" => "square-up", "adjustment" => "count adjustment", "loan" => "piggy loan", "write_off" => "forgiven debt" }.fetch(@entry.kind, "entry") %>
+<% at = @entry.occurred_at.in_time_zone(household.zone) %>
+<%= sheet title: kind_name.capitalize, back: [ "Activity", entries_path ] do %>
+  <div class="entry-head">
+    <p class="entry-amt num <%= row.tone %>"><%= row.amount %></p>
+    <p class="entry-t"><%= row.title %></p>
+    <% if @entry.voided? %><span class="badge">Undone</span><% end %>
+  </div>
+  <dl class="entry-facts">
+    <div class="kv"><dt>When</dt><dd><%= l(at.to_date, format: "%a %-d %B %Y") %>, <%= at.strftime("%H:%M") %></dd></div>
+    <% if (spend = @entry.spend) %>
+      <div class="kv"><dt>Envelope</dt><dd><span class="dot" data-env-color="<%= spend.budget_envelope.color %>" aria-hidden="true"></span> <%= spend.budget_envelope.name %></dd></div>
+      <% if spend.borrowed? %>
+        <div class="kv"><dt>Paid with</dt><dd><%= spend.cash_envelope.name %> cash (an IOU)</dd></div>
+      <% end %>
+    <% elsif @entry.kind.in?(%w[move settle]) %>
+      <% from = @entry.envelope_postings.find { it.amount_cents.negative? } %>
+      <% to = @entry.envelope_postings.find { it.amount_cents.positive? } %>
+      <div class="kv"><dt>From</dt><dd><%= @envelopes[from&.account_id.to_i]&.name %></dd></div>
+      <div class="kv"><dt>To</dt><dd><%= @envelopes[to&.account_id.to_i]&.name %></dd></div>
+    <% elsif @entry.kind == "cash_in" %>
+      <% @entry.envelope_postings.sort_by { -it.amount_cents }.each do |p| %>
+        <div class="kv"><dt><%= @envelopes[p.account_id.to_i]&.name %></dt><dd class="num">+<%= money(p.amount_cents) %></dd></div>
+      <% end %>
+    <% end %>
+    <div class="kv"><dt>Recorded by</dt><dd><%= @entry.created_by.display_name %></dd></div>
+    <% if row.note.present? || (@entry.kind == "spend" && @entry.note.present? && row.title != @entry.note) %>
+      <div class="kv"><dt>Note</dt><dd><%= row.note.presence || @entry.note %></dd></div>
+    <% end %>
+  </dl>
   <% if (edit = @entry.note_edits.order(:created_at).last) %>
     <p class="note">Note last changed by <%= edit.user.display_name %>, <%= l(edit.created_at.to_date, format: :short) %>.</p>
   <% end %>
@@ -7,10 +39,21 @@
   <%= render "entries/receipts", entry: @entry %>
   <% if (x = @entry.receipt_extraction).present? %>
     <div class="extract">
-      <b>Receipt reading (check it):</b> <%= x["merchant"] %>, <%= x["date"] %>, total <%= Current.household.currency_symbol %><%= x["total"] %>
+      <b>Receipt reading (check it):</b> <%= x["merchant"] %>, <%= x["date"] %>, total <%= household.currency_symbol %><%= x["total"] %>
       <% if @entry.kind == "spend" && @entry.reversible? && Money.parse(x["total"].to_s) != @entry.spend.amount_cents %>
-        <br><%= link_to "Use #{Current.household.currency_symbol}#{x["total"]} as the amount", edit_entry_path(@entry, amount: x["total"]) %>
+        <br><%= link_to "Use #{household.currency_symbol}#{x["total"]} as the amount", edit_entry_path(@entry, amount: x["total"]) %>
       <% end %>
+    </div>
+  <% end %>
+  <% if @entry.reversible? %>
+    <div class="entry-acts">
+      <% if @entry.kind == "spend" && @entry.spend&.category != Ledger::PayAllowance::CATEGORY %>
+        <%= sheet_link edit_entry_path(@entry), class: "btn", aria: { label: "Edit this #{kind_name}, #{row.amount}" } do %><%= icon "pencil-simple" %>Edit<% end %>
+      <% elsif @entry.note_editable? %>
+        <%= sheet_link edit_entry_path(@entry), class: "btn", aria: { label: "Edit the note on this #{kind_name}" } do %><%= icon "pencil-simple" %>Edit note<% end %>
+      <% end %>
+      <%= button_to reverse_entry_path(@entry), class: "btn danger", aria: { label: "Undo this #{kind_name}, #{row.amount}" },
+            form: { data: { turbo_confirm: "Undo this #{kind_name}? Balances will be put back." } } do %><%= icon "arrow-counter-clockwise" %>Undo<% end %>
     </div>
   <% end %>
 <% end %>

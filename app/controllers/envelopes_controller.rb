@@ -7,6 +7,7 @@ class EnvelopesController < ApplicationController
     @entries = Current.household.entries_touching(@envelope).live.includes(:postings, :spend, :created_by, cash_in: :funding_source, receipts_attachments: :blob)
       .newest_first.limit(10)
     @envelopes = Current.household.envelopes.index_by(&:id)
+    @months = spending_by_month(@envelope, 6) unless @envelope.piggy?
   end
 
   def new
@@ -78,5 +79,14 @@ class EnvelopesController < ApplicationController
         permitted[:envelope_group_id] = group_id && Current.household.envelope_groups.find(group_id).id
       end
       permitted
+    end
+
+    # The last n budget months, oldest first: [range start, cents spent].
+    def spending_by_month(envelope, n)
+      ranges = (0...n).map { |i| Current.household.month_range(i.months.ago) }.reverse
+      spends = Current.household.spends.joins(:entry)
+        .where(budget_envelope_id: envelope.id, entries: { voided_at: nil, occurred_at: ranges.first.begin...ranges.last.end })
+        .pluck("entries.occurred_at", :amount_cents)
+      ranges.map { |r| [ r.begin, spends.sum { |at, c| r.cover?(at) ? c : 0 } ] }
     end
 end
