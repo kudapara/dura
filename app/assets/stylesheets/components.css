@@ -166,7 +166,7 @@ a.card:hover{box-shadow:var(--e-2);text-decoration:none}
 .list .d,.list .who,.member .role{display:block;font:var(--t-xs);font-weight:400;color:var(--text-2)}
 .list .amt{flex:none;font:var(--t-sm);font-weight:600;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 .list .amt.pos{color:var(--pos)}
-.list .amt.neg{color:var(--neg)}
+.list .amt.neg{color:var(--text)} /* a spend is not an error: BRAND.md "Money and status" */
 .list li > a.bd,.list a.bd{color:inherit;text-decoration:none}
 .list li.voided{opacity:.6}
 .list li.voided .t{text-decoration:line-through}
