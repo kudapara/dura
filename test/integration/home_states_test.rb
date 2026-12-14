@@ -62,4 +62,17 @@ class HomeStatesTest < ActionDispatch::IntegrationTest
     assert_select ".stamp-row", Gamification::Stamps::ALL.size
     assert_select ".stamp-when.todo", Gamification::Stamps::ALL.size
   end
+
+  test "the piggy page lists what went in and out of it" do
+    household = create_household(name: "Saver home")
+    sign_in_with_household(owner_of(household), household)
+    get piggy_path
+    assert_select ".elist", 0
+    assert_select ".note", text: /Nothing saved yet/
+
+    cash_in!(household, { household.piggy => 2_500 })
+    get piggy_path
+    assert_select ".elist .day-h", text: /Today/
+    assert_select ".elist a.erow .amt", text: "+$25.00"
+  end
 end
