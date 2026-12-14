@@ -46,7 +46,7 @@ module Recaps
     def cash_in_cents = cash_ins.sum(:electronic_cents).to_i
     def cash_cents = cash_ins.sum(:cash_cents).to_i
     def exchange_cents = cash_in_cents - cash_cents
-    def spent_cents = spends.sum(:amount_cents).to_i
+    def spent_cents = spends.sum("spends.amount_cents").to_i
 
     # Net cash that went into the piggy this period (moves, cash-ins, undo),
     # the same postings Ledger::Snapshot#saved_cents reads for a month.
@@ -111,7 +111,7 @@ module Recaps
 
     def budgeted_cents
       return 0 unless month?
-      household.envelopes.active.reject(&:piggy?).sum(&:monthly_budget_cents)
+      household.envelopes.active.where(currency_code: household.currency_code).reject(&:piggy?).sum(&:monthly_budget_cents)
     end
 
     # Month: spent against the month's budgets. Year: spent against what came in.
@@ -158,16 +158,22 @@ module Recaps
       def entries = household.entries.live.where(occurred_at: range)
 
       # Same live-entry rule as Ledger::Snapshot, so a month's money figures
-      # equal the month summary's to the cent.
+      # equal the month summary's to the cent. Every figure is in the home
+      # currency: money in another currency is never added in (a spend is in
+      # its budget envelope's currency).
       def spends
-        @spends ||= household.spends.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+        @spends ||= household.spends.joins(:entry, :budget_envelope)
+          .where(entries: { voided_at: nil, occurred_at: range }, envelopes: { currency_code: household.currency_code })
       end
 
+      # Only cash-ins wholly in the home currency, so money in, cash and the
+      # exchange cost stay comparable.
       def cash_ins
         @cash_ins ||= household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+          .where(currency_code: household.currency_code, electronic_currency_code: household.currency_code)
       end
 
-      def spent_by_envelope = @spent_by_envelope ||= spends.group(:budget_envelope_id).sum(:amount_cents)
+      def spent_by_envelope = @spent_by_envelope ||= spends.group(:budget_envelope_id).sum("spends.amount_cents")
 
       # January's household month through December's, which tile a year.
       def year_range

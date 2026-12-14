@@ -40,6 +40,13 @@ module Coach
       private
         def money(cents) = Amount.new(cents)
 
+        # A household on one currency gets the rows it always did; with a
+        # second currency each amount row says which currency it is in, and
+        # totals say they are home currency only. Amounts never add across.
+        def multi? = @multi.nil? ? (@multi = @household.multi_currency?) : @multi
+        def tag(row, code) = multi? ? row.merge(currency: code.presence || @household.currency_code) : row
+        def home_only(data) = multi? ? data.merge(totals_currency: @household.currency_code) : data
+
         def note_for(entry)
           return if @visible_user_ids && !@visible_user_ids.include?(entry.created_by_id)
           entry.note&.truncate(80)
@@ -66,7 +73,7 @@ module Coach
         {
           month_starting: range.begin.to_date.iso8601,
           envelopes: @household.envelopes.active.ordered.reject(&:piggy?).map do |e|
-            { name: e.name, budget: money(e.monthly_budget_cents), spent: money(spent[e.id]) }
+            tag({ name: e.name, budget: money(e.monthly_budget_cents), spent: money(spent[e.id]) }, e.currency_code)
           end
         }
       end
@@ -85,13 +92,13 @@ module Coach
         range = @household.zone.local(start.year, start.month, start.day)..@household.zone.local(finish.year, finish.month, finish.day).end_of_day
         entries = @household.entries_touching(env).live.where(occurred_at: range)
           .includes(:postings, :spend).newest_first.limit(100)
-        {
+        tag({
           envelope: env.name,
           entries: entries.map do |e|
             { date: e.occurred_at.in_time_zone(@household.zone).to_date.iso8601, kind: e.kind,
               amount: money(e.spend&.amount_cents || e.amount_for(env)), note: note_for(e) }.compact
           end
-        }
+        }, env.currency_code)
       rescue Date::Error
         { error: "Use YYYY-MM-DD for dates." }
       end
@@ -99,7 +106,7 @@ module Coach
 
     class Affordability < Base
       description "Can the household afford an amount from an envelope? Returns remaining budget, cash and projected month-end spend."
-      parameter :amount, type: :number, description: "Amount in the household currency", required: true
+      parameter :amount, type: :number, description: "Amount in the envelope's currency (the household currency unless the envelope keeps another)", required: true
       parameter :envelope, type: :string, description: "Envelope name", required: true
 
       def execute(amount:, envelope:)
@@ -110,13 +117,13 @@ module Coach
         days_total = ((snap.range.end - snap.range.begin) / 1.day).round
         days_gone = [ ((Time.current - snap.range.begin) / 1.day).ceil, 1 ].max
         projected = days_gone >= days_total ? spent : (spent * days_total / days_gone)
-        {
+        tag({
           envelope: env.name, amount: money(cents), cash_in_envelope: money(env.balance_cents),
           budget_remaining: env.budget? ? money(env.monthly_budget_cents - spent) : nil,
           projected_month_end_spend: money(projected),
           affordable_from_cash: env.balance_cents >= cents,
           within_budget: env.budget? ? (spent + cents <= env.monthly_budget_cents) : nil
-        }.compact
+        }.compact, env.currency_code)
       end
     end
 
@@ -148,13 +155,13 @@ module Coach
       def execute
         goals = @household.envelopes.active.select(&:goal?).map do |e|
           progress = Goals::Progress.new(e, today: @household.today)
-          {
+          tag({
             envelope: e.name, goal_name: e.goal_name,
             target: money(progress.target_cents), saved: money(progress.saved_cents),
             remaining: money(progress.remaining_cents), percent: progress.percent,
             due_on: progress.due_on&.iso8601, monthly: money(progress.monthly_cents),
             state: progress.state&.to_s, reached: progress.reached?
-          }.compact
+          }.compact, e.currency_code)
         end
         { today: @household.today.iso8601, goals: goals }
       end
@@ -167,15 +174,15 @@ module Coach
       def execute(month: nil)
         range = month_range(month) or return { error: "Use YYYY-MM for month." }
         m = Bills::Month.new(@household, at: range.begin + 1.hour).prepare!
-        {
+        home_only({
           month_starting: m.month_dates.begin.iso8601,
           committed: money(m.committed_cents), paid: money(m.paid_cents),
           still_due: money(m.still_due_cents), carried_over: money(m.carried_over_cents),
           bills: (m.overdue + m.due_soon + m.later).map do |o|
-            { name: o.bill.name, envelope: o.bill.envelope.name, due: o.due_on.iso8601,
-              amount: money(o.amount_cents), remaining: money(o.remaining_cents), state: o.state }
+            tag({ name: o.bill.name, envelope: o.bill.envelope.name, due: o.due_on.iso8601,
+              amount: money(o.amount_cents), remaining: money(o.remaining_cents), state: o.state }, o.bill.currency_code)
           end
-        }
+        })
       end
     end
 
@@ -200,7 +207,7 @@ module Coach
             unallocated: money(plan[:unallocated_cents])
           }
         end
-        data
+        home_only(data)
       end
     end
 
@@ -237,7 +244,7 @@ module Coach
           end
         end
         summary = Recaps::Summary.new(@household, kind: kind, at: at)
-        {
+        home_only({
           period: summary.short_label,
           cash_in: money(summary.cash_in_cents),
           spent: money(summary.spent_cents),
@@ -247,7 +254,7 @@ module Coach
           top_envelopes: summary.top_envelopes.map { |top| { name: top.envelope.name, spent: money(top.spent_cents), share_pct: top.share_pct } },
           stamps_earned: summary.stamps.map(&:name),
           best_streak_days: summary.best_streak
-        }
+        })
       end
     end
 
