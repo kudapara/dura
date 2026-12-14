@@ -28,8 +28,8 @@ Authorization: Bearer dura_3fV9...
 
 Get a token one of two ways:
 
-1. **Account screen** (Settings → Your account → Apps and agents → Create a
-   token). The best way to hand a token to an agent: no password changes hands.
+1. **Account page** (Settings → your name at the top → Apps and agents →
+   Create). The best way to hand a token to an agent: no password changes hands.
    Name it after what will use it ("Hermes assistant").
 2. **Email and password**:
 
@@ -40,7 +40,7 @@ Get a token one of two ways:
    ```
 
 The token is shown once. Dura stores only its SHA-256. Tokens don't expire;
-revoke them from the account screen (they're listed under "Apps and agents")
+revoke them from the Account page in Settings (they're listed under "Apps and agents")
 or with `DELETE /tokens/current` / `DELETE /tokens/:id`. A token acts as its
 user, in every household that user belongs to.
 
@@ -63,7 +63,9 @@ Clients should not pick a private pocket as a default household.
 ## Money
 
 - Every amount comes back as a pair: integer cents and a display string in the
-  household's currency: `"balance_cents": 5050, "balance": "$50.50"`.
+  household's currency: `"balance_cents": 5050, "balance": "$50.50"`. The
+  display string is what the app shows: always with cents, and a true minus
+  sign (U+2212, not a hyphen) for a negative amount, as in `"−$15.00"`.
 - Amounts you send are **currency units**: `"amount": "74.99"`, `74.99` and
   `"R74.99"` are all seventy-four and change. **`12` means twelve, not twelve
   cents.** To send cents, use the `_cents` field instead: `"amount_cents": 7499`
@@ -108,8 +110,8 @@ it on its own retries.
 | 404 | `not_found`, `route_not_found` | Not in your household (or savings group), or no such endpoint |
 | 409 | `idempotency_key_in_progress` | See above |
 | 409 | `arrangement_stale` | Envelope or group order: the envelopes (or groups) changed since you read them |
-| 422 | `ledger_error` | The ledger refused it ("Splits add up to $90 but you have $100 in cash.") |
-| 422 | `mukando_error` | A savings group's rules refused it ("The pool can lend $60 (savings and repayments only).") |
+| 422 | `ledger_error` | The ledger refused it ("Splits add up to $90.00 but you have $100.00 in cash.") |
+| 422 | `mukando_error` | A savings group's rules refused it ("The pool can lend $60.00 (savings and repayments only).") |
 | 422 | `invalid` | Validation failed (`details` per field) |
 | 422 | `idempotency_key_reused`, `not_editable` | See above / the entry can't be edited |
 | 422 | `invalid_envelope_ids` | Envelope or group order: an id that isn't one of this household's active envelopes or groups |
@@ -144,7 +146,7 @@ it on its own retries.
 |---|---|---|
 | GET | `/households/:hid/envelopes?include_archived=true` | |
 | GET | `/households/:hid/envelopes/:id` | Envelope + its 10 most recent entries |
-| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id` |
+| POST | `/households/:hid/envelopes` | `name`, `color` (one of the ten keys below; a `#RRGGBB` becomes the nearest), `monthly_budget`, `group_id`; `emoji` is still accepted for older clients |
 | PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group) |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
 | PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
@@ -157,8 +159,15 @@ everyone's open table refreshes. If an envelope was added or archived since
 you read the list, it's `409 arrangement_stale` and nothing is written;
 `details.envelope_ids` has the current order to start again from. Ids from
 another household, the piggy, repeats or non-ids are `422 invalid_envelope_ids`.
-How the table looks (scattered, neat, list, groups) is a per-person setting in
-the web app and isn't part of the API.
+How the table looks (grid, list or groups) is a per-person setting in the web
+app and isn't part of the API.
+
+**Envelope colour** is one of ten keys: `amber`, `clay`, `rose`, `plum`,
+`blue`, `teal`, `green`, `olive`, `slate`, `ink`. The app shows it as a small
+dot beside the name and in the progress bar. Envelopes come back with the key;
+a hex colour you send is mapped to the nearest key. `emoji` is still stored
+and returned for older clients, but the app no longer shows it: don't rely on
+it to tell envelopes apart.
 
 ### Envelope groups
 
@@ -254,7 +263,7 @@ sample household. Every write takes an `Idempotency-Key`.
 
 Loan actions other than `repay` answer `200` with the loan (with `schedule`
 and `history`). Refusals are `422 ledger_error` with a message for people
-("The piggy has $500 in cash. You can borrow up to $500.").
+("The piggy has $500.00 in cash. You can borrow up to $500.00.").
 
 - **Fixed total.** `total = amount + round(amount × rate%)`, fixed when asked.
   Instalments are `floor(total ÷ months)`; the last takes the remainder. Paying
@@ -577,7 +586,8 @@ Entry kinds for `POST /mukando/groups/:gid/entries`:
 ## Objects
 
 **Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, archived,
-balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
+balance(_cents)` (`color` is one of the ten keys; `emoji` is for older clients
+and may be null, the app doesn't show it); envelopes add `monthly_budget(_cents), spent_this_month(_cents),
 needs(_cents), budget_state (null | "warn" | "over")`; a savings goal adds
 `goal(_cents), goal_name, goal_due_on, goal_percent, goal_remaining(_cents),
 goal_monthly(_cents), goal_state ("ahead" | "behind" | "reached" | null)`. The
@@ -597,7 +607,7 @@ could have put money in (never in a private pocket or a one-member household):
   "members": [{ "member_id": 3, "first_name": "Rudo", "current_member": true, "color": "#2F7F86",
                 "amount_cents": 25000, "amount": "$250.00" }],
   "already_there_cents": 4000, "already_there": "$40.00",
-  "spent_cents": -1500, "spent": "-$15.00",
+  "spent_cents": -1500, "spent": "−$15.00",
   "other_cents": 0, "other": "$0.00"
 }
 ```

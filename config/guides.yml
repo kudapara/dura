@@ -77,7 +77,7 @@
   - q: How many stamps can a household earn in Dura?
     a: 'There are ten stamps: Table ready, First stuffing, Receipt keeper (5), Square deal, Piggy halfway, Steady month, All squared up, Counted and correct, Two-person team and Exchange hawk.'
   - q: Does Dura nag us if we break our streak?
-    a: No. The streak counts consecutive days with an entry or a count and is shown on the table header for display only. Dura does not nag.
+    a: No. The streak counts consecutive days with an entry or a count and is shown under the cash total on the table for display only. Dura does not nag.
   - q: What happens to piggy milestones if we change our goal?
     a: The milestones at 25%, 50%, 75% and 100% reset when the goal changes, so agree the target together before you start saving.
   - q: Can I turn off the sounds?
@@ -96,7 +96,7 @@
   seo_title: Receipts, the welcome tour and guides | Dura
   description: 'Scan receipts by photo, coach or email and confirm before anything is deducted. Plus a welcome tour, an installable app, public guides and branded emails.'
   category: Releases
-  summary: 'Receipt scanning and the To check inbox, the welcome tour and Table ready sticker, the installable app, guides and new emails.'
+  summary: 'Receipt scanning and the To check inbox, the welcome tour and Table ready stamp, the installable app, guides and new emails.'
   published: 2026-10-06
   faq: []
 - slug: dura-for-developers-and-ai-agents
@@ -148,7 +148,7 @@
   published: 2026-10-28
   faq:
   - q: Do I have to turn on AI to use Dura?
-    a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, settle IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
+    a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, square up IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
   - q: Why does the weekly check-in run when I said no to AI?
     a: The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings, then Privacy and AI, shows who turned it on. Your own coach chats and receipts you upload still need your own yes.
 - slug: dura-news-controls-and-closing-your-account
@@ -160,7 +160,7 @@
   published: 2026-10-28
   faq:
   - q: Does turning off Dura news stop the weekly email?
-    a: No. They are two separate switches in Settings. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
+    a: No. They are two separate switches in Settings, under Notifications. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
   - q: What happens to entries I made in a shared household when I close my account?
     a: They stay with that household under your first name, so the other members' books still add up. Your email address goes. To have them removed, ask the household's owner or write to privacy@muchiround.com.
 - slug: household-loans-from-the-piggy

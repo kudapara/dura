@@ -11,8 +11,8 @@ install -m 755 cli/dura ~/.local/bin/dura     # or anywhere on your PATH
 
 ## Log in
 
-Give each machine or agent its own token, made on the account screen
-(Settings → Your account → Apps and agents):
+Give each machine or agent its own token, made on the Account page
+(Settings → your name at the top → Apps and agents):
 
 ```sh
 dura login --token -        # paste the token on stdin
@@ -220,7 +220,10 @@ dura calendar rotate                                  # a new URL; the old one s
 dura calendar revoke                                  # stop the feed for good
 ```
 
-Also: `envelopes [--all]`, `envelopes add NAME --budget 40 --emoji 💊`,
+Also: `envelopes [--all]`, `envelopes add NAME --budget 40 --color teal`
+(`--color` takes one of the ten envelope colours, or a hex that becomes the
+nearest one; `--emoji` still works for old scripts, but only the terminal
+shows it: the app shows the colour dot),
 `envelopes edit REF --budget 45`, `envelopes archive REF`, `envelope REF`,
 `envelopes order gas groceries transport airtime` (every envelope, top to
 bottom; the order is the same for everyone in the household),
