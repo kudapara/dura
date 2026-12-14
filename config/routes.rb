@@ -132,6 +132,8 @@ Rails.application.routes.draw do
   resources :envelopes, except: :index do
     resources :spends, only: %i[new create]
     resources :moves, only: %i[new create]
+    # Change notes of one currency for another (multi-currency R6).
+    resources :exchanges, only: %i[new create]
     resources :cash_counts, only: %i[new create]
     resources :allowances, only: %i[new create]
   end

@@ -1,13 +1,13 @@
 <%= sheet do %>
   <div class="stage-env"><%= render "tables/envelope_art", envelope: @envelope, household: Current.household, snapshot: @snapshot, big: true, opening: true %></div>
   <div class="stage-meta">
-    <div class="big"><%= money(@envelope.balance_cents) %></div>
+    <div class="big"><%= @envelope.format_money %></div>
     <div class="sm">
       <% if @envelope.piggy? %>
         Savings
       <% elsif @envelope.budget? %>
         <% spent = @snapshot.spent_cents(@envelope) %>
-        <%= money(spent) %> spent of <%= money(@envelope.monthly_budget_cents) %> this month, <%= money([@envelope.monthly_budget_cents - spent, 0].max) %> left to spend
+        <%= @envelope.format_money(spent) %> spent of <%= @envelope.format_money(@envelope.monthly_budget_cents) %> this month, <%= @envelope.format_money([@envelope.monthly_budget_cents - spent, 0].max) %> left to spend
       <% else %>
         No monthly budget set
       <% end %>
@@ -23,6 +23,9 @@
     <% end %>
     <%= link_to "Move cash", new_envelope_move_path(@envelope) %>
     <%= link_to "Count cash", new_envelope_cash_count_path(@envelope) %>
+    <% if Current.household.multi_currency? %>
+      <%= link_to "Change money", new_envelope_exchange_path(@envelope) %>
+    <% end %>
     <%= link_to "Edit", @envelope.piggy? ? edit_piggy_path : edit_envelope_path(@envelope) %>
   </div>
   <%= render "grocery_lists/envelope_entry", envelope: @envelope %>

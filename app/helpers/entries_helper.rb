@@ -6,7 +6,9 @@ module EntriesHelper
 
   # Port of the prototype txLi: icon, title, subtitle, signed amount.
   def entry_row(entry, household:, envelopes:, context: nil)
-    fmt = ->(c) { household.format_money(c) }
+    # Every amount in the currency it moved in (R5); the home currency reads
+    # exactly as it always has.
+    fmt = ->(c, code = nil) { household.format_money(c, code) }
     name = ->(id) { envelopes[id.to_i]&.name || "?" }
     date = l(entry.occurred_at.in_time_zone(household.zone).to_date, format: :short)
     source = entry.reversal? ? entry.reversed_entry : entry
@@ -16,24 +18,29 @@ module EntriesHelper
       ci = source.cash_in
       part = context ? source.amount_for(context) : ci.cash_cents
       cost = ci.exchange_cost_cents
-      EntryRow.new("ph:bank", "Cashed in from #{ci.funding_source.name}", "#{date}#{cost.positive? ? ", exchange cost #{fmt.(cost)}" : ""}", "+#{fmt.(part)}", "pos", source.note)
+      cost_text = if ci.cross_currency? then ", from #{fmt.(ci.electronic_cents, ci.electronic_currency_code)}"
+      elsif cost.positive? then ", exchange cost #{fmt.(cost, ci.currency_code)}"
+      end
+      EntryRow.new("ph:bank", "Cashed in from #{ci.funding_source.name}", "#{date}#{cost_text}", "+#{fmt.(part, ci.currency_code)}", "pos", source.note)
     when "spend"
       sp = source.spend
       budget = envelopes[sp.budget_envelope_id]
       sub = "#{date}, #{budget&.name}#{sp.borrowed? ? " paid with #{name.(sp.cash_envelope_id)} cash" : ""}"
-      EntryRow.new(budget&.emoji.presence || "ph:receipt", source.note.presence || budget&.name || "Spent", sub, "-#{fmt.(sp.amount_cents)}", "neg", nil)
+      code = envelopes[sp.cash_envelope_id]&.currency_code
+      EntryRow.new(budget&.emoji.presence || "ph:receipt", source.note.presence || budget&.name || "Spent", sub, "-#{fmt.(sp.amount_cents, code)}", "neg", nil)
     when "adjustment"
       posting = source.envelope_postings.first
       amount = posting&.amount_cents.to_i
       EntryRow.new("ph:calculator", "Count adjustment: #{name.(posting&.account_id)}", "#{date}, #{source.note.to_s.delete_prefix("Cash count: ")}",
-        "#{amount.positive? ? "+" : "-"}#{fmt.(amount.abs)}", amount.positive? ? "pos" : "neg", nil)
+        "#{amount.positive? ? "+" : "-"}#{fmt.(amount.abs, posting&.currency_code)}", amount.positive? ? "pos" : "neg", nil)
     when "loan"
       # Piggy loans (tmp/BRIEF-ledger.md): the note says what it was ("Tendai
       # repaid the piggy: Phone, 4 of 12"); a personal loan's other side is
       # External:loans, so only this book's envelope legs are shown.
       amount = source.envelope_postings.map(&:amount_cents).max_by(&:abs).to_i.abs
+      code = source.envelope_postings.first&.currency_code
       signed = context ? source.amount_for(context) : nil
-      text = signed ? "#{signed.negative? ? "-" : "+"}#{fmt.(signed.abs)}" : fmt.(amount)
+      text = signed ? "#{signed.negative? ? "-" : "+"}#{fmt.(signed.abs, code)}" : fmt.(amount, code)
       EntryRow.new("ph:piggy-bank", source.note.presence || "Piggy loan", "#{date}, piggy loan", text,
         signed.nil? ? "" : signed.negative? ? "neg" : "pos", nil)
     when "write_off"
@@ -41,14 +48,28 @@ module EntriesHelper
       # leaves it alone.
       w = source.write_off
       EntryRow.new("ph:handshake", "#{name.(w&.debtor_envelope_id)} forgiven",
-        "#{date}, debt to #{name.(w&.creditor_envelope_id)} let go", fmt.(w&.amount_cents.to_i), "", source.note)
+        "#{date}, debt to #{name.(w&.creditor_envelope_id)} let go", fmt.(w&.amount_cents.to_i, envelopes[w&.creditor_envelope_id]&.currency_code), "", source.note)
+    when "exchange"
+      # Two currencies: the row says both amounts and the rate (AE3); in an
+      # envelope's history the amount is that envelope's side.
+      x = source.exchange
+      rate = x.rate
+      sub = "#{date}, #{name.(x.from_envelope_id)} to #{name.(x.to_envelope_id)}, #{rate.describe}"
+      sub += ", fee #{fmt.(x.fee_cents, x.from_currency_code)}" if x.fee_cents.positive?
+      text, tone = fmt.(x.to_cents, x.to_currency_code), ""
+      if context&.id == x.from_envelope_id
+        text, tone = "-#{fmt.(x.from_cents + x.fee_cents, x.from_currency_code)}", "neg"
+      elsif context&.id == x.to_envelope_id
+        text, tone = "+#{text}", "pos"
+      end
+      EntryRow.new("ph:arrows-clockwise", x.summary(household), sub, text, tone, source.note)
     else
       from = source.envelope_postings.find { |p| p.amount_cents.negative? }
       to = source.envelope_postings.find { |p| p.amount_cents.positive? }
       to_env = envelopes[to&.account_id.to_i]
       icon = source.kind == "settle" ? "ph:handshake" : to_env&.piggy? ? "ph:piggy-bank" : "ph:arrows-left-right"
       amount = to&.amount_cents.to_i
-      text, tone = fmt.(amount), ""
+      text, tone = fmt.(amount, to&.currency_code), ""
       if context
         if from&.account_id.to_i == context.id then text, tone = "-#{text}", "neg" else text, tone = "+#{text}", "pos" end
       end

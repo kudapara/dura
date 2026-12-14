@@ -4,8 +4,9 @@
     <div class="narrow"><%= f.label :emoji, "Icon", class: "f" %><%= f.text_field :emoji, class: "inp", maxlength: 8 %></div>
     <div><%= f.label :name, class: "f" %><%= f.text_field :name, class: "inp", placeholder: "e.g. Electricity", autofocus: envelope.new_record?, required: true %></div>
   </div>
+  <% symbol = Current.household.symbol_for(envelope.currency_code) %>
   <label class="f" for="envelope_monthly_budget">Monthly budget</label>
-  <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{Current.household.currency_symbol}0" %>
+  <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{symbol}0" %>
   <fieldset class="bare">
     <legend class="f">Savings goal (optional)</legend>
     <label class="f" for="envelope_goal_name">Saving for</label>
@@ -13,7 +14,7 @@
     <div class="row">
       <div>
         <label class="f" for="envelope_goal">Target</label>
-        <%= money_input "envelope[goal]", Money.to_input(envelope.goal_cents), id: "envelope_goal" %>
+        <%= money_input "envelope[goal]", Money.to_input(envelope.goal_cents), id: "envelope_goal", placeholder: "#{symbol}0" %>
       </div>
       <div>
         <label class="f" for="envelope_goal_due_on">By (optional)</label>
@@ -33,6 +34,17 @@
     <%= f.label :owner_id, "Whose is it?", class: "f" %>
     <%= f.select :owner_id, members.map { [ it.display_name, it.id ] }, { include_blank: "Everyone's" }, class: "inp" %>
     <p class="note">Just a label for the table's member filter. Everyone can still see it and spend from it.</p>
+  <% end %>
+  <% unless envelope.piggy? %>
+    <%# One kind of note per envelope (multi-currency R1). Tucked away: most
+        households only ever use their own currency. Fixed once used. %>
+    <% used = envelope.persisted? && Current.household.postings.where(account_type: "Envelope", account_id: envelope.id.to_s).exists? %>
+    <details class="bare" <%= "open" unless envelope.home_currency? %>>
+      <summary class="f">Currency: <%= envelope.currency.label %></summary>
+      <%= f.label :currency_code, "Notes in this envelope", class: "f" %>
+      <%= f.select :currency_code, Money::Currency.all.map { [ it.label, it.code ] }, {}, class: "inp", disabled: used %>
+      <p class="note"><%= used ? "It has been used, so its currency stays. Make a new envelope for other notes." : "Each envelope holds one kind of note. Change money between envelopes with Change money." %></p>
+    </details>
   <% end %>
   <fieldset class="bare">
     <legend class="f">Paper colour</legend>

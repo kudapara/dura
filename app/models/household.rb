@@ -14,6 +14,7 @@ class Household < ApplicationRecord
   has_many :cash_ins
   has_many :spends
   has_many :write_offs
+  has_many :exchanges
   has_many :cash_counts
   has_many :stamps
   has_many :piggy_milestones
@@ -112,11 +113,20 @@ class Household < ApplicationRecord
     Money::Currency.find(currency_code) || Money::Currency.fetch("USD")
   end
 
-  def currency_for(code) = code.blank? ? currency : Money::Currency.fetch(code)
+  def currency_for(code) = code.blank? || code == currency_code ? currency : Money::Currency.fetch(code)
 
   def symbol_for(code)
     code.blank? || code == currency_code ? currency_symbol : Money::Currency.fetch(code).symbol
   end
+
+  # The currencies the household's open envelopes hold, home first. One
+  # entry for a single-currency household: every screen then reads as before.
+  def currency_codes
+    codes = envelopes.active.distinct.pluck(:currency_code)
+    ([ currency_code ] & codes) + (codes - [ currency_code ]).sort
+  end
+
+  def multi_currency? = envelopes.active.where.not(currency_code: currency_code).exists?
 
   def money(cents, code = currency_code) = Money.new(cents.to_i, currency_for(code))
 

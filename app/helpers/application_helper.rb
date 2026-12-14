@@ -43,7 +43,7 @@ module ApplicationHelper
   def envelope_options(envelopes, selected: nil, snapshot: nil, household: Current.household)
     safe_join(envelopes.map do |e|
       label = e.label
-      label += " (#{household.format_money(e.balance_cents)})" if snapshot
+      label += " (#{household.format_money(e.balance_cents, e.currency_code)})" if snapshot
       tag.option(label, value: e.id, selected: e.id.to_s == selected.to_s,
         data: { name: e.name, balance: e.balance_cents })
     end)

@@ -846,7 +846,7 @@ CREATE TABLE public.entries (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     attributed_to_id bigint,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying])::text[])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying, 'exchange'::character varying])::text[])))
 );
 
 
@@ -982,6 +982,48 @@ CREATE SEQUENCE public.envelopes_id_seq
 --
 
 ALTER SEQUENCE public.envelopes_id_seq OWNED BY public.envelopes.id;
+
+
+--
+-- Name: exchanges; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exchanges (
+    id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    from_envelope_id bigint NOT NULL,
+    to_envelope_id bigint NOT NULL,
+    from_cents bigint NOT NULL,
+    to_cents bigint NOT NULL,
+    from_currency_code character varying NOT NULL,
+    to_currency_code character varying NOT NULL,
+    fee_cents bigint DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT exchanges_amounts CHECK (((from_cents > 0) AND (to_cents > 0) AND (fee_cents >= 0))),
+    CONSTRAINT exchanges_two_currencies CHECK (((from_currency_code)::text <> (to_currency_code)::text)),
+    CONSTRAINT exchanges_two_envelopes CHECK ((from_envelope_id <> to_envelope_id))
+);
+
+
+--
+-- Name: exchanges_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.exchanges_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: exchanges_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.exchanges_id_seq OWNED BY public.exchanges.id;
 
 
 --
@@ -1965,7 +2007,7 @@ CREATE TABLE public.postings (
     updated_at timestamp(6) without time zone NOT NULL,
     currency_code character varying NOT NULL,
     CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
-    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying])::text[]))))
+    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying, 'exchange'::character varying])::text[]))))
 );
 
 
@@ -2501,6 +2543,13 @@ ALTER TABLE ONLY public.envelopes ALTER COLUMN id SET DEFAULT nextval('public.en
 
 
 --
+-- Name: exchanges id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges ALTER COLUMN id SET DEFAULT nextval('public.exchanges_id_seq'::regclass);
+
+
+--
 -- Name: expected_income_occurrences id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2920,6 +2969,14 @@ ALTER TABLE ONLY public.envelope_groups
 
 ALTER TABLE ONLY public.envelopes
     ADD CONSTRAINT envelopes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: exchanges exchanges_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT exchanges_pkey PRIMARY KEY (id);
 
 
 --
@@ -3663,6 +3720,41 @@ CREATE INDEX index_envelopes_on_owner_id ON public.envelopes USING btree (owner_
 --
 
 CREATE UNIQUE INDEX index_envelopes_one_piggy_per_household ON public.envelopes USING btree (household_id) WHERE ((kind)::text = 'piggy'::text);
+
+
+--
+-- Name: index_exchanges_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_exchanges_on_entry_id ON public.exchanges USING btree (entry_id);
+
+
+--
+-- Name: index_exchanges_on_from_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_from_envelope_id ON public.exchanges USING btree (from_envelope_id);
+
+
+--
+-- Name: index_exchanges_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_household_id ON public.exchanges USING btree (household_id);
+
+
+--
+-- Name: index_exchanges_on_pair; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_pair ON public.exchanges USING btree (household_id, from_currency_code, to_currency_code, created_at);
+
+
+--
+-- Name: index_exchanges_on_to_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_exchanges_on_to_envelope_id ON public.exchanges USING btree (to_envelope_id);
 
 
 --
@@ -4606,6 +4698,14 @@ ALTER TABLE ONLY public.grocery_items
 
 
 --
+-- Name: exchanges fk_rails_11eb4d840d; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_11eb4d840d FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: expected_income_occurrences fk_rails_1254c5f8b0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5110,6 +5210,14 @@ ALTER TABLE ONLY public.write_offs
 
 
 --
+-- Name: exchanges fk_rails_73e28b4a09; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_73e28b4a09 FOREIGN KEY (to_envelope_id) REFERENCES public.envelopes(id);
+
+
+--
 -- Name: sessions fk_rails_758836b4f0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5502,6 +5610,14 @@ ALTER TABLE ONLY public.bill_shares
 
 
 --
+-- Name: exchanges fk_rails_ca76d2ab29; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_ca76d2ab29 FOREIGN KEY (from_envelope_id) REFERENCES public.envelopes(id);
+
+
+--
 -- Name: cash_ins fk_rails_cd1efbc117; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5515,6 +5631,14 @@ ALTER TABLE ONLY public.cash_ins
 
 ALTER TABLE ONLY public.loan_instalments
     ADD CONSTRAINT fk_rails_ced599be11 FOREIGN KEY (loan_id) REFERENCES public.loans(id) ON DELETE CASCADE;
+
+
+--
+-- Name: exchanges fk_rails_cf39527d03; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exchanges
+    ADD CONSTRAINT fk_rails_cf39527d03 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
 
 
 --

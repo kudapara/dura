@@ -68,7 +68,7 @@ class Envelope < ApplicationRecord
 
   # R1/R5: the one currency this envelope holds.
   def currency = household.currency_for(currency_code)
-  def home_currency? = currency_code == household.currency_code
+  def home_currency? = currency_code.blank? || currency_code == household.currency_code
   def money(cents = balance_cents) = Money.new(cents.to_i, currency)
   def format_money(cents = balance_cents) = household.format_money(cents, currency_code)
 
@@ -97,6 +97,8 @@ class Envelope < ApplicationRecord
     def currency_known
       return if currency_code == household&.currency_code
       errors.add(:currency_code, "isn't a currency Dura knows") unless Money::Currency.known?(currency_code)
+      # K5 / D7: the piggy holds the home currency; foreign cash is changed first.
+      errors.add(:currency_code, "of the piggy bank is the household's own") if piggy?
     end
 
     # The postings already in it are in its currency: changing it would

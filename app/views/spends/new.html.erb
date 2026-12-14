@@ -2,10 +2,11 @@
   <h2>Spend from <%= @envelope.emoji %> <%= @envelope.name %></h2>
   <p class="hint">Counts against the <%= @envelope.name %> budget.<% if Current.household.allowances? %> Paying someone their allowance? <%= link_to "Pay allowance", new_envelope_allowance_path(@envelope), class: "inline-link" %><% end %></p>
   <%= form_with url: envelope_spends_path(@envelope), scope: :spend,
-        data: { controller: "spend", spend_budget_id_value: @envelope.id, spend_budget_name_value: @envelope.name } do |f| %>
+        data: { controller: "spend", spend_budget_id_value: @envelope.id, spend_budget_name_value: @envelope.name,
+                spend_symbol_value: Current.household.symbol_for(@envelope.currency_code) } do |f| %>
     <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
     <label class="f" for="spend_amount">How much?</label>
-    <%= money_input "spend[amount]", @amount, id: "spend_amount", autofocus: true, required: true, data: { spend_target: "amount", action: "input->spend#update" } %>
+    <%= money_input "spend[amount]", @amount, id: "spend_amount", autofocus: true, required: true, placeholder: "#{Current.household.symbol_for(@envelope.currency_code)}0", data: { spend_target: "amount", action: "input->spend#update" } %>
     <label class="f" for="spend_note">What for?</label>
     <%= text_field_tag "spend[note]", @note, id: "spend_note", class: "inp", placeholder: "e.g. Bread, milk, tomatoes", maxlength: 500 %>
     <label class="f" for="spend_cash_envelope_id">Whose cash did you actually hand over?</label>
@@ -13,8 +14,43 @@
       <%= envelope_options(@cash_envelopes, selected: @cash_envelope_id, snapshot: @snapshot) %>
     </select>
     <p class="note" data-spend-target="preview" aria-live="polite"></p>
+    <% if @change_envelopes.any? %>
+      <%# F1, "change then pay": the price is in this envelope's currency, the
+          notes handed over were another's. Booked as an exchange into the
+          cash envelope above, then this spend: two entries, both visible. %>
+      <details class="bare" data-controller="exchange" <%= "open" if params.dig(:spend, :change_from_id).present? %>>
+        <summary class="f">Paid with other notes? Change then pay</summary>
+        <label class="f" for="spend_change_from_id">Notes from</label>
+        <select class="inp" id="spend_change_from_id" name="spend[change_from_id]" data-exchange-target="to" data-action="exchange#prefill">
+          <option value="">Not changing money</option>
+          <% @change_envelopes.each do |e| %>
+            <% remembered = @remembered[e.currency_code] %>
+            <%= tag.option "#{e.label} (#{e.format_money})", value: e.id, selected: e.id.to_s == params.dig(:spend, :change_from_id).to_s,
+                  data: { from_symbol: Current.household.symbol_for(e.currency_code), to_symbol: Current.household.symbol_for(@envelope.currency_code),
+                          num: remembered&.rate&.ratio&.numerator, den: remembered&.rate&.ratio&.denominator,
+                          last: remembered && "Last used #{remembered.rate.describe}, #{l(remembered.on, format: :short)}" } %>
+          <% end %>
+        </select>
+        <div class="row">
+          <div>
+            <label class="f" for="spend_change_handed">Handed over</label>
+            <%= money_input "spend[change_handed]", params.dig(:spend, :change_handed), id: "spend_change_handed", placeholder: "0",
+                  data: { exchange_target: "from", action: "input->exchange#fromChanged" } %>
+          </div>
+          <div>
+            <label class="f" for="spend_change_worth">Worth, in <%= @envelope.currency.name %></label>
+            <%= money_input "spend[change_worth]", params.dig(:spend, :change_worth), id: "spend_change_worth",
+                  placeholder: "#{Current.household.symbol_for(@envelope.currency_code)}0",
+                  data: { exchange_target: "toAmount", action: "input->exchange#toChanged" } %>
+          </div>
+        </div>
+        <p class="note" data-exchange-target="last" aria-live="polite"></p>
+        <p class="note" data-exchange-target="rate" aria-live="polite"></p>
+        <p class="note">The change you got back stays in the cash envelope above.</p>
+      </details>
+    <% end %>
     <%= render "receipts/picker", field: "spend[receipt_signed_ids][]", label: "Receipt" %>
     <%= form_error @error %>
-    <button type="submit" class="btn pri full" data-spend-target="submit">Pay <%= Current.household.currency_symbol %>0</button>
+    <button type="submit" class="btn pri full" data-spend-target="submit">Pay <%= Current.household.symbol_for(@envelope.currency_code) %>0</button>
   <% end %>
 <% end %>

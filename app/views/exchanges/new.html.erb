@@ -1,0 +1,39 @@
+<%= sheet do %>
+  <h2>Change money from <%= @envelope.name %></h2>
+  <p class="hint">Notes of one currency out, another currency in. Enter what really changed hands; the rate follows from it.</p>
+  <% if @targets.empty? %>
+    <p class="note">Every envelope holds <%= @envelope.currency.name %>. Add an envelope in another currency first (Edit, then Currency).</p>
+  <% else %>
+    <%= form_with url: envelope_exchanges_path(@envelope), scope: :exchange,
+          data: { controller: "exchange" } do %>
+      <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
+      <label class="f" for="exchange_from_amount">You handed over (holds <%= @envelope.format_money %>)</label>
+      <%= money_input "exchange[from_amount]", @from_amount, id: "exchange_from_amount", autofocus: true, required: true,
+            placeholder: "#{Current.household.symbol_for(@envelope.currency_code)}0", data: { exchange_target: "from", action: "input->exchange#fromChanged" } %>
+      <label class="f" for="exchange_to_id">Into</label>
+      <select class="inp" id="exchange_to_id" name="exchange[to_id]" data-exchange-target="to" data-action="exchange#prefill">
+        <% @targets.each do |e| %>
+          <% remembered = @remembered[e.currency_code] %>
+          <%= tag.option "#{e.label} (#{e.format_money})", value: e.id, selected: e.id.to_s == @to_id.to_s,
+                data: { from_symbol: Current.household.symbol_for(@envelope.currency_code), to_symbol: Current.household.symbol_for(e.currency_code),
+                        num: remembered&.rate&.ratio&.numerator, den: remembered&.rate&.ratio&.denominator,
+                        last: remembered && "Last used #{remembered.rate.describe}, #{l(remembered.on, format: :short)}" } %>
+        <% end %>
+      </select>
+      <label class="f" for="exchange_to_amount">You got</label>
+      <%= money_input "exchange[to_amount]", @to_amount, id: "exchange_to_amount", required: true,
+            data: { exchange_target: "toAmount", action: "input->exchange#toChanged" } %>
+      <p class="note" data-exchange-target="last" aria-live="polite"></p>
+      <p class="note" data-exchange-target="rate" aria-live="polite"></p>
+      <details class="bare" <%= "open" if @fee.present? %>>
+        <summary class="f">The changer kept a fee</summary>
+        <label class="f" for="exchange_fee">Fee, on top of what you handed over</label>
+        <%= money_input "exchange[fee]", @fee, id: "exchange_fee", placeholder: "#{Current.household.symbol_for(@envelope.currency_code)}0" %>
+      </details>
+      <label class="f" for="exchange_note">Note</label>
+      <%= text_field_tag "exchange[note]", @note, id: "exchange_note", class: "inp", maxlength: 500, placeholder: "e.g. Street rate at Mbare" %>
+      <%= form_error @error %>
+      <button type="submit" class="btn pri full">Record the change</button>
+    <% end %>
+  <% end %>
+<% end %>
