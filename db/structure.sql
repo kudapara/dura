@@ -534,6 +534,130 @@ ALTER SEQUENCE public.consents_id_seq OWNED BY public.consents.id;
 
 
 --
+-- Name: debt_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.debt_events (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    debt_id bigint NOT NULL,
+    actor_id bigint NOT NULL,
+    entry_id bigint,
+    kind character varying NOT NULL,
+    amount_cents bigint,
+    balance_after_cents bigint NOT NULL,
+    occurred_on date NOT NULL,
+    note text,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT debt_events_kind CHECK (((kind)::text = ANY ((ARRAY['added'::character varying, 'payment'::character varying, 'corrected'::character varying, 'paid_off'::character varying, 'archived'::character varying, 'reopened'::character varying])::text[])))
+);
+
+
+--
+-- Name: debt_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.debt_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: debt_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.debt_events_id_seq OWNED BY public.debt_events.id;
+
+
+--
+-- Name: debt_plans; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.debt_plans (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    strategy character varying DEFAULT 'highest_interest'::character varying NOT NULL,
+    extra_cents bigint DEFAULT 0 NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT debt_plans_extra_not_negative CHECK ((extra_cents >= 0)),
+    CONSTRAINT debt_plans_strategy CHECK (((strategy)::text = ANY ((ARRAY['highest_interest'::character varying, 'smallest_balance'::character varying])::text[])))
+);
+
+
+--
+-- Name: debt_plans_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.debt_plans_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: debt_plans_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.debt_plans_id_seq OWNED BY public.debt_plans.id;
+
+
+--
+-- Name: debts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.debts (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    created_by_id bigint NOT NULL,
+    name character varying NOT NULL,
+    kind character varying DEFAULT 'other'::character varying NOT NULL,
+    lender character varying,
+    balance_cents bigint NOT NULL,
+    rate_bps integer DEFAULT 0 NOT NULL,
+    minimum_payment_cents bigint DEFAULT 0 NOT NULL,
+    due_day integer,
+    note text,
+    status character varying DEFAULT 'active'::character varying NOT NULL,
+    closed_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT debts_balance_not_negative CHECK ((balance_cents >= 0)),
+    CONSTRAINT debts_due_day_range CHECK (((due_day IS NULL) OR ((due_day >= 1) AND (due_day <= 31)))),
+    CONSTRAINT debts_kind CHECK (((kind)::text = ANY ((ARRAY['credit_card'::character varying, 'store_account'::character varying, 'bank_loan'::character varying, 'family'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT debts_minimum_not_negative CHECK ((minimum_payment_cents >= 0)),
+    CONSTRAINT debts_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
+    CONSTRAINT debts_rate_range CHECK (((rate_bps >= 0) AND (rate_bps <= 100000))),
+    CONSTRAINT debts_status CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'paid_off'::character varying, 'archived'::character varying])::text[])))
+);
+
+
+--
+-- Name: debts_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.debts_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: debts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.debts_id_seq OWNED BY public.debts.id;
+
+
+--
 -- Name: entries; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2045,6 +2169,27 @@ ALTER TABLE ONLY public.consents ALTER COLUMN id SET DEFAULT nextval('public.con
 
 
 --
+-- Name: debt_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_events ALTER COLUMN id SET DEFAULT nextval('public.debt_events_id_seq'::regclass);
+
+
+--
+-- Name: debt_plans id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_plans ALTER COLUMN id SET DEFAULT nextval('public.debt_plans_id_seq'::regclass);
+
+
+--
+-- Name: debts id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debts ALTER COLUMN id SET DEFAULT nextval('public.debts_id_seq'::regclass);
+
+
+--
 -- Name: entries id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2406,6 +2551,30 @@ ALTER TABLE ONLY public.coach_messages
 
 ALTER TABLE ONLY public.consents
     ADD CONSTRAINT consents_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: debt_events debt_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_events
+    ADD CONSTRAINT debt_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: debt_plans debt_plans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_plans
+    ADD CONSTRAINT debt_plans_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: debts debts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debts
+    ADD CONSTRAINT debts_pkey PRIMARY KEY (id);
 
 
 --
@@ -3951,6 +4120,14 @@ ALTER TABLE ONLY public.bill_reminders
 
 
 --
+-- Name: debt_events fk_rails_1cfb9f2f25; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_events
+    ADD CONSTRAINT fk_rails_1cfb9f2f25 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: receipt_scans fk_rails_20c3923189; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3972,6 +4149,14 @@ ALTER TABLE ONLY public.bills
 
 ALTER TABLE ONLY public.cash_ins
     ADD CONSTRAINT fk_rails_2386a2d9c2 FOREIGN KEY (funding_source_id) REFERENCES public.funding_sources(id);
+
+
+--
+-- Name: debt_plans fk_rails_2558a58508; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_plans
+    ADD CONSTRAINT fk_rails_2558a58508 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -4111,6 +4296,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: debts fk_rails_44faaae521; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debts
+    ADD CONSTRAINT fk_rails_44faaae521 FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
 -- Name: postings fk_rails_454e1978be; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4196,6 +4389,14 @@ ALTER TABLE ONLY public.mukando_entries
 
 ALTER TABLE ONLY public.allowance_transfers
     ADD CONSTRAINT fk_rails_5bea2bcefe FOREIGN KEY (created_by_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: debt_events fk_rails_5c8033b97e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_events
+    ADD CONSTRAINT fk_rails_5c8033b97e FOREIGN KEY (debt_id) REFERENCES public.debts(id) ON DELETE CASCADE;
 
 
 --
@@ -4388,6 +4589,14 @@ ALTER TABLE ONLY public.coach_messages
 
 ALTER TABLE ONLY public.mukando_loans
     ADD CONSTRAINT fk_rails_83d64a3fd2 FOREIGN KEY (cycle_id) REFERENCES public.mukando_cycles(id);
+
+
+--
+-- Name: debts fk_rails_8401542038; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debts
+    ADD CONSTRAINT fk_rails_8401542038 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -4631,11 +4840,27 @@ ALTER TABLE ONLY public.active_storage_attachments
 
 
 --
+-- Name: debt_events fk_rails_c3bde9ea59; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_events
+    ADD CONSTRAINT fk_rails_c3bde9ea59 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE SET NULL;
+
+
+--
 -- Name: cash_counts fk_rails_c92dbe8467; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.cash_counts
     ADD CONSTRAINT fk_rails_c92dbe8467 FOREIGN KEY (counted_by_id) REFERENCES public.users(id);
+
+
+--
+-- Name: debt_events fk_rails_ca34ee4cf6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_events
+    ADD CONSTRAINT fk_rails_ca34ee4cf6 FOREIGN KEY (actor_id) REFERENCES public.users(id);
 
 
 --
@@ -4813,6 +5038,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261214120000'),
 ('20261214100000'),
 ('20261214090000'),
 ('20261211180000'),
