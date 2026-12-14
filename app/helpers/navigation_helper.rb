@@ -23,7 +23,9 @@ module NavigationHelper
   # gate, sign-in and other signed-out pages stay bare.
   def shell?
     return @shell if defined?(@shell)
-    @shell = authenticated? && consent_given? && !@bare_page && (shell_household.present? || @sheet_host.present?)
+    # The styleguide stays bare: it must show no household data.
+    @shell = authenticated? && consent_given? && !@bare_page && controller_path != "styleguides" &&
+      (shell_household.present? || @sheet_host.present?)
   end
 
   # The household the shell shows. Mukando and Settings > agreement load no

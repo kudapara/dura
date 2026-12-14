@@ -1,6 +1,7 @@
 <%# The household switcher: a button that opens a menu of the person's tables
-    (the current one checked), their private pocket, then "New household" and
-    "Join with a code". Rendered once; the top bar (phone) and the rail
+    (the current one checked), then "New household" and "Join with a code".
+    The private pocket is listed only while you are in it: it opens from
+    Settings, and nothing on a shared page may hint that it exists. Rendered once; the top bar (phone) and the rail
     (desktop) each have a trigger: shared/_household_trigger. %>
 <% household = shell_household %>
 <% memberships = Current.user.memberships.includes(:household).to_a %>
@@ -22,13 +23,10 @@
       <span class="menu-t">Private pocket<small>Only you can see it</small></span>
       <%= icon "check", css: "menu-check" %>
     </span>
-  <% elsif household %>
-    <a class="menu-item" href="<%= pocket_path %>" role="menuitemradio" aria-checked="false" id="open-pocket-menu" data-menu-target="item">
-      <span class="hh-mark" aria-hidden="true"><%= icon "lock-simple" %></span>
-      <span class="menu-t">Private pocket<small>Only you can see it</small></span>
-    </a>
   <% end %>
   <hr>
   <a class="menu-item" href="<%= new_household_path %>" role="menuitem" id="new-household" data-menu-target="item"><%= icon "plus" %>New household</a>
-  <a class="menu-item" href="<%= new_join_path %>" role="menuitem" id="join-household" data-menu-target="item"><%= icon "link-simple" %>Join with a code</a>
+  <% unless household&.pocket? %>
+    <a class="menu-item" href="<%= new_join_path %>" role="menuitem" id="join-household" data-menu-target="item"><%= icon "link-simple" %>Join with a code</a>
+  <% end %>
 </div>

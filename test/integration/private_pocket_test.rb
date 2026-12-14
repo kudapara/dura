@@ -34,7 +34,8 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     assert_select ".hh.pocket-mark", text: /Private pocket/
     assert_select ".pocket-bar", text: /Only you can see this book/
     assert_select ".pocket-bar button", text: "Back to Kuda & family"
-    assert_select "#household-switch", false, "no switcher inside the pocket"
+    assert_select "#household-menu [role=menuitemradio][aria-checked=true]", text: /Private pocket/
+    assert_select "#household-menu #join-household", false, "no joining from inside the pocket"
 
     get pocket_path
     assert_equal 1, Household.where(pocket_owner: @kuda).count, "opening again reuses it"
@@ -110,9 +111,9 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     Users::Pocket.find_or_create_for(@kuda, like: @household)
     sign_in_with_household(@kuda, @household)
     get root_path
-    assert_select "#household-switch option", 2
-    assert_select "#household-switch option", text: /Private/, count: 0
-    assert_select "#household-switch option[value=?]", other.id.to_s
+    assert_select "#household-menu [role=menuitemradio]", 2
+    assert_select "#household-menu", text: /Private/, count: 0
+    assert_select "#household-menu form[action=?]", switch_household_path(other)
   end
 
   # --- The partner ------------------------------------------------------------

@@ -11,7 +11,7 @@ export default class extends Controller {
     this.onToggle = (event) => {
       if (event.newState === "open") {
         this.opener = document.activeElement
-        const start = this.itemTargets.find(i => i.getAttribute("aria-checked") === "true" && i.tabIndex >= 0) || this.enabled[0]
+        const start = this.itemTargets.find(i => i.getAttribute("role") === "menuitemradio" && i.getAttribute("aria-checked") === "true" && i.tabIndex >= 0) || this.enabled[0]
         requestAnimationFrame(() => start?.focus({ preventScroll: true }))
         document.querySelectorAll(`[popovertarget="${this.element.id}"]`).forEach(t => t.setAttribute("aria-expanded", "true"))
       } else {

@@ -26,7 +26,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_select ".env-card .env-name .dot", 4
     # Piggy and stamps are their own blocks below the grid, so they can't overlap envelopes.
     assert_select ".tbl #piggy_card", 0
-    assert_select "section.tbl ~ #piggy_card"
+    assert_select ".home-side #piggy_card"
     assert_select "ul.stampgrid > li.stamp", Gamification::Stamps::ALL.size
   end
 
