@@ -1,6 +1,7 @@
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -3645,6 +3646,69 @@ CREATE INDEX index_consents_on_user_id_and_kind_and_id ON public.consents USING 
 
 
 --
+-- Name: index_debt_events_on_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_actor_id ON public.debt_events USING btree (actor_id);
+
+
+--
+-- Name: index_debt_events_on_debt_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_debt_id ON public.debt_events USING btree (debt_id);
+
+
+--
+-- Name: index_debt_events_on_debt_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_debt_id_and_created_at ON public.debt_events USING btree (debt_id, created_at);
+
+
+--
+-- Name: index_debt_events_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_entry_id ON public.debt_events USING btree (entry_id);
+
+
+--
+-- Name: index_debt_events_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debt_events_on_household_id ON public.debt_events USING btree (household_id);
+
+
+--
+-- Name: index_debt_plans_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_debt_plans_on_household_id ON public.debt_plans USING btree (household_id);
+
+
+--
+-- Name: index_debts_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debts_on_created_by_id ON public.debts USING btree (created_by_id);
+
+
+--
+-- Name: index_debts_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debts_on_household_id ON public.debts USING btree (household_id);
+
+
+--
+-- Name: index_debts_on_household_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_debts_on_household_id_and_status ON public.debts USING btree (household_id, status);
+
+
+--
 -- Name: index_entries_on_attributed_to_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4738,19 +4802,19 @@ ALTER TABLE ONLY public.piggy_milestones
 
 
 --
--- Name: grocery_items fk_rails_1231c96147; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.grocery_items
-    ADD CONSTRAINT fk_rails_1231c96147 FOREIGN KEY (added_by_id) REFERENCES public.users(id);
-
-
---
 -- Name: exchanges fk_rails_11eb4d840d; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.exchanges
     ADD CONSTRAINT fk_rails_11eb4d840d FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: grocery_items fk_rails_1231c96147; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grocery_items
+    ADD CONSTRAINT fk_rails_1231c96147 FOREIGN KEY (added_by_id) REFERENCES public.users(id);
 
 
 --
@@ -4791,6 +4855,14 @@ ALTER TABLE ONLY public.mukando_entries
 
 ALTER TABLE ONLY public.grocery_items
     ADD CONSTRAINT fk_rails_18d10edc96 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
+
+
+--
+-- Name: coach_proposals fk_rails_1ba2e53e02; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_1ba2e53e02 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -5079,6 +5151,14 @@ ALTER TABLE ONLY public.insights
 
 ALTER TABLE ONLY public.stamps
     ADD CONSTRAINT fk_rails_4fcb2b6cc4 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: coach_proposals fk_rails_53070611d7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_53070611d7 FOREIGN KEY (coach_message_id) REFERENCES public.coach_messages(id) ON DELETE CASCADE;
 
 
 --
@@ -5466,6 +5546,14 @@ ALTER TABLE ONLY public.spends
 
 
 --
+-- Name: coach_proposals fk_rails_a4ff391de5; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.coach_proposals
+    ADD CONSTRAINT fk_rails_a4ff391de5 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: write_offs fk_rails_a96a080b96; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5594,30 +5682,6 @@ ALTER TABLE ONLY public.coach_messages
 
 
 --
--- Name: coach_proposals fk_rails_1ba2e53e02; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.coach_proposals
-    ADD CONSTRAINT fk_rails_1ba2e53e02 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
--- Name: coach_proposals fk_rails_53070611d7; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.coach_proposals
-    ADD CONSTRAINT fk_rails_53070611d7 FOREIGN KEY (coach_message_id) REFERENCES public.coach_messages(id) ON DELETE CASCADE;
-
-
---
--- Name: coach_proposals fk_rails_a4ff391de5; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.coach_proposals
-    ADD CONSTRAINT fk_rails_a4ff391de5 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
-
-
---
 -- Name: active_storage_attachments fk_rails_c3b3935057; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5642,19 +5706,19 @@ ALTER TABLE ONLY public.cash_counts
 
 
 --
--- Name: debt_events fk_rails_ca34ee4cf6; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.debt_events
-    ADD CONSTRAINT fk_rails_ca34ee4cf6 FOREIGN KEY (actor_id) REFERENCES public.users(id);
-
-
---
 -- Name: bill_shares fk_rails_c9ec88b2ff; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.bill_shares
     ADD CONSTRAINT fk_rails_c9ec88b2ff FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: debt_events fk_rails_ca34ee4cf6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.debt_events
+    ADD CONSTRAINT fk_rails_ca34ee4cf6 FOREIGN KEY (actor_id) REFERENCES public.users(id);
 
 
 --
