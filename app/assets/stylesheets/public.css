@@ -57,7 +57,7 @@ body.public{background:var(--bg);color:var(--text);font:var(--t-body);font-size:
 .crumbs ol{display:flex;flex-wrap:wrap;align-items:center;list-style:none;margin:0 0 var(--s-4);padding:0;font:var(--t-sm);color:var(--text-3)}
 .crumbs li{display:inline-flex;align-items:center}
 .crumbs li + li::before{content:"/";margin:0 var(--s-2);color:var(--text-3)}
-.crumbs a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--text-2);font-weight:500}
+.crumbs a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--text-2);font-weight:500;text-decoration:none}
 .crumbs a:hover{color:var(--text);text-decoration:none}
 
 /* ---------- guides index ---------- */
@@ -85,6 +85,8 @@ body.public{background:var(--bg);color:var(--text);font:var(--t-body);font-size:
 .guide-head h1{font:600 clamp(30px, 5.4vw, 44px)/1.12 var(--font);letter-spacing:-.03em;text-wrap:balance}
 .guide-meta{display:flex;flex-wrap:wrap;gap:var(--s-1) 0;margin-top:var(--s-4);color:var(--text-2);font:var(--t-sm)}
 .guide-meta span + span::before{content:"·";margin:0 var(--s-2);color:var(--text-3)}
+.guide-grid > .prose{margin-top:var(--s-7)}
+.guide-grid > .prose > p:first-child{font-size:1.08em;color:var(--text)}
 .legal-head p{margin-top:var(--s-3);color:var(--text-2);font:var(--t-sm);max-width:62ch}
 
 .toc{margin:var(--s-6) 0 var(--s-2);max-width:68ch}
