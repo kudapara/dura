@@ -246,3 +246,29 @@ turbo-frame > .elist{margin-top:0;border-top:1px solid var(--line);border-radius
 .env-hist-head h3{font:var(--t-h3)}
 .env-sheet .elist{margin-top:0}
 }
+
+/* ── Month page: the four figures, envelopes with meters, the plan ── */
+@layer features{
+.month-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;margin-bottom:var(--s-4)}
+.month-head h1{margin:var(--s-1) 0 0}
+.month-head .hint{margin:var(--s-1) 0 0}
+.month-head .pager{margin-right:calc(-1 * var(--s-2))}
+.month-figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-4) var(--s-3);margin:0}
+@media (min-width:720px){.month-figs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.month-figs > div{min-width:0}
+.month-figs dt{font:var(--t-label);letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--text-2)}
+.month-figs dd{margin:var(--s-1) 0 0;font:600 22px/1.15 var(--font);letter-spacing:-.01em;color:var(--text);overflow-wrap:anywhere}
+.month-figs .pct{font:500 13px/1 var(--font);color:var(--text-2)}
+.month-page .sec{margin:var(--s-6) 0 var(--s-2)}
+.month-table th[scope=row]{font:var(--t-sm);font-weight:500;color:var(--text);min-width:0;max-width:0;width:46%}
+.month-table .nm{display:flex;align-items:center;gap:var(--s-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.month-table .nm .dot{flex:none}
+.month-table .meter{margin-top:6px;margin-left:calc(8px + var(--s-2))}
+.month-table tbody tr:last-child > *{border-bottom:0}
+.kv.tot{border-bottom:0;font-weight:600}
+.kv.tot > :first-child{color:var(--text)}
+.month-more{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-6)}
+.month-link{display:inline-flex;align-items:center;gap:var(--s-2);min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--line);border-radius:var(--r-md);color:var(--text);font:500 14px/1 var(--font);text-decoration:none;background:var(--surface)}
+.month-link:hover{background:var(--surface-3)}
+.month-link .ico{color:var(--text-2)}
+}
