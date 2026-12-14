@@ -118,10 +118,9 @@
     <label class="f" for="sg-name">Envelope name</label>
     <input class="inp" id="sg-name" value="Groceries and household supplies for Mum" maxlength="40">
     <label class="f" for="sg-amount">Amount</label>
-    <div class="affix"><input class="inp money" id="sg-amount" inputmode="decimal" placeholder="$0" value="1234567.89"></div>
+    <%= money_input "sg_amount", "1234567.89", id: "sg-amount" %>
     <label class="f" for="sg-err">With an error</label>
-    <input class="inp" id="sg-err" value="-5" aria-invalid="true" aria-describedby="sg-err-msg">
-    <p class="err" id="sg-err-msg" role="alert">The amount has to be more than zero.</p>
+    <%= money_input "sg_err", "-5", id: "sg-err", error: "The amount has to be more than zero." %>
     <label class="f" for="sg-dis">Disabled</label>
     <input class="inp" id="sg-dis" value="Read only" disabled>
     <label class="f" for="sg-sel">Select</label>

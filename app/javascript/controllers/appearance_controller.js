@@ -7,9 +7,11 @@ import { Controller } from "@hotwired/stimulus"
 // so there is no flash of the old look.
 //
 //   <input type="radio" name="accent" value="msasa" data-action="appearance#preview" data-appearance-attr-param="accent">
-const THEME_COLORS = { light: "#F6F8FB", dark: "#0A0F17" }
-
+// The theme-color values come from the server (User::THEME_COLORS, the same
+// numbers as --bg in tokens.css) through data-appearance-colors-value.
 export default class extends Controller {
+  static values = { colors: Object }
+
   preview({ target, params: { attr } }) {
     if (!target.checked && target.type !== "select-one") return
     const value = target.type === "checkbox" ? (target.checked ? target.value : (target.dataset.offValue || "system")) : target.value
@@ -23,15 +25,15 @@ export default class extends Controller {
       const [ first ] = metas
       metas.slice(1).forEach(m => m.remove())
       first.setAttribute("media", "(prefers-color-scheme: light)")
-      first.content = THEME_COLORS.light
+      first.content = this.colorsValue.light
       const dark = first.cloneNode()
       dark.setAttribute("media", "(prefers-color-scheme: dark)")
-      dark.content = THEME_COLORS.dark
+      dark.content = this.colorsValue.dark
       first.after(dark)
     } else {
       metas.slice(1).forEach(m => m.remove())
       metas[0].removeAttribute("media")
-      metas[0].content = THEME_COLORS[appearance]
+      metas[0].content = this.colorsValue[appearance]
     }
   }
 }

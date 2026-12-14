@@ -4,7 +4,7 @@
 @layer forms{
 
 /* ---------- field layout ---------- */
-label.f,legend.f,.field-label{display:block;margin:var(--s-4) 0 var(--s-1);font:500 13px/1.4 var(--font);color:var(--text)}
+label.f,legend.f{display:block;margin:var(--s-4) 0 var(--s-1);font:500 13px/1.4 var(--font);color:var(--text)}
 label.f:first-child,form > label.f:first-of-type{margin-top:var(--s-2)}
 .help{margin-top:var(--s-1);font:var(--t-xs);font-weight:400;color:var(--text-2)}
 .row{display:flex;gap:var(--s-3)}
@@ -36,12 +36,9 @@ textarea.inp{min-height:88px;resize:vertical;line-height:1.5}
 
 /* money: the amount is the hero of a form */
 .inp.money{min-height:52px;font:600 24px/1.2 var(--font);letter-spacing:var(--tr-num);font-variant-numeric:tabular-nums}
+/* a unit after a figure (a rate: "%"). Money uses money_input, never this. */
 .affix{position:relative;display:flex;align-items:center}
 .affix > span{position:absolute;top:0;bottom:0;display:flex;align-items:center;color:var(--text-2);font-weight:500;pointer-events:none}
-.affix.pre > span{left:var(--s-3)}
-.affix.pre .inp{padding-left:calc(var(--s-3) + 1.1em)}
-.affix.pre:has(.money) > span{font-size:24px;font-weight:600}
-.affix.pre:has(.money) .inp{padding-left:calc(var(--s-3) + .8em)}
 .affix.post > span{right:var(--s-3)}
 .affix.post .inp{padding-right:calc(var(--s-3) + 1.6em)}
 
@@ -143,7 +140,6 @@ label.tick:has(input:checked){background:var(--accent-soft);box-shadow:0 0 0 1px
 .legal-accept{margin-top:var(--s-4)}
 .auth.consent{width:min(100% - 2 * var(--gutter), 560px)}
 .onboard{padding-top:var(--s-3)}
-.onboard-hint{max-width:34ch;margin:0 auto var(--s-3)}
 
 /* auth fields: label row with an aside link, show/hide password, inline errors */
 .field{margin-top:var(--s-4)}
@@ -239,7 +235,6 @@ legend .opt,label .opt{margin-left:var(--s-1);font:var(--t-xs);color:var(--text-
 /* ---------- Settings ---------- */
 .settings .card{margin-top:var(--s-4)}
 .settings .card > .btn.full:first-of-type{margin-top:var(--s-4)}
-.settings-group{display:flex;flex-direction:column}
 
 /* Appearance card */
 .card-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s-1) var(--s-3)}
@@ -251,7 +246,6 @@ legend .opt,label .opt{margin-left:var(--s-1);font:var(--t-xs);color:var(--text-
 #appearance legend.setting-label + *{clear:both}
 #appearance .seg label{gap:var(--s-1)}
 #appearance .seg .ico{font-size:15px}
-.divider{height:1px;margin:var(--s-5) 0 0;background:var(--line)}
 .sub-setting .setting-label{margin-top:var(--s-4)}
 .sub-setting .note{margin-top:0}
 

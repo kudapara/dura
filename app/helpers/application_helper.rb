@@ -60,7 +60,9 @@ module ApplicationHelper
   #          default when the field has autofocus), :hero (the spend sheet).
   #   error: a message from the server, shown under the field and announced.
   # The prefix is aria-hidden: the field's label names the amount.
-  def money_input(name, value = nil, size: nil, error: nil, **options)
+  #   currency: the symbol to show, when it isn't the household's (a mukando
+  #          group keeps its own currency).
+  def money_input(name, value = nil, size: nil, error: nil, currency: nil, **options)
     household = Current.household
     id = options[:id] || sanitize_to_id(name)
     size ||= options[:autofocus] ? :lg : :md
@@ -79,7 +81,7 @@ module ApplicationHelper
       data: data, aria: aria
     }.merge(options))
     field = tag.span(class: [ "money-field", "money-#{size}" ], data: { controller: "money-input" }) do
-      tag.span(household&.currency_symbol || "$", class: "cur", aria: { hidden: true }) + input
+      tag.span(currency || household&.currency_symbol || "$", class: "cur", aria: { hidden: true }) + input
     end
     field + (error.present? ? tag.p(error, id: "#{id}_error", class: "field-err", role: "alert") : "".html_safe)
   end

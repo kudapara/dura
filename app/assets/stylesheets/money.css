@@ -41,10 +41,6 @@
 .money-hero:has(> .inp[aria-invalid="true"]) > .inp{color:var(--neg)}
 .money-hero:has(> .inp[aria-invalid="true"]):focus-within{box-shadow:none}
 
-/* a money field inside an older .affix wrapper: the wrapper's prefix wins */
-.affix > .money-field{display:contents}
-.affix > .money-field > .cur{display:none}
-.affix > .money-field > .inp{padding-left:calc(var(--s-3) + 1.1em);border:1px solid var(--line-strong);background:var(--surface);min-height:40px;border-radius:var(--r-sm)}
 
 /* field error: under the field, in words, announced */
 .field-err{display:flex;align-items:flex-start;gap:6px;margin:6px 0 0;font:var(--t-sm);font-weight:500;color:var(--neg)}
@@ -153,7 +149,7 @@
 @layer features{
 /* ---------- entry rows (activity, envelope history) ---------- */
 .elist{list-style:none;margin:var(--s-3) 0 0;padding:0}
-.elist,.env-history{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1)}
+.elist{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1)}
 .elist:empty{display:none}
 .erow-li + .erow-li{border-top:1px solid var(--line)}
 .erow{display:flex;align-items:center;gap:var(--s-3);min-height:56px;padding:var(--s-2) var(--s-4);color:var(--text);text-decoration:none}

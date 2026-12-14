@@ -26,13 +26,13 @@
 /* a 44 px hit area even when the button looks smaller */
 .btn::before,.go::before{content:"";position:absolute;inset:min(0px, calc((40px - 44px) / 2)) 0}
 
-.btn.pri,.acts .pri,.go.pri,.loan-acts a.pri{
+.btn.pri,.acts .pri,.go.pri{
   --btn-bg:var(--accent);--btn-fg:var(--on-accent);--btn-shadow:var(--e-btn);
 }
 .btn.pri:hover,.acts .pri:hover,.go.pri:hover{--btn-bg:var(--accent-hover);--btn-shadow:var(--e-btn)}
 
-.btn.ghost,.btn-ghost{--btn-bg:transparent;--btn-fg:var(--accent-text);--btn-shadow:none}
-.btn.ghost:hover,.btn-ghost:hover{--btn-bg:var(--accent-soft);--btn-shadow:none}
+.btn.ghost{--btn-bg:transparent;--btn-fg:var(--accent-text);--btn-shadow:none}
+.btn.ghost:hover{--btn-bg:var(--accent-soft);--btn-shadow:none}
 
 .btn.danger,.danger.btn{--btn-fg:var(--neg)}
 .btn.danger.pri{--btn-bg:var(--neg);--btn-fg:var(--on-status);--btn-shadow:var(--e-btn)}
@@ -74,8 +74,6 @@ form[aria-busy="true"] button.btn:not([type="button"])::after,.btn[aria-busy="tr
 .ibtn:hover,.del:hover:not(:disabled),.x:hover,.tour-x:hover,.rq-x:hover,.g-x:hover,.insight button:hover,.iconbtn:hover{
   background:var(--surface-3);color:var(--text);text-decoration:none}
 .del:disabled{color:var(--text-3);cursor:default}
-.ibtn[aria-pressed="false"] .on-ico,.ibtn .off-ico{display:none}
-.ibtn[aria-pressed="false"] .off-ico{display:inline}
 
 /* text link that behaves like a button (44 px tall) */
 .linkish,.inline-link,.tour-go,.tour-skip,.forgive{
@@ -120,7 +118,7 @@ form[aria-busy="true"] button.btn:not([type="button"])::after,.btn[aria-busy="tr
   display:block;background:var(--surface);color:var(--text);border-radius:var(--r-lg);box-shadow:var(--e-1);
   padding:var(--s-4);margin-top:var(--s-3)}
 @media (min-width:600px){.card{padding:var(--s-5)}}
-.card > h2,.card > summary > h2,.card .card-title{font:var(--t-h3);letter-spacing:var(--tr-h3);margin:0 0 var(--s-1)}
+.card > h2,.card > summary > h2{font:var(--t-h3);letter-spacing:var(--tr-h3);margin:0 0 var(--s-1)}
 .card > h2 + .note,.card > h2 + p{margin-top:0}
 .card > :last-child{margin-bottom:0}
 details.card > summary{display:flex;align-items:center;min-height:var(--tap);margin:calc(-1 * var(--s-3)) 0;font-weight:600;font-size:14px}
@@ -135,10 +133,10 @@ a.card:hover{box-shadow:var(--e-2);text-decoration:none}
 .card.danger-zone h2{color:var(--neg)}
 
 /* section heading above a group of cards or rows */
-.sec,.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);
+.sec{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);
   margin:var(--s-6) 0 var(--s-2);font:var(--t-h3);letter-spacing:var(--tr-h3);color:var(--text)}
-.sec a,.section-head a{font:500 13px/1.2 var(--font);color:var(--accent-text)}
-.eyebrow,.kicker,.tour-step-n,.ui-title{font:var(--t-label);letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--text-2);font-feature-settings:"case" 1}
+.sec a{font:500 13px/1.2 var(--font);color:var(--accent-text)}
+.eyebrow,.tour-step-n,.ui-title{font:var(--t-label);letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--text-2);font-feature-settings:"case" 1}
 
 /* ---------- text roles ---------- */
 .note,.hint,.small,.d,.role,.sub{color:var(--text-2)}
@@ -172,11 +170,6 @@ a.card:hover{box-shadow:var(--e-2);text-decoration:none}
 .list li.voided .t{text-decoration:line-through}
 .list form{display:inline}
 .list img.th{width:32px;height:32px;object-fit:cover;border-radius:var(--r-sm);box-shadow:0 0 0 1px var(--line)}
-.list .bd .xp{display:block;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.list .bd .xp .t,.list .bd .xp .d{display:block}
-.list .bd .xp .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list .bd .xp[aria-expanded="true"] .t,.list .bd .xp[aria-expanded="true"] .n{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-.list .bd .xp.fits{cursor:default}
 .list .pick{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-1) 0;cursor:pointer}
 .list .pick .bd{flex:1;min-width:0}
 .list .pick .t{display:block;font-weight:500}
@@ -207,7 +200,6 @@ a.card:hover{box-shadow:var(--e-2);text-decoration:none}
 .schedule tr.paid td,.schedule tr.forgiven td,.schedule tr.upcoming td:last-child{color:var(--text-2)}
 .schedule tr.behind td:last-child{color:var(--neg);font-weight:600}
 .schedule tr.next td{font-weight:600}
-.table-scroll{overflow-x:auto;margin:0 calc(-1 * var(--s-4));padding:0 var(--s-4)}
 
 /* ---------- progress bar (3 px) ---------- */
 .meter,.bar{display:block;height:3px;border-radius:var(--r-full);background:var(--env-track);overflow:hidden;margin-top:var(--s-2)}

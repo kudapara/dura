@@ -1,5 +1,4 @@
 import { Turbo } from "@hotwired/turbo-rails"
-import { play } from "lib/sound"
 
 // Every data-turbo-confirm in the app (archive, delete, remove, revoke, sign
 // out of other devices, leave, undo) asks here instead of the browser's
@@ -74,7 +73,7 @@ export function confirmDialog(message, { confirmLabel = "Continue", danger = fal
     document.querySelectorAll("details.more-menu[open]").forEach(d => d.removeAttribute("open"))
     document.body.appendChild(dialog)
     dialog.showModal()
-    play("open")
+    // lib/interactions.js plays the open cue for every dialog that opens.
     // The safe answer has focus: Enter never destroys by accident.
     dialog.querySelector("[value=cancel]").focus()
   })

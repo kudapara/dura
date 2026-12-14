@@ -320,12 +320,12 @@ class LoansWebTest < ActionDispatch::IntegrationTest
 
   # --- 2b: request form, plan states, per-viewer repay note (N21, N22) ----------
 
-  test "the request form: $ and % affixes, optional interest that can be removed, the cash limit, plan from next month start" do
+  test "the request form: the money input and a % affix, optional interest that can be removed, the cash limit, plan from next month start" do
     sign_in_with_household(@tendai, @household)
     get new_loan_path
     assert_select "form[data-loan-form-cash-value='250000']", 1, "the preview knows the piggy's cash"
-    assert_select ".affix.pre > span", text: "$"
-    assert_select ".affix.pre #loan_amount"
+    assert_select ".money-field .cur", text: "$"
+    assert_select ".money-field #loan_amount"
     assert_select ".affix.post > span", text: "%"
     assert_select ".affix.post #loan_rate"
     assert_select "#loan_amount_over[hidden][role=alert]"

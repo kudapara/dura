@@ -80,7 +80,7 @@ module SettingsHelper
   end
 
   # The page head inside the settings pane: a back link to the index on
-  # phones (hidden from 960 px, where the index is beside it), then the title.
+  # phones (hidden from 1100 px, where the index is beside it), then the title.
   # /settings itself is the index: no back link there.
   def settings_page_head(title, lead = nil)
     tag.header(class: "set-head") do

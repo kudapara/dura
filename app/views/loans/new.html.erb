@@ -13,11 +13,8 @@
     </fieldset>
 
     <label class="f" for="loan_amount">How much?</label>
-    <div class="affix pre">
-      <span aria-hidden="true"><%= Current.household.currency_symbol %></span>
-      <%= money_input "loan[amount]", @values[:amount], id: "loan_amount", required: true, placeholder: "0",
+    <%= money_input "loan[amount]", @values[:amount], id: "loan_amount", required: true,
             aria: { describedby: "loan_amount_over" }, data: { loan_form_target: "amount" } %>
-    </div>
     <p class="err" id="loan_amount_over" data-loan-form-target="over" role="alert" hidden></p>
 
     <label class="f" for="loan_purpose">What for? (optional)</label>

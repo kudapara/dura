@@ -267,7 +267,9 @@ dialog.kbd-dialog{width:min(600px, calc(100vw - 2 * var(--s-4)));margin:auto;pad
 .kbd-note{margin-top:var(--s-4);font:var(--t-xs);color:var(--text-2)}
 
 /* ---------- page transitions (Turbo 8 + View Transitions) ---------- */
-/* Pages cross-fade; the bars hold still. Under reduced motion --move is 0
+/* Pages cross-fade, and so does a theme change (lib/interactions.js); the
+   bars hold still. The sheet is never part of one (view-transition-name:none):
+   it has its own open and close transition, so the two never stack. Under reduced motion --move is 0
    and --d-3 is 100 ms, so it is a short fade with no movement. */
 .rail{view-transition-name:rail}
 .topbar{view-transition-name:topbar}
@@ -279,6 +281,7 @@ dialog.kbd-dialog{width:min(600px, calc(100vw - 2 * var(--s-4)));margin:auto;pad
 ::view-transition-new(root){animation:vt-in var(--d-3) var(--ease-out) both}
 @keyframes vt-out{to{opacity:0}}
 @keyframes vt-in{from{opacity:0;transform:translateY(calc(6px * var(--move)))}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation-duration:100ms}}
 :root[data-motion="reduced"]::view-transition-old(root),:root[data-motion="reduced"]::view-transition-new(root){animation-duration:100ms}
 
 /* ---------- hubs (Plan, Money) ---------- */

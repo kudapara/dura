@@ -1,6 +1,6 @@
 <%# Settings. One frame for the index and every page (SettingsController,
     AccountsController). Phone: /settings is the index, /settings/<page> is the
-    page with a back link. From 960 px: the index on the left, the page on the
+    page with a back link. From 1100 px: the index on the left, the page on the
     right; /settings shows Appearance beside the index. %>
 <% section = @section || "appearance" %>
 <% content_for :title, @section ? "#{settings_title(section)} · Settings" : "Settings" %>

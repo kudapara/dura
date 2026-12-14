@@ -11,7 +11,12 @@
 // It also receives receipts shared from other apps (Web Share Target): the
 // shared file is parked in a cache, and the scan page picks it up and uploads
 // it with the signed-in session.
-const VERSION = "v5"
+//
+// VERSION: bump it whenever the icons, the offline page or the cached guides
+// change. Production runs v3; the rebrand (new icons, offline page, CSS and
+// guides) is one bump: v4. Activating deletes every cache not in KEEP, so the
+// old icons and offline page are never served again (assets are digested).
+const VERSION = "v4"
 const ASSETS = `dura-assets-${VERSION}`
 const PAGES = `dura-pages-${VERSION}`
 const SHARE = "dura-share"

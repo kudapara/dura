@@ -41,16 +41,9 @@
 @keyframes m-focus{from{outline-color:transparent;outline-offset:calc(2px + 3px * var(--move))}}
 /* a brief accent glow: a filter, so it never fights the element's own shadow */
 @keyframes m-glow{30%{filter:drop-shadow(0 0 10px color-mix(in oklab, var(--accent) 45%, transparent))}}
-
-.m-enter{animation:m-enter var(--d-2) var(--ease-out) both}
-.m-leave{animation:m-leave var(--d-2) var(--ease-in) forwards}
-.m-pop{animation:m-pop var(--d-2) var(--spring) both}
-.m-shake{animation:m-shake 260ms linear}
 .m-hl{animation:m-hl 1.2s var(--ease-out)}
 .m-glow{animation:m-glow 900ms var(--ease-out)}
-.m-fill{transform-origin:left center;animation:m-fill var(--d-4) var(--ease-out) both}
 /* lists that stagger in: set --i on each child, 20 ms a row, eight rows at most */
-.m-stagger > *{animation:m-enter var(--d-2) var(--ease-out) both;animation-delay:calc(min(var(--i, 0), 8) * 20ms)}
 
 /* a check that draws itself (an inline svg with a single path) */
 .m-check{display:inline-block;width:1em;height:1em;vertical-align:-.125em}
@@ -65,17 +58,16 @@
   animation:m-shimmer 1.4s var(--ease-inout) infinite}
 .m-skel-line{display:block;height:12px;margin:var(--s-2) 0}
 .m-skel-line.w60{width:60%}.m-skel-line.w40{width:40%}.m-skel-line.w80{width:80%}
-.m-skel-block{display:block;height:52px;margin:var(--s-3) 0;border-radius:var(--r-md)}
 
 /* ---------- press: every button, card, chip and row answers a touch ---------- */
 :where(.btn,button:not(.native),.chip,.seg label,.seg a,.menu-item,.theme-opt,.swatches label,
-  .env-card,.pigslot,a.card,.loan-card,.mk-choice,.ibtn,.icon-btn,[role=button]){
+  .env-card,.pigslot,a.card,.loan-card,.mk-choice,.ibtn,[role=button]){
   -webkit-tap-highlight-color:transparent}
-:where(.chip,.seg label,.seg a,.theme-opt,.swatches label,a.card,.loan-card,.mk-choice,.ibtn,.icon-btn,[role=button]):active{
+:where(.chip,.seg label,.seg a,.theme-opt,.swatches label,a.card,.loan-card,.mk-choice,.ibtn,[role=button]):active{
   transform:scale(var(--press-scale))}
 :where(button:not(.native):not(.btn):not(.menu-item)):active{transform:scale(var(--press-scale))}
 /* Rows are wide: a scale reads as a wobble, so a row answers with a tint. */
-:where(.list > li > a,.list > li > button,.menu-item,.rows > a,table.tbl-list tr[data-href]):active{
+:where(.list > li > a,.list > li > button,.menu-item,.rows > a):active{
   background-color:var(--surface-3)}
 
 /* ---------- focus: the ring arrives instead of appearing ---------- */
@@ -100,7 +92,6 @@ form[aria-busy="true"] button.btn[data-busy]:not([type="button"])::after,.btn.bt
 .btn.danger.pri[data-busy]:disabled{--btn-bg:var(--neg);--btn-fg:var(--on-status)}
 
 /* ---------- a refused field ---------- */
-.m-nope{animation:m-shake 260ms linear}
 
 /* ---------- amounts that roll: the real value stays, a copy counts over it ---------- */
 .m-rolling{position:relative;-webkit-text-fill-color:transparent}
@@ -191,14 +182,8 @@ form[aria-busy="true"] button.btn[data-busy]:not([type="button"])::after,.btn.bt
   .fly,.coin{display:none}
 }
 
-/* ======================================================================
-   View transitions: the theme cross-fades (lib/interactions.js)
-   ====================================================================== */
-::view-transition-old(root),::view-transition-new(root){animation-duration:var(--d-3);animation-timing-function:var(--ease-inout)}
-@media (prefers-reduced-motion:reduce){
-  ::view-transition-old(root),::view-transition-new(root){animation-duration:100ms}
-}
-:root[data-motion="reduced"]::view-transition-old(root),:root[data-motion="reduced"]::view-transition-new(root){animation-duration:100ms}
+/* View transitions (page cross-fade and the theme change) have one
+   definition: sheets.css, "page transitions". */
 
 /* ======================================================================
    Styleguide: /styleguide#motion (styleguides/_motion.html.erb)
