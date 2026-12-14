@@ -1,195 +1,214 @@
 # Dura brand and design system
 
-This is the source of truth for the December 2026 rebrand. Where code and this
-file disagree, fix the code or change this file in the same pull request.
+Source of truth for the December 2026 rebrand. Where code and this file
+disagree, fix the code or change this file in the same pull request.
+`docs/brand/direction.png` is the approved look: the logo options and a phone
+mock in light and dark. When a value here is silent, match that picture.
 
-## The idea
+## The bar
 
-A *dura* is the granary a Shona household shares: one store, filled at harvest,
-drawn from through the year, everyone able to see how much is left. The app is
-that granary for cash. The old identity told the story with a wooden kitchen
-table, kraft paper and handwriting. The new one tells it with one shape and one
-colour: bold, flat, geometric, sure of itself.
+Dura handles a household's money. It should look as considered as the best
+financial software: Stripe is the reference for craft. That means precision
+over personality:
 
-Principles, in the order they win arguments:
+1. **Quiet surface, exact detail.** Neutral backgrounds, hairline borders,
+   small radii, layered soft shadows. Nothing chunky, nothing cute.
+2. **The number is the hero.** One figure leads each screen, in tabular
+   numerals. Everything else is secondary type.
+3. **Colour is information.** Neutrals carry the interface. The accent marks the
+   one primary action, selection and focus. Green and red mean money in and
+   money out, and are never the accent.
+4. **Dense but calm.** Show more per screen than before, with a strict spacing
+   grid and clear grouping, so nothing feels crowded.
+5. **Fast hands.** Recording a spend is the daily act. Nothing slows it down.
+6. **Motion explains, sound confirms.** Short, precise, never decorative.
 
-1. **One loud thing per screen.** Usually a number. Everything else is quiet.
-2. **Flat and geometric.** Circles, straight stems, one roof angle. No textures,
-   no gradients on surfaces, no drop shadows that pretend to be paper.
-3. **Ink and paper, plus one colour.** The accent is the user's to choose.
-4. **Fast hands.** Recording a spend is the daily act. Nothing slows it down.
-5. **Motion explains, sound confirms.** Neither decorates.
+What is retired: the wooden table, kraft paper, tape, wax seals, postage-stamp
+perforations, tilted cards, the Kalam handwriting font, Bricolage Grotesque,
+emoji as icons, dashed borders as decoration.
 
 ## Logo
 
-Files: `app/assets/images/brand/dura-wordmark.svg`, `dura-mark.svg`,
-`dura-lockup.svg` (all `currentColor`), and app icons in `docs/brand/icon*.svg`.
-`docs/brand/build_logo.py` regenerates them; change the script, not the SVGs.
+Files: `app/assets/images/brand/dura-wordmark.svg` and `dura-mark.svg` (both
+`currentColor`), app icons in `docs/brand/icon.svg`, `icon-maskable.svg`,
+`icon-mono.svg`.
 
-- **Wordmark.** Lowercase `dura`, drawn from a 100-unit circle and a 36-unit
-  stem. The `d` ascender is cut at the roof angle (about 38 degrees). That cut
-  is the one custom gesture; never add another.
-- **Mark.** The granary: a thatched cone over a round-bottomed store, with a gap
-  between them. The app icon is the mark in Ink on Maize.
-- **Clear space:** one stem width (36 units, the width of the `d` stem) on all
-  sides. **Minimum size:** wordmark 48 px wide, mark 16 px.
-- One colour only: Ink, Paper, or Ink on Maize. Never the accent colour on a
-  photo, never an outline, never a gradient, never rotated.
-- The product name is written **Dura** in sentences. "Kitchen Table" is retired
-  as a product name; "the table" stays as the name of the home screen.
+- **Wordmark.** Lowercase `dura`, heavy and wide, tightly spaced. It is drawn
+  from Archivo (SIL OFL) at width 125, weight 800, tracked -3.5%, converted to
+  outlines. The principle is the one behind the Apple Music and Tinder redraws:
+  heavier, wider, lowercase, nothing else.
+- **Mark.** The `d` of the wordmark. The app icon is the white `d` on the
+  default accent (`#5B4FE9`); `icon-mono.svg` is the same on Ink.
+- **Clear space:** the height of the `u` on all sides. **Minimum:** wordmark
+  56 px wide, mark 16 px.
+- One colour only: Ink on light, white on dark or on the accent. Never
+  outlined, never a gradient, never rotated, never re-typed in another font.
+- The wordmark is a logo, not a headline style. Archivo is not used anywhere
+  else in the interface.
+- The product is **Dura** in sentences. "Kitchen Table" is retired as a product
+  name; "the table" stays as the name of the home screen.
 
 ## Colour
 
-Authored in OKLCH, with hex fallbacks. Two appearances (light, dark) and a
-user-chosen accent theme. `system` appearance follows the device.
-
-### Base
+### Neutrals
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` | `#F7F3EA` Paper | `#15120E` Ink | page |
-| `--bg-sunk` | `#EFE9DC` | `#0E0C09` | wells, input track, code |
-| `--surface` | `#FFFFFF` | `#201C17` | cards, sheets |
-| `--surface-2` | `#FBF8F1` | `#2A2520` | nested surface, hover |
-| `--text` | `#15120E` | `#F7F3EA` | primary text |
-| `--text-2` | `#5B544A` | `#B8B0A3` | secondary text (AA on bg and surface) |
-| `--text-3` | `#7A7265` | `#8F877A` | placeholders, disabled, large text only |
-| `--line` | `rgb(21 18 14 / .12)` | `rgb(247 243 234 / .12)` | hairlines |
-| `--line-strong` | `rgb(21 18 14 / .24)` | `rgb(247 243 234 / .26)` | input borders |
+| `--bg` | `#F6F8FB` | `#0A0F17` | page |
+| `--bg-sunk` | `#EEF2F7` | `#070B11` | wells, tracks, code |
+| `--surface` | `#FFFFFF` | `#111926` | cards, sheets, inputs |
+| `--surface-2` | `#F9FBFD` | `#172131` | hover, nested surface, table header |
+| `--text` | `#0B1B2B` Ink | `#E8EEF6` | primary text |
+| `--text-2` | `#55657A` | `#9AA8BA` | secondary text |
+| `--text-3` | `#8292A6` | `#6F7E92` | placeholder, disabled, large text only |
+| `--line` | `#E3E8EF` | `rgb(255 255 255 / .09)` | hairlines, dividers |
+| `--line-strong` | `#C9D2DE` | `rgb(255 255 255 / .18)` | input borders (3:1 against surface) |
 
-### Status (same in every theme)
+### Money and status (never themed)
 
-| Token | Light | Dark |
-|---|---|---|
-| `--pos` | `#1B7A43` | `#63D991` |
-| `--neg` | `#B42D1B` | `#FF8E7A` |
-| `--warn` | `#8F4E00` | `#FFB85C` |
-| `--info` | `#1F5FBF` | `#8DB8FF` |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--pos` | `#0E7C52` | `#3FCF8E` | money in, paid, on track |
+| `--neg` | `#C0362C` | `#FF8577` | overspent, errors, destructive |
+| `--warn` | `#9A5B00` | `#F2B25C` | low, due soon |
+| `--info` | `#1F5FBF` | `#7FB2FF` | neutral notices |
 
-Each has a `-soft` background made with
-`color-mix(in oklch, var(--pos) 14%, var(--surface))`.
+Each has `-soft` (`color-mix(in oklch, <colour> 12%, var(--surface))`) for
+badge and banner backgrounds. A spend is not "negative": ordinary outgoing
+amounts are `--text` with a minus sign. `--neg` is for overspending and errors.
 
 ### Accent themes
 
-The user picks one. Each theme sets four tokens; nothing else in the CSS may
-name a theme colour.
+The user picks one in Settings. A theme sets only these tokens, and no other
+CSS may name a theme colour:
 
-- `--accent`: the fill for primary buttons, the active dock item, progress.
-- `--on-accent`: text and icons on that fill (Ink or white, whichever passes 4.5:1).
-- `--accent-text`: the accent as text or thin strokes on `--bg` and `--surface`
-  (darker in light appearance, lighter in dark; must pass 4.5:1).
-- `--accent-soft`: `color-mix(in oklch, var(--accent) 16%, var(--surface))`.
+- `--accent`: fill of the primary button, selected states, the focus ring.
+- `--on-accent`: text on that fill.
+- `--accent-text`: the accent as text or a thin stroke on `--bg` and
+  `--surface` (links, the active nav item). Must pass 4.5:1.
+- `--accent-soft`: `color-mix(in oklch, var(--accent) 10%, var(--surface))`.
 
-| Theme (`data-accent`) | Named for | `--accent` | `--on-accent` | `--accent-text` light / dark |
-|---|---|---|---|---|
-| `maize` (default) | the harvest | `#FFC21A` | Ink | `#7A5600` / `#FFC21A` |
-| `msasa` | msasa leaves in spring | `#E4572E` | Ink | `#B23A14` / `#FF8A63` |
-| `flamelily` | the national flower | `#E8364F` | white | `#C21F38` / `#FF7C8E` |
-| `jacaranda` | Harare in October | `#7C5CFF` | white | `#5B3FD9` / `#A995FF` |
-| `kariba` | the lake | `#1F7AE0` | white | `#1560B8` / `#74B2FF` |
-| `baobab` | the tree | `#1FA463` | Ink | `#12703F` / `#5FD79A` |
-| `ink` | no colour at all | `var(--text)` | `var(--bg)` | `var(--text)` |
+| Theme (`data-accent`) | Named for | `--accent` light / dark | `--on-accent` |
+|---|---|---|---|
+| `jacaranda` (default) | Harare in October | `#5B4FE9` / `#7A70F5` | white |
+| `kariba` | the lake | `#1466D6` / `#4C93F0` | white |
+| `baobab` | the tree | `#0B7D5C` / `#2FB98A` | white / Ink |
+| `msasa` | msasa leaves in spring | `#C2491D` / `#EE7A4E` | white / Ink |
+| `flamelily` | the national flower | `#CF2B50` / `#F4627F` | white |
+| `maize` | the harvest | `#B67A00` / `#F2B632` | white / Ink |
+| `ink` | no colour | `var(--text)` | `var(--bg)` |
 
-Verify every pair with a contrast check before shipping, and adjust the hex
-(keeping the hue) if one fails. The table is the intent; the measured value wins.
+These are intent. Measure every pair (accent vs on-accent, accent-text vs bg and
+surface, in light and dark) and adjust lightness, keeping the hue, until each
+passes 4.5:1. The measured value wins; update this table.
 
 ### Envelope colours
 
-Envelopes keep a colour each. Ten flat hues that sit with any accent, each used
-as a solid fill with Ink text (`--env-*`): `grain #E9B949`, `clay #E07A4D`,
-`rose #E8718D`, `plum #A47BD6`, `sky #5BA4E6`, `teal #37B3A6`, `leaf #5DBB63`,
-`moss #9AA84A`, `stone #B5AC9C`, `night #3B4252` (white text). Map the existing
-stored envelope colour values onto the nearest of these; do not migrate data
-unless the stored values are free-form hex.
+An envelope's colour is identification, not decoration: a 7 px dot beside the
+name, the 3 px progress bar, a chart series. Never a card background. Ten
+hues, each with a light and a dark value chosen to read on `--surface`:
+`amber #D9992B`, `clay #CC6A3D`, `rose #C2557A`, `plum #8B62C9`, `blue #3B82D6`,
+`teal #2FA58E`, `green #4A9E57`, `olive #8A963A`, `slate #7A8799`,
+`ink #33415A`. Stored envelope colours are free hex in the database: map each
+existing value to the nearest of these ten with a data migration, and make the
+picker offer only these.
 
 ## Type
 
-Two families, self-hosted as variable WOFF2 (latin subset), both SIL OFL.
+One family for the interface: **Inter**, variable, with the optical-size axis,
+self-hosted as WOFF2 (latin subset), SIL OFL. It carries headings, body and
+numbers. Features: `"tnum"` on every amount, `"cv11"` off, `"calt"` on,
+`"case"` on uppercase labels. No second UI typeface; a system monospace stack
+for codes and tokens only.
 
-- **Outfit** (`--font-display`): headings, big numbers, buttons, the dock. Its
-  round single-storey `a` and `d` echo the wordmark. Weights 500 to 800.
-- **Hanken Grotesk** (`--font-text`): body, labels, forms, tables. Weights 400
-  to 700. Always `font-variant-numeric: tabular-nums` for money.
-
-Kalam and Bricolage Grotesque are removed.
-
-Scale (rem, 16 px root), `clamp()` between phone and desktop where two values:
-
-| Token | Size / line | Family, weight | Use |
+| Token | Size / line (px) | Weight, tracking | Use |
 |---|---|---|---|
-| `--t-hero` | 3.5 to 5 / 0.95 | display 800, tracking -0.04em | the cash-on-hand number |
-| `--t-h1` | 2 to 2.5 / 1.05 | display 700, -0.03em | page titles |
-| `--t-h2` | 1.375 / 1.2 | display 700, -0.02em | section titles, sheet titles |
-| `--t-h3` | 1.0625 / 1.3 | display 600 | card titles |
-| `--t-body` | 1 / 1.5 | text 400 | |
-| `--t-sm` | 0.875 / 1.45 | text 400 | hints, secondary |
-| `--t-xs` | 0.75 / 1.35 | text 600, +0.04em, uppercase | eyebrows, table headers |
-| `--t-num` | 1.5 / 1.1 | display 700 | amounts in lists and inputs |
+| `--t-hero` | 44 to 56 / 1.05 | 600, -0.035em | cash on hand |
+| `--t-h1` | 24 to 28 / 1.2 | 600, -0.022em | page titles |
+| `--t-h2` | 18 / 1.3 | 600, -0.015em | section and sheet titles |
+| `--t-h3` | 15 / 1.4 | 600, -0.006em | card titles, list titles |
+| `--t-body` | 15 / 1.5 | 400 | body, inputs (inputs are 16 px on phones so iOS does not zoom) |
+| `--t-sm` | 13 / 1.45 | 400 or 500 | secondary lines, buttons, table cells |
+| `--t-xs` | 11.5 / 1.35 | 500 | captions, meta |
+| `--t-label` | 11 / 1.3 | 600, +0.06em, uppercase | eyebrows, column headers |
+| `--t-num-lg` | 20 to 22 / 1.2 | 600, -0.02em | amounts on cards |
+
+Headings are 600, never 700 or 800. The cents of a hero amount are set smaller
+and in `--text-2`.
 
 ## Space, shape, elevation
 
-- Spacing: 4 px base. `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16, `--s-5` 24,
-  `--s-6` 32, `--s-7` 48, `--s-8` 64.
-- Radius: `--r-sm` 10, `--r-md` 14, `--r-lg` 20, `--r-xl` 28, `--r-full` 999.
-  Buttons and chips are pills (`--r-full`). Cards are `--r-lg`. Sheets `--r-xl`
-  on the top corners.
-- Elevation is rare. Surfaces separate by colour and hairline first.
-  `--e-1` (raised card on hover, dock): `0 1px 2px rgb(0 0 0/.06), 0 8px 24px -12px rgb(0 0 0/.18)`.
-  `--e-2` (sheet, popover, toast): `0 24px 64px -24px rgb(0 0 0/.45)`.
-- Hit targets: 44 px minimum, 48 px for primary actions.
-- Focus: `outline: 3px solid var(--accent-text); outline-offset: 2px` on
-  `:focus-visible`. Never removed.
-- Layout: phone is one column with 16 px gutters. From 900 px the app gets a
-  left rail (logo, navigation, household switcher) and a content area up to
-  1080 px wide; the bottom dock becomes the rail. Sheets become centred dialogs
-  (max 520 px) on desktop.
+- **Spacing:** 4 px grid. `--s-1` 4, `--s-2` 8, `--s-3` 12, `--s-4` 16,
+  `--s-5` 20, `--s-6` 24, `--s-7` 32, `--s-8` 48, `--s-9` 64.
+- **Radius:** `--r-xs` 4 (badges, checkboxes), `--r-sm` 6 (inputs, small
+  buttons), `--r-md` 8 (buttons), `--r-lg` 10 (cards), `--r-xl` 14 (sheets,
+  dialogs), `--r-full` for avatars, dots and switches only. No pill buttons.
+- **Elevation** (light; in dark, shadows become a 1 px ring of
+  `rgb(255 255 255 / .07)` and a darker drop):
+  - `--e-1` card: `0 0 0 1px rgb(14 30 55 / .07), 0 2px 5px rgb(14 30 55 / .06), 0 1px 1.5px rgb(0 0 0 / .04)`
+  - `--e-2` raised, popover, dock: `0 0 0 1px rgb(14 30 55 / .06), 0 7px 14px -4px rgb(50 50 93 / .14), 0 3px 6px -3px rgb(0 0 0 / .12)`
+  - `--e-3` sheet, dialog, toast: `0 0 0 1px rgb(14 30 55 / .05), 0 30px 60px -12px rgb(50 50 93 / .25), 0 18px 36px -18px rgb(0 0 0 / .3)`
+  - Primary button: `0 1px 1px rgb(0 0 0 / .14), 0 2px 5px rgb(40 40 90 / .18), inset 0 1px 0 rgb(255 255 255 / .16)`
+- **Controls:** buttons are 40 px tall (44 px for the main action on a phone),
+  13 to 14 px text at weight 600. Every tappable thing has a 44 px hit area
+  even when it looks smaller. Three button ranks: primary (accent fill, one per
+  view), secondary (surface with `--e-1`), tertiary (text in `--accent-text`).
+  Destructive is a secondary button with `--neg` text until the confirming step.
+- **Focus:** `outline: 2px solid var(--accent); outline-offset: 2px`, plus a
+  4 px `--accent-soft` halo on inputs. Always visible on `:focus-visible`.
+- **Icons:** one set of 1.5 px stroke line icons at 16 and 20 px. No emoji as
+  interface icons.
+- **Layout:** phone is one column with 16 px gutters and a bottom tab bar. From
+  960 px: a 232 px left rail (wordmark, navigation, household switcher), a
+  content area up to 1120 px on a 12-column grid, and forms that open as a
+  right-hand drawer or centred dialog (max 480 px), never a bottom sheet.
 
 ## Motion
 
 | Token | Value | Use |
 |---|---|---|
-| `--d-1` | 120 ms | press, hover, toggles |
-| `--d-2` | 220 ms | most UI: reveal, colour, small moves |
-| `--d-3` | 360 ms | sheets, page transitions, reorder |
-| `--d-4` | 640 ms | celebration only |
-| `--ease-out` | `cubic-bezier(.2,.8,.2,1)` | things arriving |
-| `--ease-in` | `cubic-bezier(.5,0,.9,.3)` | things leaving |
-| `--ease-inout` | `cubic-bezier(.6,0,.2,1)` | things moving across the screen |
-| `--spring` | a `linear()` spring with one small overshoot | presses, toggles, the number settling |
+| `--d-1` | 100 ms | press, hover, toggle |
+| `--d-2` | 180 ms | fades, colour, small moves |
+| `--d-3` | 280 ms | sheets, drawers, page transitions, reorder |
+| `--d-4` | 500 ms | number roll, the rare celebration |
+| `--ease-out` | `cubic-bezier(.16,1,.3,1)` | things arriving |
+| `--ease-in` | `cubic-bezier(.7,0,.84,0)` | things leaving |
+| `--ease-inout` | `cubic-bezier(.65,0,.35,1)` | things crossing the screen |
+| `--spring` | a `linear()` spring, about 6% overshoot | switches, the sheet settling |
 
-Rules: animate only `transform`, `opacity`, `clip-path`, `filter` and colours.
-Press feedback is `scale(.97)` over `--d-1`. Things enter from where they came
-from. Numbers count to their new value (tabular figures, so nothing jumps).
-Under `prefers-reduced-motion: reduce`, and when the user turns motion off in
-Settings (`data-motion="off"` on `<html>`), movement becomes a 120 ms fade;
-state changes still show. No blanket `animation: none !important`.
+Animate only `transform`, `opacity`, `clip-path`, `filter` and colour. Press is
+`scale(.98)`. Lists stagger at 20 ms per row, eight rows at most. Amounts roll
+to their new value. Celebration is restrained: a checkmark that draws itself
+and a brief accent glow, not confetti raining over the screen. Under
+`prefers-reduced-motion: reduce`, or `data-motion="reduced"` on `<html>`,
+movement becomes a 100 ms fade and state changes still show. No blanket
+`animation: none !important`.
 
 ## Sound
 
-Synthesised with Web Audio, no files. One master gain and a soft limiter. Warm
-and short: sine and triangle voices, a little filtered noise, nothing above
-about 2.5 kHz as a fundamental, nothing longer than 600 ms except the fanfare.
-Tuned to one pentatonic set (C D E G A) so any two sounds agree, with a nod to
-the mbira: quick pluck, soft decay.
+Synthesised with Web Audio, no files; one master gain and a limiter. The
+character is a quiet, well-made instrument: soft sine and triangle plucks with
+fast attack and short decay, all from one pentatonic set (C D E G A) so any two
+agree. Peak level is low; most cues are under 200 ms.
 
 | Name | When | Character |
 |---|---|---|
-| `tap` | a control changes | one soft pluck, 40 ms |
-| `open` / `close` | sheet up, sheet down | rising or falling two-note slide |
-| `drop` | cash lands in an envelope | low pluck then a short grain rattle |
-| `spend` | a spend is recorded | two descending plucks |
-| `move` | cash moves between envelopes | pluck that pans left to right |
+| `tap` | a control changes | one soft tick, 30 ms |
+| `open` / `close` | sheet or drawer | two notes rising, two falling, 90 ms |
+| `drop` | cash lands in an envelope | one low, round pluck |
+| `spend` | a spend is recorded | two soft descending plucks |
+| `move` | cash moves between envelopes | one pluck panning from source to target |
 | `settle` | an IOU is squared | a resolved two-note chord |
-| `save` | the piggy is fed | three rising plucks |
-| `goal` | a goal or stamp is earned | a five-note mbira run and a held chord, 1.2 s |
-| `nope` | an action is refused | one dull low thud |
+| `save` | the savings pot is fed | three rising plucks |
+| `goal` | a goal or milestone is reached | a five-note run and a held chord, under 1 s |
+| `nope` | an action is refused | one dull low note |
 
-Off means off: the per-user `sound_enabled` setting silences everything.
-Haptics (`navigator.vibrate`) follow the same setting: 8 ms for `tap`, `[12, 40, 12]`
-for success, `30` for `nope`.
+The per-user `sound_enabled` setting silences everything, read live. Haptics
+(`navigator.vibrate`) follow it: 8 ms for `tap`, `[10, 40, 10]` for success,
+`24` for `nope`.
 
 ## Voice
 
-Plain, warm, short. Say what happened and what the number is now. No
-exclamation marks except on a goal. No jargon: "cash in", "spend", "move",
-"count", "square up".
+Plain, exact, short. Say what happened and what the number is now. Sentence
+case everywhere. No exclamation marks. The words are "cash in", "spend",
+"move", "count", "square up".
