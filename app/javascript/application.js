@@ -3,6 +3,7 @@ import "@hotwired/turbo-rails"
 import "controllers"
 import "lib/stream_actions"
 import "lib/install"
+import "lib/interactions"
 
 // Busy state for every Turbo form submission. Turbo already disables the
 // submitter while the request is in flight; aria-busy drives the CSS spinner.

@@ -1,5 +1,10 @@
 class User < ApplicationRecord
   has_secure_password
+  # Sound starts off for new people (design audit core.md F2, BRAND.md Sound):
+  # a money app should not chime in a meeting before it is asked to. The
+  # column's database default is still true; this overrides it for new
+  # records without a migration, and existing users keep their choice.
+  attribute :sound_enabled, :boolean, default: false
   has_many :sessions, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :households, through: :memberships

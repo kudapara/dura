@@ -2,5 +2,5 @@
     layers). Plain <link>s, no @import, so they download in parallel.
     landing: true swaps the app-only files for landing.css. %>
 <link rel="preload" href="<%= asset_path("geist-latin-var.woff2") %>" as="font" type="font/woff2" crossorigin>
-<% files = local_assigns[:landing] ? %w[tokens base components forms landing] : %w[tokens base components forms sheets table money features] %>
+<% files = local_assigns[:landing] ? %w[tokens base components forms landing] : %w[tokens base components forms sheets table money features motion] %>
 <%= stylesheet_link_tag(*files, "data-turbo-track": "reload") %>

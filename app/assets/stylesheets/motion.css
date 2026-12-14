@@ -1,0 +1,247 @@
+/* Motion: the reusable keyframes and classes, and the micro-interactions that
+   CSS alone can carry (BRAND.md, Motion). JavaScript helpers for what CSS
+   cannot do are in app/javascript/lib/motion.js; the wiring is in
+   lib/interactions.js.
+
+   Rules:
+   - Durations and easings come from tokens.css only: --d-1..4, --ease-out,
+     --ease-in, --ease-inout, --spring.
+   - Only transform, opacity, clip-path, filter and colour animate.
+   - Distances are multiplied by --move (0 under reduced motion), and
+     tokens.css shortens --d-3 and --d-4 to 100 ms there, so every movement
+     below becomes a short fade without a blanket "animation: none".
+
+   This file is linked last. Each block sits in the layer of the rules it
+   extends, so it wins over them on equal specificity and nothing else moves. */
+
+/* ======================================================================
+   Keyframes and reusable classes
+   ====================================================================== */
+@layer components{
+
+@keyframes m-enter{from{opacity:0;transform:translateY(calc(6px * var(--move)))}}
+@keyframes m-leave{to{opacity:0;transform:translateY(calc(4px * var(--move))) scale(calc(1 - .02 * var(--move)))}}
+@keyframes m-fade-in{from{opacity:0}}
+@keyframes m-fade-out{to{opacity:0}}
+@keyframes m-pop{from{opacity:0;transform:scale(calc(1 - .06 * var(--move)))}}
+@keyframes m-shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(calc(-6px * var(--move)))}
+  45%{transform:translateX(calc(5px * var(--move)))}
+  70%{transform:translateX(calc(-3px * var(--move)))}
+}
+/* highlight-then-settle: an accent wash that fades back into the element's own
+   background (no "to" frame, so it ends on whatever the element really has) */
+@keyframes m-hl{from{background-color:var(--m-hl-c, var(--accent-soft))}}
+@keyframes m-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes m-wait{from{opacity:1}to{opacity:.55}}
+@keyframes m-spin{to{transform:rotate(360deg)}}
+@keyframes m-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes m-fill{from{transform:scaleX(0)}}
+@keyframes m-focus{from{outline-color:transparent;outline-offset:calc(2px + 3px * var(--move))}}
+/* a brief accent glow: a filter, so it never fights the element's own shadow */
+@keyframes m-glow{30%{filter:drop-shadow(0 0 10px color-mix(in oklab, var(--accent) 45%, transparent))}}
+
+.m-enter{animation:m-enter var(--d-2) var(--ease-out) both}
+.m-leave{animation:m-leave var(--d-2) var(--ease-in) forwards}
+.m-pop{animation:m-pop var(--d-2) var(--spring) both}
+.m-shake{animation:m-shake 260ms linear}
+.m-hl{animation:m-hl 1.2s var(--ease-out)}
+.m-glow{animation:m-glow 900ms var(--ease-out)}
+.m-fill{transform-origin:left center;animation:m-fill var(--d-4) var(--ease-out) both}
+/* lists that stagger in: set --i on each child, 20 ms a row, eight rows at most */
+.m-stagger > *{animation:m-enter var(--d-2) var(--ease-out) both;animation-delay:calc(min(var(--i, 0), 8) * 20ms)}
+
+/* a check that draws itself (an inline svg with a single path) */
+.m-check{display:inline-block;width:1em;height:1em;vertical-align:-.125em}
+.m-check path{fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:24;stroke-dashoffset:0;animation:m-check-draw var(--d-3) var(--ease-out) both}
+@keyframes m-check-draw{from{stroke-dashoffset:24}}
+
+/* skeleton: a quiet block with a soft light sweeping across it */
+.m-skeleton{position:relative;overflow:hidden;border-radius:var(--r-sm);background:var(--bg-sunk);color:transparent!important;user-select:none}
+.m-skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,color-mix(in oklab, var(--surface) 70%, transparent),transparent);
+  animation:m-shimmer 1.4s var(--ease-inout) infinite}
+.m-skel-line{display:block;height:12px;margin:var(--s-2) 0}
+.m-skel-line.w60{width:60%}.m-skel-line.w40{width:40%}.m-skel-line.w80{width:80%}
+.m-skel-block{display:block;height:52px;margin:var(--s-3) 0;border-radius:var(--r-md)}
+
+/* ---------- press: every button, card, chip and row answers a touch ---------- */
+:where(.btn,button:not(.native),.chip,.seg label,.seg a,.menu-item,.theme-opt,.swatches label,
+  .env-card,.pigslot,a.card,.loan-card,.mk-choice,.ibtn,.icon-btn,[role=button]){
+  -webkit-tap-highlight-color:transparent}
+:where(.chip,.seg label,.seg a,.theme-opt,.swatches label,a.card,.loan-card,.mk-choice,.ibtn,.icon-btn,[role=button]):active{
+  transform:scale(var(--press-scale))}
+:where(button:not(.native):not(.btn):not(.menu-item)):active{transform:scale(var(--press-scale))}
+/* Rows are wide: a scale reads as a wobble, so a row answers with a tint. */
+:where(.list > li > a,.list > li > button,.menu-item,.rows > a,table.tbl-list tr[data-href]):active{
+  background-color:var(--surface-3)}
+
+/* ---------- focus: the ring arrives instead of appearing ---------- */
+:where(:focus-visible){animation:m-focus var(--d-2) var(--ease-out)}
+
+/* ---------- busy and done: the submitter spins, then ticks ---------- */
+/* Width-stable: the label stays in place, invisible, under the spinner. */
+.btn[data-busy],.btn[data-done]{-webkit-text-fill-color:transparent}
+.btn[data-busy] > *,.btn[data-done] > *{opacity:0}
+form[aria-busy="true"] button.btn:not([type="button"]):not([data-busy])::after{content:none}
+form[aria-busy="true"] button.btn[data-busy]:not([type="button"])::after,.btn.btn[data-busy]::after{
+  content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;border-radius:50%;
+  border:1.5px solid currentColor;border-right-color:transparent;
+  animation:m-spin .7s linear infinite,m-fade-in var(--d-1) ease both}
+.btn.btn[data-done]::after{
+  content:"";position:absolute;left:50%;top:50%;width:12px;height:6px;margin:-5px 0 0 -6px;
+  border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);
+  animation:m-draw var(--d-3) var(--ease-out) both}
+/* keep the button's own look while it waits (Turbo disables the submitter) */
+.btn[data-busy]:disabled{--btn-bg:var(--surface);--btn-fg:var(--text);--btn-shadow:var(--e-1);cursor:progress}
+.btn.pri[data-busy]:disabled,.btn.pri[data-done]{--btn-bg:var(--accent);--btn-fg:var(--on-accent);--btn-shadow:var(--e-btn)}
+.btn.danger.pri[data-busy]:disabled{--btn-bg:var(--neg);--btn-fg:var(--on-status)}
+
+/* ---------- a refused field ---------- */
+.m-nope{animation:m-shake 260ms linear}
+
+/* ---------- amounts that roll: the real value stays, a copy counts over it ---------- */
+.m-rolling{position:relative;-webkit-text-fill-color:transparent}
+.m-rolling > .m-roll{position:absolute;inset:0;display:flex;align-items:baseline;white-space:nowrap;
+  -webkit-text-fill-color:currentColor;font-variant-numeric:tabular-nums;pointer-events:none}
+.m-rolling > .m-roll > *{-webkit-text-fill-color:currentColor}
+
+/* ---------- money moved: the dot ---------- */
+.m-dot{position:fixed;z-index:var(--z-fx);width:12px;height:12px;border-radius:50%;pointer-events:none;
+  background:var(--accent);box-shadow:0 0 0 3px var(--focus-halo),0 2px 6px var(--sh-blue)}
+
+/* ---------- celebration: a check that draws itself, a glow, a few shapes ---------- */
+.m-celebrate{position:fixed;z-index:var(--z-fx);width:44px;height:44px;transform:translate(-50%,-50%);
+  display:grid;place-items:center;border-radius:50%;pointer-events:none;
+  background:var(--accent);color:var(--on-accent);
+  box-shadow:0 0 0 5px var(--focus-halo),var(--e-3)}
+.m-celebrate svg{width:22px;height:22px}
+.m-celebrate path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:0}
+.m-celebrate.is-drawing path{animation:m-check-draw var(--d-3) var(--ease-out) 120ms both}
+.m-part{position:fixed;z-index:var(--z-fx);width:7px;height:7px;pointer-events:none;background:var(--accent)}
+.m-part.ci{border-radius:50%}
+.m-part.sq{border-radius:1.5px;background:color-mix(in oklab, var(--accent) 70%, var(--text))}
+.m-part.tr{clip-path:polygon(50% 0,100% 100%,0 100%);width:8px;height:8px;background:color-mix(in oklab, var(--accent) 55%, var(--surface))}
+
+/* ---------- a frame or sheet on its way ---------- */
+/* The thing that opened the sheet dims softly if the server is slow (after 150 ms). */
+.m-opening{animation:m-wait 700ms var(--ease-inout) 150ms infinite alternate}
+.turbo-progress-bar{height:2px;background:var(--accent)}
+
+/* ---------- pull to refresh (installed app, home table) ---------- */
+.m-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:var(--z-popover);
+  width:32px;height:32px;margin-left:-16px;border-radius:50%;display:grid;place-items:center;pointer-events:none;
+  background:var(--surface);box-shadow:var(--e-2);color:var(--accent);opacity:0;transform:translateY(-48px)}
+.m-ptr svg{width:16px;height:16px}
+.m-ptr path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.m-ptr.is-armed{color:var(--on-accent);background:var(--accent)}
+.m-ptr.is-loading svg{animation:m-spin .7s linear infinite}
+
+/* ---------- the segmented control's sliding thumb (lib/interactions.js) ---------- */
+.m-thumb{position:absolute;z-index:0;border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--e-1);pointer-events:none}
+.seg.m-sliding{position:relative}
+.seg.m-sliding label:has(input:checked){background:transparent;box-shadow:none}
+.seg.m-sliding label{z-index:1}
+}
+
+/* ======================================================================
+   Forms: springier controls, a halo that grows
+   ====================================================================== */
+@layer forms{
+  input[type=checkbox]:not(.switch):not(.native)::before{transition:transform var(--d-2) var(--spring)}
+  input[type=radio]:not(.native)::before{transition:transform var(--d-2) var(--spring)}
+  input[type=checkbox]:not(.switch):not(.native):active,input[type=radio]:not(.native):active{transform:scale(calc(1 - .08 * var(--move)))}
+  input[type=checkbox]:not(.switch):not(.native),input[type=radio]:not(.native){
+    transition:background-color var(--d-1) ease,border-color var(--d-1) ease,transform var(--d-1) var(--ease-out)}
+  /* the switch knob stretches a little while pressed, then springs across */
+  .switch:active::before,input[role=switch]:active::before{transform:scaleX(calc(1 + .12 * var(--move)))}
+  .switch:checked:active::before,input[role=switch]:checked:active::before{transform:translateX(14px) scaleX(calc(1 + .12 * var(--move)))}
+  .switch::before,input[role=switch]::before{transform-origin:left center}
+  .switch:checked::before,input[role=switch]:checked::before{transform-origin:right center}
+  /* focus halo grows in rather than snapping on */
+  .inp,.input,textarea.inp,select.inp{transition:border-color var(--d-2) var(--ease-out),box-shadow var(--d-2) var(--ease-out)}
+  .theme-opt{transition:box-shadow var(--d-2) var(--ease-out),background-color var(--d-1) ease,transform var(--d-1) var(--ease-out)}
+  .theme-opt .ico{transition:opacity var(--d-2) var(--ease-out),transform var(--d-2) var(--spring);transform:scale(calc(1 - .4 * var(--move)))}
+  .theme-opt:has(input:checked) .ico{transform:scale(1)}
+  .swatches .sw{transition:box-shadow var(--d-2) var(--ease-out)}
+}
+
+/* ======================================================================
+   Shell: toasts that slide in, stack, wait for you, and leave
+   ====================================================================== */
+@layer shell{
+  .toasts{gap:var(--s-2);padding:0 var(--gutter, 16px)}
+  .toasts .toast{display:flex;align-items:center;gap:var(--s-3);min-height:44px;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+    animation:m-toast-in var(--d-3) var(--ease-out) both}
+  .toasts .toast:not(:has(.toast-act)){padding-right:var(--s-4)}
+  .toasts .toast.is-leaving{animation:m-toast-out var(--d-2) var(--ease-in) forwards;pointer-events:none}
+  .toast-msg{flex:1;min-width:0}
+  .toast-msg:empty{display:none}
+  .toast-act{flex:none;display:inline-flex;align-items:center;min-height:32px;padding:0 var(--s-3);margin-left:var(--s-1);
+    border:0;border-left:1px solid color-mix(in oklab, var(--bg) 22%, transparent);border-radius:0;background:transparent;
+    color:inherit;font:600 13px/1 var(--font);text-decoration:none;cursor:pointer;position:relative}
+  .toast-act::before{content:"";position:absolute;inset:-6px -4px}
+  .toast-act:hover{text-decoration:underline;text-underline-offset:3px}
+  .toast-act:focus-visible{outline:2px solid var(--bg);outline-offset:2px;border-radius:var(--r-xs)}
+  @keyframes m-toast-in{from{opacity:0;transform:translateY(calc(16px * var(--move))) scale(calc(1 - .02 * var(--move)))}}
+  @keyframes m-toast-out{to{opacity:0;transform:translateY(calc(8px * var(--move))) scale(calc(1 - .03 * var(--move)))}}
+  /* the dot replaced these; kept hidden in case an old script draws one */
+  .fly,.coin{display:none}
+  #confetti{display:none}
+}
+
+/* ======================================================================
+   View transitions: the theme cross-fades (lib/interactions.js)
+   ====================================================================== */
+::view-transition-old(root),::view-transition-new(root){animation-duration:var(--d-3);animation-timing-function:var(--ease-inout)}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:100ms}
+}
+:root[data-motion="reduced"]::view-transition-old(root),:root[data-motion="reduced"]::view-transition-new(root){animation-duration:100ms}
+
+/* ======================================================================
+   Styleguide: /styleguide#motion (styleguides/_motion.html.erb)
+   ====================================================================== */
+@layer features{
+  .sg-mo{scroll-margin-top:var(--s-8)}
+  .sg-mo-h{margin:var(--s-6) 0 var(--s-2);font:var(--t-label);letter-spacing:var(--tr-label, .04em);text-transform:uppercase;color:var(--text-2)}
+  .sg-mo-controls .switch-row{padding:var(--s-2) 0}
+  .sg-mo-range{width:140px;accent-color:var(--accent)}
+  .sg-mo-list{padding:0}
+  .sg-mo-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--s-2) var(--s-4);min-height:56px;padding:var(--s-3) var(--s-4);border-top:1px solid var(--line-soft)}
+  .sg-mo-row:first-child{border-top:0}
+  .sg-mo-row:has(.sg-mo-play){grid-template-columns:auto minmax(0,1fr)}
+  .sg-mo-row[data-demo]{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"bd replay" "stage stage"}
+  .sg-mo-row[data-demo] .sg-mo-bd{grid-area:bd}
+  .sg-mo-row[data-demo] .sg-mo-stage{grid-area:stage}
+  .sg-mo-row[data-demo] .sg-mo-replay{grid-area:replay}
+  @media (min-width:720px){
+    .sg-mo-row[data-demo]{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;grid-template-areas:"bd stage replay"}
+  }
+  .sg-mo-bd{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .sg-mo-bd .t{font:var(--t-sm);font-weight:500;color:var(--text)}
+  .sg-mo-bd .d,.sg-mo .d{font:var(--t-xs);color:var(--text-2)}
+  .sg-mo-play{min-width:96px;justify-content:flex-start}
+  .sg-mo-play .mono{font-family:var(--font-mono);font-size:12px;font-weight:500}
+  .sg-mo-stage{display:flex;align-items:center;min-height:36px;min-width:0}
+  .sg-mo-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--s-3);border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--e-1);font:var(--t-xs);font-weight:500}
+  .sg-mo-stack{display:grid;gap:4px;width:100%;max-width:200px}
+  .sg-mo-stack i{display:block;height:6px;border-radius:2px;background:var(--line)}
+  .sg-mo-line{display:flex;justify-content:space-between;gap:var(--s-3);width:100%;max-width:240px;padding:var(--s-1) var(--s-2);border-radius:var(--r-sm);font:var(--t-sm)}
+  .sg-mo-line b{font-weight:600;font-variant-numeric:tabular-nums}
+  .sg-mo-amount{font:600 22px/1.2 var(--font);letter-spacing:var(--tr-num, -.01em);font-variant-numeric:tabular-nums}
+  .sg-mo-meter{display:block;width:100%;max-width:220px}
+  .sg-mo-envs{display:flex;justify-content:space-between;gap:var(--s-6);width:100%;max-width:260px}
+  .sg-mo-env{display:inline-flex;align-items:center;gap:var(--s-2);padding:var(--s-1) var(--s-2);border-radius:var(--r-sm);font:var(--t-xs);font-weight:500}
+  .sg-mo-env .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .sg-mo-inp{max-width:140px;min-height:36px}
+  .sg-mo-check{display:inline-flex;align-items:center;gap:var(--s-2);font:var(--t-sm);color:var(--pos)}
+  .sg-mo-check .m-check{width:18px;height:18px}
+  .sg-mo-target{display:inline-flex;align-items:center;gap:var(--s-2);padding:var(--s-1) var(--s-3);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e-1);font:var(--t-xs);font-weight:500}
+  .sg-mo-target .ico{font-size:16px;color:var(--accent-text)}
+  .sg-mo-skel{display:block;width:100%;max-width:220px}
+  .sg-mo-controls-demo .sg-row-wrap{gap:var(--s-4);margin-top:var(--s-3)}
+  .sg-mo-controls-demo .check{margin:0}
+}
