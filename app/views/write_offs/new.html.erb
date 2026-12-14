@@ -1,4 +1,4 @@
-<%= sheet title: "Forgive a debt" do %>
+<%= sheet title: "Forgive a debt", variant: :dialog do %>
   <p class="hint"><%= @debtor.name %> owes <%= @creditor.name %> <%= money(@owed) %>. Forgiving it moves no cash: the notes were already spent out of <%= @creditor.name %>, so the loss stays there. This only records that the debt is let go.</p>
   <%= form_with url: write_offs_path, scope: :write_off do %>
     <%= hidden_field_tag "write_off[debtor_id]", @debtor.id %>

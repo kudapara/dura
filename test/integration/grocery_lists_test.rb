@@ -17,7 +17,9 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
 
   test "the table and the groceries envelope link to the lists" do
     get root_path
-    assert_select "a#shopping-entry[href=?]", grocery_lists_path
+    assert_select "a#rail-shopping[href=?]", grocery_lists_path
+    get plan_path
+    assert_select "a#hub-shopping[href=?]", grocery_lists_path
     get envelope_path(@groceries)
     assert_select "a", text: "Start a shopping list"
     list = list!

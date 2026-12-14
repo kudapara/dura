@@ -107,7 +107,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
       assert_selector "#piggy_card .lent", text: "Lent out $2,200, coming back"
       visit pocket_path
       assert_selector ".pocket-bar"
-      find(".dock a.main").click
+      find("#cash-in").click
       within "#sheet" do
         assert_selector ".split.repay .ln", text: "Repay piggy · Phone"
         assert_selector ".split.repay .need", text: "owes $183.33 · behind"
@@ -139,7 +139,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
     end
 
     sign_in_through_ui @rudo
-    find(".dock a.main").click
+    find("#cash-in").click
     within "#sheet" do
       assert_selector ".split.repay .ln", text: "Repay piggy · Date night"
       assert_selector ".split.repay .need", text: /owes \$40 · (behind|due now)/

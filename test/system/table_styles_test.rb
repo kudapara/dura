@@ -30,7 +30,7 @@ class TableStylesSystemTest < ApplicationSystemTestCase
     assert_current_path settings_path
     assert_equal "neat", @kuda.reload.table_style
 
-    click_on "Back to the table"
+    find("#tab-table").click
     assert_selector "section.tbl[data-table-style=neat]"
     assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "neat cards must be straight"
     assert_envelope "Groceries", "$50"

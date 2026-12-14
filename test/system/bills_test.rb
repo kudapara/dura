@@ -15,7 +15,7 @@ class BillsTest < ApplicationSystemTestCase
 
   test "add a bill, pay it, and the envelope pays the spend" do
     sign_in_through_ui @rudo
-    open_menu_item("#bills-entry")
+    navigate_to(:plan, :bills)
     assert_selector "h1", text: "Bills"
     assert_text "No bills yet"
 

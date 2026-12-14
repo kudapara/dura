@@ -1,7 +1,7 @@
 <% content_for :title, @list.name %>
 <%= turbo_stream_from Current.household, :groceries %>
 <div class="wrap page shop">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <div class="shop-head">
     <h1><%= icon "basket" %><%= @list.name %></h1>
     <span class="shop-links">

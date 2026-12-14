@@ -7,5 +7,5 @@
     <%= text_field_tag :code, params[:code], class: "inp code", maxlength: 6, autocapitalize: "characters", autocomplete: "off", required: true, aria: { label: "Join code" } %>
     <button type="submit" class="btn pri full">Join</button>
   <% end %>
-  <%= back_link "Back", Current.user.memberships.any? ? root_path : new_household_path %>
+  <%= back_link(*(Current.user.memberships.any? ? [ "Table", root_path ] : [ "New household", new_household_path ])) %>
 </div>

@@ -1,0 +1,77 @@
+<%# Desktop keyboard access: the quick-jump palette (/ or Ctrl/Cmd+K) and the
+    shortcuts dialog (?). Both are native modal <dialog>s driven by
+    shell_controller.js; the palette's list is a listbox filtered as you type. %>
+<% household = shell_household %>
+<% entries = [] %>
+<% if household %>
+  <% entries << { group: "Do", label: "Record a spend", url: new_spend_path, sheet: true, icon: "minus", keys: "S" } %>
+  <% entries << { group: "Do", label: "Cash in", url: new_cash_in_path, sheet: true, icon: "plus-circle", keys: "C" } %>
+  <% entries << { group: "Do", label: "Move cash", url: new_move_path, sheet: true, icon: "arrows-left-right", keys: "M" } %>
+  <% entries << { group: "Do", label: "New envelope", url: new_envelope_path, sheet: true, icon: "envelope-simple" } %>
+<% end %>
+<% nav_sections.each do |section| %>
+  <% entries << { group: "Go to", label: section.key == :you ? "Settings" : section.label, url: section.path, icon: section.key == :you ? "gear-six" : section.icon, keys: { table: "G T", plan: "G P", money: "G M", you: "G S" }[section.key] } %>
+  <% section.items.each do |item| %>
+    <% entries << { group: "Go to", label: item.label, hint: section.label, url: item.path, sheet: item.sheet?, icon: item.icon, keys: { activity: "G A", bills: "G B" }[item.key] } %>
+  <% end %>
+<% end %>
+<% if household && !household.pocket? %>
+  <% household.envelopes.where(archived_at: nil).where.not(kind: "piggy").order(:position, :id).each do |envelope| %>
+    <% entries << { group: "Envelopes", label: envelope.name, url: envelope_path(envelope), sheet: true, color: envelope.color } %>
+  <% end %>
+<% end %>
+<dialog class="palette" id="palette" aria-label="Go to" data-shell-target="palette" data-action="close->shell#paletteClosed click->shell#backdrop">
+  <div class="palette-in">
+    <div class="palette-search">
+      <%= icon "magnifying-glass" %>
+      <input type="text" class="palette-input" id="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list"
+        aria-autocomplete="list" aria-label="Go to a page, action or envelope" placeholder="Go to a page, action or envelope" autocomplete="off" spellcheck="false"
+        data-shell-target="query" data-action="input->shell#filter keydown->shell#paletteKey">
+      <kbd class="kbd">Esc</kbd>
+    </div>
+    <ul class="palette-list" id="palette-list" role="listbox" aria-label="Results" data-shell-target="results">
+      <% entries.group_by { |e| e[:group] }.each do |group, list| %>
+        <li class="palette-group" role="presentation" data-group="<%= group %>"><%= group %></li>
+        <% list.each_with_index do |e, i| %>
+          <li role="option" class="palette-opt" id="pal-<%= group.parameterize %>-<%= i %>" aria-selected="false"
+            data-url="<%= e[:url] %>" data-sheet="<%= e[:sheet] ? "1" : "0" %>" data-group="<%= group %>"
+            data-search="<%= [ e[:label], e[:hint] ].compact.join(" ").downcase %>" data-action="click->shell#choose mousemove->shell#hover">
+            <% if e[:color] %>
+              <span class="palette-ic" aria-hidden="true"><span class="dot" data-env-color="<%= e[:color] %>"></span></span>
+            <% else %>
+              <span class="palette-ic" aria-hidden="true"><%= icon e[:icon] %></span>
+            <% end %>
+            <span class="palette-t"><%= e[:label] %><% if e[:hint] %><small><%= e[:hint] %></small><% end %></span>
+            <% if e[:keys] %><span class="palette-keys" aria-hidden="true"><% e[:keys].split.each do |k| %><kbd class="kbd"><%= k %></kbd><% end %></span><% end %>
+          </li>
+        <% end %>
+      <% end %>
+      <li class="palette-empty" role="presentation" hidden data-shell-target="empty">Nothing matches.</li>
+    </ul>
+  </div>
+</dialog>
+
+<dialog class="kbd-dialog" id="shortcuts" aria-labelledby="shortcuts-title" data-shell-target="shortcuts" data-action="click->shell#backdrop">
+  <div class="kbd-head">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <form method="dialog"><button class="x" aria-label="Close"><%= icon "x" %></button></form>
+  </div>
+  <% groups = {
+       "Record" => [ [ %w[S], "Record a spend" ], [ %w[C], "Cash in" ], [ %w[M], "Move cash" ] ],
+       "Go to" => [ [ %w[G T], "Table" ], [ %w[G P], "Plan" ], [ %w[G M], "Money" ], [ %w[G A], "Activity" ], [ %w[G B], "Bills" ], [ %w[G S], "Settings" ] ],
+       "Anywhere" => [ [ %w[/], "Go to anything" ], [ [ "Ctrl", "K" ], "Go to anything" ], [ %w[?], "This list" ], [ %w[Esc], "Close a sheet or menu" ] ]
+     } %>
+  <div class="kbd-groups">
+    <% groups.each do |title, rows| %>
+      <section>
+        <h3 class="eyebrow"><%= title %></h3>
+        <dl class="kbd-list">
+          <% rows.each do |keys, label| %>
+            <div><dt><%= label %></dt><dd><% keys.each_with_index do |k, i| %><%= tag.span("then", class: "kbd-then") if i.positive? && keys.size == 2 && k.length == 1 && keys.first.length == 1 %><kbd class="kbd"><%= k %></kbd><% end %></dd></div>
+          <% end %>
+        </dl>
+      </section>
+    <% end %>
+  </div>
+  <p class="kbd-note">Shortcuts wait while you type in a field.</p>
+</dialog>

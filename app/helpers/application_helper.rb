@@ -17,27 +17,26 @@ module ApplicationHelper
   # The sheet (a native <dialog>, see sheet_controller.js) when loaded into the
   # "sheet" frame; a plain page otherwise (direct visits, no-JS, system tests
   # that open URLs directly). The title names the dialog (#sheet-title).
-  # back: where the plain-page version links back to (mukando has no table).
-  def sheet(title: nil, back: [ "Back to the table", root_path ], &block)
+  # back: [label, path] for the plain-page version; without it the back link
+  #   goes one level up the navigation (NavigationHelper#back_link).
+  # variant: on desktop a sheet is a right-hand drawer; :dialog makes it a
+  #   centred dialog, for confirmations and short choices.
+  def sheet(title: nil, back: nil, variant: nil, &block)
     body = capture(&block)
     if turbo_frame_request?
       turbo_frame_tag("sheet") do
-        head = tag.div(class: "sheet-head") do
-          tag.span(class: "grab", aria: { hidden: true }) +
+        head = tag.div(class: "sheet-head", data: { sheet_variant: variant&.to_s }) do
+          tag.span(class: "grab", aria: { hidden: true }, data: { action: "pointerdown->sheet#dragStart" }) +
             (title ? tag.h2(title, id: "sheet-title") : tag.h2(content_for(:sheet_title) || "Dura", id: "sheet-title", class: "sr-only")) +
             tag.button(icon("x"), type: "button", class: "x", aria: { label: "Close" }, data: { action: "sheet#close" })
         end
         head + body
       end
     else
-      tag.div(class: "wrap page") do
-        back_link(*back) + (title ? tag.h1(title) : "".html_safe) + body
+      tag.div(class: "wrap page sheet-page") do
+        back_link(*Array(back)) + (title ? tag.h1(title) : "".html_safe) + body
       end
     end
-  end
-
-  def back_link(text, path)
-    link_to(safe_join([ icon("arrow-left"), text ]), path, class: "back")
   end
 
   def sheet_link(name = nil, url = nil, **options, &block)

@@ -9,7 +9,7 @@
 <% swatch = ->(name, label = name) { tag.li(class: "sg-swatch") { tag.span("", class: "sg-chip", style: "background:var(--#{name})") + tag.span(label, class: "sg-name") + tag.code("--#{name}", class: "sg-code") } } %>
 
 <div class="wrap page sg">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <h1>Styleguide</h1>
   <p class="note">Every token and component, on the live stylesheets. Use the controls to see each accent and theme; nothing is saved.</p>
 

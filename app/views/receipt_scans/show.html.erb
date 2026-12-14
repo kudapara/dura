@@ -1,6 +1,6 @@
 <% content_for :title, "Check the receipt" %>
 <%= turbo_stream_from @scan %>
 <div class="wrap page">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <%= render "receipt_scans/body", scan: @scan, household: Current.household, envelopes: @envelopes, lines: @lines, error: @error %>
 </div>

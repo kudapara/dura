@@ -1,0 +1,15 @@
+<%# The phone tab bar: four destinations and Record spend in the middle
+    (#nav-spend opens the envelope picker in the sheet). Hidden from 960 px. %>
+<% if shell_household %>
+  <nav class="tabbar" aria-label="Main">
+    <% sections = nav_sections.index_by(&:key) %>
+    <% tab = ->(s) { link_to(safe_join([ icon(s.icon), tag.span(s.label) ]), s.path, class: "tab", id: "tab-#{s.key}", aria: { current: nav_section_current(s) }, data: { tour: s.key }) } %>
+    <%= tab.(sections[:table]) %>
+    <%= tab.(sections[:plan]) %>
+    <%= sheet_link new_spend_path, class: "tab tab-spend", id: "nav-spend", aria: { keyshortcuts: "S" } do %>
+      <span class="tab-spend-ic" aria-hidden="true"><%= icon "plus" %></span><span>Spend</span>
+    <% end %>
+    <%= tab.(sections[:money]) %>
+    <%= tab.(sections[:you]) %>
+  </nav>
+<% end %>

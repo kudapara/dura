@@ -1,7 +1,7 @@
 <% content_for :title, "Activity" %>
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap page">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <h1>Activity</h1>
   <p class="hint">Every note in and out, newest first.</p>
   <%= flash_messages %>
@@ -39,4 +39,3 @@
     <% end %>
   <% end %>
 </div>
-<%= render "tables/dock" %>

@@ -86,7 +86,7 @@ export default class extends Controller {
   // A fixed label ("Sound") with aria-pressed carrying the state: no
   // "Sound off, pressed" double negative.
   render() {
-    this.toggleTargets.forEach(t => t.setAttribute("aria-pressed", enabled))
+    this.toggleTargets.forEach(t => t.setAttribute(t.getAttribute("role") === "menuitemcheckbox" ? "aria-checked" : "aria-pressed", enabled))
     this.stateTargets.forEach(t => { t.textContent = enabled ? "On" : "Off" })
   }
 }

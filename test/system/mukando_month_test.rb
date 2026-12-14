@@ -21,7 +21,7 @@ class MukandoMonthTest < ApplicationSystemTestCase
   test "start a group, invite a new Dura user, start the cycle, record a month and confirm it" do
     using_session(:chipo) do
       sign_in_through_ui @chipo
-      open_menu_item("#mukando-entry")
+      navigate_to(:money, :mukando)
       assert_selector "h1", text: "Mukando"
       assert_selector "#mukando-footer", text: "Dura never holds or moves it."
       click_on "Start a group"

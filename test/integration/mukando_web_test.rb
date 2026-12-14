@@ -337,7 +337,7 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
 
     sign_in_with_household(@tsitsi, household)
     get root_path
-    assert_select "#mukando-entry[href=?]", mukando_root_path
+    assert_select "#rail-mukando[href=?]", mukando_root_path
     assert_select "#mukando-notice", text: /1 entry waits for you to confirm\.\s*Sisters circle/
     get settings_path
     assert_select "#settings-mukando[href=?]", mukando_root_path
