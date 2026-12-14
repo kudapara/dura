@@ -17,7 +17,7 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     blob = upload_blob
     post envelope_spends_path(@groceries), params: { spend: { amount: "5", receipt_signed_id: blob.signed_id } }
     entry = @household.entries.find_by!(kind: "spend")
-    assert entry.receipt.attached?
+    assert entry.receipts.attached?
 
     get receipt_path(entry)
     assert_response :redirect
@@ -33,23 +33,31 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "non-image receipts are refused" do
-    assert_raises(ActiveRecord::RecordInvalid) do
-      spend!(@household, @groceries, 500, receipt: upload_blob("notes.txt", "text/plain").signed_id)
+  test "non-image receipts are refused, whatever the browser claimed" do
+    error = assert_raises(Ledger::Error) do
+      spend!(@household, @groceries, 500, receipt: upload_blob("notes.txt", "image/png").signed_id)
     end
+    assert_match "isn't a photo", error.message
     assert_equal 1, @household.entries.count
   end
 
-  test "direct uploads are authenticated and image-only" do
+  test "direct uploads are authenticated and limited to receipt types and sizes" do
     blob = { blob: { filename: "r.png", byte_size: 100, checksum: "abc", content_type: "image/png" } }
     post direct_uploads_path, params: blob, as: :json
     assert_response :success
 
-    post direct_uploads_path, params: { blob: blob[:blob].merge(content_type: "application/pdf") }, as: :json
-    assert_response :unprocessable_entity
+    %w[application/pdf image/heic image/heif image/webp image/jpeg].each do |type|
+      post direct_uploads_path, params: { blob: blob[:blob].merge(content_type: type) }, as: :json
+      assert_response :success, type
+    end
 
-    post direct_uploads_path, params: { blob: blob[:blob].merge(byte_size: 11.megabytes) }, as: :json
+    post direct_uploads_path, params: { blob: blob[:blob].merge(content_type: "text/html", filename: "x.html") }, as: :json
     assert_response :unprocessable_entity
+    assert_match "isn't a photo", response.parsed_body["error"]
+
+    post direct_uploads_path, params: { blob: blob[:blob].merge(byte_size: Receipts::Media::MAX_BYTES + 1) }, as: :json
+    assert_response :unprocessable_entity
+    assert_match "over 15 MB", response.parsed_body["error"]
 
     delete session_path
     post direct_uploads_path, params: blob, as: :json
@@ -58,6 +66,6 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
 
   test "there are no permanent public blob routes" do
     entry = spend!(@household, @groceries, 500, receipt: upload_blob.signed_id)
-    assert_raises(NoMethodError) { Rails.application.routes.url_helpers.rails_blob_path(entry.receipt, only_path: true) }
+    assert_raises(NoMethodError) { Rails.application.routes.url_helpers.rails_blob_path(entry.receipts.first, only_path: true) }
   end
 end

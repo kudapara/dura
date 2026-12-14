@@ -36,14 +36,14 @@ class ReceiptsMailboxTest < ActionMailbox::TestCase
     scan = @household.receipt_scans.last
     assert_equal "email", scan.source
     assert_equal @user, scan.user
-    assert scan.image.attached?
+    assert scan.pages.attached?
     assert scan.reading?
   end
 
   test "a forwarded e-receipt without attachments is read from the text" do
     receive_inbound_email_from_source(receipt_mail(attach: false).to_s)
     scan = @household.receipt_scans.last
-    assert_not scan.image.attached?
+    assert_not scan.pages.attached?
     assert_match "Bread 1.20", scan.email_text
   end
 

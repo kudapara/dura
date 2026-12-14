@@ -2,8 +2,7 @@
   <h2>Spend from <%= @envelope.emoji %> <%= @envelope.name %></h2>
   <p class="hint">Counts against the <%= @envelope.name %> budget.<% if Current.household.allowances? %> Paying someone their allowance? <%= link_to "Pay allowance", new_envelope_allowance_path(@envelope), class: "inline-link" %><% end %></p>
   <%= form_with url: envelope_spends_path(@envelope), scope: :spend,
-        data: { controller: "spend receipt", spend_budget_id_value: @envelope.id, spend_budget_name_value: @envelope.name,
-                receipt_url_value: direct_uploads_path } do |f| %>
+        data: { controller: "spend", spend_budget_id_value: @envelope.id, spend_budget_name_value: @envelope.name } do |f| %>
     <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
     <label class="f" for="spend_amount">How much?</label>
     <%= money_input "spend[amount]", @amount, id: "spend_amount", autofocus: true, required: true, data: { spend_target: "amount", action: "input->spend#update" } %>
@@ -14,11 +13,8 @@
       <%= envelope_options(@cash_envelopes, selected: @cash_envelope_id, snapshot: @snapshot) %>
     </select>
     <p class="note" data-spend-target="preview" aria-live="polite"></p>
-    <label class="f">Receipt</label>
-    <button type="button" class="receipt-btn" data-action="receipt#pick" data-receipt-target="label"><%= icon "camera" %><span>Snap the receipt</span></button>
-    <input type="file" accept="image/*" capture="environment" hidden data-receipt-target="file" data-action="receipt#upload" aria-label="Receipt photo">
-    <%= hidden_field_tag "spend[receipt_signed_id]", nil, data: { receipt_target: "signedId" } %>
+    <%= render "receipts/picker", field: "spend[receipt_signed_ids][]", label: "Receipt" %>
     <%= form_error @error %>
-    <button type="submit" class="btn pri full" data-spend-target="submit" data-receipt-target="submit">Pay <%= Current.household.currency_symbol %>0</button>
+    <button type="submit" class="btn pri full" data-spend-target="submit">Pay <%= Current.household.currency_symbol %>0</button>
   <% end %>
 <% end %>

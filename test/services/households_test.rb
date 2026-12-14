@@ -29,6 +29,18 @@ class HouseholdsServicesTest < ActiveSupport::TestCase
     assert_equal 0, csv.sum { Money.parse(it["amount"]) }
   end
 
+  test "export counts each entry's receipt files" do
+    household = create_household
+    groceries = env(household, "Groceries")
+    cash_in!(household, { groceries => 1_000 })
+    png = -> { { io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png", identify: false } }
+    entry = spend!(household, groceries, 100, receipts: [ png.call, png.call ])
+
+    data = JSON.parse(Households::Export.new(household).to_json)
+    assert_equal 2, data["entries"].find { it["id"] == entry.id }["receipt_files"]
+    assert(data["entries"].reject { it["id"] == entry.id }.none? { it.key?("receipt_files") })
+  end
+
   test "export carries a forgiveness, and its undo" do
     household = create_household
     groceries, transport = env(household, "Groceries"), env(household, "Transport")

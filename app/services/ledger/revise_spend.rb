@@ -19,7 +19,7 @@ module Ledger
           household:, user:,
           budget_envelope_id: spend.budget_envelope_id, cash_envelope_id: spend.cash_envelope_id,
           amount_cents: @amount_cents, note: @note.nil? ? original.note : @note, category: spend.category,
-          receipt: original.receipt.attached? ? original.receipt.blob : nil, occurred_at: original.occurred_at
+          receipts: original.receipts.blobs.to_a, occurred_at: original.occurred_at
         ).send(:silently).call
       end
   end

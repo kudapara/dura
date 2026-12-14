@@ -46,7 +46,7 @@
 <table>
 <thead><tr><th>Method and path</th><th>Body</th></tr></thead>
 <tbody>
-<tr><td><code>POST /households/:hid/spends</code></td><td><code>envelope_id</code> (the budget it counts against), <code>amount</code>, <code>note</code>, <code>paid_from_envelope_id</code> (another envelope's cash; makes an IOU), <code>category</code>, <code>occurred_at</code>, <code>receipt</code> (image, multipart).</td></tr>
+<tr><td><code>POST /households/:hid/spends</code></td><td><code>envelope_id</code> (the budget it counts against), <code>amount</code>, <code>note</code>, <code>paid_from_envelope_id</code> (another envelope's cash; makes an IOU), <code>category</code>, <code>occurred_at</code>, <code>receipt</code> or <code>receipts[]</code> (JPEG, PNG, WebP, HEIC or PDF; multipart).</td></tr>
 <tr><td><code>POST /households/:hid/cash_ins</code></td><td><code>cash</code>, <code>electronic</code> (what left the bank; the difference is the exchange cost), <code>funding_source_id</code>, <code>splits</code>, <code>repayments</code>, <code>note</code>, <code>occurred_at</code>. Splits (plus any repayments) must add up to the cash: <code>[{"envelope_id": 1, "amount": "60"}]</code> or <code>{"1": "60"}</code>. <code>repayments: [{"loan_id": 7, "amount": "183.33"}]</code> repays piggy loans from this cash in the same step (see <a href="#loans">loans</a>).</td></tr>
 <tr><td><code>POST /households/:hid/moves</code></td><td><code>from_envelope_id</code>, <code>to_envelope_id</code>, <code>amount</code>, <code>note</code>. Feed the piggy bank by moving to it.</td></tr>
 <tr><td><code>POST /households/:hid/settlements</code></td><td><code>debtor_envelope_id</code>, <code>creditor_envelope_id</code>, <code>amount</code> (leave it out to settle the whole IOU), <code>note</code>.</td></tr>
@@ -165,7 +165,7 @@
 <table>
 <thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>POST /households/:hid/receipt_scans</code></td><td>Upload <code>image</code> (photo or PDF, multipart). Starts in <code>reading</code>.</td></tr>
+<tr><td><code>POST /households/:hid/receipt_scans</code></td><td>Upload <code>image</code> or <code>images[]</code> (JPEG, PNG, WebP, HEIC or PDF, multipart; up to 15 MB a file). <code>mode=pages</code> (default) reads several files as pages of one receipt; <code>mode=separate</code> makes one scan per file. Starts in <code>reading</code>.</td></tr>
 <tr><td><code>GET /households/:hid/receipt_scans/:id</code></td><td>Poll until <code>ready</code>: lines with a suggested envelope each. <code>failed</code> means add the lines yourself.</td></tr>
 <tr><td><code>POST /households/:hid/receipt_scans/:id/confirm</code></td><td>Records one spend per envelope. No body accepts the suggestions; or send <code>lines: [{name, amount, envelope_id}]</code> and <code>paid_from_envelope_id</code>.</td></tr>
 <tr><td><code>DELETE /households/:hid/receipt_scans/:id</code></td><td>Discard. <code>GET /households/:hid/receipt_scans</code> lists the ones waiting.</td></tr>

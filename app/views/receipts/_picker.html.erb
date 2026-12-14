@@ -1,0 +1,18 @@
+<%# Receipt files for a form (receipt_controller): take a photo now, or
+    upload from the phone or computer (gallery, files, screenshots, PDFs).
+    Locals: field (the signed-id input name), label, auto (submit when done). %>
+<% auto = local_assigns.fetch(:auto, false) %>
+<div class="rcpt" data-controller="receipt" data-receipt-url-value="<%= direct_uploads_path %>"
+     data-receipt-field-value="<%= field %>" data-receipt-max-bytes-value="<%= Receipts::Media::MAX_BYTES %>"
+     data-receipt-max-files-value="<%= local_assigns.fetch(:max_files, Receipts::Media::MAX_PAGES) %>"
+     data-receipt-auto-value="<%= auto %>">
+  <% if label %><p class="f"><%= label %></p><% end %>
+  <div class="rcpt-acts" role="group" aria-label="Add a receipt">
+    <button type="button" class="receipt-btn" data-action="receipt#snap"><%= icon "camera" %><span>Take a photo</span></button>
+    <button type="button" class="receipt-btn" data-action="receipt#browse"><%= icon "upload-simple" %><span>Upload<small>Photos, screenshots, PDF</small></span></button>
+  </div>
+  <ul class="rq" data-receipt-target="list" aria-live="polite"></ul>
+  <input type="file" accept="image/*" capture="environment" hidden data-receipt-target="camera" data-action="change->receipt#added" aria-label="Take a photo of the receipt">
+  <input type="file" accept="<%= Receipts::Media::ACCEPT %>" multiple hidden data-receipt-target="files" data-action="change->receipt#added" aria-label="Upload receipt photos or PDFs">
+  <div data-receipt-target="ids"></div>
+</div>

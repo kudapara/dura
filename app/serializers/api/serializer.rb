@@ -240,7 +240,7 @@ module Api
         created_by: { id: e.created_by_id, first_name: e.created_by.display_name },
         attributed_to: e.attributed_to && person(e.attributed_to),
         undone: e.voided?, reversal_of_entry_id: e.reversed_entry_id,
-        has_receipt: e.receipt.attached?,
+        has_receipt: e.receipts.attached?, receipt_count: e.receipts.size,
         postings: e.postings.sort_by(&:id).map { |p| posting(p) }
       }
       if (spend = source.spend)
@@ -281,7 +281,7 @@ module Api
       {
         id: s.id, status: s.status, source: s.source, merchant: s.merchant, purchased_on: s.purchased_on&.iso8601,
         **amount(:total, s.total_cents), **amount(:lines_total, s.items_total_cents), error: s.error,
-        created_at: s.created_at.iso8601, confirmed_at: s.confirmed_at&.iso8601,
+        created_at: s.created_at.iso8601, confirmed_at: s.confirmed_at&.iso8601, page_count: s.page_count,
         lines: s.items.map do |i|
           { name: i.name, **amount(:amount, i.amount_cents), envelope_id: i.envelope_id, envelope_name: envelope_name(i.envelope_id) }
         end,

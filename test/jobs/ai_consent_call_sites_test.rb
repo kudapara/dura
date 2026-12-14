@@ -137,7 +137,7 @@ class AiConsentCallSitesTest < ActiveSupport::TestCase
   test "receipt on a spend: extract only on the recorder's own yes" do
     give_ai_consent!(@partner)
     entry = spend!(@household, env(@household, "Groceries"), 100, user: @owner)
-    entry.receipt.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
+    entry.receipts.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
     with_receipt_reading { with_llm({ "total" => 1 }) { Receipts::ExtractJob.perform_now(entry.id) } }
     assert_empty @chats
 

@@ -34,6 +34,7 @@ dura table                                        # balances, budgets, IOUs
 dura spend groceries 74.99 Peanut butter          # note is the rest of the line
 dura spend airtime 12 "Data bundle" --from transport   # paid with Transport's cash: IOU
 dura spend groceries 230 --receipt till-slip.jpg --date 2026-10-08
+dura spend groceries 230 --receipt front.jpg --receipt back.heic   # several receipt files
 dura cash-in 200 --electronic 210 --source payoneer \
   --split groceries=120 --split transport=50 --split piggy=30
 dura move groceries school 10 --note "Uniform fund"
@@ -117,11 +118,17 @@ Receipts:
 
 ```sh
 dura scan slip.jpg --wait                         # upload; wait for the suggestions
+dura scan top.jpg middle.jpg bottom.jpg           # a long receipt in parts: pages of one receipt
+dura scan a.pdf b.png --separate                  # two different receipts, two scans
 dura receipt 12                                   # check the lines
 dura confirm 12                                   # accept the suggestions
 dura confirm 12 --line "Bread=24.99=groceries" --line "Bus card=5=transport" --from groceries
 dura discard 12
 ```
+
+Receipt files can be JPEG, PNG, WebP, HEIC/HEIF or PDF, up to 15 MB each and
+8 pages per receipt. Several files to `dura scan` are pages of one receipt
+(one scan, counted once against the daily limit) unless you add `--separate`.
 
 Bills: what the household has committed to pay, with a due date. A bill is a
 plan: paying one records a normal spend from its envelope, and nothing moves

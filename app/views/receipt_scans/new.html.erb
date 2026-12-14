@@ -2,9 +2,28 @@
 <div class="wrap page" data-controller="shared-receipt" data-shared-receipt-scan-outlet="#scan-new">
   <%= back_link "Back to the table", root_path %>
   <h1><%= icon "receipt" %>Scan a receipt</h1>
-  <p class="hint">Take a photo or pick one. We read the lines and suggest an envelope for each. Nothing is deducted until you confirm.</p>
-  <%= form_with url: receipt_scans_path, multipart: true, id: "scan-new", data: { turbo: false, controller: "scan", scan_url_value: receipt_scans_path } do %>
-    <input class="inp" type="file" name="image" accept="image/*,application/pdf" required aria-label="Receipt photo or PDF" data-scan-target="file">
-    <button type="submit" class="btn pri full">Read it</button>
+  <p class="hint">Take a photo, or upload photos, screenshots or a PDF. We read the lines and suggest an envelope for each. Nothing is deducted until you confirm.</p>
+  <%= form_with url: receipt_scans_path, multipart: true, id: "scan-new", class: "scan-new",
+        data: { turbo: false, controller: "scan", scan_page_value: true, scan_url_value: receipt_scans_path,
+                scan_direct_url_value: direct_uploads_path, scan_max_bytes_value: Receipts::Media::MAX_BYTES,
+                scan_max_pages_value: Receipts::Media::MAX_PAGES, scan_max_files_value: Receipts::Media::MAX_PAGES * 3,
+                action: "submit->scan#submit dragover->scan#over dragleave->scan#leave drop->scan#drop paste@window->scan#paste" } do %>
+    <div class="scan-drop" data-scan-target="drop">
+      <div class="rcpt-acts" role="group" aria-label="Add a receipt">
+        <button type="button" class="receipt-btn" data-action="scan#snap"><%= icon "camera" %><span>Take a photo</span></button>
+        <button type="button" class="receipt-btn" data-action="scan#browse"><%= icon "upload-simple" %><span>Upload<small>Photos, screenshots, PDF</small></span></button>
+      </div>
+      <p class="note drop-hint">Or drag files here, or paste a screenshot.</p>
+      <p class="note">A long receipt in several photos, or front and back? Add them all: we'll ask whether they are one receipt. Up to <%= Receipts::Media::MAX_PAGES %> pages a receipt, <%= Receipts::Media::MAX_BYTES / 1.megabyte %> MB a file.</p>
+    </div>
+    <input type="file" accept="image/*" capture="environment" hidden data-scan-target="camera" data-action="change->scan#added" aria-label="Take a photo of the receipt">
+    <input type="file" name="images[]" accept="<%= Receipts::Media::ACCEPT %>" multiple hidden data-scan-target="files" data-action="change->scan#added" aria-label="Upload receipt photos or PDFs">
+    <ul class="rq" data-scan-target="list" aria-live="polite"></ul>
+    <div class="scan-choice" data-scan-target="choice" hidden>
+      <p class="note" data-scan-target="question" hidden></p>
+      <button type="button" class="btn pri full" data-scan-target="one" data-action="scan#sendOne">Read it</button>
+      <button type="button" class="btn pri full" data-scan-target="pages" data-action="scan#sendPages" hidden>One receipt</button>
+      <button type="button" class="btn full" data-scan-target="separate" data-action="scan#sendSeparate" hidden>Separate receipts</button>
+    </div>
   <% end %>
 </div>

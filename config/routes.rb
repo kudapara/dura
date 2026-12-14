@@ -187,6 +187,8 @@ Rails.application.routes.draw do
   get "payday_plan" => "payday_plans#show", as: :payday_plan
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
+    # Add or remove receipt files on a spend (Receipts::EntryFiles).
+    resources :receipts, only: %i[create destroy], controller: "entry_receipts"
   end
   resources :receipts, only: :show
   # Receipt scanning: snap or pick a receipt, check the suggested envelopes,
