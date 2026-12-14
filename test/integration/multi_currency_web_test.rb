@@ -22,7 +22,7 @@ class MultiCurrencyWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match "Change money", response.body
     get new_envelope_path
-    assert_select "details:not([open]) summary", text: /Currency: US dollar/
+    assert_select "details.env-cur:not([open]) summary", text: /Currency\s*US dollar/
   end
 
   test "an envelope can be added in another currency" do
@@ -53,8 +53,8 @@ class MultiCurrencyWebTest < ActionDispatch::IntegrationTest
     assert_equal 3_000, zig_envelope.balance_cents
 
     get envelope_path(zig_envelope)
-    assert_match "ZiG30", response.body
-    assert_match "Changed $1 to ZiG30", response.body
+    assert_match "ZiG30.00", response.body
+    assert_match "Changed $1.00 to ZiG30.00", response.body
     assert_match "ZiG30 per $1", response.body
   end
 
@@ -80,7 +80,7 @@ class MultiCurrencyWebTest < ActionDispatch::IntegrationTest
   test "change then pay from the spend sheet books two entries" do
     @household.envelopes.create!(name: "ZiG transport", currency_code: "ZWG")
     get new_envelope_spend_path(zig_envelope)
-    assert_select "select#spend_cash_envelope_id option", 1
+    assert_select "select#spend_cash_envelope_id option[value]:not([value='']):not([disabled])", 1
     assert_select "select#spend_change_from_id option", text: /Groceries/
 
     post envelope_spends_path(zig_envelope), headers: FRAME, params: { spend: { amount: "10", note: "Kombi",

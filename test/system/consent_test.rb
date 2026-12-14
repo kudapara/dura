@@ -49,6 +49,7 @@ class ConsentSystemTest < ApplicationSystemTestCase
   test "withdrawing from Settings offers the export, signs out and closes the account" do
     sign_in_through_ui @user
     visit settings_path
+    click_on "Privacy and AI"
     click_on "Your agreement"
 
     within "#agreement-withdraw" do

@@ -11,7 +11,7 @@
           id: "payment_record_spend_from", class: "inp" %>
     <p class="small">Pick an envelope if the payment came out of envelope cash: Dura records a normal spend from it, like any other.</p>
 
-    <label class="f" for="payment_note">Note (optional)</label>
+    <label class="f" for="payment_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "payment[note]", @values[:note], id: "payment_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
     <button type="submit" class="btn pri full">Log the payment</button>

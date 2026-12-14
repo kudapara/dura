@@ -1,6 +1,8 @@
 # Settings toggle for Dura news (product announcement emails). A user setting,
 # so it works from a pocket as well.
 class NewsSubscriptionsController < ApplicationController
+  include SettingsResponder
+
   def update
     if ActiveModel::Type::Boolean.new.cast(params[:subscribed])
       Current.user.subscribe_to_news!
@@ -9,6 +11,6 @@ class NewsSubscriptionsController < ApplicationController
       Current.user.unsubscribe_from_news!
       notice = "Dura news is off."
     end
-    redirect_to settings_path(anchor: "dura-news"), notice: notice, status: :see_other
+    respond_setting "notifications", "dura-news", notice
   end
 end

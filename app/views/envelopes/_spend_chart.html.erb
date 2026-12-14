@@ -1,0 +1,25 @@
+<%# The envelope's spending, month by month (inline SVG, the envelope's
+    colour). The budget is a hairline across. A hidden table carries the
+    figures for screen readers. Locals: envelope, months ([start, cents]). %>
+<% max = [ months.map(&:last).max.to_i, envelope.monthly_budget_cents ].max %>
+<% if max.positive? %>
+  <% w, h, bw = 300, 84, 30 %>
+  <% gap = (w - bw * months.size) / (months.size - 1).to_f %>
+  <% scale = ->(c) { (c.to_f / max * (h - 6)).round(1) } %>
+  <figure class="spend-chart" data-env-color="<%= envelope.color %>">
+    <figcaption class="spend-lbl">Spent each month</figcaption>
+    <svg viewBox="0 0 <%= w %> <%= h + 18 %>" role="img" aria-labelledby="chart-<%= envelope.id %>-sum" preserveAspectRatio="none">
+      <title id="chart-<%= envelope.id %>-sum">Spent in <%= envelope.name %>: <%= months.map { |m, c| "#{l(m.to_date, format: "%B")} #{envelope.format_money(c)}" }.join(", ") %></title>
+      <% months.each_with_index do |(m, c), i| %>
+        <% x = (i * (bw + gap)).round(1) %>
+        <% bh = [ scale.(c), c.positive? ? 2 : 0 ].max %>
+        <rect class="col<%= " now" if i == months.size - 1 %>" x="<%= x %>" y="<%= h - bh %>" width="<%= bw %>" height="<%= bh %>" rx="3"></rect>
+        <text x="<%= x + bw / 2 %>" y="<%= h + 14 %>" text-anchor="middle"><%= l(m.to_date, format: "%b") %></text>
+      <% end %>
+      <% if envelope.budget? %>
+        <line class="budget" x1="0" x2="<%= w %>" y1="<%= h - scale.(envelope.monthly_budget_cents) %>" y2="<%= h - scale.(envelope.monthly_budget_cents) %>"></line>
+      <% end %>
+    </svg>
+    <% if envelope.budget? %><p class="chart-key"><i aria-hidden="true"></i>Budget <%= envelope.format_money(envelope.monthly_budget_cents) %></p><% end %>
+  </figure>
+<% end %>

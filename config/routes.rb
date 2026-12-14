@@ -120,15 +120,26 @@ Rails.application.routes.draw do
   resource :news_subscription, only: :update
   # How the table looks to the signed-in user (Settings). Per user, web only.
   resource :table_style, only: :update
-  resources :devices, only: :destroy
+  resource :appearance, only: :update
+  get "styleguide" => "styleguides#show", as: :styleguide
+  resources :devices, only: :destroy do
+    delete :others, on: :collection
+  end
 
   # Household-scoped (Current.household). Every controller below loads records
   # through Current.household associations.
   root "tables#show"
+  # The navigation hubs (NavigationHelper): what is coming, and what happened.
+  get "plan" => "hubs#plan", as: :plan
+  get "money" => "hubs#money", as: :money
   # Envelope order, saved as one list (the /arrange page, BRIEF R9-R11).
   resource :arrangement, path: "arrange", only: %i[show update]
   # Named sections of the table; order and membership are saved by the arrangement.
   resources :envelope_groups, only: %i[create update destroy]
+  # Record a spend from anywhere (the table's Record spend, the nav's Spend):
+  # one sheet that picks the envelope itself. Move still picks the envelope first.
+  resources :spends, only: %i[new create]
+  get "moves/new" => "envelope_picks#show", as: :new_move, defaults: { kind: "move" }
   resources :envelopes, except: :index do
     resources :spends, only: %i[new create]
     resources :moves, only: %i[new create]
@@ -252,11 +263,18 @@ Rails.application.routes.draw do
     end
   end
   resource :month_summary, only: :show
+  # Achievements ("stamps"): their own quiet page, a one-line hint on the table.
+  resource :stamps, only: :show
   # The month or year in review, and the JSON behind its share card.
   resource :recap, only: :show
   get "recap/card" => "recaps#card", as: :card_recap
   resource :export, only: :show
   resource :settings, only: :show
+  # Settings is a list of groups; each opens its own page (two panes from 960 px).
+  # Account lives at /account (AccountsController) and the agreement at
+  # /settings/agreement (ConsentsController#edit), declared above.
+  get "settings/:section" => "settings#show", as: :settings_section,
+    constraints: { section: /appearance|household|notifications|calendar|privacy|install|help|danger/ }
   resource :count_everything, only: :show, controller: "count_everything"
   resources :memberships, only: %i[index destroy] do
     post :transfer, on: :member

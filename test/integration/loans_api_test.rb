@@ -153,7 +153,7 @@ class LoansApiTest < ActionDispatch::IntegrationTest
 
     api(:post, loans_path, params: { kind: "personal", amount: "5000", months: 12 })
     assert_response :unprocessable_entity
-    assert_match "The piggy has $2500 in cash", response.parsed_body.dig("error", "message")
+    assert_match "The piggy has $2,500.00 in cash", response.parsed_body.dig("error", "message")
     api(:post, loans_path, params: { kind: "personal", amount: "lots", months: 12 })
     assert_response :bad_request
     api(:post, loans_path, params: { kind: "personal", amount: "20", months: "twelve" })

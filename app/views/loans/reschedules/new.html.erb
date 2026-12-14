@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>New plan</h2>
+<%= sheet title: "New plan" do %>
   <p class="hint">Spread the <%= money(@loan.remaining_cents) %> left over new months. The total stays <%= money(@loan.total_cents) %>; there are no penalties.</p>
   <%= form_with url: loan_reschedule_path(@loan), scope: :reschedule, data: { turbo_frame: "_top" } do %>
     <div class="row">

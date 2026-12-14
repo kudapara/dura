@@ -193,7 +193,7 @@ module Coach
         Ui.str?(block["title"]) && Ui.int?(block["balance_cents"]) &&
           %w[budget_cents spent_cents].all? { block[it].nil? || Ui.int?(block[it]) } &&
           (block["currency_code"].nil? || Ui.str?(block["currency_code"])) &&
-          (block["color"].nil? || block["color"].to_s.match?(/\A#\h{6}\z/))
+          (block["color"].nil? || Envelope::HEX.key?(block["color"].to_s))
       end
     end
 

@@ -1,5 +1,5 @@
-<div class="ui-block ui-envelope"<% if block["color"].present? %> style="--c:<%= block["color"] %>"<% end %>>
-  <p class="ui-title"><%= block["emoji"] %> <%= block["title"] %></p>
+<div class="ui-block ui-envelope"<% if Envelope::HEX.key?(block["color"].to_s) %> data-env-color="<%= block["color"] %>"<% end %>>
+  <p class="ui-title"><span class="dot" aria-hidden="true"></span><%= block["title"] %></p>
   <b class="ui-value"><%= household.format_money(block["balance_cents"], block["currency_code"]) %> <span class="small">cash</span></b>
   <% if block["budget_cents"] %>
     <progress max="<%= [ block["budget_cents"], 1 ].max %>" value="<%= block["spent_cents"].to_i %>"></progress>

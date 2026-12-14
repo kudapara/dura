@@ -1,8 +1,17 @@
 class Envelope < ApplicationRecord
   KINDS = %w[envelope piggy].freeze
-  COLORS = %w[#CDA772 #E2B46B #B9C98E #9EC1C6 #D9A3A0 #C7B2D6 #E6D3A3 #A9B8A0].freeze
-  PIGGY_COLOR = "#F2A7B5".freeze
-  TILTS = [ -2.5, 1.8, -1, 2.6, -1.8, 1.2 ].freeze
+  # The ten envelope colours (docs/brand/BRAND.md), stored by key. Colour is
+  # identification, not decoration: a dot beside the name, the 3 px bar, a
+  # chart series. CSS maps a key to its light and dark value
+  # ([data-env-color] in tokens.css); HEX is the light value, for places
+  # without CSS variables (email, the share card, API clients).
+  HEX = {
+    "amber" => "#C7880A", "blue" => "#3B82D6", "rose" => "#C2557A", "teal" => "#2FA58E", "plum" => "#8B62C9",
+    "green" => "#4A9E57", "clay" => "#CC6A3D", "olive" => "#8A963A", "slate" => "#7A8799", "ink" => "#33415A"
+  }.freeze
+  # New envelopes take these in turn.
+  COLORS = HEX.keys.freeze
+  PIGGY_COLOR = "rose".freeze
   # Prototype presets: name, emoji, monthly budget (whole currency units).
   PRESETS = [
     [ "Groceries", "🛒", 120 ], [ "Transport", "🚌", 60 ], [ "Gas", "🔥", 25 ],
@@ -19,11 +28,13 @@ class Envelope < ApplicationRecord
 
   normalizes :name, with: ->(n) { n.to_s.strip }
   normalizes :emoji, with: ->(e) { e.to_s.strip }
+  # API clients may still send a hex colour: take the nearest of the ten.
+  normalizes :color, with: ->(c) { Envelope.color_key(c) }
 
   validates :name, presence: true, length: { maximum: 40 }
   validates :emoji, length: { maximum: 8 }
   validates :kind, inclusion: { in: KINDS }
-  validates :color, format: { with: /\A#\h{6}\z/ }
+  validates :color, inclusion: { in: COLORS }
   validates :monthly_budget_cents, :goal_cents, numericality: { greater_than_or_equal_to: 0, only_integer: true }
   validates :goal_name, length: { maximum: 60 }
   validate :due_date_needs_a_target
@@ -51,8 +62,30 @@ class Envelope < ApplicationRecord
   # One savings goal per envelope (piggy included); Goals::Progress does the maths.
   def goal? = goal_cents.positive?
 
-  def label
-    [ piggy? ? "🐷" : emoji.presence, name ].compact.join(" ")
+  # The envelope's name as it appears in lists and menus. Emoji are no longer
+  # shown in the interface (the colour dot identifies an envelope).
+  def label = name
+
+  def color_hex = HEX.fetch(color, HEX["slate"])
+
+  # "amber" stays "amber"; "#CDA772" (or any hex) becomes the nearest key, by
+  # distance in OKLab. Anything else is left for the validation to reject.
+  def self.color_key(value)
+    value = value.to_s.strip.downcase
+    return value if HEX.key?(value)
+    return value unless value.match?(/\A#\h{6}\z/)
+    target = oklab(value)
+    HEX.min_by { |_, hex| oklab(hex).zip(target).sum { |a, b| (a - b)**2 } }.first
+  end
+
+  def self.oklab(hex)
+    r, g, b = hex.delete("#").scan(/../).map { |c| c.to_i(16) / 255.0 }.map { |c| c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4 }
+    l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+    m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+    s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+    [ 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s ]
   end
 
   def archive!

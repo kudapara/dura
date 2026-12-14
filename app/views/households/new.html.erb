@@ -1,40 +1,59 @@
-<% content_for :title, "Lay out your envelopes" %>
-<div class="wrap page">
-  <div class="empty onboard">
-    <div class="onboard-env">
-      <div class="env" style="--c:#CDA772;--seal:0"><div class="env-back"></div><div class="env-cash"></div>
-        <div class="env-front"><span class="label">🛒 Groceries</span><span class="bal">$0 inside</span></div><div class="env-flap"></div></div>
-    </div>
-    <h2>The table is clear</h2>
-    <p class="hint onboard-hint">Lay out your envelopes, then cash in your Payoneer or FNB money and stuff them.</p>
-  </div>
-  <div class="card">
-    <h2>Which envelopes are on your table?</h2>
-    <p class="hint">Pick the ones you use. You can rename them and set budgets later.</p>
-    <%= form_with url: households_path do %>
+<% content_for :title, "Set up your table" %>
+<% first = Current.user.memberships.none? %>
+<div class="wrap auth onboard" id="onboard">
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
+  <% unless first %><%= back_link "Table", root_path %><% end %>
+  <% if first %>
+    <ol class="steps" aria-label="Getting started">
+      <li class="done"><span class="n" aria-hidden="true"><%= icon "check" %></span>Account</li>
+      <li class="done"><span class="n" aria-hidden="true"><%= icon "check" %></span>Agreement</li>
+      <li aria-current="step"><span class="n" aria-hidden="true">3</span>Your table</li>
+    </ol>
+  <% end %>
+  <h1><%= first ? "Set up your table" : "Start a new household" %></h1>
+  <p class="hint">Lay out your envelopes now. Next, cash in your mobile money or bank transfer and share it between them.</p>
+  <%= form_with url: households_path, data: { controller: "validate timezone", action: "submit->validate#submit focusout->validate#leave input->validate#fix" } do %>
+    <%= hidden_field_tag :time_zone, params[:time_zone], data: { timezone_target: "field" } %>
+    <div class="field">
       <label class="f" for="name">Household name</label>
-      <%= text_field_tag :name, @household.name, class: "inp", placeholder: "e.g. Kuda & family", required: true %>
-      <fieldset class="bare"><legend class="f">Envelopes</legend>
-        <div class="chips">
-          <% Envelope::PRESETS.each do |name, emoji, _| %>
-            <label class="chip"><%= check_box_tag "envelopes[]", name, @picked.include?(name), id: "env_#{name.parameterize}", data: { action: "sound#play", sound_name_param: "tick" } %><%= emoji %> <%= name %></label>
-          <% end %>
-        </div>
-      </fieldset>
-      <label class="f" for="goal_name">Saving for</label>
-      <div class="row">
-        <%= text_field_tag :goal_name, params[:goal_name], class: "inp", placeholder: "e.g. Emergency fund" %>
-        <%= text_field_tag :goal, params[:goal], class: "inp", inputmode: "decimal", placeholder: "Goal $", aria: { label: "Goal amount" } %>
+      <%= text_field_tag :name, @household.name, class: "inp", placeholder: "e.g. Kuda & family", required: true, maxlength: 60,
+            autocomplete: "off", autocapitalize: "words", aria: { describedby: "name-error" }, data: { validate_label: "household's name" } %>
+      <p class="field-err" id="name-error" role="alert"></p>
+    </div>
+    <fieldset class="field">
+      <legend class="f">Money is in</legend>
+      <div class="seg full" id="currency-pick">
+        <% picked = params[:currency_symbol].presence || "$" %>
+        <% { "$" => "US dollars", "ZiG" => "ZiG", "R" => "Rand", "P" => "Pula" }.each do |sym, name| %>
+          <label><%= radio_button_tag :currency_symbol, sym, picked == sym %><span><%= name %></span></label>
+        <% end %>
       </div>
-      <%= form_error @error %>
-      <button type="submit" class="btn pri full">Lay them out</button>
-    <% end %>
-  </div>
-  <div class="card">
-    <%= button_to "Play with a sample month", demo_households_path, class: "btn full" %>
-    <%= link_to "I have a join code", new_join_path, class: "btn full" %>
-    <% if Current.user.memberships.any? %><%= link_to "Back to my table", root_path, class: "btn full" %><% end %>
+      <p class="help">Change it, the month's start day or the time zone any time in Settings.</p>
+    </fieldset>
+    <fieldset class="field">
+      <legend class="f">Envelopes on your table</legend>
+      <div class="chips onboard-chips">
+        <% Envelope::PRESETS.each do |name, _emoji, budget| %>
+          <label class="chip"><%= check_box_tag "envelopes[]", name, @picked.include?(name), id: "env_#{name.parameterize}", data: { action: "sound#play", sound_name_param: "tick" } %><%= icon "check", css: "chip-check" %><%= name %></label>
+        <% end %>
+      </div>
+      <p class="help">Rename them and set budgets later. The piggy bank comes with every table.</p>
+    </fieldset>
+    <fieldset class="field">
+      <legend class="f">Saving for <span class="opt">optional</span></legend>
+      <div class="row">
+        <%= text_field_tag :goal_name, params[:goal_name], class: "inp", placeholder: "Emergency fund", aria: { label: "What you're saving for" }, autocapitalize: "sentences" %>
+        <div class="narrow-money"><%= money_input "goal", params[:goal], id: "goal", currency: (params[:currency_symbol].presence || "$"), aria: { label: "Goal amount" } %></div>
+      </div>
+    </fieldset>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full lg">Lay out my envelopes</button>
+  <% end %>
+  <div class="alt onboard-alt">
+    <%= link_to "I have a join code", new_join_path %>
+    <span aria-hidden="true">·</span>
+    <%= button_to "Try a sample month", demo_households_path, class: "linkish", form: { class: "inline" } %>
     <%# Someone who only belongs to a savings group has no table, and doesn't need one. %>
-    <% if Mukando::Member.active.exists?(user_id: Current.user.id) %><%= link_to safe_join([ icon("users-three"), "My savings groups" ]), mukando_root_path, class: "btn full", id: "my-mukando" %><% end %>
+    <% if Mukando::Member.active.exists?(user_id: Current.user.id) %><span aria-hidden="true">·</span> <%= link_to "My savings groups", mukando_root_path, id: "my-mukando" %><% end %>
   </div>
 </div>

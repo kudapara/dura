@@ -25,8 +25,7 @@ class DebtPlanTest < ApplicationSystemTestCase
 
   test "add two debts, move the slider, see the date change" do
     sign_in_through_ui @rudo
-    visit settings_path
-    click_on "Paying off debt"
+    visit debt_plan_path
     assert_selector "#debt-free-by", text: "No debts in the plan yet"
 
     add_debt "Visa", "1000", "24", "50"
@@ -35,7 +34,7 @@ class DebtPlanTest < ApplicationSystemTestCase
 
     before = find("#debt-free-by").text
     assert_match(/\ADebt-free by \w+ \d{4}\z/, before)
-    # Even with no extra, rolling Edgars' $20 into Visa beats minimums only.
+    # Even with no extra, rolling Edgars' $20.00 into Visa beats minimums only.
     assert_selector "#debt-comparison", text: /months sooner/
     comparison = find("#debt-comparison").text
     assert_no_button "Show the plan" # JS sends the form on its own
@@ -51,7 +50,7 @@ class DebtPlanTest < ApplicationSystemTestCase
     assert_field "debt_extra", with: "200"
     assert_equal 20_000, @household.reload.debt_plan.extra_cents, "remembered for the household"
 
-    find("label.chip", text: "Smallest balance first").click
+    find("label.strategy-card", text: "Smallest balance first").click
     assert_selector ".debt-list li:first-child", text: "Edgars"
     assert_equal "smallest_balance", @household.reload.debt_plan.strategy
   end

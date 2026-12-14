@@ -1,0 +1,19 @@
+<%= sheet title: @kind == "spend" ? "Record a spend" : "Move cash" do %>
+  <p class="hint"><%= @kind == "spend" ? "Which envelope did the cash come out of?" : "Which envelope is the cash coming out of?" %></p>
+  <% if @envelopes.any? %>
+    <ul class="pick-list">
+      <% @envelopes.each do |envelope| %>
+        <li>
+          <%= link_to (@kind == "spend" ? new_envelope_spend_path(envelope) : new_envelope_move_path(envelope)), class: "pick-row", data: { env_color: envelope.color } do %>
+            <span class="dot" aria-hidden="true"></span>
+            <span class="pick-name"><%= envelope.name %></span>
+            <span class="pick-bal num"><%= money(envelope.balance_cents) %></span>
+            <%= icon "caret-right" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="note">No envelopes yet. <%= sheet_link "Make one", new_envelope_path %>.</p>
+  <% end %>
+<% end %>

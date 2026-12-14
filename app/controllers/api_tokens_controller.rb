@@ -6,9 +6,10 @@ class ApiTokensController < ApplicationController
 
   def create
     @new_token = Session.issue_token!(user: Current.user, name: params.dig(:api_token, :name).presence || "API token", request: request)
-    @sessions = Current.user.sessions.devices.order(created_at: :desc)
+    @sessions = Current.user.sessions.devices.order(Arel.sql("COALESCE(last_used_at, created_at) DESC"))
     @tokens = Current.user.sessions.api_tokens.order(created_at: :desc)
+    @section = "account"
     response.headers["Cache-Control"] = "no-store"
-    render "accounts/show", status: :created
+    render "settings/show", status: :created
   end
 end

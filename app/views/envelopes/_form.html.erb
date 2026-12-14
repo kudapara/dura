@@ -1,23 +1,21 @@
 <%= form_with model: envelope, data: { turbo_frame: "_top" } do |f| %>
   <% if envelope.errors.any? %><%= form_error envelope.errors.full_messages.to_sentence %><% end %>
-  <div class="row">
-    <div class="narrow"><%= f.label :emoji, "Icon", class: "f" %><%= f.text_field :emoji, class: "inp", maxlength: 8 %></div>
-    <div><%= f.label :name, class: "f" %><%= f.text_field :name, class: "inp", placeholder: "e.g. Electricity", autofocus: envelope.new_record?, required: true %></div>
-  </div>
+  <%= f.label :name, class: "f" %><%= f.text_field :name, class: "inp", placeholder: "e.g. Electricity", autofocus: envelope.new_record?, required: true, maxlength: 40 %>
   <% symbol = Current.household.symbol_for(envelope.currency_code) %>
   <label class="f" for="envelope_monthly_budget">Monthly budget</label>
-  <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{symbol}0" %>
+  <%= money_input "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", currency: symbol, aria: { describedby: "envelope_budget_help" } %>
+  <p class="note" id="envelope_budget_help">What you plan to spend from it each month. Leave it empty for no budget.</p>
   <fieldset class="bare">
-    <legend class="f">Savings goal (optional)</legend>
+    <legend class="f">Savings goal <span class="opt">optional</span></legend>
     <label class="f" for="envelope_goal_name">Saving for</label>
     <%= text_field_tag "envelope[goal_name]", envelope.goal_name, id: "envelope_goal_name", class: "inp", maxlength: 60, placeholder: "e.g. School fees" %>
     <div class="row">
       <div>
         <label class="f" for="envelope_goal">Target</label>
-        <%= money_input "envelope[goal]", Money.to_input(envelope.goal_cents), id: "envelope_goal", placeholder: "#{symbol}0" %>
+        <%= money_input "envelope[goal]", Money.to_input(envelope.goal_cents), id: "envelope_goal", currency: symbol %>
       </div>
       <div>
-        <label class="f" for="envelope_goal_due_on">By (optional)</label>
+        <label class="f" for="envelope_goal_due_on">By <span class="opt">optional</span></label>
         <%= date_field_tag "envelope[goal_due_on]", envelope.goal_due_on, id: "envelope_goal_due_on", class: "inp" %>
       </div>
     </div>
@@ -33,24 +31,26 @@
     <%# A label and a filter only: everyone can still see it and spend from it. %>
     <%= f.label :owner_id, "Whose is it?", class: "f" %>
     <%= f.select :owner_id, members.map { [ it.display_name, it.id ] }, { include_blank: "Everyone's" }, class: "inp" %>
-    <p class="note">Just a label for the table's member filter. Everyone can still see it and spend from it.</p>
+    <p class="help">Just a label for the table's member filter. Everyone can still see it and spend from it.</p>
   <% end %>
   <% unless envelope.piggy? %>
     <%# One kind of note per envelope (multi-currency R1). Tucked away: most
         households only ever use their own currency. Fixed once used. %>
     <% used = envelope.persisted? && Current.household.postings.where(account_type: "Envelope", account_id: envelope.id.to_s).exists? %>
-    <details class="bare" <%= "open" unless envelope.home_currency? %>>
-      <summary class="f">Currency: <%= envelope.currency.label %></summary>
-      <%= f.label :currency_code, "Notes in this envelope", class: "f" %>
-      <%= f.select :currency_code, Money::Currency.all.map { [ it.label, it.code ] }, {}, class: "inp", disabled: used %>
-      <p class="note"><%= used ? "It has been used, so its currency stays. Make a new envelope for other notes." : "Each envelope holds one kind of note. Change money between envelopes with Change money." %></p>
+    <details class="spend-more env-cur" <%= "open" unless envelope.home_currency? %>>
+      <summary><span>Currency</span><small><%= envelope.currency.label %></small><%= icon "caret-down" %></summary>
+      <div class="spend-more-bd">
+        <%= f.label :currency_code, "Notes in this envelope", class: "f" %>
+        <%= f.select :currency_code, Money::Currency.all.map { [ it.label, it.code ] }, {}, class: "inp", disabled: used %>
+        <p class="help"><%= used ? "It has been used, so its currency stays. Make a new envelope for other notes." : "Each envelope holds one kind of note. Change money between envelopes with Change money." %></p>
+      </div>
     </details>
   <% end %>
   <fieldset class="bare">
-    <legend class="f">Paper colour</legend>
+    <legend class="f">Colour</legend>
     <div class="swatches">
       <% Envelope::COLORS.each do |color| %>
-        <label><%= f.radio_button :color, color, aria: { label: "Colour #{color}" } %><span class="sw <%= "on" if envelope.color == color %>" style="background:<%= color %>;display:block"></span></label>
+        <label data-env-color="<%= color %>" title="<%= color.capitalize %>"><%= f.radio_button :color, color, aria: { label: color.capitalize } %><span class="sw"></span></label>
       <% end %>
     </div>
   </fieldset>

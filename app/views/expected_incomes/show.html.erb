@@ -1,15 +1,22 @@
 <% content_for :title, @income.name %>
 <div class="wrap page bills">
   <%= back_link "Expected income", expected_incomes_path %>
-  <h1><%= @income.name %></h1>
-  <p class="hint"><%= @income.funding_source.name %> · <%= @income.format_money %> · <%= @income.repeating? ? "repeats #{@income.repeat} from" : "expected" %> <%= I18n.l(@income.expected_on, format: :short) %></p>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "money" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= @income.name %></h1>
+      <p class="hint"><%= @income.funding_source.name %> · <%= @income.format_money %> · <%= @income.repeating? ? "repeats #{@income.repeat} from" : "expected" %> <%= I18n.l(@income.expected_on, format: :short) %></p>
+    </div>
+    <details class="more-menu">
+      <summary class="iconbtn" aria-label="More for <%= @income.name %>"><%= icon "dots-three" %></summary>
+      <div class="more-pop" role="group">
+        <%= link_to safe_join([ icon("pencil-simple"), "Edit" ]), edit_expected_income_path(@income), class: "menu-item" %>
+        <%= button_to archive_expected_income_path(@income), method: :post, class: "menu-item danger",
+              form: { data: { turbo_confirm: "Archive #{@income.name}? Its history stays." } } do %><%= icon "tray" %>Archive<% end %>
+      </div>
+    </details>
+  </header>
   <%= flash_messages %>
-
-  <div class="row">
-    <%= link_to "Edit", edit_expected_income_path(@income), class: "btn" %>
-    <%= button_to "Archive", archive_expected_income_path(@income), method: :post, class: "btn",
-          form: { data: { turbo_confirm: "Archive #{@income.name}? Its history stays." } } %>
-  </div>
 
   <h2 class="sec">Dates</h2>
   <ul class="bill-list">

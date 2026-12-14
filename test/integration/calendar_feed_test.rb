@@ -38,11 +38,11 @@ class CalendarFeedTest < ActionDispatch::IntegrationTest
   test "amounts are the person's own opt-in" do
     @membership.update!(calendar_show_amounts: true)
     get feed_url
-    assert_includes response.body, "Rent · $300 due"
+    assert_includes response.body, "Rent · $300.00 due"
 
     @membership.update!(calendar_show_amounts: false)
     get feed_url
-    assert_not_includes response.body, "$300"
+    assert_not_includes response.body, "$300.00"
   end
 
   test "revoking kills every old URL; rotating makes a new one" do

@@ -1,18 +1,22 @@
-<%# Receipts waiting for someone to check them. Shared by the household. %>
+<%# Receipts waiting for someone to check them, shared by the household: one
+    notice row each on the table (tables/_notices), the same row shape as
+    bills, IOUs and the other notices. Replaced live by Receipts::Notifier. %>
 <% scans = household.receipt_scans.to_check.where(created_at: 30.days.ago..).newest_first.includes(:user).limit(5).to_a %>
-<div id="receipt_inbox">
-  <% if scans.any? %>
-    <section class="scan-inbox" aria-label="Receipts to check">
-      <h2>To check</h2>
-      <% scans.each do |scan| %>
-        <a class="scan-chip <%= scan.status %>" href="<%= receipt_scan_path(scan) %>">
-          <%= icon "receipt" %>
-          <span class="bd">
-            <span class="t"><%= scan.reading? ? "Reading…" : scan.title %></span>
-            <span class="d"><%= scan.failed? ? "Needs a hand" : (scan.ready? ? household.format_money(scan.items_total_cents) : "") %> · <%= scan.user.display_name %></span>
-          </span>
-        </a>
-      <% end %>
-    </section>
+<div id="receipt_inbox" class="scan-inbox">
+  <% scans.each do |scan| %>
+    <div class="nrow scan-chip <%= scan.status %>">
+      <%= icon "receipt" %>
+      <p class="nrow-t">
+        <% if scan.reading? %>
+          <b>Reading a receipt</b> from <%= scan.user.display_name %>
+        <% elsif scan.failed? %>
+          <b><%= scan.title %></b> needs a hand · <%= scan.user.display_name %>
+        <% else %>
+          <b><%= scan.title %></b> to check · <span class="num"><%= household.format_money(scan.items_total_cents) %></span> · <%= scan.user.display_name %>
+        <% end %>
+      </p>
+      <%= link_to scan.reading? ? "Open" : "Check", receipt_scan_path(scan), class: "nrow-a",
+            aria: { label: "Check the receipt #{scan.reading? ? "being read" : "from #{scan.title}"}" } %>
+    </div>
   <% end %>
 </div>

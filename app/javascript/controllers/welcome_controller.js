@@ -7,7 +7,7 @@ export default class extends Controller {
   static values = { steps: Array, seenUrl: String, cashInUrl: String }
 
   connect() {
-    this.steps = this.stepsValue.filter(s => !s.target || document.querySelector(s.target))
+    this.steps = this.stepsValue.filter(s => !s.target || visible(s.target))
     if (this.steps.length === 0 || document.querySelector(".tour-overlay")) return
     this.index = 0
     this.reduced = matchMedia("(prefers-reduced-motion:reduce)").matches
@@ -72,10 +72,10 @@ export default class extends Controller {
     nextBtn.textContent = s.cta || (this.index === this.steps.length - 1 ? "Done" : "Next")
     this.pop.querySelectorAll(".tour-dots i").forEach((d, n) => d.classList.toggle("on", n === this.index))
 
-    this.target = s.target ? document.querySelector(s.target) : null
+    this.target = s.target ? visible(s.target) : null
     if (this.target) {
       const r = this.target.getBoundingClientRect()
-      const fixed = getComputedStyle(this.target.closest(".dock") || this.target).position === "fixed"
+      const fixed = getComputedStyle(this.target.closest(".tabbar, .rail") || this.target).position === "fixed"
       if (!fixed && (r.top < 70 || r.bottom > innerHeight - 220)) {
         this.target.scrollIntoView({ block: "center", behavior: this.reduced ? "auto" : "smooth" })
         setTimeout(() => this.place(), this.reduced ? 0 : 380)
@@ -133,4 +133,10 @@ export default class extends Controller {
     this.overlay?.remove()
     this.overlay = null
   }
+}
+
+// The tab bar (phones) and the rail (desktop) carry the same tour targets;
+// only one is on screen.
+function visible(selector) {
+  return [ ...document.querySelectorAll(selector) ].find(el => el.getClientRects().length > 0) || null
 }

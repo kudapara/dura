@@ -3,10 +3,15 @@
 <% lines ||= nil %>
 <% error ||= nil %>
 <div id="<%= dom_id(scan, :body) %>" class="scan">
-  <h1><%= icon "receipt" %><%= scan.title %></h1>
-  <p class="hint">
-    <%= [ scan.purchased_on&.to_fs(:long), { "camera" => "Snapped", "coach" => "Sent to the coach", "email" => "Emailed" }[scan.source], "by #{scan.user.display_name}" ].compact.join(" · ") %>
-  </p>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "receipt" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= scan.title %></h1>
+      <p class="hint">
+        <%= [ scan.purchased_on&.to_fs(:long), { "camera" => "Snapped", "coach" => "Sent to the coach", "email" => "Emailed" }[scan.source], "by #{scan.user.display_name}" ].compact.join(" · ") %>
+      </p>
+    </div>
+  </header>
 
   <% pages = scan.pages_attachments.includes(:blob).order(:id).to_a %>
   <% if pages.any? %>

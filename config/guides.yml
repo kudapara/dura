@@ -33,7 +33,7 @@
   - q: Is it cheaper to swap money once a month?
     a: Often, if your agent or bureau charges a fixed amount per swap or gives better rates on larger amounts. Compare the cost of your last few swaps before you change, and only hold larger amounts of cash if you can keep it safe.
   - q: Can Dura record which account the money came from?
-    a: Yes. Every cash in has a funding source. Payoneer, FNB and Other are set up for you, and you can manage your funding sources in Settings.
+    a: Yes. Every cash in has a funding source. Payoneer, FNB and Other are set up for you, and you can manage the list under Money, then Funding sources.
 - slug: getting-started-with-dura
   title: 'Getting started with Dura: your first evening at the table'
   seo_title: 'Getting started with Dura: first evening | Dura'
@@ -45,11 +45,11 @@
   - q: How long does a partner invite last?
     a: An email invite lasts 7 days. A 6-character join code, which is handy when you are sitting together, lasts 24 hours.
   - q: Can I try Dura without entering real numbers?
-    a: Yes. Choose Play with a sample month to get a separate sample household full of demo data. It never mixes with your real household, and you can delete it in one tap.
+    a: Yes. Choose Try a sample month to get a separate sample household full of demo data. It never mixes with your real household, and you can delete it in one tap.
   - q: How do I see the welcome tour again?
-    a: Go to Settings and choose Show me around again. The spotlight tour runs again from the start.
+    a: Open Settings, then Help, and tap Show me around again. The spotlight tour runs again from the start.
   - q: Can I change my envelopes after setup?
-    a: Yes. In Settings you can rename envelopes, reorder them, give them an emoji and a colour, change their monthly budget, or archive one once it is empty at $0.
+    a: Yes. In Settings, Household, under Envelopes, you can rename an envelope, give it a colour, change its monthly budget, or archive it once it is empty at $0.00. To change the order, tap Arrange beside the Envelopes heading on the table.
 - slug: receipts-iou-and-counting-cash
   title: Receipts, IOUs and counting cash in Dura
   seo_title: Receipts, IOUs and counting cash | Dura
@@ -59,11 +59,11 @@
   published: 2026-10-06
   faq:
   - q: What happens if I pay from the wrong envelope?
-    a: Record the spend from the envelope it belongs to and choose the envelope you actually paid from under Whose cash did you actually hand over. Dura creates an IOU, such as Groceries owes Transport $9, that you can settle later.
+    a: Record the spend from the envelope it belongs to, open More and choose the envelope you actually paid from under Paid with cash from. Dura creates an IOU, such as Groceries owes Transport $9.00, that you can square up later.
   - q: Does scanning a receipt take money out straight away?
-    a: No. Dura suggests an envelope for each line and shows a summary of what will come out of each envelope. Nothing is deducted until you review it and tap Deduct.
+    a: No. Dura suggests an envelope for each line and shows a summary of what will come out of each envelope. Nothing is deducted until you review it and tap Confirm.
   - q: Can I delete a spend I recorded by mistake?
-    a: You can undo any entry from Activity. Undo adds a reversing entry so the history stays complete, and undone entries are hidden unless you tick Show undone.
+    a: You can undo any entry from Activity, under Money. Undo adds a reversing entry so the history stays complete, and undone entries are hidden unless you tick Show undone entries.
   - q: How many receipts can we scan each day?
     a: Each household can scan up to 40 receipts a day.
 - slug: make-budgeting-fun
@@ -77,11 +77,11 @@
   - q: How many stamps can a household earn in Dura?
     a: 'There are ten stamps: Table ready, First stuffing, Receipt keeper (5), Square deal, Piggy halfway, Steady month, All squared up, Counted and correct, Two-person team and Exchange hawk.'
   - q: Does Dura nag us if we break our streak?
-    a: No. The streak counts consecutive days with an entry or a count and is shown on the table header for display only. Dura does not nag.
+    a: No. The streak counts consecutive days with an entry or a count and is shown under the cash total on the table for display only. Dura does not nag.
   - q: What happens to piggy milestones if we change our goal?
     a: The milestones at 25%, 50%, 75% and 100% reset when the goal changes, so agree the target together before you start saving.
   - q: Can I turn off the sounds?
-    a: Yes. Untick Sounds on in the account screen to turn off the cha-ching and the over-budget thud.
+    a: Sound is off unless you turn it on. Turn it on or off in Settings, then Appearance, or with Sound in the menu behind your initials. Reduce motion is on the same Appearance page.
 # Releases: newest first on the site whatever the order here. Kept oldest first in this file.
 - slug: dura-1-0-your-households-cash-table
   title: "Dura 1.0: your household's cash table"
@@ -96,7 +96,7 @@
   seo_title: Receipts, the welcome tour and guides | Dura
   description: 'Scan receipts by photo, coach or email and confirm before anything is deducted. Plus a welcome tour, an installable app, public guides and branded emails.'
   category: Releases
-  summary: 'Receipt scanning and the To check inbox, the welcome tour and Table ready sticker, the installable app, guides and new emails.'
+  summary: 'Receipt scanning and the To check inbox, the welcome tour and Table ready stamp, the installable app, guides and new emails.'
   published: 2026-10-06
   faq: []
 - slug: dura-for-developers-and-ai-agents
@@ -148,9 +148,9 @@
   published: 2026-10-28
   faq:
   - q: Do I have to turn on AI to use Dura?
-    a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, settle IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
+    a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, square up IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
   - q: Why does the weekly check-in run when I said no to AI?
-    a: The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings shows who turned it on. Your own coach chats and receipts you upload still need your own yes.
+    a: The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings, then Privacy and AI, shows who turned it on. Your own coach chats and receipts you upload still need your own yes.
 - slug: dura-news-controls-and-closing-your-account
   title: Dura news controls and closing your account
   seo_title: Dura news controls and closing your account | Dura
@@ -160,7 +160,7 @@
   published: 2026-10-28
   faq:
   - q: Does turning off Dura news stop the weekly email?
-    a: No. They are two separate switches in Settings. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
+    a: No. They are two separate switches in Settings, under Notifications. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
   - q: What happens to entries I made in a shared household when I close my account?
     a: They stay with that household under your first name, so the other members' books still add up. Your email address goes. To have them removed, ask the household's owner or write to privacy@muchiround.com.
 - slug: household-loans-from-the-piggy

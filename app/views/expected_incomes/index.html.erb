@@ -1,8 +1,8 @@
 <% content_for :title, "Expected income" %>
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap page bills">
-  <%= back_link "Back to the table", root_path %>
-  <h1><%= icon "money" %>Expected income</h1>
+  <%= back_link %>
+  <h1>Expected income</h1>
   <p class="hint">Money you know is coming, and when. It's a plan, like bills: nothing moves until you record the cash-in, and matching it to a date answers "did it arrive?".</p>
   <%= flash_messages %>
 
@@ -14,10 +14,12 @@
     <div class="kv"><span><%= plan_label %> <span class="small">(a plan, not a balance)</span></span><b><%= plan_money(@plan.left_after_commitments_cents) %></b></div>
     <% if @plan.multi_currency? %>
       <%# Slice 7: the plan per currency; income in one currency never covers bills in another. %>
-      <% @plan.by_currency.except(Current.household.currency_code).each do |code, t| %>
-        <div class="kv"><span>In <%= Current.household.currency_for(code).name %>: expected, bills still due, left</span>
-          <b><%= Current.household.format_money(t[:expected], code) %> · <%= Current.household.format_money(t[:bills_due], code) %> · <%= Current.household.format_money(t[:left_after_commitments], code) %></b></div>
-      <% end %>
+      <ul class="cur-lines" aria-label="Other currencies">
+        <% @plan.by_currency.except(Current.household.currency_code).each do |code, t| %>
+          <li><span class="cur-name">In <%= Current.household.currency_for(code).name %></span>
+            <span class="num"><%= money(t[:expected], currency: code) %> expected · <%= money(t[:bills_due], currency: code) %> bills due · <b><%= money(t[:left_after_commitments], currency: code) %> left</b></span></li>
+        <% end %>
+      </ul>
     <% end %>
     <% @plan.warnings.each do |warning| %>
       <p class="note warn"><%= warning[:message] %></p>
@@ -27,6 +29,7 @@
 
   <% if @incomes.empty? %>
     <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "money" %></span>
       <h2>Nothing expected yet</h2>
       <p class="hint">A salary, a client payment, rent from a tenant: add what you know is coming and Dura can tell you what is left after the bills.</p>
     </div>

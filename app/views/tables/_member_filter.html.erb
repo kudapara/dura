@@ -1,5 +1,6 @@
 <%# The member filter on the table, with the picked person's envelope totals. Per viewer, so it is
-  rendered in a request (and after the viewer's own writes), never broadcast. %>
+  rendered in a request (and after the viewer's own writes), never broadcast. Multi-currency: the
+  totals are the home currency's (Snapshot#envelope_totals), and say so. %>
 <% members = snapshot.members %>
 <% if members.size > 1 %>
   <div class="member-filter" id="member_filter">
@@ -7,9 +8,10 @@
     <% totals = snapshot.envelope_totals_for(member_id) %>
     <% who = members.find { it.id == member_id } %>
     <p class="member-totals" aria-label="<%= who ? "#{who.display_name}'s envelopes" : "All envelopes" %>">
-      <span>Cash <b><%= money(totals.cash_cents) %></b></span>
-      <span>Budget <b><%= money(totals.budget_cents) %></b></span>
-      <span>Spent this month <b><%= money(totals.spent_cents) %></b></span>
+      <span>Cash <b class="num"><%= money(totals.cash_cents) %></b></span>
+      <span>Budget <b class="num"><%= money(totals.budget_cents) %></b></span>
+      <span>Spent this month <b class="num"><%= money(totals.spent_cents) %></b></span>
+      <% if snapshot.multi_currency? %><span class="cur-note">in <%= Current.household.currency.name %> envelopes</span><% end %>
     </p>
   </div>
 <% end %>

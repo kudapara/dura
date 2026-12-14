@@ -20,7 +20,7 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
 
   test "Settings links to Close my account; the page offers the export first, then one tick" do
     sign_in_with_household(@tendai, @household)
-    get settings_path
+    get settings_section_path("danger")
     assert_select "a#open-close-account[href=?]", account_closure_path
 
     get account_closure_path
@@ -338,9 +338,8 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
     sign_in_with_household(@tendai, @household)
     get agreement_path
     assert_select "#agreement-ai p.ai-explain:not(.note)", text: /Any one member's yes/
-    css = Rails.root.join("app/assets/stylesheets/application.css").read
-    assert_match(/\.ai-status \.d\{display:block;[^}]*font-size:1rem/, css)
-    assert_match(/#consent \.btn:disabled,[^{]*\{opacity:1;background:transparent;border-color:var\(--line\)/, css)
+    css = Rails.root.join("app/assets/stylesheets/features.css").read
+    assert_match(/\.ai-status \.d\{display:block;[^}]*font:var\(--t-body\)/, css)
   end
 
   private

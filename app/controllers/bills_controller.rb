@@ -14,7 +14,7 @@ class BillsController < ApplicationController
 
   def index
     @snapshot = Ledger::Snapshot.new(Current.household)
-    @month = Bills::Month.new(Current.household, member_id: member_filter_user_id).prepare!
+    @month = Bills::Month.new(Current.household, member_id: member_filter_user_id).prepare_page!
   end
 
   def show
@@ -32,7 +32,8 @@ class BillsController < ApplicationController
   def create
     @bill = Bills::Create.call(household: Current.household, user: Current.user, attributes: bill_params,
       responsibility: responsibility_params)
-    redirect_to bills_path, notice: "Added #{@bill.name}. Nothing moves until you pay it.", status: :see_other
+    redirect_to bills_path, status: :see_other,
+      notice: "Added #{@bill.name}. First due #{l(@bill.due_on, format: :short)}. Nothing moves until you pay it."
   rescue ActiveRecord::RecordInvalid => e
     @bill = e.record # rolled back: a new record again, with its errors
     prepare_form

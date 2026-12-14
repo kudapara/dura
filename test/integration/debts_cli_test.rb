@@ -54,17 +54,17 @@ class DebtsCliTest < ActionDispatch::IntegrationTest
 
     code, out, err = dura("debts", "add", "Visa", "1000", "--rate", "12", "--minimum", "100", "--kind", "credit-card", "--lender", "First Bank")
     assert_equal 0, code, err
-    assert_match "✓ Added Visa: $1000 owed, 12% a year, $100 a month", out
+    assert_match "✓ Added Visa: $1,000.00 owed, 12% a year, $100.00 a month", out
     assert_match "Nothing moved.", out
     assert_equal 0, dura("debts", "add", "Edgars", "200", "--minimum", "20", "--kind", "store_account").first
 
     code, out, = dura("debts")
-    assert_match "Highest interest first, $0 extra a month ($120 to debt in all)", out
-    assert_match(/1\s+Visa\s+\$1000\s+\$100\/mo  paid off/, out)
+    assert_match "Highest interest first, $0.00 extra a month ($120.00 to debt in all)", out
+    assert_match(/1\s+Visa\s+\$1,000\.00\s+\$100\.00\/mo  paid off/, out)
     assert_match "Estimates from the figures entered. Nothing here moves money.", out
 
     code, out, = dura("debts", "plan", "--strategy", "smallest-balance", "--extra", "50")
-    assert_match "Smallest balance first, $50 extra a month", out
+    assert_match "Smallest balance first, $50.00 extra a month", out
     assert_match "less interest than minimums only", out
     assert_nil @household.reload.debt_plan, "a what-if saves nothing"
     code, out, = dura("debts", "plan", "--strategy", "smallest-balance", "--extra", "50", "--save")
@@ -73,22 +73,22 @@ class DebtsCliTest < ActionDispatch::IntegrationTest
 
     code, out, err = dura("debts", "pay", "visa", "100", "--note", "Dec")
     assert_equal 0, code, err
-    assert_match "✓ Logged on Visa: $900 left. Nothing moved in your envelopes.", out
+    assert_match "✓ Logged on Visa: $900.00 left. Nothing moved in your envelopes.", out
 
     code, out, err = dura("debts", "pay", "visa", "100", "--from", "groceries")
     assert_equal 0, code, err
-    assert_match "Spent $100 from Groceries", out
-    assert_match "✓ Logged on Visa: $800 left.", out
+    assert_match "Spent $100.00 from Groceries", out
+    assert_match "✓ Logged on Visa: $800.00 left.", out
     assert_equal 40_000, @groceries.reload.balance_cents
 
     code, out, = dura("debts", "correct", "visa", "820", "--note", "Statement")
-    assert_match "balance corrected to $820", out
+    assert_match "balance corrected to $820.00", out
     code, out, = dura("debts", "edit", "visa", "--rate", "18")
     assert_match "18% a year", out
 
     code, out, = dura("debt", "visa")
     assert_match "Visa (Credit card, owed to First Bank) — active", out
-    assert_match "Rudo corrected the balance to $820 — Statement", out
+    assert_match "Rudo corrected the balance to $820.00 — Statement", out
 
     assert_equal 0, dura("debts", "archive", "edgars").first
     assert_equal 0, dura("debts", "reopen", "edgars").first

@@ -26,11 +26,24 @@ class MoneyTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Money.new(BigDecimal("1"), "USD") }
   end
 
-  test "formats like the prototype" do
-    assert_equal "$12", Money.format(1200)
+  test "always shows cents and uses a true minus sign" do
+    assert_equal "$12.00", Money.format(1200)
     assert_equal "$12.50", Money.format(1250)
-    assert_equal "-$5", Money.format(-500)
-    assert_equal "R0", Money.format(0, symbol: "R")
+    assert_equal "\u2212$5.00", Money.format(-500)
+    assert_equal "R0.00", Money.format(0, symbol: "R")
+  end
+
+  test "groups thousands, and the display string parses back" do
+    assert_equal "$1,250.00", Money.format(125_000)
+    assert_equal "\u2212$1,000.99", Money.format(-100_099)
+    assert_equal(-100_099, Money.parse(Money.format(-100_099)))
+    assert_equal "$1,234,567.00", Money.format(123_456_700)
+    assert_equal 123_456_700, Money.parse(Money.format(123_456_700))
+  end
+
+  test "a currency without minor units shows none" do
+    assert_equal "\u2212\u00a51,200", Money.format(-1200, symbol: "\u00a5", minor_units: 0)
+    assert_equal "1200", Money.to_input(1200, minor_units: 0)
   end
 
   test "round-trips through form input" do
@@ -56,10 +69,12 @@ class MoneyTest < ActiveSupport::TestCase
 
   test "a money value formats in its own currency" do
     assert_equal "$12.50", Money.new(1250, "USD").format
-    assert_equal "ZiG300", Money.new(30_000, ZWG).format
+    assert_equal "ZiG300.00", Money.new(30_000, ZWG).format
+    assert_equal "ZiG1,250.00", Money.new(125_000, ZWG).format
+    assert_equal "\u2212R5.00", Money.new(-500, ZAR).format
     assert_equal "ZiG12.50", Money.new(1250, ZWG).to_s
     assert_equal "R74.99", Money.new(7499, ZAR).format
-    assert_equal "US$5", Money.new(500, USD).format(symbol: "US$")
+    assert_equal "US$5.00", Money.new(500, USD).format(symbol: "US$")
   end
 
   test "adds and compares only within one currency" do

@@ -1,6 +1,9 @@
-<%= sheet do %>
-  <h2>Pay allowance from <%= @envelope.emoji %> <%= @envelope.name %></h2>
-  <p class="hint">The cash leaves <%= @envelope.name %> as a spend. It lands in their private pocket, which only they can see.</p>
+<%= sheet title: "Pay allowance from #{@envelope.name}" do %>
+  <div class="count-expect">
+    <span class="spend-lbl">In <%= @envelope.name %></span>
+    <span class="count-fig num"><%= money(@envelope.balance_cents) %></span>
+  </div>
+  <p class="hint">It leaves <%= @envelope.name %> as a spend and lands in their private pocket, which only they can see.</p>
   <%= form_with url: envelope_allowances_path(@envelope), scope: :allowance do %>
     <fieldset class="bare">
       <legend class="f">Who gets it?</legend>
@@ -12,13 +15,13 @@
     </fieldset>
     <label class="f" for="allowance_amount">How much?</label>
     <%= money_input "allowance[amount]", @values[:amount], id: "allowance_amount", autofocus: true, required: true %>
-    <label class="f" for="allowance_note">Note (optional)</label>
+    <label class="f" for="allowance_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "allowance[note]", @values[:note], id: "allowance_note", class: "inp", placeholder: "e.g. October", maxlength: 200 %>
     <%= form_error @error %>
     <% if Current.household.multi_currency? %>
       <%# F4 / R16: an allowance is paid in its envelope's currency. Offer the way through without saying anything about anyone's pocket. %>
-      <p class="note">Paying in another currency than the notes in <%= @envelope.name %>? <%= link_to "Change money first", new_envelope_exchange_path(@envelope), class: "inline-link" %>, then pay.</p>
+      <p class="help">Paying in another currency than the notes in <%= @envelope.name %>? <%= sheet_link "Change money first", new_envelope_exchange_path(@envelope), class: "inline-link" %>, then pay.</p>
     <% end %>
-    <button type="submit" class="btn pri full">Pay allowance</button>
+    <div class="sheet-foot"><button type="submit" class="btn pri full">Pay allowance</button></div>
   <% end %>
 <% end %>

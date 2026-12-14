@@ -30,7 +30,7 @@ class PartnerAccessTest < ActionDispatch::IntegrationTest
 
     assert_equal "member", @household.memberships.find_by!(user: rudo).role
     follow_redirect!
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
   end
 
   test "invitations can only be used once and expire after a week" do
@@ -49,7 +49,18 @@ class PartnerAccessTest < ActionDispatch::IntegrationTest
     travel 8.days do
       get invitation_path(late.token)
       assert_response :not_found
+      assert_select "#invitation-gone h1", "This link is no longer valid"
     end
+  end
+
+  test "a made-up invitation link gets a page that says what to do, not an error" do
+    get invitation_path("nope")
+    assert_response :not_found
+    assert_select "#invitation-gone h1", "This link is no longer valid"
+    assert_select "#invitation-gone a[href=?]", new_session_path, text: "Sign in"
+    post accept_invitation_path("nope"), params: { first_name: "A" }
+    assert_response :not_found
+    assert_select "#invitation-gone"
   end
 
   test "only owners can invite" do

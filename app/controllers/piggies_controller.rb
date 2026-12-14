@@ -3,6 +3,9 @@ class PiggiesController < ApplicationController
 
   def show
     @snapshot = Ledger::Snapshot.new(Current.household)
+    @entries = Current.household.entries_touching(@piggy).live.includes(:postings, :spend, :created_by, cash_in: :funding_source, receipts_attachments: :blob)
+      .newest_first.limit(10)
+    @envelopes = Current.household.envelopes.index_by(&:id)
   end
 
   def feed

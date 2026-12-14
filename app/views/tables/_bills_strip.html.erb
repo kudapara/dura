@@ -1,21 +1,25 @@
-<%# The next week's unpaid bills, small, above the envelopes. Hidden when none.
+<%# The next week's unpaid bills, one row above the envelopes. Hidden when none.
     Rendered per request (never broadcast), so it may speak to the signed-in
-    member: in a household of more than one, their share of what is due. %>
+    member: in a household of more than one, their share of what is due.
+    Several currencies are listed side by side, never added (D8). %>
 <% due = snapshot.bills_due_soon %>
-<% if due.any? %>
-  <div class="bill-strip" id="bills_strip">
-    <%= icon "bank" %>
-    <div class="txt">
-      <b><%= due.size == 1 ? due.first.bill.name : "#{due.size} bills" %> due this week</b>
-      <%= if due.size == 1
-            "#{due.first.bill.format_money(due.first.remaining_cents)} due #{l(due.first.due_on, format: :short)}"
-          else
-            due.map { |o| "#{o.bill.name} #{o.bill.format_money(o.remaining_cents)} · #{l(o.due_on, format: :short)}" }.join(" · ")
-          end %>
-      <% if snapshot.members.size > 1 %>
-        <span class="mine">Your share still due: <%= money(snapshot.share_due_soon_cents(Current.user.id)) %></span>
-      <% end %>
+<div id="bills_strip">
+  <% if due.any? %>
+    <div class="nrow">
+      <%= icon "calendar-blank" %>
+      <p class="nrow-t">
+        <% if due.size == 1 %>
+          <b><%= due.first.bill.name %></b> due <%= l(due.first.due_on, format: :short) %> · <span class="num"><%= due.first.bill.format_money(due.first.remaining_cents) %></span>
+        <% else %>
+          <% sums = due.group_by { it.bill.currency_code }.transform_values { |os| os.sum(&:remaining_cents) } %>
+          <b><%= due.size %> bills due this week</b> · <span class="num"><%= currency_amounts(sums) %></span>
+          <span class="nrow-d"><%= due.map { |o| "#{o.bill.name} #{l(o.due_on, format: :short)}" }.join(" · ") %></span>
+        <% end %>
+        <% if snapshot.members.size > 1 %>
+          <span class="nrow-d mine">Your share still due: <%= currency_amounts(snapshot.share_due_soon_by_currency(Current.user.id)) %></span>
+        <% end %>
+      </p>
+      <%= link_to "Bills", bills_path, class: "nrow-a", aria: { label: "Open bills" } %>
     </div>
-    <%= link_to "Bills", bills_path %>
-  </div>
-<% end %>
+  <% end %>
+</div>

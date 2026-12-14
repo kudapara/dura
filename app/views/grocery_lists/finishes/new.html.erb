@@ -1,4 +1,4 @@
-<%= sheet(title: "Finish the shop", back: [ "Back to #{@list.name}", grocery_list_path(@list) ]) do %>
+<%= sheet(title: "Finish the shop", back: [ @list.name, grocery_list_path(@list) ]) do %>
   <p class="hint">Records one spend for what's ticked. Check the amount against the till slip: the estimates are only a guide.</p>
   <ul class="shop-ticked small">
     <% @summary.ticked.each do |item| %>

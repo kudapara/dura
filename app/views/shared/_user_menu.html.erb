@@ -1,0 +1,23 @@
+<%# The avatar menu: Settings, a shortcut to Appearance, stamps, sound, install,
+    shortcuts, help and Sign out. Opened from the top bar (phone) and the
+    foot of the rail (desktop). %>
+<% user = Current.user %>
+<div class="menu user-menu" popover id="app-menu" role="menu" aria-label="Your menu" data-controller="menu">
+  <div class="menu-head">
+    <span class="avatar" aria-hidden="true"><%= user_initials(user) %></span>
+    <span class="bd"><b><%= user.display_name %></b><small><%= user.email_address %></small></span>
+  </div>
+  <hr>
+  <% if shell_household %>
+    <a class="menu-item" role="menuitem" href="<%= settings_path %>" id="settings-entry" data-menu-target="item"><%= icon "gear-six" %>Settings</a>
+    <a class="menu-item" role="menuitem" href="<%= settings_section_path("appearance") %>" id="appearance-entry" data-menu-target="item"><%= icon "palette" %>Appearance</a>
+    <a class="menu-item" role="menuitem" href="<%= stamps_path %>" id="stamps-entry" data-menu-target="item"><%= icon "seal-check" %>Stamps</a>
+  <% end %>
+  <button type="button" class="menu-item" role="menuitemcheckbox" aria-checked="<%= user.sound_enabled %>" data-menu-target="item"
+    data-sound-target="toggle" data-action="sound#toggle"><%= icon "speaker-high" %>Sound<span class="state" data-sound-target="state"><%= user.sound_enabled ? "On" : "Off" %></span></button>
+  <button type="button" class="menu-item" role="menuitem" data-menu-target="item" data-action="shell#install" data-shell-target="install" id="install-entry"><%= icon "download-simple" %>Install Dura</button>
+  <button type="button" class="menu-item kbd-only" role="menuitem" data-menu-target="item" data-action="shell#openShortcuts" id="shortcuts-entry"><%= icon "monitor" %>Keyboard shortcuts<kbd class="kbd">?</kbd></button>
+  <a class="menu-item" role="menuitem" href="<%= guides_path %>" data-menu-target="item" id="help-entry"><%= icon "question" %>Help and guides</a>
+  <hr>
+  <%= button_to session_path, method: :delete, class: "menu-item", role: "menuitem", form: { class: "menu-form" }, data: { menu_target: "item" }, id: "sign-out" do %><%= icon "sign-out" %>Sign out<% end %>
+</div>

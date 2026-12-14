@@ -23,7 +23,7 @@ class PerPersonSystemTest < ApplicationSystemTestCase
 
   test "filter bills and envelopes by member" do
     sign_in_through_ui @alex
-    find("#bills-entry").click
+    visit bills_path
     assert_selector ".bill-row", text: "Rent"
     assert_selector ".bill-row", text: "Phone"
 
@@ -31,23 +31,24 @@ class PerPersonSystemTest < ApplicationSystemTestCase
     assert_selector ".member-chips .chip.on", text: "Mine"
     assert_selector ".bill-row", text: "Rent"
     assert_no_selector ".bill-row", text: "Phone"
-    assert_selector ".bill-totals .kv", text: /Your share this month\s*\$50/
+    assert_selector ".bill-totals .stat", text: /Your share\s*\$50\.00/i
 
     within(".member-chips") { click_on "Sam" }
     assert_selector ".bill-row", text: "Phone"
-    assert_selector ".bill-totals .kv", text: /Sam's share this month\s*\$110/
+    assert_selector ".bill-totals .stat", text: /Sam's share\s*\$110\.00/i
 
     # Pay Sam's phone bill as Alex: it shows as paid by Alex.
-    within(".bill-row", text: "Phone") { click_on "Pay" }
+    # The page also shows next month's due dates: pay the first one.
+    within(first(".bill-row", text: "Phone")) { click_on "Pay" }
     within("#sheet") { click_on "Pay it" }
     assert_selector ".bill-row .paid-avatars", text: "Alex"
-    assert_selector ".member-legend", text: /Alex \$60/
+    assert_selector ".member-legend", text: /Alex \$60\.00/
 
     visit root_path
     within(".member-chips") { click_on "Sam" }
     assert_selector "section.tbl .slot", count: 1
     assert_selector "section.tbl .slot .keeper .avatar", text: "S"
-    assert_selector ".member-totals", text: /Cash \$440/
+    assert_selector ".member-totals", text: /Cash \$440\.00/
 
     visit bills_path
     assert_selector ".member-chips .chip.on", text: "Sam" # remembered

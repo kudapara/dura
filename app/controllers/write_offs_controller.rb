@@ -10,7 +10,7 @@ class WriteOffsController < ApplicationController
     w = entry.write_off
     debtor = Current.household.envelopes.find(w.debtor_envelope_id)
     creditor = Current.household.envelopes.find(w.creditor_envelope_id)
-    effects = [ [ "sfx", 0, "paper" ], [ "toast", 0, "🤝 #{debtor.name} no longer owes #{creditor.name}" ] ]
+    effects = [ [ "sfx", 0, "settle" ], [ "toast", 0, "#{debtor.name} no longer owes #{creditor.name}" ] ]
     render_ledger_success(entry, effects: effects)
   end
 

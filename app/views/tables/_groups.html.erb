@@ -10,11 +10,10 @@
 <% if snapshot.groups.empty? %>
   <p class="tgroups-empty">
     <span>No groups yet. Sort envelopes into sections like Bills, Kids or Fun.</span>
-    <a class="arrange-btn" href="<%= arrangement_path(anchor: "groups") %>"><%= icon "plus" %>Make a group</a>
+    <a class="sec-link" href="<%= arrangement_path(anchor: "groups") %>">Make a group</a>
   </p>
   <div class="tgrid">
     <% snapshot.spendable_for(member_id).each { |envelope| %><%= card.(envelope) %><% } %>
-    <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
   </div>
 <% else %>
   <%# [storage key, section id, totals id (Ledger::Broadcaster targets it), name, envelopes] %>
@@ -40,7 +39,4 @@
       </div>
     </details>
   <% end %>
-  <div class="tgrid tadd">
-    <%= sheet_link safe_join([ icon("plus"), "New envelope" ]), new_envelope_path, class: "addenv" %>
-  </div>
 <% end %>

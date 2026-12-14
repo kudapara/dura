@@ -1,0 +1,6 @@
+<%# The table's daily actions. Record spend is the one primary action. %>
+<nav class="home-actions" aria-label="Record">
+  <%= sheet_link "Record spend", new_spend_path, class: "btn pri", id: "record-spend" %>
+  <%= sheet_link "Cash in", new_cash_in_path, class: "btn", id: "cash-in" %>
+  <%= sheet_link "Move", new_move_path, class: "btn", id: "move-cash" %>
+</nav>

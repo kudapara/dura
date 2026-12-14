@@ -38,10 +38,10 @@ class CurrencyInsightsTest < ActiveSupport::TestCase
   test "the weekly digest keeps the totals home and shows each envelope in its own currency" do
     mail = DigestsMailer.weekly(@user, @household, Date.new(2026, 10, 19))
     text = mail.text_part.decoded
-    assert_includes text, "Cash in envelopes: $160, also ZiG2100"
-    assert_includes text, "Last week (12 Oct to 18 Oct): $40 spent in 1 spend."
-    assert_includes text, "- ZiG food: ZiG2100 left, ZiG900 of ZiG5000 spent"
-    assert_includes CGI.unescapeHTML(mail.html_part.decoded), "Also ZiG2100"
+    assert_includes text, "Cash in envelopes: $160.00, also ZiG2,100.00"
+    assert_includes text, "Last week (12 Oct to 18 Oct): $40.00 spent in 1 spend."
+    assert_includes text, "- ZiG food: ZiG2,100.00 left, ZiG900.00 of ZiG5,000.00 spent"
+    assert_includes CGI.unescapeHTML(mail.html_part.decoded), "Also ZiG2,100.00"
   end
 
   test "the coach context tags rows with their currency once there is a second one" do

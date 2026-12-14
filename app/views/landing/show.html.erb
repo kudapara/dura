@@ -1,387 +1,307 @@
-<% content_for :title, "Dura: the shared cash envelope budget for your household" %>
-<% content_for :og_title, "Dura: every dollar in the house, on one table" %>
-<% content_for :description, "A shared cash envelope budget for couples and families. Stuff the envelopes together, snap a receipt and the sums are done. Install it from your browser, free to start." %>
+<% content_for :title, "Dura: a shared cash envelope budget for your household" %>
+<% content_for :og_title, "Dura: know what's left, together" %>
+<% content_for :description, "Dura is a cash envelope budget for the whole household. Share out the cash, record each spend, and everyone sees what is left the moment it changes. Free, in your browser." %>
+<% content_for :page_css, "landing" %>
 <% content_for :structured_data, graph_ld(organization_ld, website_ld, software_ld) %>
 
 <%= render "landing/nav" %>
 
-<main id="main">
-  <%# HERO: the promise, then the install. The photograph carries the method; the copy stays short. %>
-  <section class="hero">
+<main id="main" class="home">
+  <%# HERO: one promise, one action, and the product itself. %>
+  <section class="hero" aria-labelledby="hero-title">
     <div class="shell hero-grid">
-      <div class="hero-copy rise">
-        <p class="kicker">Cash envelopes, for the two of you</p>
-        <h1><span>Stop guessing</span> <span>what's left</span> <span><em>in the house</em>.</span></h1>
-        <p class="lede">Dura is a shared cash envelope budget. Stuff the envelopes together, snap a receipt and the sums are done. Both of you see the same numbers the moment they change.</p>
-
-        <div class="ctas" data-controller="install">
-          <button type="button" class="btn" hidden data-install-target="action" data-action="install#install"><%= icon "download-simple" %>Install Dura</button>
-          <a class="btn" data-install-target="other" href="#install"><%= icon "download-simple" %>Get Dura on your phone</a>
-          <span class="btn btn-done" hidden data-install-target="done"><%= icon "check-circle" %>Dura is installed</span>
-          <%= link_to new_registration_path, class: "btn btn-ghost" do %>Start your table<%= icon "arrow-right" %><% end %>
+      <div class="hero-copy">
+        <p class="hero-eyebrow"><%= render "landing/granary" %><span>Named for the <a href="#name">granary a household shares</a></span></p>
+        <h1 id="hero-title">Know what's left, together.</h1>
+        <p class="hero-lede">Dura is a cash envelope budget for the whole household. Share out the cash, record each spend, and everyone sees what is left the moment it changes.</p>
+        <div class="hero-act">
+          <%= link_to new_registration_path, class: "btn pri xl" do %>Start your household<%= icon "arrow-right" %><% end %>
+          <a class="hero-how" href="#how">See how it works</a>
         </div>
+        <p class="hero-fine">Free at present. Runs in any modern browser and installs to your home screen.</p>
       </div>
-
-      <figure class="hero-media rise rise-2">
-        <%= landing_picture "hero", widths: [ 640, 896 ], sizes: "(min-width: 1024px) 44vw, 100vw",
-              alt: "Two people at a wooden kitchen table in morning light, sliding dollar notes into kraft envelopes with blank paper tags",
-              width: 896, height: 1200, eager: true, css: "photo" %>
-        <div class="hero-note" aria-hidden="true">
-          <span class="hand">Groceries</span>
-          <span class="num">$89.50 left</span>
-        </div>
-      </figure>
+      <%= render "landing/hero_ui" %>
     </div>
   </section>
 
-  <%# PROOF: four plain facts, no cards. %>
-  <section class="proof" aria-label="What you get">
-    <div class="shell proof-in">
-      <span><%= icon "download-simple" %>Installs from your browser</span>
-      <span><%= icon "arrows-clockwise" %>Works offline</span>
-      <span><%= icon "users-three" %>One table, both phones</span>
-      <span><%= icon "money" %>Free to start</span>
-    </div>
-  </section>
-
-  <%# THE TABLE: the product's signature, rebuilt in CSS so it opens under your finger. %>
-  <section class="table-sec" id="table" aria-labelledby="table-title">
-    <div class="shell table-grid">
-      <div class="table-copy" data-controller="reveal">
-        <p class="kicker">The table</p>
-        <h2 id="table-title">Every dollar in the&nbsp;house, in an envelope with a name on it.</h2>
-        <p>Cash in once, then split it across Groceries, Transport, School and Airtime. Each envelope shows what is left, and both of you see the same number.</p>
-        <ul class="points">
-          <li><span class="pt-ico" aria-hidden="true"><%= icon "envelope-simple" %></span><div><b>Open any envelope</b><p>Tap it to see what went in, what came out and who recorded it.</p></div></li>
-          <li><span class="pt-ico" aria-hidden="true"><%= icon "link-simple" %></span><div><b>IOUs tie two envelopes together</b><p>Paid for bread out of the airtime cash? Dura holds the string until someone squares up.</p></div></li>
-          <li><span class="pt-ico" aria-hidden="true"><%= icon "piggy-bank" %></span><div><b>The piggy keeps the rest</b><p>What is left over goes to the piggy, and the piggy is what you lend from.</p></div></li>
-        </ul>
-      </div>
-
-      <div class="demo-wrap" data-controller="reveal">
-        <div class="demo" role="group" aria-label="An example Dura table: four envelopes. Open one to see the cash inside.">
-          <button class="slot" type="button" style="--tilt:-1.4deg" aria-label="Groceries envelope, $89.50 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">Groceries</span><span class="bal">$89.50 left</span><span class="meter"><i style="width:74%"></i></span></span>
-            </span>
-          </button>
-          <button class="slot" type="button" style="--tilt:1.1deg" aria-label="Transport envelope, $32.00 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">Transport</span><span class="bal">$32.00 left</span><span class="meter"><i style="width:41%"></i></span></span>
-            </span>
-          </button>
-          <button class="slot" type="button" style="--tilt:.8deg" aria-label="School envelope, $140.00 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">School</span><span class="bal">$140.00 left</span><span class="meter"><i style="width:88%"></i></span></span>
-            </span>
-          </button>
-          <button class="slot" type="button" style="--tilt:-.9deg" aria-label="Airtime and data envelope, $12.00 left">
-            <span class="env">
-              <span class="env-back"></span>
-              <span class="env-cash"><span class="bill"></span></span>
-              <span class="env-front"></span>
-              <span class="env-flap"></span>
-              <span class="tag"><span class="label">Airtime &amp; data</span><span class="bal">$12.00 left</span><span class="meter low"><i style="width:22%"></i></span></span>
-            </span>
-          </button>
-        </div>
-        <p class="demo-hint" aria-hidden="true">Tap an envelope</p>
-      </div>
-    </div>
-  </section>
-
-  <%# WHY: the name, in one editorial band. %>
-  <section class="idea" id="idea">
-    <div class="shell idea-grid">
-      <figure class="idea-media" data-controller="reveal">
-        <%= landing_picture "granary", widths: [ 720, 1264 ], sizes: "(min-width: 1024px) 52vw, 100vw",
-              alt: "A thatched dura granary raised on granite stones in the Zimbabwean countryside at golden hour",
-              width: 1264, height: 848, css: "photo" %>
-      </figure>
-      <div class="idea-copy" data-controller="reveal">
-        <p class="kicker">Why Dura</p>
-        <h2>Named for the granary every family shared.</h2>
-        <p>A dura held the harvest for the whole homestead. Everyone added to it, everyone drew from it, and everyone could see how much was left before the dry season. We built the same thing for the cash in your house.</p>
-      </div>
-    </div>
-  </section>
-
-  <%# TOGETHER: the collaboration story, told with real product screens, as a two-phone conversation. %>
-  <section class="together" id="together">
+  <%# HOW IT WORKS: the month in four moves, each shown with the interface itself. %>
+  <section class="how" id="how" aria-labelledby="how-title">
     <div class="shell">
-      <div class="together-head" data-controller="reveal">
-        <p class="live"><i aria-hidden="true"></i>Live, both phones</p>
-        <h2>One of you spends. The other one knows.</h2>
-        <p>When Tendai pays for bread from the Groceries envelope, Rudo's table updates the moment he taps Pay. No screenshots in the family chat, no end-of-month reconstruction.</p>
-      </div>
+      <header class="sec-head rv">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">Four moves run the whole month.</h2>
+        <p>The cash envelope method, with the sums done for you and the same numbers on every phone in the house.</p>
+      </header>
 
-      <div class="duet" data-controller="reveal">
-        <figure class="phone phone-a">
-          <figcaption><span class="who who-t">T</span><span><b>Tendai</b> at the shops</span></figcaption>
-          <div class="screen">
-            <%= landing_picture "app-tendai-spend", widths: [ 390, 780 ], sizes: "(min-width: 768px) 300px, 70vw",
-                  alt: "Dura on Tendai's phone: a $4.50 spend for bread and milk from the Groceries envelope, ready to pay",
-                  width: 780, height: 1688 %>
+      <ol class="steps">
+        <li class="step rv">
+          <div class="step-copy">
+            <span class="step-n">01</span>
+            <h3>Cash in</h3>
+            <p>When money arrives, record it once and share it across your envelopes. Note where it came from, and what changing it to cash cost.</p>
           </div>
-        </figure>
-
-        <figure class="phone phone-b">
-          <figcaption><span class="who who-r">R</span><span><b>Rudo</b> at home, a second later</span></figcaption>
-          <div class="screen">
-            <%= landing_picture "app-rudo-toast", widths: [ 390, 780 ], sizes: "(min-width: 768px) 300px, 70vw",
-                  alt: "Dura on Rudo's phone: the shared table with a notice reading Tendai added a spend",
-                  width: 780, height: 1688 %>
+          <div class="stage" aria-hidden="true">
+            <div class="ui ui-sheet">
+              <div class="ui-sheet-head"><span class="ui-sheet-t">Cash in</span><span class="ui-x"></span></div>
+              <div class="ui-field"><span class="ui-label">Amount</span><span class="ui-big">$320<span class="ui-cents">.00</span></span></div>
+              <div class="ui-field ui-field-row"><span class="ui-label">From</span><span class="ui-val">Payoneer</span></div>
+              <ul class="ui-split">
+                <li data-env-color="amber"><span><i class="dot"></i>Groceries</span><span class="ui-num">$120.00</span></li>
+                <li data-env-color="blue"><span><i class="dot"></i>Transport</span><span class="ui-num">$60.00</span></li>
+                <li data-env-color="rose"><span><i class="dot"></i>School fees</span><span class="ui-num">$50.00</span></li>
+                <li data-env-color="teal"><span><i class="dot"></i>Airtime &amp; data</span><span class="ui-num">$30.00</span></li>
+                <li class="ui-split-piggy"><span><%= icon "piggy-bank" %>Piggy</span><span class="ui-num">$60.00</span></li>
+              </ul>
+              <span class="ui-btn ui-pri ui-wide">Cash in $320.00</span>
+            </div>
           </div>
-        </figure>
-      </div>
+        </li>
+
+        <li class="step rv">
+          <div class="step-copy">
+            <span class="step-n">02</span>
+            <h3>Envelopes</h3>
+            <p>Every dollar gets a job. Each envelope shows what is left, and a thin bar shows how far through it you are. When one runs low, it says so.</p>
+          </div>
+          <div class="stage" aria-hidden="true">
+            <div class="ui ui-list">
+              <div class="ui-lrow" data-env-color="amber"><span class="ui-lname"><i class="dot"></i>Groceries</span><span class="ui-num">$89.50 <small>of $120.00</small></span><span class="meter"><i style="--w:.746"></i></span></div>
+              <div class="ui-lrow" data-env-color="blue"><span class="ui-lname"><i class="dot"></i>Transport</span><span class="ui-num">$46.00 <small>of $60.00</small></span><span class="meter"><i style="--w:.767"></i></span></div>
+              <div class="ui-lrow" data-env-color="rose"><span class="ui-lname"><i class="dot"></i>School fees</span><span class="ui-num">$15.00 <small>of $50.00</small></span><span class="meter"><i style="--w:.3"></i></span></div>
+              <div class="ui-lrow" data-env-color="teal"><span class="ui-lname"><i class="dot"></i>Airtime &amp; data <b class="ui-badge ui-warn">Low</b></span><span class="ui-num">$3.00 <small>of $30.00</small></span><span class="meter"><i style="--w:.1"></i></span></div>
+              <div class="ui-lrow" data-env-color="plum"><span class="ui-lname"><i class="dot"></i>Rent</span><span class="ui-num">$250.00 <small>of $250.00</small></span><span class="meter"><i style="--w:1"></i></span></div>
+            </div>
+          </div>
+        </li>
+
+        <li class="step rv">
+          <div class="step-copy">
+            <span class="step-n">03</span>
+            <h3>Record a spend</h3>
+            <p>At the till, it takes a few taps: the amount, where, and which envelope. The envelope drops, and every phone in the house shows it.</p>
+          </div>
+          <div class="stage" aria-hidden="true">
+            <div class="ui ui-sheet ui-spend" data-play>
+              <div class="ui-sheet-head"><span class="ui-sheet-t">Record spend</span><span class="ui-x"></span></div>
+              <div class="ui-field ui-field-amt"><span class="ui-big">$12<span class="ui-cents">.40</span></span><span class="ui-caret"></span></div>
+              <div class="ui-field ui-field-row"><span class="ui-label">Where</span><span class="ui-val">OK Mart</span></div>
+              <div class="ui-chips">
+                <span class="ui-chip ui-on" data-env-color="amber"><i class="dot"></i>Groceries</span>
+                <span class="ui-chip" data-env-color="blue"><i class="dot"></i>Transport</span>
+                <span class="ui-chip" data-env-color="teal"><i class="dot"></i>Airtime</span>
+              </div>
+              <p class="ui-after">Groceries: <s>$101.90</s> <b>$89.50</b> left after this</p>
+              <span class="ui-btn ui-pri ui-wide ui-spend-btn"><span class="ui-spend-label">Record spend</span><span class="ui-spend-done"><%= icon "check" %>Recorded</span></span>
+            </div>
+          </div>
+        </li>
+
+        <li class="step rv">
+          <div class="step-copy">
+            <span class="step-n">04</span>
+            <h3>Square up</h3>
+            <p>Paid for bread from the airtime cash? Dura keeps an IOU between the two envelopes, so nothing is lost, until someone squares up.</p>
+          </div>
+          <div class="stage" aria-hidden="true">
+            <div class="ui-stack" data-play>
+              <div class="ui ui-iou">
+                <span class="ui-iou-link"><%= icon "link-simple" %></span>
+                <span class="ui-iou-txt"><span><b>Groceries</b> owes</span><span><b>Airtime &amp; data</b> $9.00</span></span>
+                <span class="ui-btn ui-sm ui-iou-btn">Square up</span>
+              </div>
+              <div class="ui ui-settled">
+                <span class="ui-check"><%= icon "check" %></span>
+                <span class="ui-row-in"><span class="ui-row-t">Squared up</span><span class="ui-row-d">$9.00 back to Airtime &amp; data · Rudo</span></span>
+              </div>
+              <div class="ui ui-pair">
+                <div data-env-color="amber"><span class="ui-lname"><i class="dot"></i>Groceries</span><span class="ui-num">$80.50</span></div>
+                <div data-env-color="teal"><span class="ui-lname"><i class="dot"></i>Airtime &amp; data</span><span class="ui-num">$12.00</span></div>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ol>
     </div>
   </section>
 
-  <%# RECEIPTS: three ways in on the left, the real review screen on the right with the deduct summary pinned over it. %>
-  <section class="scan" id="receipts" aria-labelledby="scan-title">
-    <div class="shell scan-grid">
-      <div class="scan-copy" data-controller="reveal">
-        <p class="kicker">Receipts</p>
-        <h2 id="scan-title">Snap the receipt. Dura does the sums.</h2>
-        <p class="scan-lede">Dura reads every line, suggests an envelope for each, and adds them up. Nothing comes out of an envelope until you tap Deduct.</p>
-        <ol class="ways">
-          <li>
-            <span class="way-ico" aria-hidden="true"><%= icon "scan" %></span>
-            <div>
-              <h3>Snap it</h3>
-              <p>Tap the scan button on your table and take a photo, or pick one from your gallery. PDFs work too.</p>
-            </div>
-          </li>
-          <li>
-            <span class="way-ico" aria-hidden="true"><%= icon "paperclip" %></span>
-            <div>
-              <h3>Hand it to the coach</h3>
-              <p>Attach it in the coach chat. The coach tells you what it found and links you straight to check it.</p>
-            </div>
-          </li>
-          <li>
-            <span class="way-ico" aria-hidden="true"><%= icon "envelope-simple" %></span>
-            <div>
-              <h3>Forward the email</h3>
-              <p>Each of you gets a private receipts address. Forward an emailed receipt and it waits under To check on your table.</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-
-      <figure class="scan-media" data-controller="reveal">
-        <div class="screen">
-          <%= landing_picture "app-review-light", dark: "app-review-dark", widths: [ 390, 780 ], sizes: "(min-width: 768px) 320px, 74vw",
-                alt: "Dura reading a grocery receipt: the photo at the top, then each line with an envelope picked for it, white bread under Groceries and an airtime voucher under Airtime and data",
-                width: 780, height: 1688 %>
-        </div>
-        <div class="scan-card">
-          <%= landing_picture "ui-deduct-light", dark: "ui-deduct-dark", widths: [ 380, 756 ], sizes: "(min-width: 768px) 320px, 78vw",
-                alt: "What will be deducted: $16.99 from Groceries, leaving $68.01, and $3 from Airtime and data. A Deduct $19.99 button, with the note that nothing is deducted until you confirm",
-                width: 756, height: 492 %>
-        </div>
-      </figure>
-    </div>
-  </section>
-
-  <%# COACH: one conversation, in the app's own voice. %>
-  <section class="coach-sec" aria-labelledby="coach-title">
-    <div class="shell coach-grid">
-      <div class="coach-copy" data-controller="reveal">
-        <p class="kicker">The coach</p>
-        <h2 id="coach-title">A coach that asks before it changes anything.</h2>
-        <p>Ask how much is left for groceries, or where the month went. It answers from your household's own numbers, and it never sees another household's. Tell it about a spend and it drafts it for you: nothing changes until you tap Confirm.</p>
-        <p class="coach-note"><%= icon "lock-simple" %>Your table is the only thing it can read.</p>
-      </div>
-      <div class="chat" data-controller="reveal" aria-label="Example coach conversation">
-        <p class="bubble bubble-q"><span class="asker">Rudo</span>How much is left in Groceries?</p>
-        <p class="bubble bubble-a"><span class="asker">Coach</span>$85 of the $120 you set aside. Tendai's bread this morning is already taken off.</p>
-        <p class="bubble bubble-q"><span class="asker">Tendai</span>Can School cover the trip money?</p>
-        <p class="bubble bubble-a"><span class="asker">Coach</span>School has $140 left and the trip is $60. It covers it, and $80 stays in the envelope.</p>
-      </div>
-    </div>
-  </section>
-
-  <%# THE REST: three things the table does that the sections above don't show. %>
-  <section class="more-tiles" aria-labelledby="tiles-title">
+  <%# FEATURES: what sets Dura apart, each tile with a small piece of the real interface. %>
+  <section class="features" id="features" aria-labelledby="features-title">
     <div class="shell">
-      <h2 id="tiles-title" data-controller="reveal">The rest of the table.</h2>
-      <div class="tiles">
-        <article class="tile" data-controller="reveal">
+      <header class="sec-head rv">
+        <p class="eyebrow">Features</p>
+        <h2 id="features-title">Built for a household, not for one person.</h2>
+        <p>Money in a home is shared, borrowed, set aside and owed. Dura keeps all of it on one record that everyone can read.</p>
+      </header>
+
+      <div class="bento">
+        <article class="tile tile-live rv">
           <div class="tile-copy">
-            <h3>A ledger with names on it</h3>
-            <p>Every note in and out, who recorded it and when. Undo is one tap, and it shows.</p>
+            <h3>One household, every phone</h3>
+            <p>Invite the people you share money with. A spend on one phone shows on the others straight away, with who recorded it and when.</p>
           </div>
-          <%= landing_picture "ui-activity-light", dark: "ui-activity-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 340px, 86vw",
-                alt: "The Dura activity list with entries recorded by Tendai and by Rudo",
-                width: 756, height: 740, css: "shot" %>
+          <div class="tile-ui tile-ui-live" aria-hidden="true">
+            <div class="ui ui-mini">
+              <span class="ui-who"><span class="ui-av ui-av-t">T</span>Tendai, at the shops</span>
+              <span class="ui-mini-row"><span>OK Mart</span><span class="ui-num">−$12.40</span></span>
+              <span class="ui-mini-tag"><%= icon "check" %>Recorded</span>
+            </div>
+            <span class="ui-wire"><i></i></span>
+            <div class="ui ui-mini">
+              <span class="ui-who"><span class="ui-av">R</span>Rudo, at home</span>
+              <span class="ui-mini-row" data-env-color="amber"><span><i class="dot"></i>Groceries</span><span class="ui-num">$89.50</span></span>
+              <span class="ui-mini-tag ui-mini-live"><i class="ui-pulse"></i>Updated just now</span>
+            </div>
+          </div>
         </article>
 
-        <article class="tile tile-stamps" data-controller="reveal">
+        <article class="tile tile-iou rv">
           <div class="tile-copy">
-            <h3>Small wins, collected together</h3>
-            <p>Stamps for a month inside budget, for squaring up, for counting the cash and finding it right.</p>
+            <h3>IOUs between envelopes</h3>
+            <p>When one envelope's cash pays for another, Dura remembers who owes whom. Square up later, or forgive it.</p>
           </div>
-          <%= landing_picture "ui-stamps-light", dark: "ui-stamps-dark", widths: [ 380, 760 ], sizes: "(min-width: 1024px) 340px, 86vw",
-                alt: "The piggy bank card and a grid of ten postage stamps, five of them collected, starting with Table ready",
-                width: 756, height: 1438, css: "shot" %>
+          <div class="tile-ui" aria-hidden="true">
+            <div class="ui ui-owe">
+              <span class="ui-owe-end" data-env-color="amber"><i class="dot"></i>Groceries</span>
+              <span class="ui-owe-line"><b>$9.00</b></span>
+              <span class="ui-owe-end" data-env-color="teal"><i class="dot"></i>Airtime</span>
+            </div>
+          </div>
         </article>
 
-        <article class="tile tile-learn" data-controller="reveal">
+        <article class="tile tile-bills rv">
           <div class="tile-copy">
-            <h3>A first evening that teaches itself</h3>
-            <p>A short tour shows you around the table. Then do six first things once each to earn the Table ready sticker.</p>
+            <h3>Bills, before they're due</h3>
+            <p>Record what is due and how often. Dura reminds you by email or on your phone, a few days before.</p>
           </div>
-          <%= landing_picture "ui-checklist-light", dark: "ui-checklist-dark", widths: [ 380, 756 ], sizes: "(min-width: 1024px) 340px, 86vw",
-                alt: "The Learn the table checklist at 2 of 6 done: Put cash in and Record a spend are ticked, Scan a receipt is next",
-                width: 756, height: 1000, css: "shot" %>
+          <div class="tile-ui" aria-hidden="true">
+            <ul class="ui ui-bills">
+              <li><span class="ui-row-in"><span class="ui-row-t">ZESA prepaid</span><span class="ui-row-d">Friday · from Utilities</span></span><span class="ui-badge ui-warn">Due soon</span></li>
+              <li><span class="ui-row-in"><span class="ui-row-t">School fees</span><span class="ui-row-d">15 January · termly</span></span><span class="ui-num">$50.00</span></li>
+              <li><span class="ui-row-in"><span class="ui-row-t">Rent</span><span class="ui-row-d">1 December · monthly</span></span><span class="ui-badge ui-pos-b">Paid</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="tile tile-save rv">
+          <div class="tile-copy">
+            <h3>The piggy and its goals</h3>
+            <p>What is left over goes to the piggy. Give it goals with a date, and Dura shows what to put aside each month to get there.</p>
+          </div>
+          <div class="tile-ui" aria-hidden="true">
+            <div class="ui ui-goal">
+              <span class="ui-goal-top"><span class="ui-goal-ic"><%= icon "piggy-bank" %></span><span class="ui-row-in"><span class="ui-row-t">Emergency fund</span><span class="ui-row-d">$170.00 of $400.00 · by June</span></span></span>
+              <span class="meter ui-goalbar"><i style="--w:.425"></i></span>
+              <span class="ui-row-d">$46.00 a month keeps you on track</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile tile-mk rv">
+          <div class="tile-copy">
+            <h3>Mukando, on the record</h3>
+            <p>Run your savings group in the open: contributions, the payout order, loans from the pool and a share-out everyone can check.</p>
+          </div>
+          <div class="tile-ui" aria-hidden="true">
+            <div class="ui ui-mk">
+              <span class="ui-mk-head"><span class="ui-row-t">Round 3 of 6</span><span class="ui-num">$300.00</span></span>
+              <span class="ui-mk-dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+              <span class="ui-row-d">5 of 6 paid in · Chipo receives this round</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile tile-coach rv">
+          <div class="tile-copy">
+            <h3>A coach that asks first</h3>
+            <p>Ask where the month went. The coach answers from your household's own numbers and drafts any change for you to confirm. AI stays off until you turn it on.</p>
+          </div>
+          <div class="tile-ui" aria-hidden="true">
+            <div class="ui-chat">
+              <p class="ui-q">Can School fees cover the trip money?</p>
+              <p class="ui-a">School fees has $15.00 left and the trip is $20.00. Move $5.00 from Transport?</p>
+              <div class="ui ui-draft">
+                <span class="ui-row-in"><span class="ui-row-t">Move $5.00</span><span class="ui-row-d">Transport → School fees</span></span>
+                <span class="ui-btn ui-sm ui-pri">Confirm</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile tile-scan rv">
+          <div class="tile-copy">
+            <h3>Receipts that do the sums</h3>
+            <p>Snap a till slip, or forward an emailed one. Dura reads each line and suggests an envelope. Nothing comes out until you tap Deduct.</p>
+          </div>
+          <div class="tile-ui" aria-hidden="true">
+            <div class="ui ui-receipt">
+              <span class="ui-rc-row"><span>White bread</span><span class="ui-chip ui-tiny" data-env-color="amber"><i class="dot"></i>Groceries</span><span class="ui-num">$1.20</span></span>
+              <span class="ui-rc-row"><span>Cooking oil 2L</span><span class="ui-chip ui-tiny" data-env-color="amber"><i class="dot"></i>Groceries</span><span class="ui-num">$4.50</span></span>
+              <span class="ui-rc-row"><span>Airtime voucher</span><span class="ui-chip ui-tiny" data-env-color="teal"><i class="dot"></i>Airtime</span><span class="ui-num">$3.00</span></span>
+              <span class="ui-btn ui-pri ui-wide ui-sm">Deduct $8.70</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="tile tile-app rv">
+          <div class="tile-copy">
+            <h3>An app without the app store</h3>
+            <p>Open Dura in your browser and add it to your home screen. It opens full screen, stays light on data, and guides you have read stay readable when the signal drops.</p>
+          </div>
+          <div class="tile-ui tile-ui-app" aria-hidden="true">
+            <span class="ui-appicon"><%= brand_logo :mark, label: nil %></span>
+            <span class="ui-appname">Dura</span>
+          </div>
         </article>
       </div>
     </div>
   </section>
 
-  <%# AND MORE: the features that live past the household table. %>
-  <section class="more-band" aria-labelledby="more-title">
+  <%# THE NAME: the story, told plainly, beside a picture of a dura (the image is AI generated, so the caption does not call it a photograph). %>
+  <section class="name" id="name" aria-labelledby="name-title">
+    <div class="shell name-grid">
+      <figure class="name-photo rv">
+        <%= landing_picture "granary", widths: [ 720, 1264 ], sizes: "(min-width: 960px) 560px, 100vw",
+              alt: "A dura, a round granary of mud and thatch, raised on granite stones beside a tree, with balancing rocks and dry grass behind",
+              width: 1264, height: 848 %>
+        <figcaption>A dura, raised on stones above the damp.</figcaption>
+      </figure>
+      <div class="name-copy rv">
+        <p class="eyebrow">Why Dura</p>
+        <h2 id="name-title">Named for the granary.</h2>
+        <p>In Shona, a <i lang="sn">dura</i> is the granary a household keeps. It stands on stones, out of reach of damp and rats, and holds the harvest the family lives on until the next one.</p>
+        <p>Everyone puts in. Everyone draws from it. And anyone can look inside and see how much is left before the dry season, so nobody has to guess.</p>
+        <p>We built the same thing for the cash in a home: one store, kept together, where everyone can see what is left.</p>
+      </div>
+    </div>
+  </section>
+
+  <%# TRUST: only what the Privacy Notice and the Terms already promise. %>
+  <section class="trust" id="trust" aria-labelledby="trust-title">
     <div class="shell">
-      <h2 id="more-title" data-controller="reveal">And there's more, once the table is running.</h2>
-      <ul class="more-list" data-controller="reveal">
-        <li>
-          <span class="more-ico" aria-hidden="true"><%= icon "users-three" %></span>
-          <b>Mukando</b>
-          <p>Run a savings group with people outside your household: rounds, turns, and a share-out everyone can see.</p>
-        </li>
-        <li>
-          <span class="more-ico" aria-hidden="true"><%= icon "bank" %></span>
-          <b>Loans from the piggy</b>
-          <p>Lend from the piggy on a schedule, with the real cost of the loan in plain numbers.</p>
-        </li>
-        <li>
-          <span class="more-ico" aria-hidden="true"><%= icon "money" %></span>
-          <b>Private pockets</b>
-          <p>Your own pocket, and allowances that move money into it without touching the household's numbers.</p>
-        </li>
-        <li>
-          <span class="more-ico" aria-hidden="true"><%= icon "envelope-simple" %></span>
-          <b>The weekly email</b>
-          <p>A Monday check-in in your inbox: what came in, what went out, and what is left.</p>
-        </li>
+      <header class="sec-head rv">
+        <p class="eyebrow">Privacy and trust</p>
+        <h2 id="trust-title">Your household's money, kept with care.</h2>
+      </header>
+      <ul class="facts rv">
+        <li><%= icon "lock-simple" %><h3>Your household only</h3><p>Each household's records are kept apart from every other. Receipts open only for members, through links that expire after five minutes.</p></li>
+        <li><%= icon "shield-check" %><h3>No ads, no data sales</h3><p>We do not sell your information, use it for advertising or use it to judge your credit. There are no advertising or analytics cookies.</p></li>
+        <li><%= icon "sparkle" %><h3>AI only if you say so</h3><p>The coach and receipt reading stay off until you turn AI on. A savings group's book is never sent to AI.</p></li>
+        <li><%= icon "download-simple" %><h3>Take it with you</h3><p>Export your household's records as CSV or JSON from Settings, whenever you like.</p></li>
+        <li><%= icon "coins" %><h3>Free at present</h3><p>Dura costs nothing to use. If that ever changes, you hear at least 30 days before, and you pay nothing unless you agree.</p></li>
+        <li><%= icon "house" %><h3>Kept in the EU</h3><p>Servers in Finland. Notes and receipt emails are stored encrypted, and passwords only in scrambled form.</p></li>
       </ul>
+      <p class="trust-more rv">The <%= link_to "Privacy Notice", privacy_path %> and the <%= link_to "Terms of Use", terms_path %> say all of this in full, in plain words.</p>
     </div>
   </section>
 
-  <%# TRUST: plain statement with one icon, no card. %>
-  <section class="trust" id="trust" data-controller="reveal">
-    <div class="shell trust-in">
-      <span class="trust-ico" aria-hidden="true"><%= icon "lock-simple" %></span>
-      <div>
-        <p class="kicker">Private by design</p>
-        <h2>Your household, and nobody else's.</h2>
-        <p>Each household is sealed off from every other. Receipts open only for signed-in members, through links that expire in minutes. The coach sees your table and nothing more.</p>
-      </div>
-    </div>
-  </section>
-
-  <%# INSTALL: the conversion block. Real install button, real steps, no app store. %>
-  <section class="install" id="install" aria-labelledby="install-title">
-    <div class="shell">
-      <div class="install-in" data-controller="reveal">
-        <div class="install-copy">
-          <p class="kicker">Get the app</p>
-          <h2 id="install-title">Put Dura on your home screen.</h2>
-          <p>Dura installs straight from your browser. It opens full screen, keeps working when the signal drops, and updates itself. No app store, no download, no waiting.</p>
-          <div class="install-cta" data-controller="install">
-            <button type="button" class="btn" hidden data-install-target="action" data-action="install#install" aria-controls="install-ios"><%= icon "download-simple" %>Install Dura</button>
-            <a class="btn" data-install-target="other" href="#install-steps"><%= icon "download-simple" %>How to install</a>
-            <span class="btn btn-done" hidden data-install-target="done"><%= icon "check-circle" %>Dura is installed</span>
-            <%= link_to new_registration_path, class: "btn btn-ghost" do %>Start your table<%= icon "arrow-right" %><% end %>
-          </div>
-        </div>
-
-        <div class="install-steps" id="install-steps">
-          <ol class="install-ios" id="install-ios" data-install-target="ios" hidden>
-            <li><span class="install-n">1</span><span>Tap <b>Share</b> <%= icon "export", label: "the Share icon", css: "install-glyph" %> in Safari's toolbar.</span></li>
-            <li><span class="install-n">2</span><span>Scroll down and tap <b>Add to Home Screen</b> <%= icon "plus-square", label: "the Add to Home Screen icon", css: "install-glyph" %>.</span></li>
-            <li><span class="install-n">3</span><span>Tap <b>Add</b>. Then sign in from your home screen.</span></li>
-          </ol>
-          <p class="install-note" data-install-target="other">On your phone, open this page and choose <b>Install app</b> or <b>Add to Home screen</b> from the browser menu. On an iPhone, use Safari's <b>Share</b> button, then <b>Add to Home Screen</b>.</p>
-          <p class="install-note" data-install-target="done" hidden><%= icon "check-circle" %>Dura is installed on this device. Open it from your home screen.</p>
-          <ul class="install-facts">
-            <li><%= icon "check-circle" %>Full screen, no browser bars</li>
-            <li><%= icon "check-circle" %>Works with no signal</li>
-            <li><%= icon "check-circle" %>Free to start</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <%# DEVELOPERS: the API and the CLI, for people and agents. %>
-  <section class="dev-sec" id="developers" aria-labelledby="dev-title">
-    <div class="shell dev-grid">
-      <div class="dev-copy" data-controller="reveal">
-        <p class="kicker">For developers and agents</p>
-        <h2 id="dev-title">Your table, from a terminal.</h2>
-        <p>Dura has a JSON API and a one-file CLI with no dependencies. Script a cash-in, log spends from a till slip, or let an AI agent read the table and answer questions about it. Every write goes through the same ledger the app uses.</p>
-        <div class="dev-links">
-          <%= link_to developers_path, class: "btn btn-ghost" do %>Read the docs<%= icon "arrow-right" %><% end %>
-          <%= link_to developer_page_path("agents"), class: "link" do %>Connect an agent<%= icon "arrow-right" %><% end %>
-        </div>
-      </div>
-      <pre class="dev-code" data-controller="reveal"><code>dura login --token -
-dura table
-dura spend groceries 74.99 "Peanut butter"
-dura cash-in 200 --split groceries=120 --split piggy=30
-dura loans ask 300 --months 3 --joint --into groceries "Date night"</code></pre>
-    </div>
-  </section>
-
-  <%# GUIDES: the first guide of each category; for Releases that is the newest release. %>
-  <section class="read shell" aria-labelledby="read-title">
-    <div class="read-head">
-      <h2 id="read-title">New to envelopes? Start here.</h2>
-      <%= link_to guides_path, class: "link" do %>All guides<%= icon "arrow-right" %><% end %>
-    </div>
-    <ul class="shelf-list" role="list">
-      <%# "Start here" is for learning the method; release notes live under /guides#whats-new. %>
-      <% Guide.all.reject(&:release?).group_by(&:category).values.map(&:first).each do |guide| %>
-        <li>
-          <%= link_to guide_path(guide), class: "shelf-item" do %>
-            <span class="shelf-cat"><%= guide.category %></span>
-            <span class="shelf-title"><%= guide.title %></span>
-            <span class="shelf-sum"><%= guide.summary %></span>
-            <span class="shelf-meta"><%= guide.reading_minutes %> min read<%= icon "arrow-right" %></span>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
-  </section>
-
-  <%# CLOSING: full-bleed evening photograph with the single primary CTA. %>
+  <%# CLOSE: the one call to action, again. %>
   <section class="close" aria-labelledby="close-title">
-    <%= landing_picture "evening", widths: [ 800, 1376 ], sizes: "100vw",
-          alt: "A kitchen table at night with a stack of envelopes tied in string, a piggy bank and two empty chairs",
-          width: 1376, height: 768, css: "close-photo" %>
-    <div class="shell close-in" data-controller="reveal">
-      <h2 id="close-title">Pull up a chair.</h2>
-      <p>Bring the person you share a wallet with. Setting up takes one evening.</p>
-      <div class="close-ctas" data-controller="install">
-        <button type="button" class="btn btn-light" hidden data-install-target="action" data-action="install#install"><%= icon "download-simple" %>Install Dura</button>
-        <a class="btn btn-light" data-install-target="other" href="#install"><%= icon "download-simple" %>Get Dura on your phone</a>
-        <span class="btn btn-light" hidden data-install-target="done"><%= icon "check-circle" %>Dura is installed</span>
-        <%= link_to new_registration_path, class: "btn btn-outline-light" do %>Start your table<%= icon "arrow-right" %><% end %>
-      </div>
+    <div class="shell close-in rv">
+      <%= render "landing/granary", css: "close-glyph" %>
+      <h2 id="close-title">Start your household tonight.</h2>
+      <p>Set up the envelopes in one evening, then invite the people you share money with.</p>
+      <%= link_to new_registration_path, class: "btn pri xl" do %>Start your household<%= icon "arrow-right" %><% end %>
+      <p class="close-fine">Already using Dura? <%= link_to "Sign in", new_session_path %></p>
     </div>
   </section>
 </main>

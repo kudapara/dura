@@ -1,20 +1,11 @@
+<%# Stamps on the table: one quiet line with the count and the next to earn;
+    the stamps themselves live on /stamps. Same HTML for every member. %>
 <% earned = household.stamps.pluck(:key) %>
-<% stamps = Gamification::Stamps::ALL.sort_by { |s| earned.include?(s.key) ? 0 : 1 } %>
-<section class="stamps" id="stamps" aria-labelledby="stamps-title">
-  <div class="stamps-head">
-    <h2 id="stamps-title">Stamps</h2>
-    <span class="stamps-count"><%= stamps.count { |s| earned.include?(s.key) } %> of <%= stamps.size %> collected</span>
-  </div>
-  <ul class="stampgrid">
-    <% stamps.each_with_index do |stamp, i| %>
-      <% got = earned.include?(stamp.key) %>
-      <li class="stamp <%= "got" if got %>" style="--r:<%= [ -2.5, 1.5, -1, 2, -1.5, 1 ][i % 6] %>deg">
-        <span class="stamp-in">
-          <span class="e" aria-hidden="true"><%= stamp.emoji %></span>
-          <span class="nm"><%= stamp.name %></span>
-          <span class="visually-hidden"><%= got ? "(earned)" : "(not yet)" %></span>
-        </span>
-      </li>
-    <% end %>
-  </ul>
-</section>
+<% all = Gamification::Stamps::ALL %>
+<% next_stamp = all.find { |s| !earned.include?(s.key) } %>
+<a class="stamps-hint" id="stamps" href="<%= stamps_path %>">
+  <span class="stamps-dots" aria-hidden="true"><% all.each do |s| %><i class="<%= "on" if earned.include?(s.key) %>"></i><% end %></span>
+  <span class="t">Stamps <span class="num"><%= earned.size %> of <%= all.size %></span></span>
+  <% if next_stamp %><span class="d">Next: <%= next_stamp.name %></span><% end %>
+  <%= icon "caret-right" %>
+</a>

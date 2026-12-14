@@ -1,14 +1,14 @@
-<%# One list on the lists page. Locals only (also broadcast). %>
-<li class="bill-row" id="<%= dom_id(list, :card) %>">
-  <div class="bd">
-    <p class="t"><%= link_to list.name, grocery_list_path(list) %></p>
-    <p class="d">
-      <% count = summary.to_buy.size %>
-      <%= count.zero? ? "Nothing to buy" : pluralize(count, "item") + " to buy" %>
-      <% if summary.still_to_buy_cents.positive? %> · ~<%= household.format_money(summary.still_to_buy_cents) %> estimated<% end %>
-      <% if summary.ticked.any? %> · <%= summary.ticked.size %> in the trolley<% end %>
-      <% if summary.envelope %> · <%= summary.envelope.label %><% end %>
-    </p>
-  </div>
-  <%= link_to "Open", grocery_list_path(list), class: "go pri" %>
+<%# One list on the lists page, as a hub row. Locals only (also broadcast). %>
+<li id="<%= dom_id(list, :card) %>">
+  <%= link_to grocery_list_path(list), class: "hub-row" do %>
+    <span class="hub-ic" aria-hidden="true"><%= icon "basket" %></span>
+    <span class="hub-bd">
+      <span class="hub-t"><%= list.name %></span>
+      <span class="hub-d">
+        <% count = summary.to_buy.size %><%= count.zero? ? "Nothing to buy" : pluralize(count, "item") + " to buy" %><% if summary.ticked.any? %> · <%= summary.ticked.size %> in the trolley<% end %><% if summary.envelope %> · <%= summary.envelope.label %><% end %>
+      </span>
+    </span>
+    <% if summary.still_to_buy_cents.positive? %><span class="hub-v num">~<%= household.format_money(summary.still_to_buy_cents) %></span><% end %>
+    <%= icon "caret-right", css: "hub-go" %>
+  <% end %>
 </li>

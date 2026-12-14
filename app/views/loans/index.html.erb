@@ -1,8 +1,8 @@
 <% content_for :title, "Loans from the piggy" %>
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap page loans">
-  <%= back_link "Back to the table", root_path %>
-  <h1><%= icon "piggy-bank" %>Loans from the piggy</h1>
+  <%= back_link %>
+  <h1>Loans from the piggy</h1>
   <p class="hint">Borrow from your own savings and pay yourselves back. Another member approves every loan before any cash moves.</p>
   <p class="small"><%= link_to safe_join([ icon("handshake"), "Paying off debt" ], " "), debt_plan_path, id: "loans-debt-plan" %> · these loans and what you owe outside Dura, in one plan.</p>
   <%= flash_messages %>
@@ -36,6 +36,7 @@
 
   <% if [ @pending, @behind, @open, @closed, @not_taken ].all?(&:empty?) %>
     <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "piggy-bank" %></span>
       <h2>No loans yet</h2>
       <p class="hint">When the household needs cash before payday, borrow from the piggy here instead of a lender.</p>
     </div>

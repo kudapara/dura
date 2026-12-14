@@ -24,6 +24,12 @@ export default class extends Controller {
     this.showRate()
   }
 
+  // The destination's currency symbol follows the choice (the exchange sheet).
+  symbol() {
+    const prefix = this.toAmountTarget.closest(".money-field")?.querySelector(".cur")
+    if (prefix && this.option?.dataset.toSymbol) prefix.textContent = this.option.dataset.toSymbol
+  }
+
   fromChanged() {
     this.suggest()
     this.showRate()
@@ -49,7 +55,7 @@ export default class extends Controller {
     const toSymbol = this.option?.dataset.toSymbol || ""
     const fromSymbol = this.option?.dataset.fromSymbol || ""
     this.rateTarget.textContent = from > 0 && to > 0
-      ? `Rate: ${toSymbol}${perOne(to, from)} per ${fromSymbol}1 (${fromSymbol}${perOne(from, to)} per ${toSymbol}1)`
+      ? `${toSymbol}${perOne(to, from)} per ${fromSymbol}1 · ${fromSymbol}${perOne(from, to)} per ${toSymbol}1`
       : ""
   }
 }

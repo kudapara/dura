@@ -41,8 +41,13 @@ module Debts
 
     def items = @items ||= debts.map(&:plan_item) + loans.map { loan_item(it) }
 
-    def plan
-      @plan ||= Plan.new(items, strategy: strategy, extra_cents: extra_cents, start_on: household.today.next_month)
+    def plan = plan_for(strategy)
+
+    # The same debts and extra under either strategy, for the side-by-side
+    # comparison on the page.
+    def plan_for(strategy)
+      @plans ||= {}
+      @plans[strategy.to_s] ||= Plan.new(items, strategy: strategy, extra_cents: extra_cents, start_on: household.today.next_month)
     end
 
     # The figure people owe in all, outside and Dura.

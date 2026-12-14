@@ -42,9 +42,9 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
     assert_selector "section.tbl[data-table-style=groups]"
     assert_equal %w[Bills Other], section_names
     within("#section_envelope_group_#{bills.id}") do
-      assert_selector ".tsec-meta", text: "2 envelopes · $70 inside"
-      assert_envelope "Groceries", "$50"
-      assert_envelope "Transport", "$20"
+      assert_selector ".tsec-meta", text: "2 envelopes · $70.00 inside"
+      assert_envelope "Groceries", "$50.00"
+      assert_envelope "Transport", "$20.00"
     end
     assert_equal 0, evaluate_script("Array.from(document.querySelectorAll('section.tbl .slot')).filter(e => getComputedStyle(e).transform !== 'none' && getComputedStyle(e).transform !== 'matrix(1, 0, 0, 1, 0, 0)').length")
 
@@ -57,7 +57,7 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
 
     # Delete the group: its envelopes stay, now under Other.
     click_on "Arrange"
-    accept_confirm(/Envelopes in it move to Other/) do
+    accept_confirm_dialog(/Envelopes in it move to Other/) do
       find("button[aria-label='Delete the Bills group']").click
     end
     assert_no_selector ".agroup[data-group-id='#{bills.id}']"
@@ -66,8 +66,8 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
 
     visit root_path
     assert_selector ".tgroups-empty", text: "No groups yet"
-    assert_envelope "Groceries", "$50"
-    assert_envelope "Transport", "$20"
+    assert_envelope "Groceries", "$50.00"
+    assert_envelope "Transport", "$20.00"
     assert_equal 4, all("section.tbl .slot").size
   end
 
@@ -92,17 +92,17 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
     assert_equal fun.id, env(@household, "Airtime & data").reload.envelope_group_id
   end
 
-  test "Back to the table asks before dropping unsaved changes, but not after Done" do
+  test "the back link asks before dropping unsaved changes, but not after Done" do
     sign_in_through_ui @kuda
     visit arrangement_path
-    click_on "Back to the table" # nothing changed: no question
+    find("a.back", text: "Table").click # nothing changed: no question
     assert_current_path root_path
 
     visit arrangement_path
     arrow("Move Gas up").click
-    dismiss_confirm("Leave without saving?") { click_on "Back to the table" }
+    dismiss_confirm_dialog("Leave without saving?") { find("a.back", text: "Table").click }
     assert_current_path arrangement_path
-    accept_confirm("Leave without saving?") { click_on "Back to the table" }
+    accept_confirm_dialog("Leave without saving?") { find("a.back", text: "Table").click }
     assert_current_path root_path
     assert_equal "Groceries", @household.envelopes.spendable.ordered.first.name
   end

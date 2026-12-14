@@ -112,6 +112,22 @@ module Ledger
         .sum("cash_ins.electronic_cents - cash_ins.cash_cents").to_i
     end
 
+    # Cash that came in this month (the hero's "+$320.00 this month"), home
+    # currency only; cashed_in_by_currency has every currency, home first.
+    def cashed_in_cents = cashed_in_by_currency[home].to_i
+
+    def cashed_in_by_currency
+      @cashed_in_by_currency ||= begin
+        sums = household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+          .group(:currency_code).sum(:cash_cents).transform_values(&:to_i)
+        ordered_codes(sums.keys).index_with { sums[it] }
+      end
+    end
+
+    # Spent this month across every home-currency envelope (never a sum
+    # across currencies, D8).
+    def spent_total_cents = spent_by_currency[home].to_i
+
     def electronic_cents = electronic_by_currency[home].to_i
 
     # What arrived electronically, in the currency it arrived in.
@@ -166,8 +182,14 @@ module Ledger
     end
 
     # One member's part of what is due this week (Bills::Month.person_split).
-    def share_due_soon_cents(user_id)
-      bills_due_soon.sum { |o| Bills::Month.person_split(o, member_ids).owed[user_id].to_i }
+    # Home currency only (never a sum across currencies, D8); the by-currency
+    # map holds every currency due this week, home first.
+    def share_due_soon_cents(user_id) = share_due_soon_by_currency(user_id)[home].to_i
+
+    def share_due_soon_by_currency(user_id)
+      sums = bills_due_soon.group_by { it.bill.currency_code }
+        .transform_values { |os| os.sum { |o| Bills::Month.person_split(o, member_ids).owed[user_id].to_i } }
+      ordered_codes([ home ] + sums.keys).index_with { sums[it].to_i }
     end
 
     # Money still needed to cover the month's budget (prototype "needs X").
@@ -198,10 +220,6 @@ module Ledger
     def format(cents, envelope_or_code)
       code = envelope_or_code.respond_to?(:currency_code) ? envelope_or_code.currency_code : envelope_or_code
       household.format_money(cents, code)
-    end
-
-    def tilt(envelope)
-      Envelope::TILTS[(spendable.index(envelope) || 0) % Envelope::TILTS.size]
     end
 
     # Consecutive local days, ending today or yesterday, with an entry or count.

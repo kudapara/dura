@@ -29,7 +29,7 @@ class DigestsMailerTest < ActionMailer::TestCase
     assert_equal "Your week at Mutasa home", mail.subject
     assert_equal [ @user.email_address ], mail.to
     html = html_of(mail)
-    assert_includes html, "http://example.com/email/mark.png"
+    assert_includes html, "http://example.com/email/lockup.png"
     assert_includes html, "A Muchiround product."
     assert_no_match(/[\u2013\u2014]/, html + mail.text_part.decoded)
     assert_includes html, "You're a member of Mutasa home. Weekly summaries go out on Monday mornings."

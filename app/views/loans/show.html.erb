@@ -3,8 +3,27 @@
 <% today = Current.household.today %>
 <div class="wrap page loan-detail">
   <%= back_link "Loans", loans_path %>
-  <h1><%= @loan.label %></h1>
-  <p class="hint"><%= loan_kind_line(@loan) %> <%= loan_status(@loan) %></p>
+  <% menu = @loan.open? %>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "piggy-bank" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= @loan.label %> <%= loan_status(@loan) %></h1>
+      <p class="hint"><%= loan_kind_line(@loan) %></p>
+    </div>
+    <% if menu %>
+      <details class="more-menu" id="loan-more">
+        <summary class="iconbtn" aria-label="More for <%= @loan.label %>"><%= icon "dots-three" %></summary>
+        <div class="more-pop" role="group">
+          <%= button_to skip_loan_path(@loan), class: "menu-item",
+                form: { data: { turbo_confirm: "Skip the next instalment? Every later one moves a month on. The total stays #{money(@loan.total_cents)}." } } do %><%= icon "calendar-plus" %>Skip a month<% end %>
+          <%= sheet_link safe_join([ icon("arrows-clockwise"), "New plan" ]), new_loan_reschedule_path(@loan), class: "menu-item" %>
+          <% if @loan.forgiver?(Current.user) %>
+            <%= sheet_link safe_join([ icon("gift"), "Forgive" ]), new_loan_forgiveness_path(@loan), class: "menu-item" %>
+          <% end %>
+        </div>
+      </details>
+    <% end %>
+  </header>
   <%= flash_messages %>
 
   <% if @loan.pending? %>
@@ -14,7 +33,7 @@
         First payment <%= loan_date(@loan.start_on) %>. The piggy has <%= money(Current.household.piggy.balance_cents) %> in cash now.</p>
       <% if @loan.approver?(Current.user) %>
         <%= form_with url: approve_loan_path(@loan), class: "decide" do %>
-          <label class="f" for="decision_note">Note (optional)</label>
+          <label class="f" for="decision_note">Note <span class="opt">optional</span></label>
           <%= text_field_tag :note, nil, id: "decision_note", class: "inp", maxlength: 500, placeholder: "e.g. Fine, pay it back from December" %>
           <div class="row mt-sm">
             <button type="submit" class="btn pri">Approve and pay out</button>
@@ -29,17 +48,8 @@
     </div>
   <% end %>
 
-  <div class="card terms">
-    <h2>The agreement</h2>
-    <%= loan_disclosure(@loan) %>
-    <div class="kv"><span>Interest (flat, charged once)</span><b><%= money(@loan.interest_cents) %></b></div>
-    <div class="kv"><span>Total to repay</span><b><%= money(@loan.total_cents) %></b></div>
-    <div class="kv"><span>Monthly</span><b><%= loan_instalment_line(@loan) %></b></div>
-    <p class="small">The total is fixed. Paying early, skipping a month or a new plan never changes it, and there are no penalties. Dura charges nothing.</p>
-  </div>
-
   <% if @loan.active? %>
-    <div class="card standing">
+    <section class="card standing summary-card" aria-label="Where it stands">
       <% if @loan.closed? %>
         <h2>Paid off <%= loan_date(@loan.closed_at.in_time_zone(Current.household.zone).to_date) %></h2>
         <p class="closed-line">You paid yourselves <b><%= money(@loan.interest_paid_cents) %></b> in interest instead of paying a lender.</p>
@@ -50,27 +60,32 @@
         <div><span>Left</span><b><%= money(@loan.remaining_cents) %></b></div>
         <% if @loan.open? %><%= loan_due_tile(@loan) %><% end %>
       </div>
-      <div class="meter"><i style="width:<%= ((@loan.total_cents - @loan.remaining_cents) * 100.0 / @loan.total_cents).round(1) %>%"></i></div>
+      <% done = ((@loan.total_cents - @loan.remaining_cents) * 100.0 / @loan.total_cents).round(1) %>
+      <div class="meter" role="img" aria-label="<%= done.round %>% repaid"><i style="width:<%= done %>%"></i></div>
       <% if @loan.behind? %><p class="note bad">Behind: an instalment due before today isn't paid yet.</p><% end %>
 
       <% if @loan.open? %>
-        <div class="acts loan-acts">
-          <% if @loan.repayer?(Current.user) %>
-            <%= sheet_link "Repay", new_loan_repayment_path(@loan), class: "pri" %>
-          <% end %>
-          <%= button_to "Skip a month", skip_loan_path(@loan), form: { data: { turbo_confirm: "Skip the next instalment? Every later one moves a month on. The total stays #{money(@loan.total_cents)}." } } %>
-          <%= sheet_link "New plan", new_loan_reschedule_path(@loan) %>
-          <% if @loan.forgiver?(Current.user) %>
-            <%= sheet_link "Forgive", new_loan_forgiveness_path(@loan) %>
-          <% end %>
-        </div>
+        <% if @loan.repayer?(Current.user) %>
+          <%= sheet_link "Repay", new_loan_repayment_path(@loan), class: "btn pri full lg", id: "repay" %>
+        <% end %>
         <% if @loan.personal? && !@loan.repayer?(Current.user) %>
           <p class="small"><%= @loan.borrower.display_name %> repays from their pocket. You see the repayments, never the pocket.</p>
         <% end %>
       <% end %>
-    </div>
+    </section>
+  <% end %>
 
-    <div class="card">
+  <div class="card terms">
+    <h2>The agreement</h2>
+    <%= loan_disclosure(@loan) %>
+    <div class="kv"><span>Interest (flat, charged once)</span><b><%= money(@loan.interest_cents) %></b></div>
+    <div class="kv"><span>Total to repay</span><b><%= money(@loan.total_cents) %></b></div>
+    <div class="kv"><span>Monthly</span><b><%= loan_instalment_line(@loan) %></b></div>
+    <p class="small">The total is fixed. Paying early, skipping a month or a new plan never changes it, and there are no penalties. Dura charges nothing.</p>
+  </div>
+
+  <% if @loan.active? %>
+    <div class="card schedule-card">
       <h2>Plan</h2>
       <table class="summary schedule">
         <thead><tr><th>#</th><th>Due</th><th>Amount</th><th>State</th></tr></thead>

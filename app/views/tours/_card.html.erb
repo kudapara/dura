@@ -1,52 +1,44 @@
-<%# "Learn the table": six first actions, then the sticker. Per person (locals only). %>
+<%# "Learn the table": six first actions, then the sticker. A single progress
+    row on the table that opens to the steps still to do, so it never pushes
+    the envelopes out of view. Per person (locals only). %>
 <%= turbo_frame_tag "tour", data: { controller: "tour", tour_url_value: tour_path } do %>
   <% if tour.card? %>
     <% envelope = household.envelopes.spendable.ordered.first %>
     <% if tour.complete? %>
-      <section class="tour tour-won" aria-labelledby="tour-title" data-controller="sticker" data-sticker-key-value="dura-sticker-<%= tour.user.id %>">
-        <div class="sticker" aria-hidden="true">
-          <span class="sticker-e"><%= Tour::STICKER[:emoji] %></span>
-          <span class="sticker-t"><%= Tour::STICKER[:name] %></span>
-        </div>
-        <div class="tour-won-bd">
-          <h2 id="tour-title">You earned the <%= Tour::STICKER[:name] %> sticker</h2>
-          <p>Cash in, spend, scan, move, count and ask. You've done each one once. That's the whole table.</p>
-          <%= button_to "Stick it on the table", dismiss_tour_path, class: "btn pri", form: { data: { turbo_frame: "_top" } } %>
-        </div>
+      <section class="nrow tour-won" aria-labelledby="tour-title" data-controller="sticker" data-sticker-key-value="dura-sticker-<%= tour.user.id %>">
+        <span class="sticker" aria-hidden="true"><%= icon "seal-check" %></span>
+        <p class="nrow-t"><b id="tour-title">You earned the <%= Tour::STICKER[:name] %> stamp.</b> You've done each part of the table once.</p>
+        <%= button_to "Done", dismiss_tour_path, class: "btn sm", form: { data: { turbo_frame: "_top" } } %>
       </section>
     <% else %>
       <% next_step = tour.next_step %>
-      <section class="tour" aria-labelledby="tour-title">
-        <div class="tour-head">
-          <div>
-            <h2 id="tour-title">Learn the table</h2>
-            <p class="tour-sub">Do each of these once to earn the <span class="mini-sticker" aria-hidden="true"><%= Tour::STICKER[:emoji] %></span><b><%= Tour::STICKER[:name] %></b> sticker.</p>
-          </div>
-          <%= button_to icon("x"), dismiss_tour_path, class: "tour-x", aria: { label: "Hide the checklist" },
-                form: { data: { turbo_frame: "_top", turbo_confirm: "Hide the checklist? You can start it again from Settings." } } %>
-        </div>
-        <div class="tour-bar" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="<%= tour.steps.size %>" aria-valuenow="<%= tour.done_count %>">
-          <span style="--p:<%= (tour.done_count * 100.0 / tour.steps.size).round %>%"></span>
-        </div>
-        <p class="tour-count"><%= tour.done_count %> of <%= tour.steps.size %> done</p>
-        <ol class="tour-steps">
-          <% tour.steps.each_with_index do |step, i| %>
-            <% done = tour.done?(step) %>
-            <% current = step == next_step %>
-            <li class="<%= "done" if done %> <%= "next" if current %>">
-              <span class="tick" aria-hidden="true"><%= done ? icon("check-circle") : i + 1 %></span>
-              <span class="bd">
-                <span class="t"><%= step.title %><span class="visually-hidden"><%= done ? " (done)" : " (to do)" %></span></span>
-                <% if current %><span class="h"><%= step.hint %></span><% end %>
-              </span>
-              <% unless done %>
+      <% done_steps = tour.steps.select { tour.done?(it) } %>
+      <details class="tour-mini" id="tour-mini">
+        <summary class="nrow">
+          <span class="tour-ring" style="--p:<%= (tour.done_count.to_f / tour.steps.size).round(3) %>" role="img"
+                aria-label="<%= tour.done_count %> of <%= tour.steps.size %> done"></span>
+          <span class="nrow-t"><b id="tour-title">Learn the table</b> <span class="num"><%= tour.done_count %>/<%= tour.steps.size %></span>
+            <span class="nrow-d">Next: <%= next_step.title %></span></span>
+          <%= icon "caret-down", css: "tour-caret" %>
+        </summary>
+        <div class="tour-bd">
+          <ol class="tour-steps">
+            <% tour.steps.each_with_index do |step, i| %>
+              <% next if tour.done?(step) %>
+              <% current = step == next_step %>
+              <li class="<%= "next" if current %>">
+                <span class="tick" aria-hidden="true"><%= i + 1 %></span>
+                <span class="bd">
+                  <span class="t"><%= step.title %></span>
+                  <% if current %><span class="h"><%= step.hint %></span><% end %>
+                </span>
                 <% label = current ? "Do it" : "Go" %>
                 <% css = current ? "btn pri sm" : "tour-go" %>
                 <% case step.key %>
                 <% when "cash_in" %>
                   <%= sheet_link label, new_cash_in_path, class: css, aria: { label: step.title } %>
                 <% when "spend" %>
-                  <%= sheet_link label, new_envelope_spend_path(envelope), class: css, aria: { label: step.title } if envelope %>
+                  <%= sheet_link label, new_spend_path, class: css, aria: { label: step.title } %>
                 <% when "move" %>
                   <%= sheet_link label, new_envelope_move_path(envelope), class: css, aria: { label: step.title } if envelope %>
                 <% when "count" %>
@@ -56,11 +48,18 @@
                 <% when "coach" %>
                   <%= link_to label, coach_path, class: css, data: { turbo_frame: "_top" }, aria: { label: step.title } %>
                 <% end %>
-              <% end %>
-            </li>
-          <% end %>
-        </ol>
-      </section>
+              </li>
+            <% end %>
+          </ol>
+          <div class="tour-foot">
+            <% if done_steps.any? %>
+              <p class="tour-done"><%= icon "check" %>Done: <%= done_steps.map(&:title).to_sentence %></p>
+            <% end %>
+            <%= button_to "Hide", dismiss_tour_path, class: "tour-hide", aria: { label: "Hide the checklist" },
+                  form: { data: { turbo_frame: "_top", turbo_confirm: "Hide the checklist? You can start it again from Settings." } } %>
+          </div>
+        </div>
+      </details>
     <% end %>
   <% end %>
 <% end %>

@@ -48,7 +48,7 @@ class HouseholdTest < ActiveSupport::TestCase
     assert_equal Money::Currency.fetch("USD"), household.currency
     assert_equal "US$12.50", household.format_money(1250)
     assert_equal "US$12.50", household.format_money(1250, "USD")
-    assert_equal "ZiG300", household.format_money(30_000, "ZWG")
+    assert_equal "ZiG300.00", household.format_money(30_000, "ZWG")
     assert_equal Money.new(500, "ZAR"), household.money(500, "ZAR")
   end
 end

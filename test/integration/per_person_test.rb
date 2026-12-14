@@ -46,14 +46,14 @@ class PerPersonTest < ActionDispatch::IntegrationTest
     post bills_path, params: { bill: { name: "School", amount: "100", due_on: "2026-12-20", repeat: "monthly",
       envelope_id: @groceries.id, split: "custom", shares: { @alex.id => "70", @sam.id => "20" } } }
     assert_response :unprocessable_entity
-    assert_match "add up to $90, not $100", response.body
+    assert_match "add up to $90.00, not $100.00", response.body
     assert_nil @household.bills.find_by(name: "School")
 
     post bills_path, params: { bill: { name: "School", amount: "100", due_on: "2026-12-20", repeat: "monthly",
       envelope_id: @groceries.id, split: "custom", shares: { @alex.id => "70", @sam.id => "30" } } }
     school = @household.bills.find_by!(name: "School")
     get bill_path(school)
-    assert_select ".bill-whose b", "Alex $70 · Sam $30"
+    assert_select ".bill-whose", text: /Who pays it\s*Alex \$70\.00 · Sam \$30\.00/
 
     # Editing without the split fields (an older form) leaves it alone.
     patch bill_path(phone), params: { bill: { name: "Phone contract" } }
@@ -82,22 +82,22 @@ class PerPersonTest < ActionDispatch::IntegrationTest
     assert_select ".member-chips .chip.on", "All"
     assert_select ".member-chips .chip", text: "AAlex" # avatar initial + name
     assert_select ".member-bar i", 2 # Alex's paid part and what is left
-    assert_select ".member-legend", text: /Alex \$60 · \$100 to go/
+    assert_select ".member-legend", text: /Alex \$60\.00 · \$100\.00 to go/
     assert_select ".bill-row .paid-avatars", text: /paid by\s*A\s*Alex/
 
     get bills_path(member: "mine")
     assert_select ".member-chips .chip.on", "Mine"
-    assert_select ".bill-totals .kv", text: /Your share this month\s*\$110/
-    assert_select ".bill-totals .kv", text: /Paid by you\s*\$0/
-    assert_select ".bill-totals .kv.due", text: /Still due\s*\$50/
+    assert_select ".bill-totals .stat", text: /Your share\s*\$110\.00/
+    assert_select ".bill-totals .stat", text: /Paid by you\s*\$0\.00/
+    assert_select ".bill-totals .stat.due", text: /Still due\s*\$50\.00/
     assert_equal "mine", @household.memberships.find_by!(user: @sam).member_filter
 
     get bills_path # remembered
     assert_select ".member-chips .chip.on", "Mine"
 
     get bills_path(member: @alex.id)
-    assert_select ".bill-totals .kv", text: /Alex's share this month\s*\$50/
-    assert_select ".bill-totals .kv", text: /Paid by Alex\s*\$60/
+    assert_select ".bill-totals .stat", text: /Alex's share\s*\$50\.00/
+    assert_select ".bill-totals .stat", text: /Paid by Alex\s*\$60\.00/
     assert_select ".bill-row", text: /Phone/, count: 1 # Alex paid towards it
 
     # Another household's person can't be picked: it reads as everyone.
@@ -198,12 +198,12 @@ class PerPersonTest < ActionDispatch::IntegrationTest
       repeat: "monthly", split: "equal", member_ids: [ "me" ] }, user: @sam)
     assert_response :created, body.inspect
     assert_equal "equal", body.dig("data", "split")
-    assert_equal [ { "user_id" => @sam.id, "first_name" => "Sam", "share_cents" => 6_000, "share" => "$60" } ], body.dig("data", "responsible")
+    assert_equal [ { "user_id" => @sam.id, "first_name" => "Sam", "share_cents" => 6_000, "share" => "$60.00" } ], body.dig("data", "responsible")
 
     body = api(:post, "/bills", params: { name: "School", amount: "100", due_on: "2026-12-20", envelope_id: @groceries.id,
       split: "custom", shares: [ { user_id: @alex.id, amount: "70" }, { user_id: @sam.id, amount_cents: 2_000 } ] })
     assert_response :unprocessable_entity
-    assert_match "add up to $90, not $100", body.dig("error", "message")
+    assert_match "add up to $90.00, not $100.00", body.dig("error", "message")
 
     body = api(:post, "/bills", params: { name: "School", amount: "100", due_on: "2026-12-20", envelope_id: @groceries.id,
       split: "custom", shares: [ { user_id: @alex.id, amount: "70" }, { user_id: @sam.id, amount_cents: 3_000 } ] })
@@ -321,9 +321,9 @@ class PerPersonTest < ActionDispatch::IntegrationTest
     assert_equal 0, code
     code, out, = dura(@sam, "bills", "--member", "me")
     assert_equal 0, code
-    assert_match "for Sam: $90 share, $0 paid, $30 still due", out
+    assert_match "for Sam: $90.00 share, $0.00 paid, $30.00 still due", out
     code, out, = dura(@sam, "bills")
-    assert_match "Paid by: Alex $60 · Sam $0 · $100 to go", out
+    assert_match "Paid by: Alex $60.00 · Sam $0.00 · $100.00 to go", out
     assert_match "paid by Alex", out
 
     code, out, err = dura(@alex, "envelopes", "edit", "groceries", "--owner", "sam")

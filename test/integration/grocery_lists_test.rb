@@ -17,9 +17,11 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
 
   test "the table and the groceries envelope link to the lists" do
     get root_path
-    assert_select "a#shopping-entry[href=?]", grocery_lists_path
+    assert_select "a#rail-shopping[href=?]", grocery_lists_path
+    get plan_path
+    assert_select "a#hub-shopping[href=?]", grocery_lists_path
     get envelope_path(@groceries)
-    assert_select "a", text: "Start a shopping list"
+    assert_select "a", text: /Start a shopping list/
     list = list!
     get envelope_path(@groceries)
     assert_select "a[href=?]", grocery_list_path(list), text: /Shopping list: Groceries/
@@ -51,7 +53,7 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
     get grocery_list_path(list)
     assert_select ".shop-aisle[aria-label=Dairy] .gi", text: /Milk/
     assert_select ".shop-summary .to-buy b", text: "~$1.50"
-    assert_select ".shop-summary .left", text: /Left in 🛒 Groceries\s*\$50/
+    assert_select ".shop-summary .left", text: /Left in Groceries\s*\$50\.00/
 
     post claim_grocery_list_item_path(list, item), as: :turbo_stream
     assert_equal @rudo, item.reload.claimed_by
@@ -80,7 +82,7 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
     [ bread, milk ].each { Groceries::Tick.call(item: it, user: @rudo) }
 
     get new_grocery_list_finish_path(list)
-    assert_select "input#finish_amount[value=?]", "3.2"
+    assert_select "input#finish_amount[value=?]", "3.20"
     assert_select "input#finish_note[value=?]", "Groceries: Bread, Milk"
     assert_select "select#finish_envelope_id option[selected][value=?]", @groceries.id.to_s
 
@@ -143,5 +145,57 @@ class GroceryListsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     get grocery_lists_path
     assert_no_match "Just mine", response.body
+  end
+
+  test "every row keeps one shape whatever its state, with a data-shopping-item hook" do
+    list = list!
+    milk = list.items.create!(household: @household, name: "Milk", quantity: "2 L", aisle: "dairy", estimate_cents: 150, added_by: @rudo)
+    bread = list.items.create!(household: @household, name: "Bread", aisle: "pantry", added_by: @rudo)
+    get grocery_list_path(list)
+    assert_select "li.gi[data-shopping-item]", 2
+    [ milk, bread ].each do |item|
+      assert_select "li[data-shopping-item=?]", item.id.to_s do
+        assert_select "button.tick[aria-label=?][aria-pressed=false]", "Tick #{item.name}"
+        assert_select ".bd .nm", item.name
+        assert_select ".est", 1, "the price slot is there even when empty"
+        assert_select "button.claim[aria-label=?]", "I'll get #{item.name}"
+        assert_select ".more-menu button[aria-label=?]", "Remove #{item.name}"
+      end
+    end
+    assert_select "li[data-shopping-item=?] .qty", milk.id.to_s, text: "2 L"
+    assert_select "li[data-shopping-item=?] .est", milk.id.to_s, text: "~$1.50"
+    assert_select "form.tick-form[data-action=?]", "submit->grocery#tick", 2
+
+    post tick_grocery_list_item_path(list, milk), as: :turbo_stream
+    get grocery_list_path(list)
+    assert_select ".trolley li[data-shopping-item=?]", milk.id.to_s do
+      assert_select "button.tick[aria-pressed=true][aria-label=?]", "Untick Milk"
+      assert_select ".est", "~$1.50"
+    end
+  end
+
+  test "the add bar and the running total against the envelope" do
+    list = list!
+    list.items.create!(household: @household, name: "Rice", aisle: "pantry", estimate_cents: 2_000, added_by: @rudo)
+    get grocery_list_path(list)
+    assert_select ".shop.has-add-bar form#add_item.shop-add" do
+      assert_select ".add-main input#item_name[required]"
+      assert_select ".add-main button[type=submit]", text: "Add"
+      assert_select ".add-more input#item_quantity"
+      assert_select ".add-more select#item_aisle"
+      assert_select ".add-more input#item_estimate"
+    end
+    assert_select ".shop-summary .meter[aria-label=?]", "The estimate is 40% of what's left in Groceries"
+    assert_select ".shop-summary .meter.over", 0
+
+    list.items.create!(household: @household, name: "Meat", aisle: "meat", estimate_cents: 4_000, added_by: @rudo)
+    get grocery_list_path(list)
+    assert_select ".shop-summary.is-over .meter.over.cash"
+    assert_select ".shop-summary .note.warn", /more than the \$50\.00 in Groceries/
+  end
+
+  test "an empty list says so" do
+    get grocery_list_path(list!)
+    assert_select "#shop-empty h2", "The list is empty"
   end
 end

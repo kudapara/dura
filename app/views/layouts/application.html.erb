@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html <%= tag.attributes(html_theme_attributes) %>>
   <head>
     <title><%= content_for(:title) || "Dura" %></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,8 +9,7 @@
     <meta name="application-name" content="Dura">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#EEE4D3" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#2B211A" media="(prefers-color-scheme: dark)">
+    <%= theme_color_meta_tags %>
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <% if authenticated? %>
@@ -19,28 +18,49 @@
     <% end %>
     <meta name="currency-symbol" content="<%= Current.household&.currency_symbol || "$" %>">
     <meta name="turbo-refresh-method" content="morph">
+    <%# Page visits cross-fade (sheets.css, "page transitions"). Turbo itself
+        skips them under prefers-reduced-motion; the in-app setting does too. %>
+    <% unless theme_user&.motion == "reduced" %><meta name="view-transition" content="same-origin"><% end %>
 
     <%= yield :head %>
 
     <%= render "shared/app_icons" %>
-    <link rel="preload" href="<%= asset_path("bricolage-grotesque-400-800.woff2") %>" as="font" type="font/woff2" crossorigin>
-
-    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= render "shared/stylesheets" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-controller="sound" data-sound-url-value="<%= account_path %>">
-    <%= yield %>
-
-    <%# Mukando pages have no household but use the sheet too (@sheet_host). %>
-    <% if authenticated? && (Current.household || @sheet_host) %>
-      <div class="veil" data-controller="sheet" data-action="click->sheet#backdrop keydown@window->sheet#keydown">
-        <div class="panel" role="dialog" aria-modal="true" aria-label="Sheet">
-          <%= turbo_frame_tag "sheet", data: { sheet_target: "frame" } %>
+  <body data-controller="sound appearance<%= " shell" if shell? %>" data-sound-url-value="<%= account_path %>" data-appearance-colors-value="<%= User::THEME_COLORS.to_json %>"
+    <%= tag.attributes(class: ("has-shell" if shell?), data: ({ action: "keydown@document->shell#key" } if shell?)) %>>
+    <a class="skip" href="#main">Skip to content</a>
+    <% if shell? %>
+      <div class="app">
+        <%= render "shared/rail" %>
+        <div class="app-main">
+          <%= render "shared/topbar" %>
+          <main id="main" tabindex="-1">
+            <%= yield %>
+          </main>
         </div>
       </div>
+      <%= render "shared/tabbar" %>
+      <%= render "shared/user_menu" %>
+      <% if shell_household %><%= render "shared/household_switcher" %><% end %>
+      <%= render "shared/command" %>
+    <% else %>
+      <main id="main">
+        <%= yield %>
+      </main>
     <% end %>
-    <canvas id="confetti" aria-hidden="true"></canvas>
+    <%= yield :bar %>
+
+    <%# Mukando pages have no household but use the sheet too (@sheet_host). %>
+    <% if shell? || (authenticated? && (Current.household || @sheet_host)) %>
+      <dialog class="sheet" id="sheet-dialog" data-controller="sheet" aria-labelledby="sheet-title"
+        data-action="click->sheet#backdrop cancel->sheet#cancel close->sheet#closed">
+        <%= turbo_frame_tag "sheet", data: { sheet_target: "frame" } %>
+      </dialog>
+    <% end %>
+    <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
     <% if flash[:effects].present? %>
       <%= turbo_stream_action_tag "effects", "data-effects": flash[:effects] %>
     <% end %>

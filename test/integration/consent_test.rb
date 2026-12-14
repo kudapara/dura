@@ -160,7 +160,7 @@ class ConsentTest < ActionDispatch::IntegrationTest
     get api_v1_me_path, headers: { "Authorization" => "Bearer #{token}" }
     assert_response :unauthorized
     post session_path, params: { email_address: @user.email_address, password: "password123" }
-    assert_redirected_to new_session_path
+    assert_response :unprocessable_entity
   end
 
   test "consent rows are append-only" do

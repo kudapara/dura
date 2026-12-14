@@ -7,7 +7,7 @@
   <% end %>
   <p class="small">Nothing is changed in place. Reverse it, and the Record sheet opens with the same details so you can record what really happened.</p>
   <%= form_with url: reverse_mukando_group_entry_path(entry.group, entry), method: :post do %>
-    <label class="f" for="reverse_note_<%= entry.id %>">Why are you reversing it? (optional)</label>
+    <label class="f" for="reverse_note_<%= entry.id %>">Why are you reversing it? <span class="opt">optional</span></label>
     <%= text_field_tag :note, nil, id: "reverse_note_#{entry.id}", class: "inp", maxlength: Mukando::Entry::NOTE_LIMIT %>
     <button type="submit" class="btn full">Reverse it</button>
   <% end %>

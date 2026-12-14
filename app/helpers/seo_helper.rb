@@ -19,23 +19,26 @@ module SeoHelper
       "publisher" => { "@id" => "#{root_url}#org" } }
   end
 
+  # Only what is true today: free at present (Terms section 9), installable from
+  # the browser, and the features that ship. Keep in step with the landing page.
   def software_ld
     { "@type" => "WebApplication", "@id" => "#{root_url}#app", "name" => "Dura", "url" => root_url,
       "applicationCategory" => "FinanceApplication", "operatingSystem" => "Any (web browser, installable)",
       "browserRequirements" => "Requires a modern web browser",
-      "description" => "A shared cash envelope budget for couples and households. Stuff the envelopes together, snap receipts, " \
-                       "see every spend as it happens and settle IOUs between envelopes.",
+      "description" => "A cash envelope budget for the whole household. Share out the cash, record each spend, " \
+                       "and everyone in the household sees what is left the moment it changes.",
       "offers" => { "@type" => "Offer", "price" => "0", "priceCurrency" => "USD" },
       "image" => image_url("landing/og.jpg"),
       "screenshot" => image_url("landing/app-rudo-toast-780.webp"),
       "featureList" => [
         "Shared cash envelopes that update live for everyone in the household",
-        "Receipt scanning by photo, PDF or forwarded email, reviewed before anything is deducted",
         "IOUs between envelopes when one envelope's cash pays for another",
-        "Cash counts that reconcile the real notes with the app",
-        "Exchange cost tracking when electronic money becomes cash",
-        "An AI money coach that sees only your household",
-        "Stamps, piggy bank milestones and streaks"
+        "Bills with reminders by email or push notification",
+        "A savings piggy with dated goals",
+        "Mukando savings groups with contributions, payout order, loans and share-out",
+        "Receipt reading by photo, PDF or forwarded email, reviewed before anything is deducted",
+        "An optional AI coach that sees only your household and drafts changes you confirm",
+        "Export of your household's records as CSV or JSON"
       ],
       "publisher" => { "@id" => "#{root_url}#org" } }
   end

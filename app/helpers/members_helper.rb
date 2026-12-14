@@ -1,16 +1,18 @@
 # Per-person labels: a member's avatar (initial on a colour) and the member
 # filter chips (All / Mine / each member). Colours follow the member's place
 # in the household (oldest account first), so a member is the same colour on
-# the bar, the chips, the bill rows and the envelopes.
+# the bar, the chips, the bill rows and the envelopes. The colours are the
+# identification hues in tokens.css (--env-*), so they hold in light and dark.
 module MembersHelper
-  MEMBER_COLORS = %w[#B5543C #2F7A72 #A8741A #6D5A8C #3F6E9A #5E7F3A].freeze
+  MEMBER_COLORS = %w[clay teal amber plum blue olive].freeze
 
+  # A CSS colour value: var(--env-<key>).
   def member_color(user, members)
-    MEMBER_COLORS[(members.index { it.id == user.id } || user.id) % MEMBER_COLORS.size]
+    "var(--env-#{MEMBER_COLORS[(members.index { it.id == user.id } || user.id) % MEMBER_COLORS.size]})"
   end
 
   def member_avatar(user, members, css: nil)
-    tag.span(user.display_name.first.upcase, class: [ "avatar", css ], title: user.display_name,
+    tag.span(user.display_name.first.upcase, class: [ "avatar", "member", css ], title: user.display_name,
       style: "--m:#{member_color(user, members)}", aria: { hidden: true })
   end
 

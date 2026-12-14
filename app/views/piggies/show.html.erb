@@ -1,28 +1,35 @@
-<%= sheet do %>
-  <div class="pigart">
-    <%= render "tables/pig_svg", pct: @snapshot.piggy_pct, poke: true, uid: "sheet" %>
-  </div>
-  <div class="stage-meta">
-    <div class="big"><%= money(@piggy.balance_cents) %></div>
-    <div class="sm">
-      <% if @piggy.goal? %>
-        <%= render "goals/progress", envelope: @piggy %>
-      <% else %>No goal set<% end %>
+<%= sheet title: @piggy.name do %>
+  <div class="env-sheet" data-env-color="<%= @piggy.color %>">
+    <div class="env-sheet-head">
+      <p class="big"><%= hero_money(@piggy.balance_cents) %></p>
+      <p class="sm"><%= @piggy.goal? ? "Savings" : "Savings · no goal set" %></p>
+      <% if Current.household.loans? && (lent = @snapshot.lent_out_cents).positive? %>
+        <p class="sm lent">Lent out <%= money(lent) %>, coming back. Goals count the cash only.</p>
+      <% end %>
+      <%= render "goals/progress", envelope: @piggy if @piggy.goal? %>
     </div>
-    <% if Current.household.loans? && (lent = @snapshot.lent_out_cents).positive? %>
-      <div class="sm lent">Lent out <%= money(lent) %>, coming back. Goals count the cash only.</div>
+    <div class="acts">
+      <%= link_to "Feed it", feed_piggy_path, class: "pri" %>
+      <%= link_to "Take out", new_envelope_move_path(@piggy) %>
+      <%= link_to "Goal", edit_piggy_path %>
+    </div>
+    <% if Current.household.loans? %>
+      <%# N9: loans start from the piggy. %>
+      <div class="acts two mt-sm">
+        <%= link_to safe_join([ icon("handshake"), "Lend from the piggy" ]), new_loan_path %>
+        <%= link_to safe_join([ icon("piggy-bank"), "Loans" ]), loans_path, data: { turbo_frame: "_top" } %>
+      </div>
+    <% end %>
+    <div class="sec env-hist-head">
+      <h3>History</h3>
+      <%= link_to "All", entries_path(envelope_id: @piggy.id), data: { turbo_frame: "_top" }, aria: { label: "All activity for #{@piggy.name}" } %>
+    </div>
+    <% if @entries.any? %>
+      <ul class="elist">
+        <%= render "entries/day_list", entries: @entries, envelopes: @envelopes, context: @piggy %>
+      </ul>
+    <% else %>
+      <p class="note">Nothing saved yet. Feed it from any envelope, or send the rest of a cash in here.</p>
     <% end %>
   </div>
-  <div class="acts">
-    <%= link_to "Feed it", feed_piggy_path, class: "pri" %>
-    <%= link_to "Take out", new_envelope_move_path(@piggy) %>
-    <%= link_to "Goal", edit_piggy_path %>
-  </div>
-  <% if Current.household.loans? %>
-    <%# N9: loans start from the piggy. %>
-    <div class="acts two mt-sm">
-      <%= link_to safe_join([ icon("handshake"), "Lend from the piggy" ]), new_loan_path %>
-      <%= link_to safe_join([ icon("piggy-bank"), "Loans" ]), loans_path, data: { turbo_frame: "_top" } %>
-    </div>
-  <% end %>
 <% end %>

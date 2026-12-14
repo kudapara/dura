@@ -1,25 +1,57 @@
 <% content_for :title, "Funding sources" %>
-<div class="wrap page">
-  <%= back_link "Settings", settings_path %>
+<% active, archived = @sources.partition { it.archived_at.nil? } %>
+<div class="wrap page funding">
+  <%= back_link %>
   <h1>Funding sources</h1>
-  <p class="hint">Where electronic money comes from before you swap it for cash.</p>
+  <p class="hint">Where electronic money comes from before you swap it for cash: a salary account, EcoCash, Mukuru.</p>
   <%= flash_messages %>
-  <div class="card">
-    <% @sources.each do |s| %>
-      <div class="member">
-        <% if s.archived_at %>
-          <span class="bd"><%= s.name %> <span class="role">(archived)</span></span>
-          <%= button_to "Restore", funding_source_path(s, restore: 1), method: :patch, class: "del" %>
-        <% else %>
-          <%= form_with model: s, url: funding_source_path(s), class: "inline-form bd" do |f| %>
-            <%= f.text_field :name, class: "inp", aria: { label: "Name" } %><%= f.submit "Save", class: "btn" %>
-          <% end %>
-          <%= button_to "Archive", funding_source_path(s), method: :delete, class: "del danger" %>
+
+  <% if active.empty? %>
+    <div class="empty" id="sources-empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "bank" %></span>
+      <h2>No sources yet</h2>
+      <p class="hint">Add one below. Cash-ins then say where the money came from.</p>
+    </div>
+  <% else %>
+    <ul class="list fs-list" id="sources">
+      <% active.each do |s| %>
+        <li class="fs-row" id="<%= dom_id(s) %>">
+          <span class="fs-ic" aria-hidden="true"><%= icon "bank" %></span>
+          <details class="fs-rename">
+            <summary><span class="fs-name"><%= s.name %></span><span class="fs-edit"><%= icon "pencil-simple" %><span class="sr-only">Rename <%= s.name %></span></span></summary>
+            <%= form_with model: s, url: funding_source_path(s), class: "fs-form" do |f| %>
+              <label class="sr-only" for="<%= dom_id(s, :name) %>">New name for <%= s.name %></label>
+              <%= f.text_field :name, id: dom_id(s, :name), class: "inp", required: true, maxlength: 60 %>
+              <%= f.submit "Save", class: "btn pri" %>
+            <% end %>
+          </details>
+          <%= button_to funding_source_path(s), method: :delete, class: "iconbtn fs-archive",
+                aria: { label: "Archive #{s.name}" }, form: { data: { turbo_confirm: "Archive #{s.name}? Past cash-ins keep it." } } do %><%= icon "tray" %><% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= form_with model: FundingSource.new, url: funding_sources_path, class: "card fs-add", id: "add-source" do |f| %>
+    <label class="f" for="new_source_name">Add a source</label>
+    <div class="fs-form">
+      <%= f.text_field :name, id: "new_source_name", class: "inp", placeholder: "e.g. Mukuru", required: true, maxlength: 60 %>
+      <%= f.submit "Add", class: "btn pri" %>
+    </div>
+  <% end %>
+
+  <% if archived.any? %>
+    <details class="fs-archived" id="sources-archived">
+      <summary class="sec">Archived (<%= archived.size %>)</summary>
+      <ul class="list fs-list">
+        <% archived.each do |s| %>
+          <li class="fs-row is-archived" id="<%= dom_id(s) %>">
+            <span class="fs-ic" aria-hidden="true"><%= icon "bank" %></span>
+            <span class="fs-name"><%= s.name %></span>
+            <%= button_to "Restore", funding_source_path(s, restore: 1), method: :patch, class: "btn sm ghost", aria: { label: "Restore #{s.name}" } %>
+          </li>
         <% end %>
-      </div>
-    <% end %>
-    <%= form_with model: FundingSource.new, url: funding_sources_path, class: "inline-form", style: "margin-top:10px" do |f| %>
-      <%= f.text_field :name, class: "inp", placeholder: "e.g. Mukuru", aria: { label: "New source" } %><%= f.submit "Add", class: "btn pri" %>
-    <% end %>
-  </div>
+      </ul>
+    </details>
+  <% end %>
 </div>

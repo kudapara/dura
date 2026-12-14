@@ -1,4 +1,4 @@
-<%= sheet(title: "Edit #{@item.name_was || @item.name}", back: [ "Back to #{@list.name}", grocery_list_path(@list) ]) do %>
+<%= sheet(title: "Edit #{@item.name_was || @item.name}", back: [ @list.name, grocery_list_path(@list) ]) do %>
   <%= form_with model: @item, url: grocery_list_item_path(@list, @item), scope: :item, method: :patch, data: { turbo_frame: "_top" } do |f| %>
     <label class="f" for="edit_item_name">Name</label>
     <%= f.text_field :name, id: "edit_item_name", class: "inp", required: true, maxlength: GroceryItem::NAME_LENGTH %>

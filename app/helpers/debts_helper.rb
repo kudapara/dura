@@ -54,5 +54,56 @@ module DebtsHelper
     end
   end
 
+  # A strategy's outcome in a few words, for the side-by-side cards.
+  StrategyCard = Data.define(:strategy, :label, :when_line, :interest_cents, :first_name, :first_on, :blurb)
+
+  STRATEGY_BLURBS = {
+    "highest_interest" => "Pays the least interest overall.",
+    "smallest_balance" => "Clears whole debts sooner, one at a time."
+  }.freeze
+
+  def debt_strategy_cards(overview)
+    DebtPlan::STRATEGIES.map do |strategy|
+      plan = overview.plan_for(strategy)
+      first = plan.rows.select(&:paid_off?).min_by(&:payoff_month)
+      when_line = plan.capped? || !plan.payable? ? "No date" : debt_month(plan.debt_free_on)
+      StrategyCard.new(strategy: strategy, label: DebtPlan::STRATEGY_LABELS[strategy], when_line: when_line,
+        interest_cents: plan.capped? ? nil : plan.interest_cents, first_name: first&.item&.name, first_on: first&.payoff_on,
+        blurb: STRATEGY_BLURBS[strategy])
+    end
+  end
+
+  # The payoff chart: the total still owed at the end of each month, for this
+  # plan and for minimums only, as SVG paths in a 0..W x 0..H box. Months run
+  # left to right, so a steeper line is a sooner finish. The x axis stops a
+  # little past the plan's own finish so its shape stays readable; minimums
+  # only runs off the edge when it takes far longer, and the caption says so.
+  PayoffChart = Data.define(:line, :area, :baseline, :span, :plan_x, :base_runs_off, :start_cents, :ticks)
+
+  CHART_W = 600
+  CHART_H = 180
+
+  def debt_payoff_chart(plan)
+    return if plan.empty? || !plan.payable? || plan.capped?
+    start = plan.rows.reject(&:stuck?).sum { it.item.balance_cents }
+    return unless start.positive?
+    totals = ->(timeline) { [ start ] + timeline.map { it.values.sum } }
+    ours = totals.(plan.timeline)
+    base = totals.(plan.baseline.timeline)
+    base_months = plan.baseline_capped? ? Debts::Plan::MAX_MONTHS : plan.baseline_months
+    span = [ [ plan.months * 2, 12 ].max, [ base_months, plan.months ].max ].min
+    span = [ span, plan.months + 1 ].max
+    xy = ->(month, cents) { [ (month * CHART_W.to_f / span).round(1), (CHART_H - cents * CHART_H.to_f / start).round(1) ] }
+    path = ->(series) { series.first(span + 1).each_with_index.map { |c, m| x, y = xy.(m, c); "#{m.zero? ? "M" : "L"}#{x} #{y}" }.join(" ") }
+    line = path.(ours)
+    area = "#{line} L#{xy.(ours.size - 1, 0).first} #{CHART_H} L0 #{CHART_H} Z"
+    ticks = [ [ 0, plan.start_on ] ]
+    step = span <= 12 ? 3 : span <= 36 ? 6 : 12
+    (step...span).step(step) { |m| ticks << [ m, plan.month_on(m + 1) ] }
+    PayoffChart.new(line: line, area: area, baseline: path.(base), span: span,
+      plan_x: (plan.months * 100.0 / span).round(2), base_runs_off: base_months > span,
+      start_cents: start, ticks: ticks.map { |m, d| [ (m * 100.0 / span).round(2), d.strftime("%b %Y") ] })
+  end
+
   def debt_kind_options = Debt::KIND_LABELS.map { |value, label| [ label, value ] }
 end

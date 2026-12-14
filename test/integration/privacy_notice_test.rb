@@ -34,9 +34,18 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
     assert_select "#privacy-notice"
   end
 
+  test "someone who just agreed to the current Privacy Notice is not told it changed" do
+    Consent.where(user: @rudo).delete_all # a newcomer who has not agreed yet
+    Consents::Grant.call(user: @rudo, kinds: %w[core])
+    assert_equal Consent::PRIVACY_VERSION, @rudo.reload.privacy_notice_seen_version
+    sign_in_with_household @rudo, @household
+    get root_path
+    assert_select "#privacy-notice", count: 0
+  end
+
   test "the reminder switch turns reminders off and amounts are opt-in" do
     sign_in_with_household @kuda, @household
-    get settings_path
+    get settings_section_path("notifications")
     assert_response :success
     # Without the hidden companion an unchecked box sends no param at all.
     assert_select "input[type=hidden][name=enabled][value='0']"
@@ -45,7 +54,7 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
 
     assert_nil @kuda.bill_reminder_opted_out_at
     patch bill_reminders_path, params: { enabled: "0", days_before: "3", at: "08:00", show_amounts: "0" }
-    assert_redirected_to settings_path(anchor: "bill-reminders")
+    assert_redirected_to settings_section_path("notifications", anchor: "bill-reminders-enabled")
     assert_not_nil @kuda.reload.bill_reminder_opted_out_at
     assert_not @kuda.bill_reminders_subscribed?
 

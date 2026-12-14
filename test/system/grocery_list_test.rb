@@ -25,20 +25,20 @@ class GroceryListTest < ApplicationSystemTestCase
     end
 
     sign_in_through_ui @rudo
-    find("#shopping-entry").click
+    navigate_to(:plan, :shopping)
     assert_selector "h1", text: "Shopping lists"
-    click_on "Open"
+    click_on "Groceries"
     assert_selector "h1", text: "Groceries"
 
     fill_in "Add something", with: "Fresh milk"
     assert_equal "dairy", find("#item_aisle").value, "the aisle is suggested while typing"
     fill_in "How many?", with: "2 litres"
-    fill_in "Price estimate (optional)", with: "1.50"
-    click_on "Add to the list"
+    fill_in "Price estimate optional", with: "1.50"
+    click_on "Add"
     assert_selector ".shop-aisle[aria-label=Dairy] .gi", text: "Fresh milk"
     fill_in "Add something", with: "Bread"
-    fill_in "Price estimate (optional)", with: "1.20"
-    click_on "Add to the list"
+    fill_in "Price estimate optional", with: "1.20"
+    click_on "Add"
     assert_selector ".shop-aisle[aria-label=Pantry] .gi", text: "Bread"
     assert_selector ".shop-summary .to-buy", text: "~$2.70"
 
@@ -54,12 +54,12 @@ class GroceryListTest < ApplicationSystemTestCase
     press "Tick Fresh milk"
     press "Tick Bread"
     assert_selector ".trolley .gi", count: 2
-    assert_selector ".shop-summary .to-buy", text: "~$0"
+    assert_selector ".shop-summary .to-buy", text: "~$0.00"
     using_session(:tafadzwa) { assert_selector ".trolley .gi", count: 2 }
 
     click_on "Finish the shop"
     within "#sheet" do
-      assert_field "How much did you pay?", with: "2.7"
+      assert_field "How much did you pay?", with: "2.70"
       fill_in "How much did you pay?", with: "2.90"
       click_on "Record the shop"
     end

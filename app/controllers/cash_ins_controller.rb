@@ -45,10 +45,11 @@ class CashInsController < ApplicationController
     def effects_for(entry)
       postings = entry.envelope_postings
       piggy_id = Current.household.piggy&.id
-      effects = postings.each_with_index.flat_map { |p, k| [ [ "fly", k * 180, nil, p.envelope_id ], [ "sfx", k * 180, "paper" ] ] }
-      done = postings.size * 180
-      effects << [ "sfx", done + 200, "chaching" ] << [ "confetti", done + 200, 40 ]
-      effects << [ "coins", done + 400 ] << [ "sfx", done + 400, "oink" ] if postings.any? { |p| p.envelope_id == piggy_id }
+      # One dot (and one drop cue) per envelope filled; the piggy gets its own
+      # save. lib/fx.js plays the cue with each step.
+      envelope_postings = postings.reject { |p| p.envelope_id == piggy_id }
+      effects = envelope_postings.each_with_index.map { |p, k| [ "fly", k * 180, nil, p.envelope_id, "drop" ] }
+      effects << [ "coins", envelope_postings.size * 180 + 200 ] if postings.any? { |p| p.envelope_id == piggy_id }
       effects
     end
 end

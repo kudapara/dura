@@ -32,7 +32,7 @@ class BillsApiTest < ActionDispatch::IntegrationTest
     bill = body["data"]
     assert_equal "Rent", bill["name"]
     assert_equal 30_000, bill["amount_cents"]
-    assert_equal "$300", bill["amount"]
+    assert_equal "$300.00", bill["amount"]
 
     replay = add_bill!
     assert_equal bill["id"], replay["data"]["id"]

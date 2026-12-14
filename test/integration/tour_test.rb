@@ -24,16 +24,17 @@ class TourTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "[data-controller=welcome]"
     assert_select "#tour .tour-steps li", 6
-    assert_select "#tour .tour-count", text: "0 of 6 done"
+    assert_select "#tour .tour-ring[aria-label=?]", "0 of 6 done"
     assert_select "#tour li.next .t", text: /Put cash in/
     assert_select "[data-controller=autoload]", 0, "the welcome replaces the auto-opened sheet"
 
     cash_in!(@household, { @groceries => 5_000 })
     get tour_path
-    assert_select ".tour-count", text: "1 of 6 done"
-    assert_select "li.done .t", text: /Put cash in/
+    assert_select ".tour-ring[aria-label=?]", "1 of 6 done"
+    assert_select ".tour-done", text: /Done: Put cash in/
+    assert_select ".tour-steps li", 5, "done steps fold into one line"
     assert_select "li.next .t", text: /Record a spend/
-    assert_select "li.next a.btn.pri[href='#{new_envelope_spend_path(@groceries)}'][data-turbo-frame=sheet]"
+    assert_select "li.next a.btn.pri[href='#{new_spend_path}'][data-turbo-frame=sheet]"
   end
 
   test "the welcome shows once" do
@@ -52,7 +53,7 @@ class TourTest < ActionDispatch::IntegrationTest
       get root_path
     end
     assert_select ".tour-won[data-controller=sticker][data-sticker-key-value='dura-sticker-#{@user.id}']"
-    assert_select ".tour-won h2", text: "You earned the Table ready sticker"
+    assert_select ".tour-won #tour-title", text: "You earned the Table ready stamp."
     assert @user.reload.tour_completed_at
     assert @household.stamps.exists?(key: "table_ready"), "the sticker joins the household's stamps"
 
@@ -63,7 +64,9 @@ class TourTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     get root_path
     assert_select "#tour", 0
-    assert_select ".stamp.got", text: /Table ready/
+    assert_select "#stamps .stamps-dots i.on", minimum: 1
+    get stamps_path
+    assert_select ".stamp-row.got .t", text: /Table ready/
   end
 
   test "completing via the checklist frame also awards it" do
@@ -78,7 +81,7 @@ class TourTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#tour", 0
 
-    get settings_path
+    get settings_section_path("help")
     assert_select "#tour-settings", text: /0 of 6 done/
     post restart_tour_path
     get root_path
@@ -119,6 +122,42 @@ class TourTest < ActionDispatch::IntegrationTest
     assert_select "#tour", 0
   end
 
+  test "after a redesign, someone who already knew Dura is shown around once" do
+    do_everything!
+    @user.update!(tour_version: 1, tour_seen_at: nil, tour_dismissed_at: 1.day.ago, tour_completed_at: 1.day.ago)
+    assert tour.refresher?
+
+    get root_path
+    assert_select "[data-controller=welcome]", 1
+    steps = JSON.parse(css_select("[data-controller=welcome]").first["data-welcome-steps-value"])
+    assert_match(/Dura has a new look/, steps.first["title"])
+    assert_equal %w[[data-tour='plan'] [data-tour='money'] [data-tour='you']], steps.last(3).map { it["target"] }
+    assert steps.none? { it["last"] }, "the refresher does not open cash in at the end"
+    steps.filter_map { it["target"] }.each { |t| assert_select t, { minimum: 1 }, "no #{t} to point at" }
+    assert_select "#tour", 0, "the finished checklist and its sticker do not come back"
+
+    post seen_tour_path
+    assert_equal Tour::VERSION, @user.reload.tour_version
+    get root_path
+    assert_select "[data-controller=welcome]", 0
+  end
+
+  test "a new account starts on the current tour and gets the first-time welcome" do
+    assert_equal Tour::VERSION, @user.tour_version
+    assert_not tour.refresher?
+    get root_path
+    steps = JSON.parse(css_select("[data-controller=welcome]").first["data-welcome-steps-value"])
+    assert_match(/Welcome to your table/, steps.first["title"])
+    assert steps.last["last"]
+  end
+
+  test "restarting the tour from settings replays the first-time welcome, not the refresher" do
+    post seen_tour_path
+    tour.restart!
+    assert_not tour.refresher?
+    assert tour.welcome?
+  end
+
   test "the tour endpoints need a signed-in member" do
     sign_out
     post seen_tour_path
@@ -140,7 +179,7 @@ class TourTest < ActionDispatch::IntegrationTest
   end
 
   test "settings always offers the install panel" do
-    get settings_path
+    get settings_section_path("install")
     assert_select "#install[data-controller=install] [data-install-target=action][hidden]"
   end
 end

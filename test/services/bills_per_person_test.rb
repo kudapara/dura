@@ -78,7 +78,7 @@ class BillsPerPersonTest < ActiveSupport::TestCase
     error = assert_raises(ActiveRecord::RecordInvalid) do
       add_bill(10_000, { split: "custom", shares: { @alex.id => 6_000, @sam.id => 3_000 } })
     end
-    assert_match "add up to $90, not $100", error.message
+    assert_match "add up to $90.00, not $100.00", error.message
     assert_equal 0, @household.bills.count, "the bill rolls back with its shares"
 
     outsider = create_user("Outsider")
@@ -94,7 +94,7 @@ class BillsPerPersonTest < ActiveSupport::TestCase
   test "changing the amount of a custom bill without new shares is refused; with shares it saves" do
     bill = add_bill(10_000, { split: "custom", shares: { @alex.id => 4_000, @sam.id => 6_000 } })
     error = assert_raises(ActiveRecord::RecordInvalid) { Bills::Edit.call(bill: bill, attributes: { amount_cents: 12_000 }) }
-    assert_match "add up to $100, not $120", error.message
+    assert_match "add up to $100.00, not $120.00", error.message
     assert_equal 10_000, bill.reload.amount_cents
 
     Bills::Edit.call(bill: bill, attributes: { amount_cents: 12_000 },

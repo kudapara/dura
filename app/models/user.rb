@@ -1,5 +1,10 @@
 class User < ApplicationRecord
   has_secure_password
+  # Sound starts off for new people (design audit core.md F2, BRAND.md Sound):
+  # a money app should not chime in a meeting before it is asked to. The
+  # column's database default is still true; this overrides it for new
+  # records without a migration, and existing users keep their choice.
+  attribute :sound_enabled, :boolean, default: false
   has_many :sessions, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :households, through: :memberships
@@ -104,7 +109,7 @@ class User < ApplicationRecord
   # choice never changes another's table. The cards themselves are the same
   # HTML for everyone (Ledger::Broadcaster pushes one render to all members);
   # the style is a data attribute on the table container, switched by CSS.
-  TABLE_STYLES = %w[scattered neat list groups].freeze
+  TABLE_STYLES = %w[grid list groups].freeze
   # Offered in Settings and on /arrange, in this order.
   PICKABLE_TABLE_STYLES = TABLE_STYLES
 
@@ -112,6 +117,24 @@ class User < ApplicationRecord
 
   # The style the table is drawn in (data-table-style on section.tbl).
   def table_layout = table_style
+
+  # Appearance (Settings > Appearance), rendered on <html> as data-accent,
+  # data-theme and data-motion in every layout this user sees. Per user and
+  # display only. The order here is the order of the Settings picker.
+  ACCENTS = {
+    "jacaranda" => "Jacaranda", "kariba" => "Kariba", "baobab" => "Baobab", "msasa" => "Msasa",
+    "flamelily" => "Flame lily", "maize" => "Maize", "ink" => "Ink"
+  }.freeze
+  APPEARANCES = %w[system light dark].freeze
+  MOTIONS = %w[system reduced].freeze
+  # theme-color for the browser chrome: the page background of each appearance.
+  THEME_COLORS = { "light" => "#F6F8FB", "dark" => "#0A0F17" }.freeze
+
+  validates :accent, inclusion: { in: ACCENTS.keys }
+  validates :appearance, inclusion: { in: APPEARANCES }
+  validates :motion, inclusion: { in: MOTIONS }
+
+  def reduced_motion? = motion == "reduced"
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   normalizes :first_name, with: ->(n) { n.to_s.strip }

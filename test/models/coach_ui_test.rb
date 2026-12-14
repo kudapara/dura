@@ -32,7 +32,7 @@ class CoachUiTest < ActiveSupport::TestCase
 
   test "titles with digits are not trusted: the default title is used" do
     ref = @tools["affordability"].call(amount: 10, envelope: "Groceries")[:ref]
-    show(component: "figure", source: ref, field: "cash_in_envelope", title: "You have $9,999")
+    show(component: "figure", source: ref, field: "cash_in_envelope", title: "You have $9,999.00")
     assert_not_includes @turn.blocks.last["title"], "9"
   end
 

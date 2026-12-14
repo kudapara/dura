@@ -1,16 +1,43 @@
-<%# Public footer: guide links, legal and sign in. The install panel lives in the page's #install section. %>
+<%# Public footer: what Dura is, where to read more, the legal pages and sign in. %>
+<% home = current_page?(root_path) %>
+<% anchor = ->(id) { home ? "##{id}" : "#{root_path}##{id}" } %>
 <footer class="foot">
-  <div class="shell">
-    <div class="foot-in">
-      <span class="mark mark-sm"><span class="mark-glyph" aria-hidden="true"><%= icon "money" %></span><span class="mark-word">Dura</span></span>
-      <p>A Muchiround product<span class="foot-copy">© <%= Time.current.year %> Muchiround LLC</span></p>
-      <nav aria-label="Footer">
-        <%= link_to "Guides", guides_path %>
-        <%= link_to "Developers", developers_path %>
-        <%= link_to "Terms", terms_path %>
-        <%= link_to "Privacy", privacy_path %>
-        <%= link_to "Sign in", new_session_path %>
-      </nav>
+  <div class="shell foot-grid">
+    <div class="foot-brand">
+      <a class="nav-mark" href="<%= root_path %>" aria-label="Dura home"><%= brand_logo label: nil %></a>
+      <p>A shared cash envelope budget for households. Named for the granary a family fills and draws from together.</p>
     </div>
+    <nav class="foot-col" aria-labelledby="foot-product">
+      <h2 id="foot-product">Dura</h2>
+      <ul>
+        <li><a href="<%= anchor.("how") %>">How it works</a></li>
+        <li><a href="<%= anchor.("features") %>">Features</a></li>
+        <li><a href="<%= anchor.("name") %>">Why the name</a></li>
+        <li><%= link_to "Sign in", new_session_path %></li>
+      </ul>
+    </nav>
+    <nav class="foot-col read" aria-labelledby="foot-guides">
+      <h2 id="foot-guides">Start here</h2>
+      <ul>
+        <%# The first guide of each learning category; release notes live under /guides#whats-new. %>
+        <% Guide.all.reject(&:release?).group_by(&:category).values.map(&:first).each do |guide| %>
+          <li><%= link_to guide.title, guide_path(guide) %></li>
+        <% end %>
+        <li><%= link_to "All guides", guides_path %></li>
+      </ul>
+    </nav>
+    <nav class="foot-col" aria-labelledby="foot-more">
+      <h2 id="foot-more">More</h2>
+      <ul>
+        <li><%= link_to "Developers and agents", developers_path %></li>
+        <li><%= link_to "What's new", "#{guides_path}#whats-new" %></li>
+        <li><%= link_to "Terms of Use", terms_path %></li>
+        <li><%= link_to "Privacy Notice", privacy_path %></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="shell foot-base">
+    <p>© <%= Time.current.year %> Muchiround LLC. A Muchiround product.</p>
+    <p>Servers in the European Union. No advertising, no data sales.</p>
   </div>
 </footer>

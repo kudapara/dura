@@ -24,7 +24,7 @@ class BillsCurrencyTest < ActiveSupport::TestCase
   test "a bill takes its envelope's currency, and follows the envelope" do
     bill = bill!(@zig, 30_000, name: "Kombi pass")
     assert_equal "ZWG", bill.currency_code
-    assert_equal "ZiG300", bill.format_money
+    assert_equal "ZiG300.00", bill.format_money
     bill.update!(envelope: @groceries)
     assert_equal "USD", bill.reload.currency_code
   end

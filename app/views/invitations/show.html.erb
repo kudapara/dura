@@ -1,17 +1,28 @@
 <% content_for :title, "Join #{@invitation.household.name}" %>
-<div class="wrap auth">
-  <p class="brand">Dura</p>
-  <h1 class="h-sm"><%= @invitation.invited_by.display_name %> invited you to <%= @invitation.household.name %>'s table</h1>
-  <p class="hint">You'll both see the same envelopes, live.</p>
-  <% if (ai_notice = join_ai_notice(@invitation.household)) %>
-    <p class="ai-line on" id="join-ai-notice"><%= icon "sparkle" %><span><%= ai_notice %></span></p>
-  <% end %>
-  <%= form_with url: accept_invitation_path(@invitation.token) do %>
-    <% unless @existing_user || authenticated? %>
-      <label class="f" for="first_name">Your first name</label>
-      <%= text_field_tag :first_name, params[:first_name], class: "inp", required: true, autofocus: true, autocomplete: "given-name" %>
+<% inviter = @invitation.invited_by.display_name %>
+<div class="wrap auth" id="invitation">
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
+  <p class="eyebrow">Invitation</p>
+  <h1><%= inviter %> invited you to <%= @invitation.household.name %></h1>
+  <p class="hint">You'll share the same envelopes and see each other's spending as it happens.</p>
+  <%= form_with url: accept_invitation_path(@invitation.token), data: { controller: "validate", action: "submit->validate#submit focusout->validate#leave input->validate#fix" } do %>
+    <div class="invite-who">
+      <span class="avatar lg" aria-hidden="true"><%= inviter.first %></span>
+      <span class="bd"><b><%= @invitation.household.name %></b><small>Invited by <%= inviter %> · for <%= @invitation.email %></small></span>
+    </div>
+    <% if (ai_notice = join_ai_notice(@invitation.household)) %>
+      <p class="ai-line on" id="join-ai-notice"><%= icon "sparkle" %><span><%= ai_notice %></span></p>
     <% end %>
-    <%= form_error @error %>
-    <button type="submit" class="btn pri full">Join the table</button>
+    <% unless @existing_user || authenticated? %>
+      <div class="field">
+        <label class="f" for="first_name">Your first name</label>
+        <%= text_field_tag :first_name, params[:first_name], class: "inp", required: true, autofocus: true, maxlength: 40,
+              autocomplete: "given-name", autocapitalize: "words", spellcheck: false,
+              aria: { describedby: "first_name-error", invalid: (@error ? true : nil) }, data: { validate_label: "first name" } %>
+        <p class="field-err" id="first_name-error" role="alert"><% if @error %><%= @error %><% end %></p>
+      </div>
+    <% end %>
+    <button type="submit" class="btn pri full lg">Join <%= @invitation.household.name %></button>
   <% end %>
+  <p class="alt">Not you? You can ignore this invitation. Nothing happens until you join.</p>
 </div>

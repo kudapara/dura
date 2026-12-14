@@ -1,10 +1,17 @@
 <% content_for :title, "Link Muchiround Visa" %>
 <div class="wrap auth" id="visa-confirm">
-  <p class="brand">Dura</p>
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
   <p class="hint"><%= @link["mode"] == "settings" ? "One account for every Muchiround app" : "We found your Dura account, #{@user.display_name}" %></p>
-  <h1 class="visa-title">Sign in to Dura with your Muchiround Visa</h1>
-  <%= render "visa_auth/notice" %>
-  <p class="note">Your households, envelopes and API tokens stay exactly as they are.<% if @user.reachable_by_email? %> We'll email <%= @user.email_address %> to confirm the link.<% end %></p>
-  <%= button_to "Link my account", visa_confirm_path, class: "btn pri full", form: { data: { turbo: false } } %>
-  <%= button_to "Not now", visa_confirm_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
+  <h1 class="visa-title">Link your Visa to this Dura account</h1>
+  <div class="panel-card">
+    <div class="link-pair" aria-label="What gets linked">
+      <span class="link-side"><span class="eyebrow">Muchiround Visa</span><b><%= @link["email"].presence || "Your Visa" %></b></span>
+      <span class="link-arrow" aria-hidden="true"><%= icon "arrows-left-right" %></span>
+      <span class="link-side"><span class="eyebrow">Dura</span><b><%= @user.email_address %></b></span>
+    </div>
+    <%= render "visa_auth/notice" %>
+    <p class="note">Your households, envelopes and API tokens stay exactly as they are.<% if @user.reachable_by_email? %> We'll email <%= @user.email_address %> to confirm the link.<% end %></p>
+    <%= button_to "Link my account", visa_confirm_path, class: "btn pri full lg", form: { data: { turbo: false } } %>
+    <%= button_to "Not now", visa_confirm_path, method: :delete, class: "btn ghost full", form: { data: { turbo: false }, class: "visa-later" } %>
+  </div>
 </div>

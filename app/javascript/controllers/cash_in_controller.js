@@ -1,16 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
 import { parse, format as formatIn, toInput } from "lib/money"
 import { sfx } from "controllers/sound_controller"
+import { refuse } from "lib/interactions"
 
 // Cash in (prototype cashInSheet): live exchange cost, "every note has a home",
-// Fill to budget, Rest to piggy. Save stays disabled until splits == cash.
+// Fill to budget, Rest to piggy. "Left to place" must reach zero; pressing
+// the button before then says so instead of doing nothing.
 // "Repay piggy" rows (piggy loans, N3) are splits too: they come first in
 // the form, so Fill to budget covers them first; x removes one for this time.
 export default class extends Controller {
-  static targets = [ "electronic", "cash", "fx", "split", "left", "payday", "submit" ]
+  static targets = [ "electronic", "cash", "fx", "split", "left", "leftBox", "leftFig", "payday", "submit" ]
   // symbol: the cash's currency (multi-currency); cross: the money arrived in
   // another currency, so there is a rate instead of an exchange cost.
-  static values = { symbol: String, cross: Boolean }
+  // code: the cash's currency code, to tell when the money arrived in another.
+  static values = { symbol: String, cross: Boolean, code: String }
 
   connect() { this.update() }
 
@@ -24,9 +27,30 @@ export default class extends Controller {
       : ""
     const allocated = this.splitTargets.reduce((sum, i) => sum + parse(i.value), 0)
     const left = ca - allocated
-    this.leftTarget.textContent = ca > 0 ? (left > 0 ? `${format(left)} still to put somewhere` : left < 0 ? `That's ${format(-left)} more than you have` : "Every note has a home") : ""
-    this.leftTarget.className = "note" + (left < 0 ? " bad" : left > 0 ? " warn" : "")
-    this.submitTarget.disabled = !(ca > 0 && left === 0)
+    this.leftTarget.textContent = ca > 0 ? (left > 0 ? `${format(left)} still to put in an envelope` : left < 0 ? `That's ${format(-left)} more than you have` : "Every note has a home") : "Enter the cash you have first"
+    this.leftTarget.dataset.tone = left < 0 ? "neg" : left > 0 && ca > 0 ? "warn" : left === 0 && ca > 0 ? "pos" : ""
+    this.leftFigTarget.textContent = format(ca > 0 ? left : 0)
+    this.leftBoxTarget.dataset.tone = ca > 0 ? this.leftTarget.dataset.tone : "idle"
+    this.ready = ca > 0 && left === 0
+  }
+
+  // "It arrived in" changed: the electronic field's prefix follows, and a
+  // cross-currency arrival has a rate instead of an exchange cost.
+  arrived(event) {
+    const option = event.currentTarget.selectedOptions[0]
+    this.crossValue = !!this.codeValue && event.currentTarget.value !== this.codeValue
+    const prefix = this.electronicTarget.closest(".money-field")?.querySelector(".cur")
+    if (prefix && option?.dataset.symbol) prefix.textContent = option.dataset.symbol
+    this.update()
+  }
+
+  check(event) {
+    this.update()
+    if (this.ready) return
+    event.preventDefault()
+    refuse(this.leftTarget)
+    this.leftTarget.setAttribute("role", "alert")
+    ;(this.cash() > 0 ? this.splitTargets.find(i => !i.closest("[hidden]")) : this.cashTarget)?.focus()
   }
 
   fill(event) {
@@ -38,7 +62,7 @@ export default class extends Controller {
       input.value = toInput(give)
       left -= give
     })
-    this.update(); sfx("tick")
+    this.update(); sfx("tap")
   }
 
   skipRepay(event) {
@@ -70,8 +94,8 @@ export default class extends Controller {
       input.value = toInput(byEnvelope.get(String(id)) || 0)
     })
     this.paydayTarget.textContent = `Suggested for payday ${data.payday_on}: ` +
-      (data.lines.length ? data.lines.map(l => `${l.name} ${formatIn(l.amount_cents)}`).join(", ") : "nothing to plan")
-    this.update(); sfx("tick")
+      (data.lines.length ? data.lines.map(l => `${l.name} ${formatIn(l.amount_cents, this.symbolValue || undefined)}`).join(", ") : "nothing to plan")
+    this.update(); sfx("tap")
   }
 
   rest(event) {
@@ -80,6 +104,6 @@ export default class extends Controller {
     if (!pig) return
     const others = this.splitTargets.filter(i => i !== pig).reduce((s, i) => s + parse(i.value), 0)
     pig.value = toInput(Math.max(0, this.cash() - others))
-    this.update(); sfx("oink")
+    this.update(); sfx("tap")
   }
 }

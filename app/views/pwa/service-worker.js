@@ -11,7 +11,12 @@
 // It also receives receipts shared from other apps (Web Share Target): the
 // shared file is parked in a cache, and the scan page picks it up and uploads
 // it with the signed-in session.
-const VERSION = "v3"
+//
+// VERSION: bump it whenever the icons, the offline page or the cached guides
+// change. Production runs v3; the rebrand (new icons, offline page, CSS and
+// guides) is one bump: v4. Activating deletes every cache not in KEEP, so the
+// old icons and offline page are never served again (assets are digested).
+const VERSION = "v4"
 const ASSETS = `dura-assets-${VERSION}`
 const PAGES = `dura-pages-${VERSION}`
 const SHARE = "dura-share"
@@ -55,7 +60,7 @@ self.addEventListener("fetch", (event) => {
 
 function isStatic(url) {
   return url.pathname.startsWith("/assets/") ||
-    /^\/(icon(-maskable)?(-\d+)?\.(png|svg)|shortcut-[a-z-]+\.png|apple-touch-icon\.png|favicon-48\.png)$/.test(url.pathname)
+    /^\/(icon(-maskable)?(-\d+)?\.(png|svg)|shortcut-[a-z-]+\.png|badge-96\.png|apple-touch-icon\.png|favicon-48\.png)$/.test(url.pathname)
 }
 
 async function cacheFirst(request) {
@@ -115,7 +120,7 @@ self.addEventListener("push", (event) => {
     body: data.body || "",
     tag: data.tag,
     icon: "/icon-192.png",
-    badge: "/icon-192.png",
+    badge: "/badge-96.png",
     data: { url: data.url, actions: data.actions || [] },
     actions
   }))

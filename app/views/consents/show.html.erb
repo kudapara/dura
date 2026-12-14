@@ -4,7 +4,7 @@
     is ticked (the server refuses an unticked submit too). Wording: Consent.text. %>
 <div class="wrap">
   <div class="auth consent" id="consent" data-controller="consent">
-    <p class="brand">Dura</p>
+    <p class="brand"><%= brand_logo %></p>
     <%= flash_messages %>
     <%= form_with url: consent_path, method: :post, data: { turbo: false } do %>
       <section id="consent-core" aria-labelledby="consent-core-title">
@@ -36,6 +36,6 @@
       <%= consent_hint "Tick the first box above to continue." %>
     <% end %>
     <%= button_to @text[:core][:decline], session_path, method: :delete, class: "btn full ghost", id: "consent-decline",
-          form: { data: { turbo: false } } %>
+          form: { class: "consent-decline", data: { turbo: false } } %>
   </div>
 </div>

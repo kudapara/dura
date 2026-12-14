@@ -43,7 +43,7 @@ class MultiCurrencyReadsTest < ActionDispatch::IntegrationTest
     get export_path(format: :csv)
     assert_equal %w[entry_id occurred_at kind recorded_by note voided_at reversal_of account amount], CSV.parse(response.body).first
     get root_path
-    assert_select ".onhand", text: /\$50/
+    assert_select ".onhand", text: /\$50\.00/
     assert_select ".approx", 0
   end
 
@@ -51,7 +51,9 @@ class MultiCurrencyReadsTest < ActionDispatch::IntegrationTest
     three_currencies!
     sign_in_as @user
     get root_path
-    assert_select ".onhand.multi", text: /\$100 · R200 · ZiG30/
+    # The home currency leads; every other currency has its own line (rebrand hero).
+    assert_select ".onhand .onhand-fig", text: "$100.00"
+    assert_select ".hero-cur", text: "R200.00 · ZiG30.00"
     assert_select ".approx", text: "≈ $112.11 (R at 18 per $1, set #{I18n.l(@household.today, format: :short)}; ZiG at 30 per $1, set 11 Dec)"
   end
 
@@ -79,13 +81,13 @@ class MultiCurrencyReadsTest < ActionDispatch::IntegrationTest
     assert_equal 10_000, data.dig("totals", "cash_in_envelopes_cents"), "the plain total is the home currency's only"
     rows = data["totals_by_currency"].index_by { it["currency_code"] }
     assert_equal [ "USD", "ZAR", "ZWG" ], data["totals_by_currency"].map { it["currency_code"] }
-    assert_equal [ 3_000, "ZiG30" ], rows["ZWG"].values_at("cash_in_envelopes_cents", "cash_in_envelopes")
-    assert_equal [ 20_000, "R200" ], rows["ZAR"].values_at("cash_in_envelopes_cents", "cash_in_envelopes")
+    assert_equal [ 3_000, "ZiG30.00" ], rows["ZWG"].values_at("cash_in_envelopes_cents", "cash_in_envelopes")
+    assert_equal [ 20_000, "R200.00" ], rows["ZAR"].values_at("cash_in_envelopes_cents", "cash_in_envelopes")
     approx = data["approximate_home_total"]
     assert_equal 11_211, approx["amount_cents"]
     assert_equal({ "ZWG" => "30", "ZAR" => "18" }, approx["rates"].to_h { [ it["currency_code"], it["per_home_unit"] ] })
     zig = data["envelopes"].find { it["name"] == "ZiG transport" }
-    assert_equal [ "ZWG", 3_000, "ZiG30" ], zig.values_at("currency_code", "balance_cents", "balance")
+    assert_equal [ "ZWG", 3_000, "ZiG30.00" ], zig.values_at("currency_code", "balance_cents", "balance")
   end
 
   test "API: record an exchange with two amounts, or a rate the person gave, never neither" do
@@ -96,10 +98,10 @@ class MultiCurrencyReadsTest < ActionDispatch::IntegrationTest
     assert_response :created
     entry = body.dig("data", "entry")
     assert_equal "exchange", entry["kind"]
-    assert_equal "Changed $1 to ZiG30 (Groceries to ZiG transport, ZiG30 per $1)", entry["summary"]
+    assert_equal "Changed $1.00 to ZiG30.00 (Groceries to ZiG transport, ZiG30 per $1)", entry["summary"]
     assert_equal [ "USD", "ZWG", "30", "0.0333" ], entry["exchange"].values_at("from_currency_code", "to_currency_code", "rate", "inverse_rate")
     assert_equal %w[USD USD ZWG ZWG], entry["postings"].map { it["currency_code"] }
-    assert_equal({ "Groceries" => "$99", "ZiG transport" => "ZiG30" }, body.dig("data", "envelopes").to_h { [ it["name"], it["balance"] ] })
+    assert_equal({ "Groceries" => "$99.00", "ZiG transport" => "ZiG30.00" }, body.dig("data", "envelopes").to_h { [ it["name"], it["balance"] ] })
 
     api(:post, hh("/exchanges"), params: { from_envelope_id: @groceries.id, to_envelope_id: zig.id, from_amount: "2", rate: "32.5" })
     assert_response :created
@@ -152,8 +154,7 @@ class MultiCurrencyReadsTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     get month_summary_path
     assert_response :success
-    assert_match "ZiG: spent", response.body
-    assert_match "ZiG10", response.body
+    assert_select ".cur-card tr", text: /ZiG.*ZiG10\.00/m
     assert_select ".approx", text: /Spent ≈/
   end
 end

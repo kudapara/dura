@@ -1,6 +1,10 @@
 <% content_for :title, @summary.month? ? "#{@summary.label} recap" : "#{@summary.label} in review" %>
 <div class="wrap page">
-  <%= back_link "Back to the table", root_path %>
+  <% if @summary.month? %>
+    <%= back_link "Month summary", month_summary_path(month: @summary.short_label) %>
+  <% else %>
+    <%= back_link %>
+  <% end %>
 
   <h1><%= @summary.month? ? "#{@summary.label} recap" : "#{@summary.label} in review" %></h1>
   <p class="hint"><%= l(@summary.range.begin.to_date, format: :short) %> to <%= l((@summary.range.end - 1.day).to_date, format: :short) %>.</p>
@@ -55,12 +59,10 @@
     <h2>Stamps earned</h2>
     <% if @summary.stamps.any? %>
       <ul class="stampgrid">
-        <% @summary.stamps.each_with_index do |stamp, i| %>
-          <li class="stamp got" style="--r:<%= [ -2.5, 1.5, -1, 2, -1.5, 1 ][i % 6] %>deg">
-            <span class="stamp-in">
-              <span class="e" aria-hidden="true"><%= stamp.emoji %></span>
-              <span class="nm"><%= stamp.name %></span>
-            </span>
+        <% @summary.stamps.each do |stamp| %>
+          <li class="stamp got">
+            <span class="stamp-ico" aria-hidden="true"><%= icon Gamification::Stamps::ICONS.fetch(stamp.key, "seal-check") %></span>
+            <span class="nm"><%= stamp.name %></span>
           </li>
         <% end %>
       </ul>

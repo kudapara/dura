@@ -15,12 +15,12 @@ class AiStatusTest < ActionDispatch::IntegrationTest
 
   test "Q-1/Q-2: every member sees whether household AI is on, who turned it on, and their own status" do
     sign_in_with_household @tendai, @household
-    get settings_path
+    get settings_section_path("privacy")
     assert_select "#household-ai", text: "AI is off for this household."
     assert_select "#your-ai", text: /Your AI: off/
 
     give_ai_consent!(@rudo)
-    get settings_path
+    get settings_section_path("privacy")
     assert_select "#household-ai", text: "AI is on for this household. Turned on by Rudo."
     assert_select "#your-ai", text: /Your AI: off/
 
@@ -47,16 +47,18 @@ class AiStatusTest < ActionDispatch::IntegrationTest
   end
 
   test "Q-5 on screen: a member who left stops counting at once" do
-    give_ai_consent!(@rudo)
-    other = create_user("Chipo", ai: true)
-    @household.memberships.create!(user: other, role: "member")
-    sign_in_with_household @tendai, @household
-    get coach_path
-    assert_select "#coach-ai-status", text: "AI is on for this household. Turned on by Rudo and Chipo."
+    with_coach_configured(true) do
+      give_ai_consent!(@rudo)
+      other = create_user("Chipo", ai: true)
+      @household.memberships.create!(user: other, role: "member")
+      sign_in_with_household @tendai, @household
+      get coach_path
+      assert_select "#coach-ai-status", text: "AI is on for this household. Turned on by Rudo and Chipo."
 
-    @household.memberships.find_by!(user: other).destroy!
-    get coach_path
-    assert_select "#coach-ai-status", text: "AI is on for this household. Turned on by Rudo."
+      @household.memberships.find_by!(user: other).destroy!
+      get coach_path
+      assert_select "#coach-ai-status", text: "AI is on for this household. Turned on by Rudo."
+    end
   end
 
   test "the 5.2 box tells someone AI is already on, and by whom" do
@@ -69,17 +71,19 @@ class AiStatusTest < ActionDispatch::IntegrationTest
   end
 
   test "the coach shows the off message instead of the input when your AI is off" do
-    give_ai_consent!(@rudo)
-    sign_in_with_household @tendai, @household
-    get coach_path
-    assert_select "#coach-ai-off", text: /#{Regexp.escape(AiGate::OFF_MESSAGE)}/
-    assert_select "#coach-ai-off a[href=?]", agreement_path
-    assert_select "input[name='message[content]']", 0
+    with_coach_configured(true) do
+      give_ai_consent!(@rudo)
+      sign_in_with_household @tendai, @household
+      get coach_path
+      assert_select "#coach-ai-off", text: /#{Regexp.escape(AiGate::OFF_MESSAGE)}/
+      assert_select "#coach-ai-off a[href=?]", agreement_path
+      assert_select "input[name='message[content]']", 0
 
-    give_ai_consent!(@tendai)
-    get coach_path
-    assert_select "#coach-ai-off", 0
-    assert_select "input[name='message[content]']", 1
+      give_ai_consent!(@tendai)
+      get coach_path
+      assert_select "#coach-ai-off", 0
+      assert_select "input[name='message[content]']", 1
+    end
   end
 
   test "turning AI on in Settings needs the ticked 5.2 box" do
@@ -196,5 +200,15 @@ class AiStatusTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#consent-agreed a[href=?]", copy_consent_path
     assert_select "#consent-agreed", text: /#{Regexp.escape(Consent.text[:core][:checkbox])}/
+  end
+
+  test "with no AI service connected the coach shows one off state, not AI is on above coach is off" do
+    give_ai_consent!(@rudo)
+    sign_in_with_household @rudo, @household
+    with_coach_configured(false) { get coach_path }
+    assert_select "#coach-off", text: /The coach is off/
+    assert_select "#coach-ai-status", 0
+    assert_select ".chips button", 0
+    assert_select "input[name='message[content]']", 0
   end
 end

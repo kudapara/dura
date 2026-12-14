@@ -15,7 +15,7 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     fill_in "Household name", with: "Kuda & family"
     fill_in "goal", with: "400"
-    click_on "Lay them out"
+    click_on "Lay out my envelopes"
 
     # First visit: the welcome tour, ending on "Put cash in".
     within ".tour-pop" do
@@ -33,47 +33,47 @@ class KitchenTableTest < ApplicationSystemTestCase
       click_on "Put cash in"
     end
     assert_no_selector ".tour-overlay"
-    assert_selector "#tour .tour-count", text: "0 of 6 done"
+    assert_selector "#tour .tour-ring[aria-label='0 of 6 done']"
 
     # The Cash in sheet opens from the last step.
     within "#sheet" do
       assert_text "Cash in"
       fill_in "Sent electronically", with: "420"
       fill_in "Cash in hand", with: "400"
-      assert_text "Exchange cost $20 (4.8%)"
+      assert_text "Exchange cost $20.00 (4.8%)"
       click_on "Fill to budget"
       click_on "Rest to piggy"
       assert_text "Every note has a home"
       click_on "Stuff the envelopes"
     end
-    assert_selector "#table_header .onhand", text: /\$235\s*in envelopes/
-    assert_selector ".stamp.got", text: "First stuffing"
-    assert_selector "#tour .tour-count", text: "1 of 6 done"
-    assert_selector "#tour li.done", text: "Put cash in"
+    assert_selector "#table_header .onhand", text: "$235.00"
+    assert_selector "#stamps .stamps-dots i.on", count: 1
+    assert_selector "#tour .tour-ring[aria-label='1 of 6 done']"
 
     open_envelope "Groceries"
     within("#sheet") { click_on "Spend" }
     within "#sheet" do
-      fill_in "How much?", with: "35"
-      fill_in "What for?", with: "Bread & milk"
-      select "🚌 Transport ($60)", from: "Whose cash did you actually hand over?"
-      assert_text "Transport will lend Groceries $35"
-      click_on "Pay $35"
+      fill_in "Amount", with: "35"
+      find("summary", text: "More").click
+      fill_in "Note", with: "Bread & milk"
+      select "Transport ($60.00)", from: "Paid with cash from"
+      assert_text "Transport lends Groceries $35.00"
+      click_on "Record $35.00"
     end
-    assert_selector "#ious", text: "Groceries owes Transport $35"
-    assert_envelope "Transport", "$25"
+    assert_selector "#ious", text: "Groceries owes Transport $35.00"
+    assert_envelope "Transport", "$25.00"
 
-    within("#ious") { click_on "Settle" }
+    within("#ious") { click_on "Square up" }
     within("#sheet") { click_on "Move the cash back" }
     assert_no_selector ".iou"
-    assert_selector ".stamp.got", text: "All squared up"
 
     visit entries_path
-    assert_selector "#activity_entries li", count: 3
-    accept_confirm { find("#activity_entries li", text: "squared up").find("button[aria-label=Undo]").click }
+    assert_selector "#activity_entries li.erow-li", count: 3
+    find("#activity_entries li.erow-li", text: "squared up").click
+    accept_confirm_dialog { within("#sheet") { click_on "Undo" } }
     assert_text "Undone. Balances updated."
     visit root_path
-    assert_selector "#ious", text: "Groceries owes Transport $35"
+    assert_selector "#ious", text: "Groceries owes Transport $35.00"
   end
 
   test "a partner's spend appears live on the other phone" do
@@ -86,7 +86,7 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     using_session(:kuda) do
       sign_in_through_ui kuda
-      assert_envelope "Groceries", "$100"
+      assert_envelope "Groceries", "$100.00"
     end
 
     using_session(:rudo) do
@@ -94,8 +94,8 @@ class KitchenTableTest < ApplicationSystemTestCase
       open_envelope "Groceries"
       within("#sheet") { click_on "Spend" }
       within "#sheet" do
-        fill_in "How much?", with: "12.50"
-        click_on "Pay $12.50"
+        fill_in "Amount", with: "12.50"
+        click_on "Record $12.50"
       end
       assert_envelope "Groceries", "$87.50"
     end
@@ -113,26 +113,26 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     sign_in_through_ui owner_of(household)
     open_envelope "Gas"
-    within("#sheet") { click_on "Count cash" }
+    within("#sheet") { click_on "Count" }
     within "#sheet" do
-      fill_in "Counted", with: "22"
-      assert_text "$3 less than the app says"
+      fill_in "What you counted", with: "22"
+      assert_text "$3.00 less than the app says"
       pick_chip "Lost"
-      click_on "Accept as an adjustment"
+      click_on "Record $3.00 less"
     end
-    assert_envelope "Gas", "$22"
+    assert_envelope "Gas", "$22.00"
   end
 
   test "the sample household is separate and deletable" do
     household = create_household(name: "Real")
     sign_in_through_ui owner_of(household)
 
-    visit settings_path
-    click_on "Explore with sample data"
+    visit settings_section_path("household")
+    click_on "Try a sample household"
     assert_text "Sample data. Nothing here is real."
     assert_selector ".iou"
 
-    accept_confirm { click_on "Delete it" }
-    assert_selector ".hh", text: "Real's table"
+    accept_confirm_dialog { click_on "Delete it" }
+    assert_selector ".hh", text: "Real"
   end
 end

@@ -1,40 +1,62 @@
 <% content_for :title, "Members" %>
-<div class="wrap page">
-  <%= back_link "Settings", settings_path %>
+<% owner = current_membership.owner?
+   sole_owner = owner && @memberships.count(&:owner?) == 1 %>
+<div class="wrap page members-page">
+  <%= back_link "Household", settings_section_path("household") %>
   <h1>Members</h1>
+  <p class="hint">Everyone at <%= Current.household.name %>'s table sees the same envelopes and records.</p>
   <%= flash_messages %>
-  <div class="card">
+
+  <ul class="list fs-list member-list" id="members">
     <% @memberships.each do |m| %>
-      <div class="member">
-        <span class="bd"><%= m.user.display_name %><%= " (you)" if m.user == Current.user %><br><span class="role"><%= m.role.capitalize %></span></span>
-        <% if current_membership.owner? && !m.owner? %>
-          <%= button_to "Make owner", transfer_membership_path(m), class: "del", form: { data: { turbo_confirm: "Make #{m.user.display_name} the owner? You'll become a member." } } %>
+      <% me = m.user == Current.user
+         can_manage = owner && !m.owner? %>
+      <li class="member-row" id="<%= dom_id(m) %>">
+        <span class="avatar lg" aria-hidden="true"><%= m.user.display_name.first %></span>
+        <span class="bd"><span class="nm"><%= m.user.display_name %><%= " (you)" if me %></span>
+          <span class="role"><%= m.role.capitalize %></span></span>
+        <% if can_manage %>
+          <details class="more-menu">
+            <summary class="iconbtn" aria-label="More for <%= m.user.display_name %>"><%= icon "dots-three" %></summary>
+            <div class="more-pop" role="group">
+              <%= button_to transfer_membership_path(m), class: "menu-item",
+                    form: { data: { turbo_confirm: "Make #{m.user.display_name} the owner? You'll become a member." } } do %><%= icon "key" %>Make owner<% end %>
+              <%= button_to membership_path(m), method: :delete, class: "menu-item danger",
+                    form: { data: { turbo_confirm: "Remove #{m.user.display_name}?" } } do %><%= icon "sign-out" %>Remove<% end %>
+            </div>
+          </details>
+        <% elsif me && !sole_owner %>
+          <%= button_to "Leave", membership_path(m), method: :delete, class: "btn sm ghost danger",
+                form: { data: { turbo_confirm: "Leave #{Current.household.name}?" } } %>
         <% end %>
-        <% if m.user == Current.user || (current_membership.owner? && !m.owner?) %>
-          <%= button_to m.user == Current.user ? "Leave" : "Remove", membership_path(m), method: :delete, class: "del danger",
-                form: { data: { turbo_confirm: m.user == Current.user ? "Leave #{Current.household.name}?" : "Remove #{m.user.display_name}?" } } %>
-        <% end %>
-      </div>
+      </li>
     <% end %>
-  </div>
-  <% if current_membership.owner? %>
-    <div class="card">
-      <h2>Invite your partner</h2>
-      <%= form_with url: invitations_path, class: "inline-form" do %>
-        <div><label class="f" for="invite_email">Email</label><%= email_field_tag :email, nil, id: "invite_email", class: "inp", required: true %></div>
+  </ul>
+  <% if sole_owner && @memberships.size > 1 %>
+    <p class="small members-note" id="sole-owner-note">You're the only owner. To leave, make someone else the owner first.</p>
+  <% end %>
+
+  <% if owner %>
+    <section class="card" id="invite-someone">
+      <h2>Invite someone</h2>
+      <%= form_with url: invitations_path, class: "fs-form" do %>
+        <label class="sr-only" for="invite_email">Email</label>
+        <%= email_field_tag :email, nil, id: "invite_email", class: "inp", required: true, placeholder: "their@email.com", autocomplete: "off" %>
         <button type="submit" class="btn pri">Send invite</button>
       <% end %>
       <% if @invitations.any? %>
         <p class="small">Waiting: <%= @invitations.map(&:email).to_sentence %> (links last 7 days)</p>
       <% end %>
-    </div>
-    <div class="card">
+    </section>
+    <section class="card" id="join-code">
       <h2>Join code</h2>
       <% if Current.household.join_code_active? %>
         <p class="code"><%= Current.household.join_code %></p>
         <p class="small">Valid until <%= l(Current.household.join_code_expires_at.in_time_zone(Current.household.zone), format: :short) %>. They enter it at <b>Join a household</b>.</p>
+      <% else %>
+        <p class="small">A 6-character code lets someone join from their own phone.</p>
       <% end %>
       <%= button_to Current.household.join_code_active? ? "New code" : "Make a 6-character code", join_code_path, class: "btn full" %>
-    </div>
+    </section>
   <% end %>
 </div>

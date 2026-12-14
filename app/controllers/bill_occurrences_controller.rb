@@ -18,6 +18,15 @@ class BillOccurrencesController < ApplicationController
 
   # The payment itself: a normal spend from the bill's envelope (Bills::Pay).
   def record_payment
+    # Warn before overspending the envelope (audit BILL-1). With JavaScript the
+    # page warns as you type and sends overdraw=1; without it, this is the warning.
+    amount = Money.parse(params[:amount].to_s)
+    balance = @bill.envelope.balance_cents
+    if amount.to_i > balance && params[:overdraw] != "1"
+      @amount = params[:amount]
+      @overdraw_warning = overdraw_message(amount, balance)
+      return render(:pay, status: :unprocessable_entity)
+    end
     entry = Bills::Pay.call(household: Current.household, user: Current.user, occurrence_id: @occurrence.id,
       amount_cents: Money.parse(params[:amount].to_s), note: params[:note])
     @occurrence.reload
@@ -49,7 +58,14 @@ class BillOccurrencesController < ApplicationController
   end
 
   private
-    def money(cents) = Current.household.format_money(cents)
+    def overdraw_message(amount, balance)
+      name = @bill.envelope.label
+      balance.positive? ? "#{name} only holds #{money(balance)}. This is #{money(amount - balance)} more." :
+        "#{name} is empty. This overspends it by #{money(amount - [ balance, 0 ].max)}."
+    end
+
+    # In the bill's currency (multi-currency: a bill has one).
+    def money(cents) = Current.household.format_money(cents, @bill&.currency_code)
     def set_bill
       @bill = Current.household.bills.find(params[:bill_id])
     end

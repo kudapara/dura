@@ -1,61 +1,111 @@
-<% content_for :title, "Month summary" %>
-<div class="wrap page">
-  <%= back_link "Back to the table", root_path %>
-  <h1><%= l(@snapshot.range.begin.to_date, format: :month) %></h1>
-  <p class="hint"><%= l(@snapshot.range.begin.to_date, format: :short) %> to <%= l((@snapshot.range.end - 1.day).to_date, format: :short) %>.</p>
-  <nav class="pager" aria-label="Months">
-    <%= link_to safe_join([ icon("arrow-left"), "Previous" ]), month_summary_path(month: @prev) %>
-    <% if @next %><%= link_to safe_join([ "Next", icon("arrow-right") ]), month_summary_path(month: @next) %><% end %>
-  </nav>
+<% month = @snapshot.range.begin.to_date %>
+<% content_for :title, l(month, format: :month) %>
+<div class="wrap page month-page">
+  <%= back_link %>
+  <header class="month-head">
+    <div>
+      <p class="eyebrow"><%= @current ? "This month, so far" : "Month" %></p>
+      <h1><%= l(month, format: :month) %></h1>
+      <p class="hint"><%= l(month, format: :short) %> to <%= l((@snapshot.range.end - 1.day).to_date, format: :short) %></p>
+    </div>
+    <nav class="pager" aria-label="Months">
+      <%= link_to month_summary_path(month: @prev), aria: { label: "Previous month, #{l(month << 1, format: :month)}" } do %><%= icon "caret-left" %><%= l(month << 1, format: "%b") %><% end %>
+      <% if @next %>
+        <%= link_to month_summary_path(month: @next), aria: { label: "Next month, #{l(month >> 1, format: :month)}" } do %><%= l(month >> 1, format: "%b") %><%= icon "caret-right" %><% end %>
+      <% end %>
+    </nav>
+  </header>
+
+  <dl class="month-figs card">
+    <div><dt>Came in</dt><dd class="num"><%= money(@summary.cash_in_cents) %></dd></div>
+    <div><dt>Spent</dt><dd class="num"><%= money(@summary.spent_cents) %></dd></div>
+    <div><dt>Saved</dt><dd class="num"><%= money(@snapshot.saved_cents) %></dd></div>
+    <div>
+      <dt>Exchange cost</dt>
+      <dd class="num"><%= money(@snapshot.exchange_cost_cents) %><% if @snapshot.electronic_cents.positive? %> <span class="pct"><%= number_to_percentage(@snapshot.exchange_cost_cents * 100.0 / @snapshot.electronic_cents, precision: 1) %></span><% end %></dd>
+    </div>
+  </dl>
+  <% if @snapshot.forgiven_cents.positive? %>
+    <p class="hint"><%= money(@snapshot.forgiven_cents) %> forgiven between envelopes.</p>
+  <% end %>
+
+  <% if @snapshot.multi_currency? %>
+    <%# R20: the month per currency, then a labelled ≈ line; never a bare sum.
+        The figures above are the home currency's. %>
+    <h2 class="sec">By currency</h2>
+    <div class="card cur-card">
+      <% spent = @snapshot.spent_by_currency %>
+      <% came_in = @snapshot.cashed_in_by_currency %>
+      <table class="summary month-table">
+        <caption class="sr-only">Cash in, spent and exchange cost per currency in <%= l(month, format: :month) %></caption>
+        <thead><tr><th scope="col">Currency</th><th scope="col">Came in</th><th scope="col">Spent</th><th scope="col">Exchange cost</th></tr></thead>
+        <tbody>
+          <% @snapshot.currency_codes.each do |code| %>
+            <tr>
+              <th scope="row"><span class="nm"><%= Current.household.currency_for(code).name %></span></th>
+              <td><%= money(came_in[code].to_i, currency: code) %></td>
+              <td><%= money(spent[code].to_i, currency: code) %></td>
+              <td><%= money(@snapshot.exchange_cost_by_currency[code].to_i, currency: code) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <% if (approx = @snapshot.approx_home(spent)) %><p class="approx">Spent <%= approx.text %></p><% end %>
+    </div>
+  <% end %>
+
+  <h2 class="sec">By envelope</h2>
+  <% if @envelopes.empty? %>
+    <div class="card sheet-empty"><p>No envelopes yet. <%= sheet_link "Make one", new_envelope_path %> and its month shows here.</p></div>
+  <% else %>
+    <div class="card">
+      <table class="summary month-table">
+        <caption class="sr-only">Budget, spent and left for each envelope in <%= l(month, format: :month) %></caption>
+        <thead><tr><th scope="col">Envelope</th><th scope="col">Budget</th><th scope="col">Spent</th><th scope="col">Left</th></tr></thead>
+        <tbody>
+          <% @envelopes.each do |e| %>
+            <% spent = @snapshot.spent_cents(e) %>
+            <% over = e.budget? && spent > e.monthly_budget_cents %>
+            <tr>
+              <th scope="row">
+                <span class="nm"><span class="dot" data-env-color="<%= e.color %>" aria-hidden="true"></span><%= e.label %></span>
+                <% if e.budget? %>
+                  <% pct = [ (spent * 100.0 / [ e.monthly_budget_cents, 1 ].max).round, 100 ].min %>
+                  <span class="meter <%= @snapshot.budget_state(e) %>" aria-hidden="true"><i style="width:<%= pct %>%"></i></span>
+                <% end %>
+              </th>
+              <td><%= e.budget? ? e.format_money(e.monthly_budget_cents) : "–" %></td>
+              <td class="<%= "over" if over %>"><%= e.format_money(spent) %></td>
+              <td class="<%= "over" if over %>"><%= e.budget? ? e.format_money(e.monthly_budget_cents - spent) : "–" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <h2 class="sec"><%= plan_label %></h2>
   <div class="card">
-    <table class="summary">
-      <thead><tr><th>Envelope</th><th>Budget</th><th>Spent</th><th>Left</th></tr></thead>
-      <tbody>
-        <% @envelopes.each do |e| %>
-          <% spent = @snapshot.spent_cents(e) %>
-          <tr>
-            <td><%= e.label %></td>
-            <td><%= e.budget? ? e.format_money(e.monthly_budget_cents) : "–" %></td>
-            <td class="<%= "over" if e.budget? && spent > e.monthly_budget_cents %>"><%= e.format_money(spent) %></td>
-            <td><%= e.budget? ? e.format_money(e.monthly_budget_cents - spent) : "–" %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-  <div class="card">
-    <h2 class="sec">Left after commitments</h2>
-    <p class="hint">A plan, not a balance: what you expect to come in this month, minus the bills still due.</p>
-    <div class="kv"><span>Expected income</span><b><%= money(@plan.expected_cents) %></b></div>
-    <div class="kv"><span>Received so far</span><b><%= money(@plan.received_cents) %></b></div>
-    <div class="kv"><span>Bills still due</span><b><%= money(@plan.bills_due_cents) %></b></div>
-    <div class="kv"><span><%= plan_label %></span><b><%= money(@plan.left_after_commitments_cents) %></b></div>
+    <% if @plan.planning? %>
+      <p class="hint">A plan, not a balance: what you expect to come in this month, minus the bills still due.</p>
+      <div class="kv"><span>Expected income</span><b class="num"><%= money(@plan.expected_cents) %></b></div>
+      <div class="kv"><span>Received so far</span><b class="num"><%= money(@plan.received_cents) %></b></div>
+      <div class="kv"><span>Bills still due</span><b class="num"><%= money(@plan.bills_due_cents) %></b></div>
+      <div class="kv tot"><span><%= plan_label %></span><b class="num"><%= money(@plan.left_after_commitments_cents) %></b></div>
+    <% else %>
+      <p class="hint">Tell Dura what you expect to come in, and this shows what is left once the bills are paid.</p>
+      <p><%= link_to "Add the income you expect", expected_incomes_path, class: "btn sm" %></p>
+    <% end %>
     <% @plan.warnings.each do |warning| %>
       <p class="note warn"><%= warning[:message] %></p>
     <% end %>
-    <% unless @plan.planning? %>
-      <p class="small"><%= link_to "Add the income you expect", expected_incomes_path %> and this figure tells you what is left after the bills.</p>
+  </div>
+
+  <nav class="month-more" aria-label="More about this month">
+    <%= link_to recap_path(month: month.strftime("%Y-%m")), class: "month-link" do %><%= icon "export" %>Share this month as a card<% end %>
+    <% if @current %>
+      <%= link_to count_everything_path, class: "month-link" do %><%= icon "calculator" %>Count every envelope<% end %>
     <% end %>
-  </div>
-  <% if @snapshot.multi_currency? %>
-    <%# R20: the month per currency, then a labelled ≈ line; never a bare sum. %>
-    <div class="card">
-      <h2 class="sec">By currency</h2>
-      <% spent = @snapshot.spent_by_currency %>
-      <% @snapshot.currency_codes.each do |code| %>
-        <div class="kv"><span><%= Current.household.currency_for(code).name %>: spent</span><b><%= Current.household.format_money(spent[code].to_i, code) %></b></div>
-        <% if (cost = @snapshot.exchange_cost_by_currency[code].to_i).positive? %>
-          <div class="kv"><span><%= Current.household.currency_for(code).name %>: exchange cost</span><b><%= Current.household.format_money(cost, code) %></b></div>
-        <% end %>
-      <% end %>
-      <% if (approx = @snapshot.approx_home(spent)) %><p class="note approx">Spent <%= approx.text %></p><% end %>
-    </div>
-  <% end %>
-  <div class="card">
-    <div class="kv"><span>Cashed in (electronic)</span><b><%= money(@snapshot.electronic_cents) %></b></div>
-    <div class="kv"><span>Exchange cost</span><b><%= money(@snapshot.exchange_cost_cents) %><% if @snapshot.electronic_cents.positive? %> (<%= number_to_percentage(@snapshot.exchange_cost_cents * 100.0 / @snapshot.electronic_cents, precision: 1) %>)<% end %></b></div>
-    <div class="kv"><span>Saved into the piggy</span><b><%= money(@snapshot.saved_cents) %></b></div>
-    <div class="kv"><span>Forgiven</span><b><%= money(@snapshot.forgiven_cents) %></b></div>
-  </div>
-  <p class="foot-link"><%= link_to "Share this month's recap", recap_path(month: @snapshot.range.begin.strftime("%Y-%m")) %></p>
+    <%= link_to recap_path(year: month.year), class: "month-link" do %><%= icon "calendar-blank" %><%= month.year %> in review<% end %>
+  </nav>
 </div>

@@ -32,8 +32,8 @@ module Coaches
       end
 
       def effects_for(proposal)
-        return [ [ "sfx", 0, "thud" ] ] unless proposal.confirmed?
-        effects = [ [ "sfx", 0, "chaching" ] ]
+        return [ [ "sfx", 0, "close" ] ] unless proposal.confirmed?
+        effects = [ [ "sfx", 0, "settle" ] ]
         effects << [ "toast", 300, "Done. #{proposal.results.size} change#{"s" if proposal.results.size > 1} saved." ]
         effects
       end

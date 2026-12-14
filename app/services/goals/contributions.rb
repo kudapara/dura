@@ -20,14 +20,16 @@ module Goals
   class Contributions
     MEMBER_KINDS = %w[move cash_in].freeze
     SPENT_KINDS = %w[spend settle].freeze
-    # Stable per member: the nth person to join gets the nth colour.
-    COLORS = %w[#2F7F86 #D9822B #7A5C99 #5E8C4A #C2577A #3E6FB0].freeze
-    FORMER_COLOR = "#9C8E7E".freeze
+    # Stable per member: the nth person to join gets the nth colour. Keys of
+    # Envelope::HEX, so they follow the brand palette in light and dark.
+    COLORS = %w[teal clay plum green rose blue].freeze
+    FORMER_COLOR = "slate".freeze
     # A pace measured over fewer days than this says nothing yet.
     MIN_PACE_DAYS = 7
 
     Member = Data.define(:user_id, :name, :cents, :color, :current) do
       def former? = !current
+      def hex = Envelope::HEX.fetch(color)
     end
 
     attr_reader :envelope, :household, :today

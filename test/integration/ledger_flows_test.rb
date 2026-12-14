@@ -17,18 +17,17 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".slot", 4
     assert_select "#piggy_card"
-    assert_select ".stamp", Gamification::Stamps::ALL.size
+    assert_select "#stamps.stamps-hint", text: /Stamps 0 of #{Gamification::Stamps::ALL.size}/
   end
 
-  test "envelope labels sit above the flap and the piggy sits outside the envelope grid" do
+  test "each envelope card shows its name, and the piggy sits outside the envelope grid" do
     get root_path
-    # The label tag is rendered after the flap (later sibling = painted on top), never inside the clipped front.
-    assert_select ".env > .env-flap + .tag .label", 4
-    assert_select ".env-front .label", 0
+    assert_select ".env-card .env-name .label", 4
+    assert_select ".env-card .env-name .dot", 4
     # Piggy and stamps are their own blocks below the grid, so they can't overlap envelopes.
     assert_select ".tbl #piggy_card", 0
-    assert_select ".tbl + #piggy_card"
-    assert_select "ul.stampgrid > li.stamp", Gamification::Stamps::ALL.size
+    assert_select ".home-side #piggy_card"
+    assert_select ".home-main #stamps"
   end
 
   test "cash in from the sheet updates the table with turbo streams" do
@@ -38,7 +37,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_includes response.body, %(target="table_header")
-    assert_includes response.body, "$20 lost to cash exchange"
+    assert_includes response.body, "+$400.00"
     assert_equal 12_000, @groceries.reload.balance_cents
   end
 
@@ -46,7 +45,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post cash_ins_path, headers: FRAME, params: { cash_in: { funding_source_id: @household.funding_sources.first.id,
       cash: "100", splits: { @groceries.id => "60" } } }
     assert_response :unprocessable_entity
-    assert_includes response.body, "Splits add up to $60 but you have $100"
+    assert_includes response.body, "Splits add up to $60.00 but you have $100.00"
     assert_equal 0, @household.entries.count
   end
 
@@ -56,7 +55,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post envelope_spends_path(@groceries), headers: FRAME,
       params: { spend: { amount: "35", note: "Bread", cash_envelope_id: @transport.id } }
     assert_response :success
-    assert_includes response.body, "Groceries</b> owes <b>Transport</b> $35"
+    assert_includes response.body, %(Groceries</b> owes <b>Transport</b> <span class="num">$35.00</span>)
 
     post settlements_path, headers: FRAME,
       params: { settlement: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "35", note: "Share of the taxi" } }
@@ -80,7 +79,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post write_offs_path, headers: FRAME,
       params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "20", note: "Moving on" } }
     assert_response :success
-    assert_includes response.body, "owes <b>Transport</b> $15"
+    assert_includes response.body, %(owes <b>Transport</b> <span class="num">$15.00</span>)
     assert_equal 1_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
 
     entry = @household.entries.find_by!(kind: "write_off")
@@ -97,7 +96,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post write_offs_path, headers: FRAME,
       params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "40" } }
     assert_response :unprocessable_entity
-    assert_includes response.body, "only owes Transport $35"
+    assert_includes response.body, "only owes Transport $35.00"
     assert_equal 3_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
   end
 
@@ -186,10 +185,10 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     spend!(@household, @transport, 100)
 
     get entries_path(envelope_id: @transport.id, kind: "spend")
-    assert_select "#activity_entries li", 1
+    assert_select "#activity_entries li.erow-li", 1
 
     get entries_path
-    assert_select "#activity_entries li", EntriesController::PER_PAGE
+    assert_select "#activity_entries li.erow-li", EntriesController::PER_PAGE
     assert_select "turbo-frame#entries_page_2"
   end
 

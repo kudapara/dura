@@ -53,7 +53,7 @@ class AddCurrenciesToTheLedgerTest < ActiveSupport::TestCase
     assert_empty LedgerVerifyJob.new.unbalanced_entry_ids
     assert_empty LedgerVerifyJob.new.mismatched_currency_posting_ids
     assert_equal 2_500, env(@zig, "Groceries").balance_cents
-    assert_equal "ZiG25", @zig.format_money(2_500), "a ZiG household reads exactly as before"
+    assert_equal "ZiG25.00", @zig.format_money(2_500), "a ZiG household reads in its own symbol, as before"
   end
 
   test "rolls back cleanly to the single-sum ledger" do

@@ -31,8 +31,8 @@ class CoachProposalTest < ActiveSupport::TestCase
     assert change.valid?, change.errors.full_messages.to_sentence
     assert_equal @groceries.id, change.budget_envelope_id
     assert_equal 1_200, change.amount_cents
-    assert_match "Record a $12 spend from", change.summary
-    assert_match "$50 → $38", change.detail
+    assert_match "Record a $12.00 spend from", change.summary
+    assert_match "$50.00 → $38.00", change.detail
 
     proposal = draft(change.to_payload)
     assert_difference -> { @household.entries.where(kind: "spend").count }, 1 do
@@ -73,7 +73,7 @@ class CoachProposalTest < ActiveSupport::TestCase
   test "move: feeds the piggy by its nickname" do
     change = from_tool("move", from: "Transport", to: "the piggy", amount: 20)
     assert change.valid?
-    assert_match "Feed the piggy $20", change.summary
+    assert_match "Feed the piggy $20.00", change.summary
     proposal = draft(change.to_payload)
     proposal.confirm!
     assert proposal.confirmed?, proposal.error

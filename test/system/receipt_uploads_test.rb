@@ -48,11 +48,12 @@ class ReceiptUploadsTest < ApplicationSystemTestCase
     open_envelope("Groceries")
     within("#sheet") { click_on "Spend" }
     within "#sheet" do
-      fill_in "How much?", with: "4.50"
+      fill_in "Amount", with: "4.50"
+      find("summary", text: "More").click
       assert_button "Take a photo"
       attach_file "Upload receipt photos or PDFs", [ file_fixture("receipt.png").to_s, file_fixture("receipt.pdf").to_s ], make_visible: true
       assert_selector ".rq-item[data-state=done]", count: 2
-      click_on "Pay $4.50"
+      click_on "Record $4.50"
     end
     assert_no_selector "#sheet .rq-item"
     entry = @household.entries.where(kind: "spend").sole

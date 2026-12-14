@@ -5,6 +5,6 @@
 <%= email_p "Nothing about you is recorded until you join and agree. If you join, the group's members will see your group records by your first name, never your email address." %>
 <%= email_p "Join #{@group.name}:" %>
 <%# The link itself, as in the text version (no button label: same words as 5.6). %>
-<%= email_p do %><%= link_to @url, @url, style: "color:#{EmailHelper::C[:accent]};word-break:break-all;" %><% end %>
+<%= email_p do %><%= link_to @url, @url, class: "em-accent", style: "color:#{EmailHelper::C[:accent_text]};word-break:break-all;" %><% end %>
 <%= email_note do %>The link works for 30 days. If you don't join, we delete this invitation and your email address. If you weren't expecting this, ignore it.<% end %>
-<%= email_small do %>How Dura uses your information: <%= link_to "Privacy Notice", privacy_url, style: "color:#{EmailHelper::C[:accent]};" %><% end %>
+<%= email_small do %>How Dura uses your information: <%= link_to "Privacy Notice", privacy_url, class: "em-accent", style: "color:#{EmailHelper::C[:accent_text]};" %><% end %>

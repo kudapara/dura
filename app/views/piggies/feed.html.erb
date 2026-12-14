@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>Feed the pig</h2>
+<%= sheet title: "Feed the pig" do %>
   <p class="hint">Move cash from an envelope into savings.</p>
   <%= form_with url: envelope_moves_path(@piggy), scope: :move do %>
     <%= hidden_field_tag "move[to_id]", @piggy.id %>

@@ -7,12 +7,10 @@
   <% sym = group.currency_symbol %>
   <%= form_with url: preview_mukando_group_cycle_path(group), scope: :cycle, data: { turbo: false } do %>
     <label class="f" for="cycle_round_amount">Each month, each member pays the recipient</label>
-    <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-      <%= money_input "cycle[round_amount]", @values[:round_amount], id: "cycle_round_amount", required: true, placeholder: "0" %></div>
+    <%= money_input "cycle[round_amount]", @values[:round_amount], id: "cycle_round_amount", required: true, currency: sym %>
 
     <label class="f" for="cycle_savings_amount">and puts into the savings pool (0 for none)</label>
-    <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-      <%= money_input "cycle[savings_amount]", @values[:savings_amount], id: "cycle_savings_amount", placeholder: "0" %></div>
+    <%= money_input "cycle[savings_amount]", @values[:savings_amount], id: "cycle_savings_amount", currency: sym %>
 
     <%# L-5: never pre-filled, never a "typical" or suggested charge. %>
     <label class="f" for="cycle_loan_charge">Charge on loans from the pool (% of the amount, charged once)</label>

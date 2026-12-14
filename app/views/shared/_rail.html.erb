@@ -1,0 +1,45 @@
+<%# The desktop rail (960 px and up; hidden on phones): wordmark, the
+    household switcher, Record spend, every destination with its items, and
+    Settings and the person's menu at the foot. %>
+<% household = shell_household %>
+<aside class="rail" aria-label="Sidebar">
+  <a class="rail-brand" href="<%= household ? root_path : mukando_root_path %>" aria-label="Dura, the table"><%= brand_logo(:wordmark, label: nil) %></a>
+  <% if household %>
+    <%= render "shared/household_trigger", css: "rail-hh" %>
+    <%= sheet_link new_spend_path, class: "btn rail-spend", id: "rail-spend", aria: { keyshortcuts: "S" } do %>
+      <%= icon "plus" %><span>Record spend</span><kbd class="kbd" aria-hidden="true">S</kbd>
+    <% end %>
+  <% end %>
+  <nav class="rail-nav" aria-label="Main">
+    <ul>
+      <% nav_sections.reject { |s| s.key == :you }.each do |section| %>
+        <li class="rail-group">
+          <%= link_to section.path, class: "rail-link rail-top", aria: { current: nav_section_current(section) }, data: { tour: section.key } do %>
+            <%= icon section.icon %><span><%= section.label %></span>
+          <% end %>
+          <% items = section.items.select(&:rail?) %>
+          <% if items.any? %>
+            <ul class="rail-sub" aria-label="<%= section.label %>">
+              <% items.each do |item| %>
+                <li><%= nav_link item, class: "rail-link", id: "rail-#{item.key}" do %><span><%= item.label %></span><% end %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </nav>
+  <div class="rail-foot">
+    <% if (you = nav_section(:you)) %>
+      <%= link_to settings_path, class: "rail-link rail-top", aria: { current: nav_section_current(you) }, id: "rail-settings", data: { tour: :you } do %>
+        <%= icon "gear-six" %><span>Settings</span>
+      <% end %>
+    <% end %>
+    <button type="button" class="rail-user" popovertarget="app-menu" aria-haspopup="menu" id="rail-user">
+      <span class="avatar" aria-hidden="true"><%= user_initials %></span>
+      <span class="bd"><b><%= Current.user.display_name %></b><small><%= Current.user.email_address %></small></span>
+      <%= icon "dots-three", css: "rail-user-more" %>
+      <span class="sr-only">Open your menu</span>
+    </button>
+  </div>
+</aside>

@@ -29,7 +29,7 @@ module Coach
       def apply!
         user.update!(bill_reminder_days_before: days_before, bill_reminder_opted_out_at: nil)
         { "text" => "Bill reminders: #{days(days_before)} before, the day before and on the day.",
-          "path" => Rails.application.routes.url_helpers.settings_path(anchor: "bill-reminders") }
+          "path" => Rails.application.routes.url_helpers.settings_section_path("notifications", anchor: "bill-reminders") }
       end
 
       private

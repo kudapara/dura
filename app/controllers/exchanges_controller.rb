@@ -16,8 +16,8 @@ class ExchangesController < ApplicationController
       from_id: @envelope.id, to_id: to&.id, from_cents: from_cents, to_cents: to_cents,
       fee_cents: Money.parse(exchange_params[:fee], minor_units: @envelope.currency.minor_units) || 0,
       note: exchange_params[:note])
-    render_ledger_success(entry, effects: [ [ "fly", 0, @envelope.id, to.id ], [ "sfx", 0, "paper" ],
-      [ "toast", 300, entry.exchange.summary(Current.household) ] ])
+    render_ledger_success(entry, effects: [ [ "fly", 0, @envelope.id, to.id, "move" ],
+      [ "toast", 0, entry.exchange.summary(Current.household) ] ])
   end
 
   private

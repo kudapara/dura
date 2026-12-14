@@ -1,0 +1,5 @@
+<% if saved %>
+  <span class="saved"><%= icon "check-circle" %>Saved</span>
+<% else %>
+  <span class="err">Couldn't save: <%= user.errors.full_messages.to_sentence.downcase %></span>
+<% end %>

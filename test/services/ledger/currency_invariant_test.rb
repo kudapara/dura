@@ -15,8 +15,8 @@ class Ledger::CurrencyInvariantTest < ActiveSupport::TestCase
     assert_equal "USD", @groceries.currency_code
     assert_equal "USD", @household.funding_sources.first.currency_code
     assert_equal "ZWG", @zig.currency_code
-    assert_equal "ZiG300", @zig.format_money(30_000)
-    assert_equal "$12", @groceries.format_money(1_200)
+    assert_equal "ZiG300.00", @zig.format_money(30_000)
+    assert_equal "$12.00", @groceries.format_money(1_200)
   end
 
   test "postings written by the services carry the envelope's currency" do

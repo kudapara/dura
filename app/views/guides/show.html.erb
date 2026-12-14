@@ -4,6 +4,10 @@
 <% content_for :description, guide.description %>
 <% content_for :canonical, guide_url(guide) %>
 <% content_for :og_type, "article" %>
+<% og_card = "landing/og/guides/#{guide.slug}.jpg" %>
+<% og_card = "landing/og.jpg" unless Rails.root.join("app/assets/images", og_card).exist? %>
+<% content_for :og_image, image_url(og_card) %>
+<% content_for :og_image_alt, "#{guide.category}: #{guide.title}. A Dura guide." %>
 <% content_for :og_extra do %>
   <meta property="article:published_time" content="<%= guide.published.iso8601 %>">
   <meta property="article:modified_time" content="<%= guide.updated.iso8601 %>">
@@ -16,7 +20,7 @@
        "url" => guide_url(guide), "mainEntityOfPage" => guide_url(guide), "inLanguage" => "en",
        "datePublished" => guide.published.iso8601, "dateModified" => guide.updated.iso8601,
        "articleSection" => guide.category, "wordCount" => guide.words, "timeRequired" => "PT#{guide.reading_minutes}M",
-       "image" => image_url("landing/og.jpg"),
+       "image" => image_url(og_card),
        "author" => { "@type" => "Organization", "name" => "The Dura team", "url" => root_url },
        "publisher" => { "@id" => "#{root_url}#org" },
        "isPartOf" => { "@id" => "#{root_url}#website" }, "about" => { "@id" => "#{root_url}#app" } },

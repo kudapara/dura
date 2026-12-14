@@ -1,0 +1,20 @@
+<% content_for :title, "This invitation link no longer works" %>
+<div class="wrap auth" id="invitation-gone">
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
+  <div class="panel-card auth-sent">
+    <span class="auth-sent-ico" aria-hidden="true"><%= icon "link-simple" %></span>
+    <h1>This link is no longer valid</h1>
+    <p class="note">Invitation links work once and last 7 days. This one has been used, has expired, or was cancelled.</p>
+    <ul class="gone-next">
+      <li>Ask the person who invited you to send a new one from <b>Settings, Household, Members</b>.</li>
+      <li>Or ask them for the 6-character join code, and enter it after you sign in.</li>
+    </ul>
+    <% if authenticated? %>
+      <%= link_to "Join with a code", new_join_path, class: "btn pri full" %>
+      <%= link_to "Go to my table", root_path, class: "btn full" %>
+    <% else %>
+      <%= link_to "Sign in", new_session_path, class: "btn pri full" %>
+      <%= link_to "Create an account", new_registration_path, class: "btn full" %>
+    <% end %>
+  </div>
+</div>

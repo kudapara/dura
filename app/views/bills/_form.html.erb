@@ -6,14 +6,14 @@
           placeholder: "Rent, school fees, DStv…" %>
 
     <label class="f" for="bill_amount">How much?</label>
-    <%= f.text_field :amount, id: "bill_amount", class: "inp money", inputmode: "decimal", autocomplete: "off",
-          required: true, placeholder: "#{Current.household.currency_symbol}0" %>
+    <%= money_input "bill[amount]", f.object.amount, id: "bill_amount", required: true,
+          currency: @bill.envelope ? Current.household.symbol_for(@bill.envelope.currency_code) : nil %>
 
     <label class="f" for="bill_envelope_id">Which envelope pays it?</label>
     <%= f.select :envelope_id, envelope_options(@envelopes, selected: @bill.envelope_id, snapshot: @snapshot),
           { include_blank: "Pick an envelope" }, id: "bill_envelope_id", class: "inp" %>
     <% if Current.household.multi_currency? %>
-      <p class="note">The amount is in the currency of the envelope that pays it.</p>
+      <p class="help">The amount is in the currency of the envelope that pays it.</p>
     <% end %>
 
     <div class="row">
@@ -36,34 +36,34 @@
       <% custom = proposed[:shares] || (@bill.split == "custom" ? @bill.shares.to_h { [ it.user_id, it.share_cents ] } : {}) %>
       <fieldset class="bill-split">
         <legend class="f">Who pays it?</legend>
-        <div class="chips">
+        <div class="seg full">
           <% [ [ "everyone", "Everyone" ], [ "equal", "Pick people" ], [ "custom", "Custom shares" ] ].each do |value, text| %>
-            <label class="chip"><%= radio_button_tag "bill[split]", value, split == value, id: "bill_split_#{value}" %><%= text %></label>
+            <label><%= radio_button_tag "bill[split]", value, split == value, id: "bill_split_#{value}" %><%= text %></label>
           <% end %>
         </div>
-        <p class="small split-everyone">Split equally between everyone in the household. The odd cent goes to whoever joined first.</p>
+        <p class="help split-everyone">Split equally between everyone in the household. The odd cent goes to whoever joined first.</p>
         <div class="split-equal">
-          <p class="small">One person: it's theirs. More than one: equal shares.</p>
+          <p class="help">One person: it's theirs. More than one: equal shares.</p>
           <div class="chips">
             <% @members.each do |member| %>
-              <label class="chip"><%= check_box_tag "bill[member_ids][]", member.id, chosen.include?(member.id), id: "bill_member_#{member.id}" %><%= member_avatar(member, @members) %><%= member.display_name %></label>
+              <label class="chip"><%= check_box_tag "bill[member_ids][]", member.id, chosen.include?(member.id), id: "bill_member_#{member.id}" %><%= member_avatar(member, @members, css: "sm") %><%= member.display_name %></label>
             <% end %>
           </div>
         </div>
         <div class="split-custom">
-          <p class="small">Shares must add up to the amount.</p>
+          <p class="help">Shares must add up to the amount.</p>
           <% @members.each do |member| %>
             <div class="share-row">
-              <label for="bill_share_<%= member.id %>"><%= member_avatar(member, @members) %><%= member.display_name %></label>
-              <%= text_field_tag "bill[shares][#{member.id}]", custom[member.id] && Money.to_input(custom[member.id]), id: "bill_share_#{member.id}",
-                    class: "inp money", inputmode: "decimal", autocomplete: "off", placeholder: "#{Current.household.currency_symbol}0" %>
+              <label for="bill_share_<%= member.id %>"><%= member_avatar(member, @members, css: "sm") %><%= member.display_name %></label>
+              <%= money_input "bill[shares][#{member.id}]", custom[member.id] && Money.to_input(custom[member.id]), id: "bill_share_#{member.id}", size: :sm,
+                    currency: @bill.envelope ? Current.household.symbol_for(@bill.envelope.currency_code) : nil %>
             </div>
           <% end %>
         </div>
       </fieldset>
     <% end %>
 
-    <label class="f" for="bill_note">Note (optional)</label>
+    <label class="f" for="bill_note">Note <span class="opt">optional</span></label>
     <%= f.text_area :note, id: "bill_note", class: "inp", rows: 2, maxlength: 1000, placeholder: "Account number, who it's for…" %>
 
     <%= form_error @bill.errors.full_messages.to_sentence.presence %>

@@ -218,7 +218,7 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     post preview_mukando_group_cycle_path(@group), params: { cycle: rules }
     assert_response :success
     assert_select "#mk-rules-plain li", text: "Loans from the pool: 10% of the amount borrowed, charged once, repaid by the end of the cycle."
-    assert_select "#mk-rules-plain li", text: /every member pays \$120: \$100 to that month's recipient and \$20 into the savings pool/
+    assert_select "#mk-rules-plain li", text: /every member pays \$120\.00: \$100\.00 to that month's recipient and \$20\.00 into the savings pool/
     assert_select ".mk-order li", text: /Tsitsi · 5 Nov 2026/
     assert_select "#mk-charge-note[role=note]", text: /\AA 10% charge works out to about 59% a year for a loan taken at the start of the cycle, and more for loans taken later\. Zimbabwe's law limits interest on any loan, including in a savings group, to 5% a year at present\./
     assert_select "label.tick", text: T5
@@ -269,13 +269,13 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
         month_index: "0", location_id: cash.id, round_amount: "100", savings_amount: "20" } }
       assert_redirected_to mukando_group_path(@group)
     end
-    assert_equal "Recorded $120 from Rudo. It counts once Rudo confirms it.", flash[:notice]
+    assert_equal "Recorded $120.00 from Rudo. It counts once Rudo confirms it.", flash[:notice]
     post mukando_group_record_path(@group), params: { kind: "contribution", record: { member_id: mem(@group, @chipo).id,
       month_index: "0", location_id: cash.id, round_amount: "100", savings_amount: "20" } }
     follow_redirect!
-    assert_select "#mk-this-month .kv", text: /Pot so far \(confirmed\)\s*\$100/
-    assert_select "#mk-this-month li.missing", text: /Tsitsi\s*\$120 waiting for confirmation/
-    assert_select "#mk-pool .kv", text: /Chipo cash.*\$120.*\+\$240 waiting/m
+    assert_select "#mk-this-month .stat", text: /Pot so far \(confirmed\)\s*\$100\.00/
+    assert_select "#mk-this-month li.missing", text: /Tsitsi.*\$120\.00 waiting for confirmation/
+    assert_select "#mk-pool .kv", text: /Chipo cash.*\$120\.00.*\+\$240\.00 waiting/m
     assert_select "#mk-book .mk-pill", text: "Waiting for confirmation", count: 2
 
     tsitsi_entry = cycle.entries.find_by!(member: mem(@group, @tsitsi))
@@ -289,7 +289,7 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     patch mukando_confirmation_path(tsitsi_entry.confirmations.find_by!(member: mem(@group, @tsitsi))), params: { decision: "confirm" }
     assert_equal "confirmed", tsitsi_entry.reload.status
     get mukando_group_path(@group)
-    assert_select "#mk-position .kv", text: /I've paid in \(confirmed\)\s*\$120/
+    assert_select "#mk-position .kv", text: /I've paid in \(confirmed\)\s*\$120\.00/
     assert_select "#mk-position .kv", text: /My payout month\s*Month 1 \(5 Nov 2026\)/
 
     # Rudo disputes, which needs a note; the keeper sees it and reverses.
@@ -297,26 +297,26 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     rudo_c = rudo_entry.confirmations.find_by!(member: mem(@group, @rudo))
     patch mukando_confirmation_path(rudo_c), params: { decision: "dispute" }
     assert_equal "Say what's wrong, so the keeper can put it right.", flash[:alert]
-    patch mukando_confirmation_path(rudo_c), params: { decision: "dispute", note: "I paid $100 only" }
+    patch mukando_confirmation_path(rudo_c), params: { decision: "dispute", note: "I paid $100.00 only" }
     assert_equal "disputed", rudo_entry.reload.status
 
     sign_in_as @chipo
     get mukando_root_path
     assert_select "#mukando-notice", text: /1 entry was disputed/
     get mukando_group_path(@group)
-    assert_select "#mk-flagged .mk-said", text: "Rudo said: “I paid $100 only”"
+    assert_select "#mk-flagged .mk-said", text: "Rudo said: “I paid $100.00 only”"
     post reverse_mukando_group_entry_path(@group, rudo_entry), params: { note: "Recorded the wrong amount" }
     assert_equal "reversed", rudo_entry.reload.status
     post mukando_group_record_path(@group), params: { kind: "contribution", record: { member_id: mem(@group, @rudo).id,
       month_index: "0", location_id: cash.id, round_amount: "100", savings_amount: "0" } }
     assert_redirected_to mukando_group_path(@group)
 
-    # Payout: only confirmed round money ($200: Chipo's and Tsitsi's).
+    # Payout: only confirmed round money ($200.00: Chipo's and Tsitsi's).
     post mukando_group_record_path(@group), params: { kind: "payout", record: { month_index: "0", location_id: cash.id, amount: "300" } }
     assert_response :unprocessable_entity
-    assert_select ".err", text: "Month 1's pot has $200 confirmed and not yet paid out."
+    assert_select ".err", text: "Month 1's pot has $200.00 confirmed and not yet paid out."
     post mukando_group_record_path(@group), params: { kind: "payout", record: { month_index: "0", location_id: cash.id } }
-    assert_equal "Recorded the $200 payout to Tsitsi. It counts once Tsitsi confirms it.", flash[:notice]
+    assert_equal "Recorded the $200.00 payout to Tsitsi. It counts once Tsitsi confirms it.", flash[:notice]
     payout = cycle.entries.find_by!(kind: "payout")
 
     sign_in_as @tsitsi
@@ -337,10 +337,8 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
 
     sign_in_with_household(@tsitsi, household)
     get root_path
-    assert_select "#mukando-entry[href=?]", mukando_root_path
+    assert_select "#rail-mukando[href=?]", mukando_root_path
     assert_select "#mukando-notice", text: /1 entry waits for you to confirm\.\s*Sisters circle/
-    get settings_path
-    assert_select "#settings-mukando[href=?]", mukando_root_path
     get mukando_root_path
     assert_select ".mk-group-link", text: /Sisters circle\s*Chipo keeps the book/
     assert_footer
@@ -352,5 +350,28 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     assert_select "#close-keeper", text: /You keep the book of Sisters circle/
     assert_select "#close-keeper a[href=?]", mukando_group_path(@group)
     assert_select "#close-confirm", false
+  end
+
+  test "the group overview: whose turn, who has paid in, one primary action, the rest in a menu" do
+    started!
+    cash = location!(@group, @chipo, @chipo, "Chipo cash")
+    confirm!(contribute!(@group, @chipo, @rudo, 0, cash, round_cents: 10_000, savings_cents: 2_000), @rudo)
+    sign_in_as @chipo
+    get mukando_group_path(@group)
+    assert_select "a#mk-record.btn.pri", 1
+    assert_select "#mk-this-month .mk-turn", /Pot goes to\s*Tsitsi/
+    assert_select "#mk-paid-count", "1 of 3"
+    assert_select "#mk-this-month .meter[aria-label=?]", "1 of 3 members have paid in"
+    assert_select "#mk-this-month li.is-turn", /Tsitsi\s*gets the pot/
+    assert_select "#mk-menu .more-pop" do
+      assert_select "a#mk-keeper-link", "Hand over the book"
+      assert_select "a#mk-membership-link"
+      assert_select "a[href=?]", mukando_group_members_path(@group), text: "Members & invites"
+    end
+    assert_select "#mk-more", 0
+
+    sign_in_as @tsitsi
+    get mukando_group_path(@group)
+    assert_select "a#mk-record", 0, "only the keeper records"
   end
 end

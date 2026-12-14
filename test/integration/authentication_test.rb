@@ -11,23 +11,27 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
   test "signed-out visitors get the public landing page at the root" do
     get root_path
     assert_response :success
-    assert_select "h1", text: /Stop guessing\s+what's left\s+in the house\./
-    assert_select "a[href='#{new_registration_path}']", minimum: 2
+    assert_select "h1", count: 1, text: "Know what's left, together."
+    assert_select "a.btn.pri[href='#{new_registration_path}']", minimum: 2 # hero and close: the one action
     assert_select "a[href='#{new_session_path}']", minimum: 1
     assert_select ".tbl", 0
     assert_select "link[rel=stylesheet][href*='landing']"
     assert_select "link[rel=stylesheet][href*='application']", 0
+    assert_select "link[rel=modulepreload]", 0
+    assert_select "script[type=module][src*='landing']", 1
   end
 
-  test "the landing page shows receipt scanning and the first-evening tour" do
+  test "the landing page tells the month with the product and keeps its claims true" do
     get root_path
-    assert_select "nav a[href='#receipts']", text: "Receipts"
-    assert_select "#receipts h2", text: "Snap the receipt. Dura does the sums."
-    assert_select "#receipts .ways li", 3
-    assert_select "#receipts .ways h3", text: "Forward the email"
-    assert_select ".tile-learn h3", text: "A first evening that teaches itself"
-    assert_select ".tile-learn img[alt*='Learn the table']"
-    assert_select "img[alt*='\u2014'], img[alt*='\u2013']", 0
+    assert_select "nav a[href='#how']", text: "How it works"
+    assert_equal [ "Cash in", "Envelopes", "Record a spend", "Square up" ], css_select("#how .step h3").map(&:text)
+    assert_select "#hero-ui figcaption.sr-only", text: /Moyo household/
+    assert_select "#features .tile h3", text: "Mukando, on the record"
+    assert_select "#name h2", text: "Named for the granary."
+    assert_select "#name img[alt*='granary']"
+    assert_select "#trust a[href=?]", privacy_path
+    assert_select "#trust h3", text: "Free at present"
+    assert_select "img[src*='hero-'], img[src*='app-'], img[src*='ui-']", 0, "old-design screenshots are gone"
     assert_no_match(/[\u2013\u2014]/, response.body.scan(/<main.*<\/main>/m).first)
   end
 

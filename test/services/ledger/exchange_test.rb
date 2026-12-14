@@ -32,7 +32,7 @@ class Ledger::ExchangeTest < ActiveSupport::TestCase
     assert_equal [ @groceries.id, @transport.id, 100, 3_000, "USD", "ZWG" ],
       [ x.from_envelope_id, x.to_envelope_id, x.from_cents, x.to_cents, x.from_currency_code, x.to_currency_code ]
     assert_equal Rational(30), x.rate.per_major
-    assert_equal "Changed $1 to ZiG30", x.summary(@household)
+    assert_equal "Changed $1.00 to ZiG30.00", x.summary(@household)
     assert_ledger_consistent @household
   end
 

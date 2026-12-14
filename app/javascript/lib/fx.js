@@ -1,104 +1,235 @@
-import { sfx } from "controllers/sound_controller"
+import { play } from "lib/sound"
+import { haptic } from "lib/haptics"
+import { reduced, travel, pulse, celebrate, highlight, afterSheet } from "lib/motion"
 
-// Motion ported from the prototype. Decorative only: every action also has a
-// toast or a visible state change, and reduced motion skips all of it.
-const reduced = () => matchMedia("(prefers-reduced-motion:reduce)").matches
-const symbol = () => document.querySelector('meta[name="currency-symbol"]')?.content || "$"
+// Feedback after something happens: toasts, the money-moved dot, the
+// restrained celebration, and the server's effect scripts. Decorative motion
+// only: every action also changes a number or shows a toast, and reduced
+// motion keeps the state change while dropping the movement.
+//
+// Public API (kept from before the rebrand, other code imports these):
+//   toast(message, { action, duration })   sfx is in controllers/sound_controller
+//   flyBill(fromEnvelopeId, toEnvelopeId)  wobble(el)  dropCoins()
+//   runEffects([[kind, delayMs, ...args]])
 
-function rectOf(id) {
-  if (!id) return null
-  const el = document.querySelector(`.tbl [data-env="${id}"]`) ||
-    (document.querySelector(`.pigslot[data-env="${id}"] svg`))
-  return el ? el.getBoundingClientRect() : null
+// ---------- toasts ----------
+
+const MAX_TOASTS = 3
+const EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍(?:\p{Extended_Pictographic}))*\s*/u
+
+function region() {
+  let r = document.getElementById("toasts")
+  if (!r) {
+    r = document.createElement("div")
+    r.id = "toasts"
+    r.className = "toasts"
+    r.setAttribute("role", "status")
+    r.setAttribute("aria-live", "polite")
+    document.body.appendChild(r)
+  }
+  raise(r)
+  return r
 }
 
-export function toast(message) {
+// A sheet is a modal <dialog>: everything outside it is drawn under it and
+// inert. While one is open the stack lives inside it, so "Recorded · Undo"
+// stays visible and tappable; it goes back to <body> when the sheet closes.
+function raise(r) {
+  const modal = [ ...document.querySelectorAll("dialog[open]") ].reverse().find(d => d.matches(":modal"))
+  const home = modal || document.body
+  if (r.parentElement !== home) home.appendChild(r)
+  if (modal && !modal._toastsHome) {
+    modal._toastsHome = true
+    modal.addEventListener("close", () => { modal._toastsHome = false; document.body.appendChild(r) }, { once: true })
+  }
+}
+
+// toast("Spend recorded")
+// toast("Spend recorded", { action: { label: "Undo", href: "/entries/4/undo", method: "post" } })
+// toast("Copied", { action: { label: "Open", onClick: () => … } })
+// The live region already exists (empty) in the layout; each toast is added to
+// it empty and its words written a frame later, which screen readers announce
+// reliably (an element inserted already filled is often missed).
+export function toast(message, { action = null, duration = null, tone = null } = {}) {
+  const text = String(message ?? "").replace(EMOJI, "").trim()
+  if (!text) return null
+  const host = region()
   const t = document.createElement("div")
   t.className = "toast"
-  t.setAttribute("role", "status")
-  t.textContent = message
-  document.body.appendChild(t)
-  setTimeout(() => t.remove(), 3200)
-}
+  if (tone) t.dataset.tone = tone
+  const msg = document.createElement("span")
+  msg.className = "toast-msg"
+  t.appendChild(msg)
+  host.appendChild(t)
 
-export function flyBill(from, to) {
-  if (reduced()) return
-  const a = rectOf(from) || { left: innerWidth / 2 - 32, top: innerHeight - 80, width: 64, height: 30 }
-  const b = rectOf(to) || { left: innerWidth / 2 - 32, top: -60, width: 64, height: 30 }
-  const el = document.createElement("div")
-  el.className = "fly bill"
-  el.style.height = "30px"
-  el.innerHTML = `<span>${symbol()}</span>`
-  el.style.left = (a.left + a.width / 2 - 32) + "px"
-  el.style.top = (a.top + a.height / 2 - 15) + "px"
-  document.body.appendChild(el)
-  const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2)
-  el.animate([
-    { transform: "translate(0,0) rotate(0) scale(1)", opacity: 1 },
-    { transform: `translate(${dx * .5}px,${dy * .5 - 80}px) rotate(160deg) scale(1.15)`, opacity: 1 },
-    { transform: `translate(${dx}px,${dy}px) rotate(340deg) scale(.6)`, opacity: to ? 0.2 : 0 }
-  ], { duration: 800, easing: "cubic-bezier(.3,.7,.4,1)" }).onfinish = () => el.remove()
-}
-
-export function wobble(el) {
-  if (!el) return
-  el.classList.remove("pig-wobble"); void el.offsetWidth; el.classList.add("pig-wobble")
-}
-
-export function dropCoins() {
-  if (reduced()) return
-  const svg = document.querySelector(".pigslot svg")
-  const r = svg?.getBoundingClientRect(); if (!r) return
-  for (let i = 0; i < 5; i++) {
-    const c = document.createElement("div")
-    c.className = "coin"
-    c.style.left = (r.left + r.width * .47 + (Math.random() * 16 - 8)) + "px"
-    c.style.top = (r.top - 90) + "px"
-    document.body.appendChild(c)
-    c.animate([
-      { transform: "translateY(0) rotateY(0)", opacity: 0 }, { opacity: 1, offset: .15 },
-      { transform: "translateY(100px) rotateY(720deg)", opacity: 1, offset: .85 },
-      { transform: "translateY(112px) scale(.4)", opacity: 0 }
-    ], { duration: 700, delay: i * 110, easing: "cubic-bezier(.5,0,.8,.6)", fill: "backwards" }).onfinish = () => c.remove()
-  }
-  setTimeout(() => wobble(document.querySelector(".pigslot svg")), 650)
-}
-
-let parts = [], raf = null
-export function confetti(n) {
-  if (reduced()) return
-  const cv = document.getElementById("confetti"); if (!cv) return
-  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio
-  for (let i = 0; i < n; i++) parts.push({ x: innerWidth * (.2 + Math.random() * .6), y: innerHeight * .35, vx: (Math.random() - .5) * 9, vy: -Math.random() * 11 - 4, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, k: Math.random() < .45 ? "bill" : "coin", life: 0 })
-  if (!raf) loop()
-}
-
-function loop() {
-  const cv = document.getElementById("confetti"); if (!cv) { parts = []; raf = null; return }
-  const cx = cv.getContext("2d"), d = devicePixelRatio
-  cx.clearRect(0, 0, cv.width, cv.height)
-  parts.forEach(p => {
-    p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++
-    cx.save(); cx.translate(p.x * d, p.y * d); cx.rotate(p.r)
-    if (p.k === "bill") { cx.fillStyle = "#7FA67A"; cx.fillRect(-12 * d, -6 * d, 24 * d, 12 * d); cx.strokeStyle = "#4E7A55"; cx.lineWidth = 1.5 * d; cx.strokeRect(-12 * d, -6 * d, 24 * d, 12 * d) }
-    else { cx.scale(Math.abs(Math.cos(p.r * 2)) + .15, 1); cx.fillStyle = "#E8B93A"; cx.beginPath(); cx.arc(0, 0, 6 * d, 0, 7); cx.fill() }
-    cx.restore()
+  requestAnimationFrame(() => {
+    msg.textContent = text
+    if (action?.label) t.appendChild(actionButton(action, () => dismiss(t)))
   })
-  parts = parts.filter(p => p.y < innerHeight + 40 && p.life < 260)
-  raf = parts.length ? requestAnimationFrame(loop) : (cx.clearRect(0, 0, cv.width, cv.height), null)
+
+  // Stack: newest at the bottom, at most three; the oldest leaves first.
+  const live = [ ...host.querySelectorAll(".toast:not(.is-leaving)") ]
+  live.slice(0, Math.max(0, live.length - MAX_TOASTS)).forEach(dismiss)
+
+  // Auto-dismiss, paused while hovered or focused (WCAG 2.2.1).
+  let remaining = duration ?? (action ? 6000 : 4000)
+  let started = performance.now()
+  let timer = setTimeout(() => dismiss(t), remaining)
+  const pause = () => { clearTimeout(timer); remaining -= performance.now() - started }
+  const resume = () => {
+    if (t.matches(":hover, :focus-within")) return
+    started = performance.now()
+    clearTimeout(timer)
+    timer = setTimeout(() => dismiss(t), Math.max(remaining, 1200))
+  }
+  t.addEventListener("pointerenter", pause)
+  t.addEventListener("focusin", pause)
+  t.addEventListener("pointerleave", resume)
+  t.addEventListener("focusout", () => setTimeout(resume))
+  t._dismissTimer = () => clearTimeout(timer)
+  return t
 }
 
-// Server-chosen effect scripts: [[kind, delayMs, ...args], ...]
+function actionButton(action, done) {
+  let el
+  if (action.href) {
+    el = document.createElement("a")
+    el.href = action.href
+    if (action.method) el.dataset.turboMethod = action.method
+  } else {
+    el = document.createElement("button")
+    el.type = "button"
+  }
+  el.className = "toast-act"
+  el.textContent = action.label
+  el.addEventListener("click", (event) => { action.onClick?.(event); done() })
+  return el
+}
+
+export function dismiss(t) {
+  if (!t || t.classList.contains("is-leaving")) return
+  t._dismissTimer?.()
+  t.classList.add("is-leaving")
+  const anims = t.getAnimations?.() || []
+  if (!anims.length) { t.remove(); return }
+  Promise.all(anims.map(a => a.finished)).then(() => t.remove(), () => t.remove())
+}
+
+// ---------- money moving ----------
+
+// The envelope on screen: a card on the table, its dot, or the piggy.
+export function envelopeEl(id) {
+  if (id === null || id === undefined || id === "") return null
+  return document.querySelector(`.tbl [data-env="${id}"]`) ||
+    document.querySelector(`.pigslot[data-env="${id}"]`) ||
+    document.querySelector(`[data-env="${id}"]`)
+}
+
+function rectOf(id) {
+  const el = envelopeEl(id)
+  const target = el?.querySelector(".dot, .pig-ico") || el
+  const r = target?.getBoundingClientRect()
+  return r && r.width && r.bottom > 0 && r.top < innerHeight ? r : null
+}
+
+// Where a panned cue should sit: -1 left edge, 1 right edge.
+const panOf = (rect) => rect ? Math.max(-0.8, Math.min(0.8, ((rect.left + rect.width / 2) / innerWidth) * 2 - 1)) : 0
+
+// Cash moving: one accent dot travels from envelope to envelope on a soft arc,
+// and the envelope that received it settles. With a cue, the sound plays as
+// the dot leaves (pan follows it) and the haptic lands with it.
+export function flyBill(from, to, cue = null) {
+  const a = rectOf(from), b = rectOf(to)
+  if (cue === "move") play("move", { from: panOf(a), to: panOf(b) })
+  else if (cue === "drop") play("drop", { pan: panOf(b) })
+  else if (cue) play(cue)
+  const land = () => {
+    if (cue) haptic(cue)
+    const target = envelopeEl(to)
+    if (target) { pulse(target, 1.02); highlight(target) }
+  }
+  // A spend leaves an envelope: nothing to travel to, the card answers.
+  if (from && !to) {
+    const source = envelopeEl(from)
+    if (cue) haptic(cue)
+    if (source) highlight(source)
+    return
+  }
+  travel(a, b, { onLand: land })
+}
+
+// A short settle on the element that received money.
+export function wobble(el) { pulse(el, 1.04) }
+
+// Into the piggy: one dot drops into its icon, then it settles.
+export function dropCoins() {
+  const pig = document.querySelector(".pigslot")
+  const icon = pig?.querySelector(".pig-ico")
+  const r = icon?.getBoundingClientRect()
+  play("save")
+  const land = () => { haptic("save"); if (pig) { pulse(icon || pig, 1.08); highlight(pig) } }
+  if (!r || !r.width) { land(); return }
+  travel({ left: r.left, top: r.top - 64, width: r.width, height: r.height }, r, { onLand: land })
+}
+
+// ---------- celebration ----------
+
+// ---------- server effect scripts ----------
+
+// Steps: [[kind, delayMs, ...args], ...], from flash[:effects] or the
+// "effects" stream action. Kinds: fly, sfx, toast, coins, and the
+// newer pulse, haptic, celebrate. The scripts were written for the old sound
+// set (paper, chaching, coins…); interpret() reads what kind of money moment
+// the script describes and gives it the one cue BRAND.md names for it.
 export function runEffects(steps) {
-  for (const [kind, delay, ...args] of steps) {
-    setTimeout(() => {
-      switch (kind) {
-        case "fly": flyBill(args[0], args[1]); break
-        case "sfx": sfx(args[0]); break
-        case "toast": toast(args[0]); break
-        case "confetti": confetti(args[0]); break
-        case "coins": dropCoins(); break
-      }
-    }, delay || 0)
+  if (!Array.isArray(steps) || !steps.length) return
+  const plan = interpret(steps)
+  // Wait for the streams that came with the effects to render, so the dot
+  // measures the cards where they are now, not where they were.
+  requestAnimationFrame(() => afterSheet(() => {
+    for (const [ kind, delay, ...args ] of plan) {
+      setTimeout(() => runStep(kind, args), delay || 0)
+    }
+  }))
+}
+
+// Old names and the new money cues: a fly or coins step already plays its
+// cue, so a separate sfx step for the same moment would play it twice.
+const MONEY_SOUNDS = new Set([ "paper", "coin", "coins", "chaching", "oink", "flap", "fanfare", "spend", "move", "save", "drop", "settle" ])
+
+export function interpret(steps) {
+  const flies = steps.filter(s => s[0] === "fly")
+  const names = new Set(steps.filter(s => s[0] === "sfx").map(s => s[2]))
+  const hasCoins = steps.some(s => s[0] === "coins")
+  const money = flies.length > 0 || hasCoins
+  return steps.flatMap(step => {
+    const [ kind, delay, ...args ] = step
+    if (kind === "fly") {
+      const [ from, to, explicit ] = args
+      let cue = "move"
+      if (explicit) cue = explicit
+      else if (from && to) cue = names.has("coin") ? "settle" : "move"
+      else if (from && !to) cue = "spend"
+      else if (!from && to) cue = "drop"
+      return [ [ "fly", delay, from, to, cue ] ]
+    }
+    if (kind === "sfx" && money && MONEY_SOUNDS.has(args[0])) return []
+    // There is no confetti any more: a routine moment says it with the cue.
+    if (kind === "confetti") return []
+    return [ step ]
+  })
+}
+
+function runStep(kind, args) {
+  switch (kind) {
+    case "fly": flyBill(args[0], args[1], args[2] || null); break
+    case "sfx": play(args[0]); haptic(args[0]); break
+    case "haptic": haptic(args[0]); break
+    case "toast": toast(args[0], args[1] || {}); break
+    case "celebrate": celebrate({ near: envelopeEl(args[0]), burst: !!args[1] }); break
+    case "coins": dropCoins(); break
+    case "pulse": { const el = envelopeEl(args[0]); pulse(el); highlight(el); break }
   }
 }
+
+export { reduced }
