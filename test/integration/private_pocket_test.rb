@@ -139,7 +139,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select ".hh", text: "Kuda & family"
     get entries_path
-    assert_select "#activity_entries li", 2
+    assert_select "#activity_entries li.erow-li", 2
     assert_select "#activity_entries", text: /Allowance → Kuda/
     [ "Private", "Spending", "pocket" ].each { |word| assert_no_match word, response.body }
 

@@ -24,16 +24,17 @@ class TourTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "[data-controller=welcome]"
     assert_select "#tour .tour-steps li", 6
-    assert_select "#tour .tour-count", text: "0 of 6 done"
+    assert_select "#tour .tour-ring[aria-label=?]", "0 of 6 done"
     assert_select "#tour li.next .t", text: /Put cash in/
     assert_select "[data-controller=autoload]", 0, "the welcome replaces the auto-opened sheet"
 
     cash_in!(@household, { @groceries => 5_000 })
     get tour_path
-    assert_select ".tour-count", text: "1 of 6 done"
-    assert_select "li.done .t", text: /Put cash in/
+    assert_select ".tour-ring[aria-label=?]", "1 of 6 done"
+    assert_select ".tour-done", text: /Done: Put cash in/
+    assert_select ".tour-steps li", 5, "done steps fold into one line"
     assert_select "li.next .t", text: /Record a spend/
-    assert_select "li.next a.btn.pri[href='#{new_envelope_spend_path(@groceries)}'][data-turbo-frame=sheet]"
+    assert_select "li.next a.btn.pri[href='#{new_spend_path}'][data-turbo-frame=sheet]"
   end
 
   test "the welcome shows once" do
@@ -52,7 +53,7 @@ class TourTest < ActionDispatch::IntegrationTest
       get root_path
     end
     assert_select ".tour-won[data-controller=sticker][data-sticker-key-value='dura-sticker-#{@user.id}']"
-    assert_select ".tour-won h2", text: "You earned the Table ready stamp"
+    assert_select ".tour-won #tour-title", text: "You earned the Table ready stamp."
     assert @user.reload.tour_completed_at
     assert @household.stamps.exists?(key: "table_ready"), "the sticker joins the household's stamps"
 
@@ -63,7 +64,9 @@ class TourTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     get root_path
     assert_select "#tour", 0
-    assert_select ".stamp.got", text: /Table ready/
+    assert_select "#stamps .stamps-dots i.on", 1
+    get stamps_path
+    assert_select ".stamp-row.got .t", text: /Table ready/
   end
 
   test "completing via the checklist frame also awards it" do

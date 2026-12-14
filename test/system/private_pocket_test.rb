@@ -31,7 +31,7 @@ class PrivatePocketTest < ApplicationSystemTestCase
     assert_envelope "Spending", "$25.00"
 
     visit entries_path
-    assert_selector "#activity_entries li", text: "Cashed in from Allowance from Kuda & family"
+    assert_selector "#activity_entries li.erow-li", text: "Cashed in from Allowance from Kuda & family"
     assert_no_text "Allowance → Kuda"
 
     visit root_path

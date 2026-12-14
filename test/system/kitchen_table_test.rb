@@ -69,8 +69,8 @@ class KitchenTableTest < ApplicationSystemTestCase
     assert_selector ".stamp.got", text: "All squared up"
 
     visit entries_path
-    assert_selector "#activity_entries li", count: 3
-    accept_confirm { find("#activity_entries li", text: "squared up").find("button[aria-label=Undo]").click }
+    assert_selector "#activity_entries li.erow-li", count: 3
+    accept_confirm { find("#activity_entries li.erow-li", text: "squared up").find("button[aria-label=Undo]").click }
     assert_text "Undone. Balances updated."
     visit root_path
     assert_selector "#ious", text: "Groceries owes Transport $35.00"

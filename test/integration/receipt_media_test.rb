@@ -141,7 +141,7 @@ class ReceiptMediaTest < ActionDispatch::IntegrationTest
     assert_select ".gallery form.button_to", 2, "removable while the spend can be edited"
 
     get entries_path
-    assert_select ".th-count", text: "2"
+    assert_select ".erow .rc[aria-label=?]", "Has a receipt"
 
     pdf = entry.receipts_attachments.order(:id).last
     get receipt_path(entry, file: pdf.id, variant: "thumb")

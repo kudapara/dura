@@ -170,7 +170,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     sign_in_with_household(@rudo, @household)
     get root_path
     assert_select "#loan-notice", text: /Tendai asks to borrow \$2,000\.00 from the piggy/
-    assert_select "#loan-notice a.btn.review[href=?]", loan_path(loan), text: "Review the request"
+    assert_select "#loan-notice a.review[href=?]", loan_path(loan), text: "Review the request"
 
     delete loan_notice_path
     get root_path
@@ -215,7 +215,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     get new_cash_in_path
     assert_select ".split.repay .nm .ln", text: "Repay piggy · Date night"
     assert_select ".split.repay .need", text: "owes $40.00 · behind"
-    assert_select ".split.repay > input:last-child#repay_#{loan.id}", 1, "the x sits before the input, so inputs line up"
+    assert_select ".split.repay > .money-field:last-child #repay_#{loan.id}", 1, "the x sits before the input, so inputs line up"
     assert_select ".split.repay input[data-need='4000'][data-repay=true]"
     first_split = css_select(".split input").first
     assert_equal "repay_#{loan.id}", first_split["id"], "repayment rows come before the envelopes"

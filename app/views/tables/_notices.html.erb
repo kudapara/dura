@@ -14,7 +14,7 @@
   <% if ai_notice_names.any? %>
     <div class="nrow" id="ai-notice" role="status">
       <%= icon "sparkle" %>
-      <p class="nrow-t"><b><%= ai_notice_names.to_sentence %> turned on AI</b> for weekly check-ins and emailed receipts.</p>
+      <p class="nrow-t"><b><%= ai_notice_names.to_sentence %> turned on AI for <%= Current.household.name %>.</b> Weekly check-ins and emailed receipts now use it.</p>
       <%= link_to "Details", agreement_path, class: "nrow-a", aria: { label: "What turning on AI means" } %>
       <%= button_to icon("x"), ai_notice_path, method: :delete, class: "nrow-x", aria: { label: "Dismiss AI notice" } %>
     </div>
@@ -23,7 +23,7 @@
     <%# Legal: Privacy 1.4 is announced, never blocked on. %>
     <div class="nrow" id="privacy-notice" role="status">
       <%= icon "lock-simple" %>
-      <p class="nrow-t"><b>Privacy Notice <%= Consent::PRIVACY_VERSION %>.</b> The coach can now draft a change for you to confirm. Nothing to do.</p>
+      <p class="nrow-t"><b>We updated our Privacy Notice to version <%= Consent::PRIVACY_VERSION %>.</b> The coach can now draft a change for you to confirm. Nothing to do.</p>
       <%= link_to "Read", privacy_path, class: "nrow-a", aria: { label: "Read what changed in the Privacy Notice" } %>
       <%= button_to icon("x"), privacy_notice_path, method: :delete, class: "nrow-x", aria: { label: "Dismiss privacy notice" } %>
     </div>

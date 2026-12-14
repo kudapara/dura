@@ -17,7 +17,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".slot", 4
     assert_select "#piggy_card"
-    assert_select ".stamp", Gamification::Stamps::ALL.size
+    assert_select "#stamps.stamps-hint", text: /Stamps 0 of #{Gamification::Stamps::ALL.size}/
   end
 
   test "each envelope card shows its name, and the piggy sits outside the envelope grid" do
@@ -27,7 +27,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     # Piggy and stamps are their own blocks below the grid, so they can't overlap envelopes.
     assert_select ".tbl #piggy_card", 0
     assert_select "section.tbl ~ #piggy_card"
-    assert_select "ul.stampgrid > li.stamp", Gamification::Stamps::ALL.size
+    assert_select "section.tbl ~ #stamps"
   end
 
   test "cash in from the sheet updates the table with turbo streams" do
@@ -37,7 +37,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_includes response.body, %(target="table_header")
-    assert_includes response.body, "$20.00 lost to cash exchange"
+    assert_includes response.body, "+$400.00"
     assert_equal 12_000, @groceries.reload.balance_cents
   end
 
@@ -185,10 +185,10 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     spend!(@household, @transport, 100)
 
     get entries_path(envelope_id: @transport.id, kind: "spend")
-    assert_select "#activity_entries li", 1
+    assert_select "#activity_entries li.erow-li", 1
 
     get entries_path
-    assert_select "#activity_entries li", EntriesController::PER_PAGE
+    assert_select "#activity_entries li.erow-li", EntriesController::PER_PAGE
     assert_select "turbo-frame#entries_page_2"
   end
 

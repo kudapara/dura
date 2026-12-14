@@ -8,7 +8,7 @@
 <% row = entry_row(entry, household: household, envelopes: envelopes, context: context) %>
 <% sub = row.sub %>
 <% sub = sub.sub(/\A[^,]+, /, "") if local_assigns[:day] %>
-<% sub = [ sub.sub(/\A(\d+ \w+), /, '\1 · '), entry.created_by.display_name ].join(" · ") %>
+<% sub = [ row.note.presence, sub.sub(/\A(\d+ \w+), /, '\1 · '), entry.created_by.display_name ].compact.join(" · ") %>
 <li id="<%= dom_id(entry) %>" class="erow-li<%= " voided" if entry.voided? %>">
   <a class="erow" href="<%= entry_path(entry) %>" data-turbo-frame="sheet">
     <span class="ic" aria-hidden="true"<% if row.icon.start_with?("env:") %> data-env-color="<%= row.icon.delete_prefix("env:") %>"<% end %>><%= row.icon.start_with?("ph:") ? icon(row.icon.delete_prefix("ph:")) : tag.span(class: "dot") %></span>

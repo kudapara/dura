@@ -140,7 +140,7 @@ class TenancyTest < ActionDispatch::IntegrationTest
 
     get entries_path
     assert_response :success
-    assert_select "#activity_entries li", 1
+    assert_select "#activity_entries li.erow-li", 1
 
     get export_path(format: :json)
     data = JSON.parse(response.body)
