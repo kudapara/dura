@@ -76,6 +76,13 @@ export default class extends Controller {
     await fetch(this.urlValue, { method: "PATCH", body, headers: { "X-CSRF-Token": token, Accept: "application/json" } })
   }
 
+  // Settings > Appearance switch: the form saves it, this only applies it.
+  set({ target }) {
+    enabled = target.checked
+    this.render()
+    if (enabled) SFX.coin()
+  }
+
   // A fixed label ("Sound") with aria-pressed carrying the state: no
   // "Sound off, pressed" double negative.
   render() {

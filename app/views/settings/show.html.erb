@@ -1,9 +1,10 @@
 <% content_for :title, "Settings" %>
-<div class="wrap page">
+<div class="wrap page settings">
   <%= back_link "Back to the table", root_path %>
   <h1>Settings</h1>
   <%= render "shared/pocket_bar" %>
   <%= flash_messages %>
+  <%= render "settings/appearance", user: Current.user %>
 
   <% pocket = Current.household.pocket? %>
   <div class="card">
@@ -38,7 +39,6 @@
     <% if @envelopes.size > 1 %><%= link_to safe_join([ icon("arrows-down-up"), "Arrange envelopes and groups" ]), arrangement_path, class: "btn full" %><% end %>
   </div>
 
-  <%= render "settings/table_style", user: Current.user %>
 
   <% if Receipts::Inbox.enabled? %>
     <div class="card" id="receipts">

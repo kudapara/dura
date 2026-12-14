@@ -120,6 +120,7 @@ Rails.application.routes.draw do
   resource :news_subscription, only: :update
   # How the table looks to the signed-in user (Settings). Per user, web only.
   resource :table_style, only: :update
+  resource :appearance, only: :update
   resources :devices, only: :destroy
 
   # Household-scoped (Current.household). Every controller below loads records

@@ -1,7 +1,7 @@
 <%# Per-user table style picker (User#table_style). Saves on change without leaving Settings. %>
 <% status = local_assigns[:status] %>
-<div class="card" id="table-style">
-  <h2>Table style <span class="just-you">Just for you</span></h2>
+<div class="sub-setting" id="table-style">
+  <h3 class="setting-label">Table style</h3>
   <p class="note">How your envelopes sit on the table, in every household you open. Others at the table keep their own style.</p>
   <%= form_with url: table_style_path, method: :patch, class: "styles-form", data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
     <fieldset class="styles">
