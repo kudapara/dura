@@ -743,3 +743,36 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .sg .brand-wordmark{height:28px;width:auto;color:var(--text)}
 .sg-mark{width:40px;height:40px}
 }
+
+/* ---------- Funding sources: one row each, rename in place, archive ---------- */
+.fs-list{margin-top:var(--s-3);padding:0 var(--s-4);background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1)}
+.fs-row{display:flex;align-items:center;gap:var(--s-3);min-height:56px}
+.fs-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:var(--r-md);background:var(--surface-3);color:var(--text-2)}
+.fs-rename{flex:1;min-width:0}
+.fs-rename > summary{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);list-style:none;cursor:pointer}
+.fs-rename > summary::-webkit-details-marker{display:none}
+.fs-name{min-width:0;font:var(--t-sm);font-weight:500;overflow-wrap:anywhere}
+.fs-edit{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:var(--r-sm);color:var(--text-3)}
+.fs-rename > summary:hover .fs-edit{color:var(--accent-text);background:var(--surface-3)}
+.fs-rename[open] > summary .fs-edit{color:var(--accent-text)}
+.fs-form{display:flex;gap:var(--s-2);margin:var(--s-1) 0 var(--s-2)}
+.fs-form .inp{flex:1;min-width:0}
+.fs-form .btn{flex:none;margin:0;min-height:var(--tap)}
+.fs-row > form{margin:0}
+.fs-add{margin-top:var(--s-5)}
+.fs-add label.f{margin-top:0}
+.fs-add .fs-form{margin:0}
+.fs-archived{margin-top:var(--s-5)}
+.fs-archived > summary{cursor:pointer;min-height:var(--tap);display:flex;align-items:center}
+.fs-row.is-archived .fs-name{flex:1;color:var(--text-2)}
+.fs-row.is-archived > form{margin:0}
+
+/* ---------- Members ---------- */
+.member-list .member-row{display:flex;align-items:center;gap:var(--s-3);min-height:64px}
+.member-row .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.member-row .nm{font:var(--t-sm);font-weight:500;overflow-wrap:anywhere}
+.member-row .role{font:var(--t-xs);color:var(--text-2)}
+.member-row > form{margin:0}
+.members-note{margin:var(--s-2) var(--s-1) 0;color:var(--text-2)}
+.members-page .card{margin-top:var(--s-5)}
+.members-page .card h2{margin-top:0}
