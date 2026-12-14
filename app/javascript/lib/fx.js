@@ -27,7 +27,21 @@ function region() {
     r.setAttribute("aria-live", "polite")
     document.body.appendChild(r)
   }
+  raise(r)
   return r
+}
+
+// A sheet is a modal <dialog>: everything outside it is drawn under it and
+// inert. While one is open the stack lives inside it, so "Recorded · Undo"
+// stays visible and tappable; it goes back to <body> when the sheet closes.
+function raise(r) {
+  const modal = [ ...document.querySelectorAll("dialog[open]") ].reverse().find(d => d.matches(":modal"))
+  const home = modal || document.body
+  if (r.parentElement !== home) home.appendChild(r)
+  if (modal && !modal._toastsHome) {
+    modal._toastsHome = true
+    modal.addEventListener("close", () => { modal._toastsHome = false; document.body.appendChild(r) }, { once: true })
+  }
 }
 
 // toast("Spend recorded")

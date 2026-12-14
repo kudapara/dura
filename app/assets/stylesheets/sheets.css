@@ -313,6 +313,10 @@ dialog.kbd-dialog{width:min(600px, calc(100vw - 2 * var(--s-4)));margin:auto;pad
 
 /* ---------- toasts' stack ---------- */
 .toasts{position:fixed;left:0;right:0;bottom:calc(var(--tabbar-h) + var(--s-4) + env(safe-area-inset-bottom,0px));z-index:var(--z-toast);display:flex;flex-direction:column;align-items:center;gap:var(--s-2);pointer-events:none}
+/* inside an open sheet (lib/fx.js): above it on a phone, where its foot holds the
+   primary button; at the drawer's foot on desktop */
+dialog .toasts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + var(--s-3));bottom:auto;flex-direction:column-reverse}
+@media (min-width:960px){.has-shell dialog .toasts{position:absolute;left:0;top:auto;bottom:var(--s-4);flex-direction:column}}
 .toasts .toast{position:static;transform:none;pointer-events:auto;animation-name:toast-up}
 @media (min-width:960px){.has-shell .toasts{left:var(--rail-w);bottom:var(--s-6)}}
 @keyframes toast-up{from{opacity:0;transform:translateY(calc(8px * var(--move)))}}

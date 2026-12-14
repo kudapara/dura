@@ -47,4 +47,19 @@ class SpendSheetSystemTest < ApplicationSystemTestCase
       assert_equal "true", find("#spend_amount")["aria-invalid"]
     end
   end
+
+  test "a toast that arrives while a sheet is open shows inside it and can be tapped" do
+    sign_in_through_ui @kuda
+    click_on "Record spend"
+    assert_selector "#sheet-dialog[open] h2", text: "Record a spend"
+    execute_script(<<~JS)
+      import("lib/fx").then(m => m.toast("Stamp earned", { duration: 60000, action: { label: "See", onClick: () => document.body.dataset.seen = "1" } }))
+    JS
+    assert_selector "#sheet-dialog #toasts .toast", text: "Stamp earned"
+    within("#toasts .toast", text: "Stamp earned") { click_on "See" }
+    assert_selector "body[data-seen='1']"
+    find("#sheet-dialog .sheet-head button[aria-label], #sheet-dialog [data-action*='close']", match: :first).click
+    assert_no_selector "#sheet-dialog[open]"
+    assert_selector "body > #toasts", visible: :all
+  end
 end

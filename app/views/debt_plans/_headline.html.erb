@@ -3,6 +3,13 @@
   never swapped mid-drag. %>
 <% plan = overview.plan %>
 <div id="debt-plan-headline">
+  <% if plan.empty? %>
+    <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "handshake" %></span>
+      <h2 id="debt-free-by"><%= debt_plan_headline(plan) %></h2>
+      <p class="hint">Add a credit card, a store account, a bank loan or money from family, and see when you could be clear of it. Dura loans you're paying back show up here on their own.</p>
+    </div>
+  <% else %>
   <section class="card debt-headline" aria-label="The plan">
     <p class="big" id="debt-free-by"><%= debt_plan_headline(plan) %></p>
     <% if (line = debt_plan_comparison(plan)) %><p class="cmp" id="debt-comparison"><%= line %></p><% end %>
@@ -40,4 +47,5 @@
       <% end %>
     <% end %>
   </section>
+<% end %>
 </div>
