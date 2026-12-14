@@ -19,7 +19,7 @@ export function format(cents, sym = symbol()) {
 
 export function toInput(cents) {
   if (!cents) return ""
-  return (cents / 100).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1")
+  return (cents / 100).toFixed(2).replace(/\.00$/, "")
 }
 
 // "1234.5" -> "1,234.5" while typing: group the whole part, keep what the

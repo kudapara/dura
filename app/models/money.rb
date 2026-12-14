@@ -28,6 +28,6 @@ class Money
   # Plain decimal string for form values: 1250 => "12.5", 1200 => "12", 0 => "".
   def self.to_input(cents)
     return "" if cents.to_i.zero?
-    (BigDecimal(cents.to_i) / 100).to_s("F").sub(/\.0\z/, "")
+    Kernel.format("%.2f", BigDecimal(cents.to_i) / 100).sub(/\.00\z/, "")
   end
 end
