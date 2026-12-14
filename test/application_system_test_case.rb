@@ -79,6 +79,6 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   def open_envelope(name)
     find(".slot", text: name).click
-    assert_selector "#sheet .acts"
+    assert_selector "#sheet .env-acts"
   end
 end

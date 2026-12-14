@@ -39,7 +39,7 @@ class EnvelopeGroupsApiTest < ActionDispatch::IntegrationTest
     list = api(:get, hh("/envelope_groups"))["data"]
     assert_equal [ "Bills", "Kids" ], list.map { it["name"] }
     assert_equal [ @transport.id, @gas.id ].sort, list.first["envelope_ids"].sort
-    assert_equal [ 2, 3_500, "$35" ], list.first.values_at("envelope_count", "cash_cents", "cash")
+    assert_equal [ 2, 3_500, "$35.00" ], list.first.values_at("envelope_count", "cash_cents", "cash")
     assert_equal "Kids", api(:get, hh("/envelope_groups/#{kids}")).dig("data", "name")
 
     assert_equal "Monthly bills", api(:patch, hh("/envelope_groups/#{bills["id"]}"), params: { name: "Monthly bills" }).dig("data", "name")

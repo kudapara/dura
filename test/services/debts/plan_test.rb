@@ -15,7 +15,7 @@ class Debts::PlanTest < ActiveSupport::TestCase
   end
 
   test "monthly interest is APR / 12 on the balance, rounded half up to the cent" do
-    assert_equal 1_000, Debts::Plan.monthly_interest(100_000, 1_200) # $1,000 at 12%: $10
+    assert_equal 1_000, Debts::Plan.monthly_interest(100_000, 1_200) # $1,000.00 at 12%: $10.00
     assert_equal 1, Debts::Plan.monthly_interest(150, 1_000)         # 1.25 cents -> 1
     assert_equal 1, Debts::Plan.monthly_interest(6, 10_000)          # 0.5 cents -> 1 (half up)
     assert_equal 0, Debts::Plan.monthly_interest(5, 10_000)          # 0.4166 -> 0
@@ -23,7 +23,7 @@ class Debts::PlanTest < ActiveSupport::TestCase
     assert_equal 0, Debts::Plan.monthly_interest(0, 2_400)
   end
 
-  # Worked on paper, month by month (interest, then the $100 payment):
+  # Worked on paper, month by month (interest, then the $100.00 payment):
   #   1: 1000.00 + 10.00 = 1010.00 -> 910.00      7: 446.32 + 4.46 -> 350.78
   #   2:  910.00 +  9.10 =  919.10 -> 819.10      8: 350.78 + 3.51 -> 254.29
   #   3:  819.10 +  8.19 =  827.29 -> 727.29      9: 254.29 + 2.54 -> 156.83
@@ -31,7 +31,7 @@ class Debts::PlanTest < ActiveSupport::TestCase
   #   5:  634.56 +  6.35 =  640.91 -> 540.91     11:  58.40 + 0.58 =   58.98, paid
   #   6:  540.91 +  5.41 =  546.32 -> 446.32
   # Interest: 10 + 9.10 + 8.19 + 7.27 + 6.35 + 5.41 + 4.46 + 3.51 + 2.54 + 1.57 + 0.58 = $58.98
-  test "one card at 12% a year paying $100 a month: 11 months and $58.98 interest" do
+  test "one card at 12% a year paying $100.00 a month: 11 months and $58.98 interest" do
     result = plan([ item("card", 100_000, rate: 1_200, min: 10_000) ])
     assert_equal 11, result.months
     assert_equal 5_898, result.interest_cents
@@ -47,10 +47,10 @@ class Debts::PlanTest < ActiveSupport::TestCase
     assert_equal 0, result.interest_saved_cents
   end
 
-  # $300 and $100 at 0%, $50 minimums each, so $100 a month goes to debt.
-  # Smallest first: month 1 both pay $50 (250, 50); month 2 the $100 debt is
-  # paid (200, 0); months 3 and 4 the whole $100 goes to the bigger one
-  # (100, then 0). Minimums only: the $300 takes 6 months on its own.
+  # $300.00 and $100.00 at 0%, $50.00 minimums each, so $100.00 a month goes to debt.
+  # Smallest first: month 1 both pay $50.00 (250, 50); month 2 the $100.00 debt is
+  # paid (200, 0); months 3 and 4 the whole $100.00 goes to the bigger one
+  # (100, then 0). Minimums only: the $300.00 takes 6 months on its own.
   test "smallest balance first rolls a paid-off payment into the next debt" do
     result = plan([ item("big", 30_000, min: 5_000), item("small", 10_000, min: 5_000) ], strategy: "smallest_balance")
     assert_equal %w[small big], result.rows.map { it.item.key }
@@ -64,9 +64,9 @@ class Debts::PlanTest < ActiveSupport::TestCase
     assert_equal 10_000, result.monthly_budget_cents
   end
 
-  # Card $500 at 24% ($25 minimum) and store $200 at 0% ($20 minimum), $55
-  # extra: $100 a month. Highest interest first, month 1: the card gets
-  # $10.00 interest (510.00), both minimums (485.00, 180.00), then the $55
+  # Card $500.00 at 24% ($25.00 minimum) and store $200.00 at 0% ($20.00 minimum), $55.00
+  # extra: $100.00 a month. Highest interest first, month 1: the card gets
+  # $10.00 interest (510.00), both minimums (485.00, 180.00), then the $55.00
   # rest goes to the card (430.00).
   test "highest interest first sends the extra to the dearest debt" do
     items = [ item("store", 20_000, min: 2_000), item("card", 50_000, rate: 2_400, min: 2_500) ]
@@ -90,7 +90,7 @@ class Debts::PlanTest < ActiveSupport::TestCase
   end
 
   test "a minimum that doesn't cover the interest never pays off and is left out of the date" do
-    # $1,000 at 36%: $30 interest a month. $30 a month never brings it down.
+    # $1,000.00 at 36%: $30.00 interest a month. $30.00 a month never brings it down.
     stuck = item("loan shark", 100_000, rate: 3_600, min: 3_000)
     fine = item("store", 10_000, min: 5_000)
     result = plan([ stuck, fine ], extra: 1_000)
@@ -100,7 +100,7 @@ class Debts::PlanTest < ActiveSupport::TestCase
     assert_nil row.payoff_month
     assert_nil row.position
     assert_equal 3_000, row.first_interest_cents
-    assert_equal 2, result.months, "the date counts the store account only ($60 a month on $100)"
+    assert_equal 2, result.months, "the date counts the store account only ($60.00 a month on $100.00)"
     assert_equal 6_000, result.monthly_budget_cents, "the stuck minimum isn't in the budget"
 
     assert_not plan([ item("loan shark", 100_000, rate: 3_600, min: 3_001) ]).rows.first.stuck?
@@ -115,7 +115,7 @@ class Debts::PlanTest < ActiveSupport::TestCase
   end
 
   test "nothing simulates past the cap" do
-    # $1,000 at 12% paying $10.01: about 694 months, beyond the 600-month cap.
+    # $1,000.00 at 12% paying $10.01: about 694 months, beyond the 600-month cap.
     result = plan([ item("card", 100_000, rate: 1_200, min: 1_001) ])
     assert result.capped?
     assert_nil result.months
@@ -145,8 +145,8 @@ class Debts::PlanTest < ActiveSupport::TestCase
     assert_equal [ "store" ], result.rows.map { it.item.key }
   end
 
-  # A Dura loan: $500 left as 5 instalments of $100, flat interest already in
-  # the total. With $100 extra it is paid in 3 months (100+100, 100+100,
+  # A Dura loan: $500.00 left as 5 instalments of $100.00, flat interest already in
+  # the total. With $100.00 extra it is paid in 3 months (100+100, 100+100,
   # 100) instead of 5, and the interest saved is honestly zero.
   test "a Dura loan's extra payments bring the date forward but save no interest" do
     loan = item("piggy", 50_000, min: 10_000, schedule: [ 10_000 ] * 5)
@@ -160,7 +160,7 @@ class Debts::PlanTest < ActiveSupport::TestCase
   end
 
   test "a Dura loan's uneven last instalment is paid as agreed" do
-    # $2,200 over 12 months: 11 x $183.33 + $183.37 (Loans::Schedule).
+    # $2,200.00 over 12 months: 11 x $183.33 + $183.37 (Loans::Schedule).
     loan = item("phone", 220_000, min: 18_333, schedule: Loans::Schedule.amounts(220_000, 12))
     result = plan([ loan ])
     assert_equal 12, result.months

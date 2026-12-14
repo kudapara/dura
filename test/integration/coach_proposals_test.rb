@@ -49,15 +49,15 @@ class CoachProposalsTest < ActionDispatch::IntegrationTest
     get coach_path
     assert_select "#coach_proposal_#{proposal.id}" do
       assert_select ".pill", text: "Needs your OK"
-      assert_select "li", text: /Record a \$12 spend from .*Groceries: Bread/
+      assert_select "li", text: /Record a \$12\.00 spend from .*Groceries: Bread/
       assert_select "button", text: "Confirm"
       assert_select "button", text: "Not now"
     end
-    assert_select ".ui-figure .ui-value", text: "$50"
+    assert_select ".ui-figure .ui-value", text: "$50.00"
 
     post confirm_coach_proposal_path(proposal), headers: TURBO
     assert_response :success
-    assert_includes response.body, "Recorded $12 from Groceries"
+    assert_includes response.body, "Recorded $12.00 from Groceries"
     assert_includes response.body, "Undo"
     assert_equal 3_800, @groceries.reload.balance_cents
 

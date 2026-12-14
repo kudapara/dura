@@ -53,9 +53,35 @@ module ApplicationHelper
     end)
   end
 
-  def money_input(form_or_name, value = nil, **options)
-    options = { class: "inp money", inputmode: "decimal", autocomplete: "off", placeholder: "#{Current.household&.currency_symbol || "$"}0" }.merge(options)
-    text_field_tag(form_or_name, value, **options)
+  # The one money field (styleguide "Money input"): the currency symbol stays
+  # in view as a fixed prefix, figures are tabular, thousands are grouped as
+  # you type (money_input_controller.js), the keyboard is the decimal pad.
+  #   size:  :sm (split rows), :md (forms), :lg (a sheet's main amount; the
+  #          default when the field has autofocus), :hero (the spend sheet).
+  #   error: a message from the server, shown under the field and announced.
+  # The prefix is aria-hidden: the field's label names the amount.
+  def money_input(name, value = nil, size: nil, error: nil, **options)
+    household = Current.household
+    id = options[:id] || sanitize_to_id(name)
+    size ||= options[:autofocus] ? :lg : :md
+    extra = options.delete(:class).to_s.split - %w[inp money]
+    data = (options.delete(:data) || {}).dup
+    data[:money_input_target] = "input"
+    data[:action] = [ data[:action], "input->money-input#format beforeinput->money-input#guard blur->money-input#tidy" ].compact.join(" ")
+    aria = (options.delete(:aria) || {}).dup
+    if error.present?
+      aria[:invalid] = true
+      aria[:describedby] = [ aria[:describedby], "#{id}_error" ].compact.join(" ")
+    end
+    input = text_field_tag(name, value, {
+      id: id, class: [ "inp", "money", *extra ].join(" "), inputmode: "decimal", enterkeyhint: "done",
+      autocomplete: "off", autocorrect: "off", spellcheck: false, placeholder: "0.00", maxlength: 16,
+      data: data, aria: aria
+    }.merge(options))
+    field = tag.span(class: [ "money-field", "money-#{size}" ], data: { controller: "money-input" }) do
+      tag.span(household&.currency_symbol || "$", class: "cur", aria: { hidden: true }) + input
+    end
+    field + (error.present? ? tag.p(error, id: "#{id}_error", class: "field-err", role: "alert") : "".html_safe)
   end
 
   def flash_messages

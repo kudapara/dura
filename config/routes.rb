@@ -134,8 +134,9 @@ Rails.application.routes.draw do
   resource :arrangement, path: "arrange", only: %i[show update]
   # Named sections of the table; order and membership are saved by the arrangement.
   resources :envelope_groups, only: %i[create update destroy]
-  # The table's Record spend and Move buttons: pick the envelope first.
-  get "spends/new" => "envelope_picks#show", as: :new_spend, defaults: { kind: "spend" }
+  # Record a spend from anywhere (the table's Record spend, the nav's Spend):
+  # one sheet that picks the envelope itself. Move still picks the envelope first.
+  resources :spends, only: %i[new create]
   get "moves/new" => "envelope_picks#show", as: :new_move, defaults: { kind: "move" }
   resources :envelopes, except: :index do
     resources :spends, only: %i[new create]
@@ -258,6 +259,8 @@ Rails.application.routes.draw do
     end
   end
   resource :month_summary, only: :show
+  # Achievements ("stamps"): their own quiet page, a one-line hint on the table.
+  resource :stamps, only: :show
   # The month or year in review, and the JSON behind its share card.
   resource :recap, only: :show
   get "recap/card" => "recaps#card", as: :card_recap

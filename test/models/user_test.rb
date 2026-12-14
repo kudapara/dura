@@ -6,10 +6,10 @@ class UserTest < ActiveSupport::TestCase
     assert_equal("downcased@example.com", user.email_address)
   end
 
-  test "table_style defaults to scattered and only takes known styles" do
+  test "table_style defaults to grid and only takes known styles" do
     user = User.create!(first_name: "Tari", email_address: "tari@example.test", password: "password123")
-    assert_equal "scattered", user.table_style
-    assert_equal "scattered", user.table_layout
+    assert_equal "grid", user.table_style
+    assert_equal "grid", user.table_layout
 
     user.table_style = "wonky"
     assert_not user.valid?
@@ -23,7 +23,7 @@ class UserTest < ActiveSupport::TestCase
     user = User.new(table_style: "groups")
     assert user.tap(&:validate).errors[:table_style].empty?
     assert_equal "groups", user.table_layout
-    assert_equal %w[scattered neat list groups], User::PICKABLE_TABLE_STYLES
+    assert_equal %w[grid list groups], User::PICKABLE_TABLE_STYLES
   end
 
   test "appearance defaults to jacaranda, system theme and system motion" do

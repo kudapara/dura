@@ -1,37 +1,65 @@
 <% content_for :title, "Activity" %>
 <%= turbo_stream_from Current.household, :ledger %>
-<div class="wrap page">
+<% kinds = { "" => "All", "spend" => "Spends", "cash_in" => "Cash in", "move" => "Moves", "settle" => "Squared up", "adjustment" => "Counts", "write_off" => "Forgiven" } %>
+<% today = Current.household.today %>
+<div class="wrap page activity">
   <%= back_link %>
-  <h1>Activity</h1>
-  <p class="hint">Every note in and out, newest first.</p>
+  <div class="page-head">
+    <h1>Activity</h1>
+  </div>
   <%= flash_messages %>
-  <%= form_with url: entries_path, method: :get, class: "filters", data: { controller: "autosubmit", action: "change->autosubmit#submit", turbo_action: "replace" } do %>
-    <select name="envelope_id" class="inp" aria-label="Envelope">
-      <option value="">All envelopes</option>
-      <% @envelopes.values.sort_by { |e| [e.position, e.id] }.each do |e| %>
-        <option value="<%= e.id %>" <%= "selected" if @filters["envelope_id"] == e.id.to_s %>><%= e.label %><%= " (archived)" if e.archived? %></option>
+  <%= form_with url: entries_path, method: :get, class: "act-filters", role: "search", aria: { label: "Filter activity" },
+        data: { controller: "autosubmit", action: "change->autosubmit#submit", turbo_action: "replace" } do %>
+    <div class="act-search">
+      <%= icon "magnifying-glass" %>
+      <label class="sr-only" for="act_q">Search notes</label>
+      <input type="search" id="act_q" name="q" class="inp" value="<%= @filters["q"] %>" placeholder="Search notes" autocomplete="off" enterkeyhint="search">
+    </div>
+    <div class="chips act-kinds" role="radiogroup" aria-label="Type">
+      <% kinds.each do |k, label| %>
+        <label class="chip"><%= radio_button_tag "kind", k, @filters["kind"].to_s == k %><%= label %></label>
       <% end %>
-    </select>
-    <select name="kind" class="inp" aria-label="Kind">
-      <option value="">Everything</option>
-      <% { "cash_in" => "Cash in", "spend" => "Spends", "move" => "Moves", "settle" => "Settles", "write_off" => "Forgiven", "adjustment" => "Count adjustments" }.each do |k, label| %>
-        <option value="<%= k %>" <%= "selected" if @filters["kind"] == k %>><%= label %></option>
-      <% end %>
-    </select>
-    <select name="member" class="inp" aria-label="Recorded by">
-      <option value="">Anyone</option>
-      <% @members.each do |u| %>
-        <option value="<%= u.id %>" <%= "selected" if @filters["member"] == u.id.to_s %>><%= u.display_name %></option>
-      <% end %>
-    </select>
-    <input type="month" name="month" class="inp" value="<%= @filters["month"] %>" aria-label="Month">
-    <label class="full"><input type="checkbox" name="undone" value="1" <%= "checked" if @filters["undone"] == "1" %>> Show undone</label>
+    </div>
+    <div class="act-selects">
+      <select name="envelope_id" class="inp" aria-label="Envelope">
+        <option value="">All envelopes</option>
+        <% @envelopes.values.sort_by { |e| [ e.archived? ? 1 : 0, e.position, e.id ] }.each do |e| %>
+          <option value="<%= e.id %>" <%= "selected" if @filters["envelope_id"] == e.id.to_s %>><%= e.label %><%= " (archived)" if e.archived? %></option>
+        <% end %>
+      </select>
+      <select name="member" class="inp" aria-label="Recorded by">
+        <option value="">Anyone</option>
+        <% @members.each do |u| %>
+          <option value="<%= u.id %>" <%= "selected" if @filters["member"] == u.id.to_s %>><%= u.display_name %></option>
+        <% end %>
+      </select>
+      <select name="month" class="inp" aria-label="Month">
+        <option value="">Any month</option>
+        <% 0.upto(11) do |i| %>
+          <% m = today.beginning_of_month << i %>
+          <option value="<%= m.strftime("%Y-%m") %>" <%= "selected" if @filters["month"] == m.strftime("%Y-%m") %>><%= l(m, format: "%B %Y") %></option>
+        <% end %>
+      </select>
+    </div>
+    <label class="check act-undone"><input type="checkbox" name="undone" value="1" <%= "checked" if @filters["undone"] == "1" %>> Show undone entries</label>
+    <noscript><button class="btn sm" type="submit">Filter</button></noscript>
   <% end %>
   <% if @entries.empty? %>
-    <p class="note">Nothing yet. Cash in to get started.</p>
+    <div class="empty">
+      <span class="empty-ico"><%= icon "clock-counter-clockwise" %></span>
+      <% if @filters.except("page").any? %>
+        <h2>Nothing matches</h2>
+        <p>No entries match these filters.</p>
+        <%= link_to "Clear filters", entries_path, class: "btn" %>
+      <% else %>
+        <h2>No activity yet</h2>
+        <p>Every cash in, spend and move shows here, newest first, for everyone in the household.</p>
+        <%= sheet_link "Cash in", new_cash_in_path, class: "btn pri" %>
+      <% end %>
+    </div>
   <% end %>
-  <ul class="list" id="activity_entries">
-    <%= render partial: "entries/entry", collection: @entries, as: :entry, locals: { household: Current.household, envelopes: @envelopes } %>
+  <ul class="elist" id="activity_entries">
+    <%= render "entries/day_list", entries: @entries, envelopes: @envelopes %>
   </ul>
   <% if @more %>
     <%= turbo_frame_tag "entries_page_#{@page + 1}", src: entries_path(@filters.merge(page: @page + 1)), loading: :lazy do %>

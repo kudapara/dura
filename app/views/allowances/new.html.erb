@@ -1,5 +1,9 @@
 <%= sheet title: "Pay allowance from #{@envelope.name}" do %>
-  <p class="hint">The cash leaves <%= @envelope.name %> as a spend. It lands in their private pocket, which only they can see.</p>
+  <div class="count-expect">
+    <span class="spend-lbl">In <%= @envelope.name %></span>
+    <span class="count-fig num"><%= money(@envelope.balance_cents) %></span>
+  </div>
+  <p class="hint">It leaves <%= @envelope.name %> as a spend and lands in their private pocket, which only they can see.</p>
   <%= form_with url: envelope_allowances_path(@envelope), scope: :allowance do %>
     <fieldset class="bare">
       <legend class="f">Who gets it?</legend>
@@ -11,9 +15,9 @@
     </fieldset>
     <label class="f" for="allowance_amount">How much?</label>
     <%= money_input "allowance[amount]", @values[:amount], id: "allowance_amount", autofocus: true, required: true %>
-    <label class="f" for="allowance_note">Note (optional)</label>
+    <label class="f" for="allowance_note">Note <span class="opt">(optional)</span></label>
     <%= text_field_tag "allowance[note]", @values[:note], id: "allowance_note", class: "inp", placeholder: "e.g. October", maxlength: 200 %>
     <%= form_error @error %>
-    <button type="submit" class="btn pri full">Pay allowance</button>
+    <div class="sheet-foot"><button type="submit" class="btn pri full">Pay allowance</button></div>
   <% end %>
 <% end %>

@@ -35,7 +35,7 @@ class DebtPlanTest < ApplicationSystemTestCase
 
     before = find("#debt-free-by").text
     assert_match(/\ADebt-free by \w+ \d{4}\z/, before)
-    # Even with no extra, rolling Edgars' $20 into Visa beats minimums only.
+    # Even with no extra, rolling Edgars' $20.00 into Visa beats minimums only.
     assert_selector "#debt-comparison", text: /months sooner/
     comparison = find("#debt-comparison").text
     assert_no_button "Show the plan" # JS sends the form on its own

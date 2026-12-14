@@ -44,7 +44,7 @@ class Ledger::WriteOffTest < ActiveSupport::TestCase
     spend!(@household, @groceries, 3_500, cash: @transport)
 
     error = assert_raises(Ledger::Error) { forgive!(amount: 4_000) }
-    assert_match "only owes Transport $35", error.message
+    assert_match "only owes Transport $35.00", error.message
     assert_raises(Ledger::Error) { forgive!(debtor: @transport, creditor: @groceries, amount: 100) }
     assert_raises(Ledger::Error) { forgive!(amount: 0) }
     assert_equal 3_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)

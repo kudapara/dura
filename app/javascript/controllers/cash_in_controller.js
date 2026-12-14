@@ -3,11 +3,12 @@ import { parse, format, toInput } from "lib/money"
 import { sfx } from "controllers/sound_controller"
 
 // Cash in (prototype cashInSheet): live exchange cost, "every note has a home",
-// Fill to budget, Rest to piggy. Save stays disabled until splits == cash.
+// Fill to budget, Rest to piggy. "Left to place" must reach zero; pressing
+// the button before then says so instead of doing nothing.
 // "Repay piggy" rows (piggy loans, N3) are splits too: they come first in
 // the form, so Fill to budget covers them first; x removes one for this time.
 export default class extends Controller {
-  static targets = [ "electronic", "cash", "fx", "split", "left", "payday", "submit" ]
+  static targets = [ "electronic", "cash", "fx", "split", "left", "leftBox", "leftFig", "payday", "submit" ]
 
   connect() { this.update() }
 
@@ -20,9 +21,20 @@ export default class extends Controller {
       : ""
     const allocated = this.splitTargets.reduce((sum, i) => sum + parse(i.value), 0)
     const left = ca - allocated
-    this.leftTarget.textContent = ca > 0 ? (left > 0 ? `${format(left)} still to put somewhere` : left < 0 ? `That's ${format(-left)} more than you have` : "Every note has a home") : ""
-    this.leftTarget.className = "note" + (left < 0 ? " bad" : left > 0 ? " warn" : "")
-    this.submitTarget.disabled = !(ca > 0 && left === 0)
+    this.leftTarget.textContent = ca > 0 ? (left > 0 ? `${format(left)} still to put in an envelope` : left < 0 ? `That's ${format(-left)} more than you have` : "Every note has a home") : "Enter the cash you have first"
+    this.leftTarget.dataset.tone = left < 0 ? "neg" : left > 0 && ca > 0 ? "warn" : left === 0 && ca > 0 ? "pos" : ""
+    this.leftFigTarget.textContent = ca > 0 ? format(left) : "—"
+    this.leftBoxTarget.dataset.tone = this.leftTarget.dataset.tone
+    this.ready = ca > 0 && left === 0
+  }
+
+  check(event) {
+    this.update()
+    if (this.ready) return
+    event.preventDefault()
+    sfx("nope")
+    this.leftTarget.setAttribute("role", "alert")
+    ;(this.cash() > 0 ? this.splitTargets.find(i => !i.closest("[hidden]")) : this.cashTarget)?.focus()
   }
 
   fill(event) {
@@ -34,7 +46,7 @@ export default class extends Controller {
       input.value = toInput(give)
       left -= give
     })
-    this.update(); sfx("tick")
+    this.update(); sfx("tap")
   }
 
   skipRepay(event) {
@@ -67,7 +79,7 @@ export default class extends Controller {
     })
     this.paydayTarget.textContent = `Suggested for payday ${data.payday_on}: ` +
       (data.lines.length ? data.lines.map(l => `${l.name} ${format(l.amount_cents)}`).join(", ") : "nothing to plan")
-    this.update(); sfx("tick")
+    this.update(); sfx("tap")
   }
 
   rest(event) {
@@ -76,6 +88,6 @@ export default class extends Controller {
     if (!pig) return
     const others = this.splitTargets.filter(i => i !== pig).reduce((s, i) => s + parse(i.value), 0)
     pig.value = toInput(Math.max(0, this.cash() - others))
-    this.update(); sfx("oink")
+    this.update(); sfx("tap")
   }
 }

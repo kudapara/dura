@@ -1,16 +1,30 @@
+<%# Move cash between envelopes: the amount, where it goes, and what both
+    envelopes hold afterwards (move_controller.js). Taking an envelope below
+    zero is called out before it happens. %>
 <%= sheet title: "Move cash out of #{@envelope.name}" do %>
-  <p class="hint">Physically moving notes from one envelope to another.</p>
-  <%= form_with url: envelope_moves_path(@envelope), scope: :move do %>
+  <%= form_with url: envelope_moves_path(@envelope), scope: :move, class: "move-sheet",
+        data: { controller: "move", move_from_name_value: @envelope.name, move_from_balance_value: @envelope.balance_cents, action: "submit->move#check" } do %>
+    <div class="count-expect">
+      <span class="spend-lbl">In <%= @envelope.name %></span>
+      <span class="count-fig num"><%= money(@envelope.balance_cents) %></span>
+    </div>
+    <label class="f" for="move_amount">Amount</label>
+    <%= money_input "move[amount]", @amount, id: "move_amount", autofocus: true, error: @field_error,
+          data: { move_target: "amount", action: "input->move#update" } %>
     <label class="f" for="move_to_id">To</label>
-    <select class="inp" id="move_to_id" name="move[to_id]"><%= envelope_options(@targets, selected: @to_id) %></select>
-    <label class="f" for="move_amount">Amount (holds <%= money(@envelope.balance_cents) %>)</label>
-    <%= money_input "move[amount]", @amount, id: "move_amount", autofocus: true, required: true %>
+    <select class="inp" id="move_to_id" name="move[to_id]" data-move-target="to" data-action="move#update">
+      <%= envelope_options(@targets, selected: @to_id, snapshot: @snapshot) %>
+    </select>
+    <p class="move-after" data-move-target="after" aria-live="polite"></p>
+    <div class="spend-warn" data-move-target="warn" hidden><%= icon "warning" %><p data-move-target="warnText"></p></div>
     <% if @envelope.goal? || @targets.any?(&:goal?) %>
       <%= render "goals/member_select", label: "Whose money? (for savings goals)", selected: @attributed_to_id %>
     <% end %>
-    <label class="f" for="move_note">What for?</label>
-    <%= text_field_tag "move[note]", @note, id: "move_note", class: "inp", maxlength: 500 %>
+    <label class="f" for="move_note">Note <span class="opt">optional</span></label>
+    <%= text_field_tag "move[note]", @note, id: "move_note", class: "inp", maxlength: 500, placeholder: "Short on transport this week" %>
     <%= form_error @error %>
-    <button type="submit" class="btn pri full">Move it</button>
+    <div class="sheet-foot">
+      <button type="submit" class="btn pri full" data-move-target="submit">Move cash</button>
+    </div>
   <% end %>
 <% end %>

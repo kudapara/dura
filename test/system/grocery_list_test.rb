@@ -54,7 +54,7 @@ class GroceryListTest < ApplicationSystemTestCase
     press "Tick Fresh milk"
     press "Tick Bread"
     assert_selector ".trolley .gi", count: 2
-    assert_selector ".shop-summary .to-buy", text: "~$0"
+    assert_selector ".shop-summary .to-buy", text: "~$0.00"
     using_session(:tafadzwa) { assert_selector ".trolley .gi", count: 2 }
 
     click_on "Finish the shop"

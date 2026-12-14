@@ -2,7 +2,8 @@
   <% if envelope.errors.any? %><%= form_error envelope.errors.full_messages.to_sentence %><% end %>
   <%= f.label :name, class: "f" %><%= f.text_field :name, class: "inp", placeholder: "e.g. Electricity", autofocus: envelope.new_record?, required: true, maxlength: 40 %>
   <label class="f" for="envelope_monthly_budget">Monthly budget</label>
-  <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{Current.household.currency_symbol}0" %>
+  <%= money_input "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", aria: { describedby: "envelope_budget_help" } %>
+  <p class="note" id="envelope_budget_help">What you plan to spend from it each month. Leave it empty for no budget.</p>
   <fieldset class="bare">
     <legend class="f">Savings goal (optional)</legend>
     <label class="f" for="envelope_goal_name">Saving for</label>

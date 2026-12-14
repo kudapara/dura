@@ -21,19 +21,19 @@ module EntriesHelper
       sp = source.spend
       budget = envelopes[sp.budget_envelope_id]
       sub = "#{date}, #{budget&.name}#{sp.borrowed? ? " paid with #{name.(sp.cash_envelope_id)} cash" : ""}"
-      EntryRow.new(budget ? "env:#{budget.color}" : "ph:receipt", source.note.presence || budget&.name || "Spent", sub, "-#{fmt.(sp.amount_cents)}", "neg", nil)
+      EntryRow.new(budget ? "env:#{budget.color}" : "ph:receipt", source.note.presence || budget&.name || "Spent", sub, "#{Money::MINUS}#{fmt.(sp.amount_cents)}", "neg", nil)
     when "adjustment"
       posting = source.envelope_postings.first
       amount = posting&.amount_cents.to_i
       EntryRow.new("ph:calculator", "Count adjustment: #{name.(posting&.account_id)}", "#{date}, #{source.note.to_s.delete_prefix("Cash count: ")}",
-        "#{amount.positive? ? "+" : "-"}#{fmt.(amount.abs)}", amount.positive? ? "pos" : "neg", nil)
+        "#{amount.positive? ? "+" : Money::MINUS}#{fmt.(amount.abs)}", amount.positive? ? "pos" : "neg", nil)
     when "loan"
       # Piggy loans (tmp/BRIEF-ledger.md): the note says what it was ("Tendai
       # repaid the piggy: Phone, 4 of 12"); a personal loan's other side is
       # External:loans, so only this book's envelope legs are shown.
       amount = source.envelope_postings.map(&:amount_cents).max_by(&:abs).to_i.abs
       signed = context ? source.amount_for(context) : nil
-      text = signed ? "#{signed.negative? ? "-" : "+"}#{fmt.(signed.abs)}" : fmt.(amount)
+      text = signed ? "#{signed.negative? ? Money::MINUS : "+"}#{fmt.(signed.abs)}" : fmt.(amount)
       EntryRow.new("ph:piggy-bank", source.note.presence || "Piggy loan", "#{date}, piggy loan", text,
         signed.nil? ? "" : signed.negative? ? "neg" : "pos", nil)
     when "write_off"
@@ -50,14 +50,14 @@ module EntriesHelper
       amount = to&.amount_cents.to_i
       text, tone = fmt.(amount), ""
       if context
-        if from&.account_id.to_i == context.id then text, tone = "-#{text}", "neg" else text, tone = "+#{text}", "pos" end
+        if from&.account_id.to_i == context.id then text, tone = "#{Money::MINUS}#{text}", "neg" else text, tone = "+#{text}", "pos" end
       end
       EntryRow.new(icon, "#{name.(from&.account_id)} to #{name.(to&.account_id)}", "#{date}, #{source.kind == "settle" ? "squared up" : "moved cash"}", text, tone, source.note)
     end
 
     return row unless entry.reversal?
     undo = row.amount
-    undo = undo.start_with?("-") ? undo.delete_prefix("-") : "-#{undo.delete_prefix("+")}" if undo.start_with?("-", "+")
+    undo = undo.start_with?(Money::MINUS) ? undo.delete_prefix(Money::MINUS) : "#{Money::MINUS}#{undo.delete_prefix("+")}" if undo.start_with?(Money::MINUS, "+")
     EntryRow.new("ph:arrow-counter-clockwise", "Undo: #{row.title}", "#{date}, undone", undo, "", row.note)
   end
 end

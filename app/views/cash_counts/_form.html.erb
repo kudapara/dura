@@ -3,8 +3,11 @@
               count_spend_url_value: envelope.piggy? ? "" : new_envelope_spend_path(envelope, note: "Missed spend (found when counting)", return_to: step ? count_everything_path(step: step.to_i) : nil),
               turbo_frame: step ? "_top" : nil } do %>
   <%= hidden_field_tag :step, step.to_i + 1 if step %>
-  <p class="hint">The app says <b><%= money(envelope.balance_cents) %></b> should be inside. Count the notes and enter what's really there.</p>
-  <label class="f" for="count_<%= envelope.id %>">Counted</label>
+  <div class="count-expect">
+    <span class="spend-lbl">Should be inside</span>
+    <span class="count-fig num"><%= money(envelope.balance_cents) %></span>
+  </div>
+  <label class="f" for="count_<%= envelope.id %>">What you counted</label>
   <%= money_input "cash_count[counted]", counted, id: "count_#{envelope.id}", autofocus: true, required: true,
         data: { count_target: "counted", action: "input->count#update" } %>
   <p class="diff" data-count-target="diff" aria-live="polite"></p>
@@ -17,11 +20,12 @@
     </div>
   </fieldset>
   <%= form_error error %>
-  <button type="submit" class="btn pri full" data-count-target="matchButton" hidden>Counted and correct</button>
+  <button type="submit" class="btn pri full" data-count-target="matchButton">Record the count</button>
   <div data-count-target="fixButtons" hidden>
     <% unless envelope.piggy? %>
       <a class="btn full" data-count-target="spendLink" data-turbo-frame="<%= step ? "_top" : "sheet" %>" href="<%= new_envelope_spend_path(envelope) %>">Record the missing spend</a>
     <% end %>
-    <button type="submit" class="btn pri full">Accept as an adjustment</button>
+    <button type="submit" class="btn pri full" data-count-target="adjustButton">Record the difference</button>
+    <p class="help">Recording the difference changes <%= envelope.name %> to what you counted.</p>
   </div>
 <% end %>

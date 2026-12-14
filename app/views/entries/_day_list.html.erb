@@ -1,0 +1,13 @@
+<%# Entries grouped under sticky day headers, each with the day's net: for
+    the household, or for one envelope when context is given. %>
+<% zone = Current.household.zone %>
+<% today = Current.household.today %>
+<% entries.group_by { it.occurred_at.in_time_zone(zone).to_date }.each do |day, rows| %>
+  <% context = local_assigns[:context] %>
+  <% net = rows.reject(&:voided?).sum { |e| e.envelope_postings.select { context.nil? || it.account_id == context.id }.sum(&:amount_cents) } %>
+  <li class="day-h" role="presentation">
+    <span><%= day == today ? "Today" : day == today - 1 ? "Yesterday" : l(day, format: day.year == today.year ? "%a %-d %b" : "%a %-d %b %Y") %></span>
+    <% unless net.zero? %><span class="num"><%= net.positive? ? "+" : "" %><%= money(net) %></span><% end %>
+  </li>
+  <%= render partial: "entries/entry", collection: rows, as: :entry, locals: { household: Current.household, envelopes: envelopes, day: true, context: local_assigns[:context] } %>
+<% end %>

@@ -1,37 +1,73 @@
+# Record a spend: one sheet, amount first, then the envelope as a row of chips
+# (the one it was opened from, or the last one this person spent from, comes
+# first and is selected). Reached as /spends/new from anywhere, or as
+# /envelopes/:id/spends/new from an envelope. Note, date, the cash it was paid
+# with and the receipt sit behind "More".
 class SpendsController < ApplicationController
   before_action :set_envelope
 
   def new
     prepare_form
-    @amount = params[:amount]
-    @note = params[:note]
+    @amount = params[:amount] if params[:amount].present?
+    @note = params[:note] if params[:note].present?
   end
 
   def create
+    envelope_id = spend_params[:envelope_id].presence || @envelope&.id
     entry = Ledger::RecordSpend.call(
-      household: Current.household, user: Current.user, budget_envelope_id: @envelope.id,
+      household: Current.household, user: Current.user, budget_envelope_id: envelope_id,
       cash_envelope_id: spend_params[:cash_envelope_id], amount_cents: Money.parse(spend_params[:amount]),
-      note: spend_params[:note], receipts: receipt_signed_ids
+      note: spend_params[:note], receipts: receipt_signed_ids, occurred_at: occurred_at
     )
     Receipts::ExtractJob.perform_later(entry.id) if entry.receipts.attached? && Rails.configuration.x.receipt_reading
+    @undo_entry = entry
     render_ledger_success(entry, effects: effects_for(entry))
   end
 
   private
     def set_envelope
-      @envelope = Current.household.envelopes.spendable.find(params[:envelope_id])
+      @envelope = Current.household.envelopes.spendable.find(params[:envelope_id]) if params[:envelope_id]
     end
 
     def prepare_form
       @snapshot = Ledger::Snapshot.new(Current.household)
       @cash_envelopes = @snapshot.spendable
-      @amount = spend_params[:amount] if params[:spend]
-      @note = spend_params[:note] if params[:spend]
-      @cash_envelope_id = params[:spend] ? spend_params[:cash_envelope_id] : @envelope.id
+      @choices = chip_order(@snapshot.spendable)
+      @selected_id = (params[:spend] && spend_params[:envelope_id].presence) || @envelope&.id || @choices.first&.id
+      if params[:spend]
+        @amount = spend_params[:amount]
+        @note = spend_params[:note]
+        @date = spend_params[:date]
+        @cash_envelope_id = spend_params[:cash_envelope_id]
+      end
+      @date = Current.household.today.iso8601 if @date.blank?
+      @field_error, @error = @error, nil if @error.to_s.match?(/amount/i)
+    end
+
+    # The envelope it was opened from, then the envelopes this person spent
+    # from most recently, then the rest in table order.
+    def chip_order(envelopes)
+      recent = Current.household.spends.joins(:entry)
+        .where(entries: { created_by_id: Current.user.id, reversed_entry_id: nil })
+        .group(:budget_envelope_id).order(Arel.sql("MAX(entries.occurred_at) DESC")).limit(12).pluck(:budget_envelope_id)
+      rank = recent.each_with_index.to_h
+      first = @envelope&.id
+      envelopes.each_with_index.sort_by { |e, i| [ e.id == first ? 0 : 1, rank.fetch(e.id, 99), i ] }.map(&:first)
+    end
+
+    def occurred_at
+      date = begin
+        Date.iso8601(spend_params[:date].to_s)
+      rescue Date::Error
+        nil
+      end
+      return nil if date.nil? || date == Current.household.today
+      raise Ledger::Error, "A spend can't be dated in the future." if date > Current.household.today
+      Current.household.zone.local(date.year, date.month, date.day, 12)
     end
 
     def spend_params
-      params.fetch(:spend, {}).permit(:amount, :note, :cash_envelope_id, :receipt_signed_id, receipt_signed_ids: [])
+      params.fetch(:spend, {}).permit(:amount, :note, :envelope_id, :cash_envelope_id, :date, :receipt_signed_id, receipt_signed_ids: [])
     end
 
     def receipt_signed_ids
@@ -40,15 +76,16 @@ class SpendsController < ApplicationController
 
     def effects_for(entry)
       spend = entry.spend
+      budget = spend.budget_envelope
       fmt = ->(c) { Current.household.format_money(c) }
-      effects = [ [ "fly", 0, spend.cash_envelope_id, nil ], [ "sfx", 0, "chaching" ] ]
+      effects = [ [ "fly", 0, spend.cash_envelope_id, nil ], [ "sfx", 0, "spend" ] ]
       if spend.borrowed?
-        effects << [ "toast", 500, "🪢 #{spend.cash_envelope.name} lent #{@envelope.name} #{fmt.(spend.amount_cents)}" ]
+        effects << [ "toast", 600, "#{spend.cash_envelope.name} lent #{budget.name} #{fmt.(spend.amount_cents)}" ]
       end
-      if @envelope.budget?
-        spent = Ledger::Snapshot.new(Current.household).spent_cents(@envelope)
-        if spent > @envelope.monthly_budget_cents && spent - spend.amount_cents <= @envelope.monthly_budget_cents
-          effects << [ "sfx", 900, "thud" ] << [ "toast", 900, "#{@envelope.name} just went over budget" ]
+      if budget.budget?
+        spent = Ledger::Snapshot.new(Current.household).spent_cents(budget)
+        if spent > budget.monthly_budget_cents && spent - spend.amount_cents <= budget.monthly_budget_cents
+          effects << [ "toast", 900, "#{budget.name} is now over budget" ]
         end
       end
       effects

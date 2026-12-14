@@ -1,43 +1,53 @@
+<%# The envelope: what is in it, how the month is going, the last months,
+    the four actions, then its history by day. %>
+<% spent = @snapshot.spent_cents(@envelope) %>
+<% state = @snapshot.budget_state(@envelope) %>
 <%= sheet title: @envelope.name do %>
   <div class="env-sheet" data-env-color="<%= @envelope.color %>">
     <div class="env-sheet-head">
-      <p class="big"><%= hero_money(@envelope.balance_cents) %></p>
+      <p class="big<%= " neg" if @envelope.balance_cents.negative? %>"><%= hero_money(@envelope.balance_cents) %></p>
       <p class="sm">
         <% if @envelope.piggy? %>
           Savings
         <% elsif @envelope.budget? %>
-          <% spent = @snapshot.spent_cents(@envelope) %>
-          <%= money(spent) %> spent of <%= money(@envelope.monthly_budget_cents) %> this month, <%= money([@envelope.monthly_budget_cents - spent, 0].max) %> left to spend
+          <% left = @envelope.monthly_budget_cents - spent %>
+          <%= money(spent) %> of <%= money(@envelope.monthly_budget_cents) %> spent this month ·
+          <% if left.negative? %><span class="over"><%= icon "warning" %><%= money(-left) %> over</span><% else %><%= money(left) %> left to spend<% end %>
         <% else %>
-          No monthly budget set
+          <%= money(spent) %> spent this month · no monthly budget
         <% end %>
       </p>
       <% if @envelope.budget? %>
-        <span class="meter" aria-hidden="true"><i style="width:<%= (@envelope.balance_cents.to_f / @envelope.monthly_budget_cents * 100).clamp(0, 100).round(1) %>%"></i></span>
+        <span class="meter<%= " #{state}" if state %>" role="img" aria-label="<%= (spent * 100 / @envelope.monthly_budget_cents).clamp(0, 999) %>% of the budget spent"><i style="width:<%= (spent.to_f / @envelope.monthly_budget_cents * 100).clamp(0, 100).round(1) %>%"></i></span>
       <% end %>
       <% if @envelope.balance_cents.negative? %>
-        <p class="note warn">The app thinks this envelope is short. Count the cash to put it right.</p>
+        <p class="note warn">Dura thinks this envelope is short. Count the cash to put it right.</p>
       <% end %>
       <%= render "goals/progress", envelope: @envelope %>
     </div>
-    <div class="acts four">
+    <div class="env-acts">
       <% unless @envelope.piggy? %>
-        <%= link_to "Spend", new_envelope_spend_path(@envelope), class: "pri" %>
+        <%= link_to new_envelope_spend_path(@envelope), class: "env-act pri" do %><%= icon "receipt" %><span>Spend</span><% end %>
       <% end %>
-      <%= link_to "Move cash", new_envelope_move_path(@envelope) %>
-      <%= link_to "Count cash", new_envelope_cash_count_path(@envelope) %>
-      <%= link_to "Edit", @envelope.piggy? ? edit_piggy_path : edit_envelope_path(@envelope) %>
+      <%= link_to new_envelope_move_path(@envelope), class: "env-act" do %><%= icon "arrows-left-right" %><span>Move</span><% end %>
+      <%= link_to new_envelope_cash_count_path(@envelope), class: "env-act" do %><%= icon "calculator" %><span>Count</span><% end %>
+      <%= link_to (@envelope.piggy? ? edit_piggy_path : edit_envelope_path(@envelope)), class: "env-act" do %><%= icon "pencil-simple" %><span>Edit</span><% end %>
     </div>
+    <% if Current.household.allowances? && !@envelope.piggy? %>
+      <p class="env-more"><%= link_to "Pay an allowance from #{@envelope.name}", new_envelope_allowance_path(@envelope), class: "inline-link" %></p>
+    <% end %>
     <%= render "grocery_lists/envelope_entry", envelope: @envelope %>
+    <%= render "envelopes/spend_chart", envelope: @envelope, months: @months if @months %>
+    <div class="sec env-hist-head">
+      <h3>History</h3>
+      <%= link_to "All", entries_path(envelope_id: @envelope.id), data: { turbo_frame: "_top" }, aria: { label: "All activity for #{@envelope.name}" } %>
+    </div>
     <% if @entries.any? %>
-      <h3 class="eyebrow">History</h3>
-      <ul class="list">
-        <% @entries.each do |entry| %>
-          <%= render "entries/entry", entry: entry, household: Current.household, envelopes: @envelopes, context: @envelope %>
-        <% end %>
+      <ul class="elist">
+        <%= render "entries/day_list", entries: @entries, envelopes: @envelopes, context: @envelope %>
       </ul>
     <% else %>
-      <p class="note center">Nothing has gone in or out of this envelope yet.</p>
+      <p class="note">Nothing has gone in or out of <%= @envelope.name %> yet.</p>
     <% end %>
   </div>
 <% end %>

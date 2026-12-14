@@ -42,9 +42,9 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
     assert_selector "section.tbl[data-table-style=groups]"
     assert_equal %w[Bills Other], section_names
     within("#section_envelope_group_#{bills.id}") do
-      assert_selector ".tsec-meta", text: "2 envelopes · $70 inside"
-      assert_envelope "Groceries", "$50"
-      assert_envelope "Transport", "$20"
+      assert_selector ".tsec-meta", text: "2 envelopes · $70.00 inside"
+      assert_envelope "Groceries", "$50.00"
+      assert_envelope "Transport", "$20.00"
     end
     assert_equal 0, evaluate_script("Array.from(document.querySelectorAll('section.tbl .slot')).filter(e => getComputedStyle(e).transform !== 'none' && getComputedStyle(e).transform !== 'matrix(1, 0, 0, 1, 0, 0)').length")
 
@@ -66,8 +66,8 @@ class EnvelopeGroupsSystemTest < ApplicationSystemTestCase
 
     visit root_path
     assert_selector ".tgroups-empty", text: "No groups yet"
-    assert_envelope "Groceries", "$50"
-    assert_envelope "Transport", "$20"
+    assert_envelope "Groceries", "$50.00"
+    assert_envelope "Transport", "$20.00"
     assert_equal 4, all("section.tbl .slot").size
   end
 

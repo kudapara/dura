@@ -148,8 +148,23 @@
     </fieldset>
   </section>
 
+  <h2 class="sg-h">Money input</h2>
+  <section class="card" aria-label="Money input sizes">
+    <p class="note">One field for every amount: <code>money_input(name, value, size:, error:)</code>. It groups thousands as you type, takes a comma for the point, and clears its error once the amount changes.</p>
+    <p class="f">Hero, for the one figure a sheet is about</p>
+    <div class="spend-hero"><%= money_input "sg_money_hero", nil, size: :hero, id: "sg-money-hero", aria: { label: "Amount" } %></div>
+    <label class="f" for="sg-money-lg">Large</label>
+    <%= money_input "sg_money_lg", 1240.5, size: :lg, id: "sg-money-lg" %>
+    <label class="f" for="sg-money-md">Medium, the default</label>
+    <%= money_input "sg_money_md", 1234567.89, id: "sg-money-md" %>
+    <label class="f" for="sg-money-sm">Small, for rows of splits</label>
+    <div style="width:128px"><%= money_input "sg_money_sm", 25, size: :sm, id: "sg-money-sm" %></div>
+    <label class="f" for="sg-money-err">With an error</label>
+    <%= money_input "sg_money_err", nil, id: "sg-money-err", error: "Enter how much you paid." %>
+  </section>
+
   <h2 class="sg-h">Envelope cards</h2>
-  <section class="tbl sg-tbl" data-table-style="neat" aria-label="Sample envelopes">
+  <section class="tbl sg-tbl" data-table-style="grid" aria-label="Sample envelopes">
     <% [
          [ "Groceries", "amber", "$89.50", "of $120 left", 74, nil ],
          [ "Transport", "clay", "$12.00", "of $80 left", 15, "warn" ],

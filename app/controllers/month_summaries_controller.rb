@@ -1,3 +1,5 @@
+# The month page: what came in, what went where, and the plan, one month at a
+# time. The recap (shareable card, year in review) links from here.
 class MonthSummariesController < ApplicationController
   def show
     zone = Current.household.zone
@@ -8,6 +10,8 @@ class MonthSummariesController < ApplicationController
       Time.current
     end
     @snapshot = Ledger::Snapshot.new(Current.household, at: at)
+    @summary = Recaps::Summary.new(Current.household, kind: :month, at: at)
+    @current = @snapshot.range.cover?(Time.current)
     @plan = Planning::Month.new(Current.household, at: at).prepare!
     @envelopes = Current.household.envelopes.where(kind: "envelope")
       .where("archived_at IS NULL OR archived_at >= ?", @snapshot.range.begin).ordered

@@ -1,14 +1,18 @@
 <%= sheet title: "Square up", variant: :dialog do %>
-  <p class="hint">Take <%= money(@owed) %> out of <%= @debtor.name %> and put it back in <%= @creditor.name %>. <%= @debtor.name %> holds <%= money(@debtor.balance_cents) %> right now.</p>
+  <p class="hint"><%= @debtor.name %> owes <%= @creditor.name %> <%= money(@owed) %>. Squaring up moves that cash back.</p>
+  <ul class="iou-pair" aria-label="Balances after squaring up <%= money(@owed) %>">
+    <li><span class="dot" data-env-color="<%= @debtor.color %>" aria-hidden="true"></span><span class="nm"><%= @debtor.name %></span><span class="num"><%= money(@debtor.balance_cents) %> <span aria-hidden="true">→</span><span class="sr-only">becomes</span> <b><%= money(@debtor.balance_cents - @owed) %></b></span></li>
+    <li><span class="dot" data-env-color="<%= @creditor.color %>" aria-hidden="true"></span><span class="nm"><%= @creditor.name %></span><span class="num"><%= money(@creditor.balance_cents) %> <span aria-hidden="true">→</span><span class="sr-only">becomes</span> <b><%= money(@creditor.balance_cents + @owed) %></b></span></li>
+  </ul>
   <%= form_with url: settlements_path, scope: :settlement do %>
     <%= hidden_field_tag "settlement[debtor_id]", @debtor.id %>
     <%= hidden_field_tag "settlement[creditor_id]", @creditor.id %>
     <label class="f" for="settlement_amount">Amount</label>
-    <%= money_input "settlement[amount]", @amount, id: "settlement_amount", required: true %>
-    <p class="note">Up to <%= money(@owed) %>. A smaller amount leaves the rest owing.</p>
-    <label class="f" for="settlement_note">What for?</label>
+    <%= money_input "settlement[amount]", @amount, id: "settlement_amount", required: true, aria: { describedby: "settlement_amount_help" } %>
+    <p class="note" id="settlement_amount_help">Up to <%= money(@owed) %>. Less leaves the rest owing.</p>
+    <label class="f" for="settlement_note">Note <span class="opt">(optional)</span></label>
     <%= text_field_tag "settlement[note]", @note, id: "settlement_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
-    <button type="submit" class="btn pri full">Move the cash back</button>
+    <div class="sheet-foot"><button type="submit" class="btn pri full">Move the cash back</button></div>
   <% end %>
 <% end %>

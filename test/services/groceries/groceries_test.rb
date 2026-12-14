@@ -88,7 +88,7 @@ class GroceriesTest < ActiveSupport::TestCase
 
     add("Meat", estimate: "10")
     summary = Groceries::Summary.new(@list.reload)
-    assert summary.over_cash?, "$55 to buy, $50 in Groceries"
+    assert summary.over_cash?, "$55.00 to buy, $50.00 in Groceries"
     assert_equal %w[meat pantry], summary.by_aisle.map(&:first), "aisles in their fixed order"
   end
 

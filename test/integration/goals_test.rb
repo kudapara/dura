@@ -32,7 +32,7 @@ class GoalsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "School fees", response.body
     assert_match "a month to get there by 15 Jan 2027", response.body
-    assert_match "0 of $500", response.body
+    assert_match "0 of $500.00", response.body
   end
 
   test "web: a date without a target comes back with an error and writes nothing" do
@@ -47,7 +47,7 @@ class GoalsTest < ActionDispatch::IntegrationTest
       params: { goal: "500", goal_name: "School fees", goal_due_on: "2027-01-15" },
       headers: { "Idempotency-Key" => "goal-1" })["data"]
     assert_equal 50_000, data["goal_cents"]
-    assert_equal "$500", data["goal"]
+    assert_equal "$500.00", data["goal"]
     assert_equal "2027-01-15", data["goal_due_on"]
     assert_equal 50_000, data["goal_remaining_cents"]
     assert_equal 0, data["goal_percent"]

@@ -1,16 +1,18 @@
-<%# The next week's unpaid bills, small, above the envelopes. Hidden when none. %>
+<%# The next week's unpaid bills, one row above the envelopes. Hidden when none. %>
 <% due = snapshot.bills_due_soon %>
-<% if due.any? %>
-  <div class="bill-strip" id="bills_strip">
-    <%= icon "calendar-blank" %>
-    <div class="txt">
-      <b><%= due.size == 1 ? due.first.bill.name : "#{due.size} bills" %> due this week</b>
-      <%= if due.size == 1
-            "#{money(due.first.remaining_cents)} due #{l(due.first.due_on, format: :short)}"
-          else
-            due.map { |o| "#{o.bill.name} #{money(o.remaining_cents)} · #{l(o.due_on, format: :short)}" }.join(" · ")
-          end %>
+<div id="bills_strip">
+  <% if due.any? %>
+    <div class="nrow">
+      <%= icon "calendar-blank" %>
+      <p class="nrow-t">
+        <% if due.size == 1 %>
+          <b><%= due.first.bill.name %></b> due <%= l(due.first.due_on, format: :short) %> · <span class="num"><%= money(due.first.remaining_cents) %></span>
+        <% else %>
+          <b><%= due.size %> bills due this week</b> · <span class="num"><%= money(due.sum(&:remaining_cents)) %></span>
+          <span class="nrow-d"><%= due.map { |o| "#{o.bill.name} #{l(o.due_on, format: :short)}" }.join(" · ") %></span>
+        <% end %>
+      </p>
+      <%= link_to "Bills", bills_path, class: "nrow-a", aria: { label: "Open bills" } %>
     </div>
-    <%= link_to "Bills", bills_path %>
-  </div>
-<% end %>
+  <% end %>
+</div>

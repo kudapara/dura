@@ -101,7 +101,7 @@ class MukandoModelsTest < ActiveSupport::TestCase
     assert_equal Date.new(2027, 2, 5), cycle.ends_on
     assert_equal [
       "4 months, one for each member, from 5 Nov 2026 to 5 Feb 2027.",
-      "Each month on day 5, every member pays $120: $100 to that month's recipient and $20 into the savings pool.",
+      "Each month on day 5, every member pays $120.00: $100.00 to that month's recipient and $20.00 into the savings pool.",
       "Loans from the pool: 10% of the amount borrowed, charged once, repaid by the end of the cycle.",
       "A missed payment shows as owed. There are no fines.",
       "At the end, each member gets back her savings plus a share of the loan charges, in proportion to what she saved, less anything she still owes."

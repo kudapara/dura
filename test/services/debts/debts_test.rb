@@ -21,7 +21,7 @@ class Debts::DebtsTest < ActiveSupport::TestCase
     assert_equal "added", event.kind
     assert_equal 30_000, event.balance_after_cents
     assert_equal Date.new(2026, 12, 14), event.occurred_on
-    assert_equal "Rudo added it with $300 owed", event.summary
+    assert_equal "Rudo added it with $300.00 owed", event.summary
     assert_equal 1, @household.entries.count, "only the cash-in"
   end
 
@@ -31,7 +31,7 @@ class Debts::DebtsTest < ActiveSupport::TestCase
     assert_equal 25_000, @debt.reload.balance_cents
     assert_equal [ 5_000, 25_000, "December" ], [ event.amount_cents, event.balance_after_cents, event.note ]
     assert_nil event.entry
-    assert_equal "Rudo paid $50; $250 left", event.summary
+    assert_equal "Rudo paid $50.00; $250.00 left", event.summary
     assert_equal before, balances(@household)
     assert_equal 1, @household.entries.count
   end
@@ -59,7 +59,7 @@ class Debts::DebtsTest < ActiveSupport::TestCase
 
   test "paying it all marks it paid off; refuses more than is owed, nothing, or a closed debt" do
     error = assert_raises(Ledger::Error) { Debts::Pay.call(debt: @debt, user: @rudo, amount_cents: 30_001) }
-    assert_match "more than the $300 owed", error.message
+    assert_match "more than the $300.00 owed", error.message
     assert_raises(Ledger::Error) { Debts::Pay.call(debt: @debt, user: @rudo, amount_cents: 0) }
     assert_raises(Ledger::Error) { Debts::Pay.call(debt: @debt, user: @rudo, amount_cents: nil) }
 
@@ -74,7 +74,7 @@ class Debts::DebtsTest < ActiveSupport::TestCase
   test "a balance correction is kept in the history; zero marks it paid off" do
     event = Debts::CorrectBalance.call(debt: @debt, user: @rudo, balance_cents: 32_500, note: "Statement")
     assert_equal [ "corrected", 2_500, 32_500 ], [ event.kind, event.amount_cents, event.balance_after_cents ]
-    assert_equal "Rudo corrected the balance to $325", event.summary
+    assert_equal "Rudo corrected the balance to $325.00", event.summary
     assert_raises(Ledger::Error) { Debts::CorrectBalance.call(debt: @debt, user: @rudo, balance_cents: 32_500) }
     assert_raises(Ledger::Error) { Debts::CorrectBalance.call(debt: @debt, user: @rudo, balance_cents: -1) }
     Debts::CorrectBalance.call(debt: @debt, user: @rudo, balance_cents: 0)

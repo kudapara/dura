@@ -28,11 +28,11 @@ class GoalContributionsTest < ApplicationSystemTestCase
     find("#piggy_card").click
     within "#sheet" do
       assert_text(/Who's put in/i)
-      assert_selector ".goal-who li", text: /Rudo\s+\$150/
-      assert_selector ".goal-who li", text: /Tendai\s+\$25/
+      assert_selector ".goal-who li", text: /Rudo\s+\$150\.00/
+      assert_selector ".goal-who li", text: /Tendai\s+\$25\.00/
       assert_selector ".goalbar.split i", count: 2
-      assert_selector ".goalbar.split[aria-label='17% saved: Rudo $150, Tendai $25']"
-      assert_text "$825 still to save"
+      assert_selector ".goalbar.split[aria-label='17% saved: Rudo $150.00, Tendai $25.00']"
+      assert_text "$825.00 still to save"
     end
   end
 end

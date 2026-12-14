@@ -4,7 +4,8 @@
   <h1>Count everything</h1>
   <%= flash_messages %>
   <% if @envelope %>
-    <p class="small">Envelope <%= @step + 1 %> of <%= @envelopes.size %></p>
+    <p class="small" id="count-step">Envelope <%= @step + 1 %> of <%= @envelopes.size %></p>
+    <span class="meter count-progress" role="progressbar" aria-labelledby="count-step" aria-valuemin="0" aria-valuemax="<%= @envelopes.size %>" aria-valuenow="<%= @step %>"><i style="width:<%= (@step * 100.0 / [ @envelopes.size, 1 ].max).round %>%"></i></span>
     <div class="card">
       <h2><%= @envelope.name %></h2>
       <%= render "cash_counts/form", envelope: @envelope, counted: nil, reason: nil, step: @step, error: nil %>

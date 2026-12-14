@@ -11,4 +11,7 @@
 <% if @removed %>
   <%= turbo_stream.remove dom_id(@removed) %>
 <% end %>
+<% if @undo_entry&.spend %>
+  <%= turbo_stream.append "toasts", partial: "shared/undo_toast", locals: { entry: @undo_entry } %>
+<% end %>
 <%= turbo_stream_action_tag "effects", "data-effects": (@effects || []).to_json %>

@@ -104,7 +104,7 @@ class User < ApplicationRecord
   # choice never changes another's table. The cards themselves are the same
   # HTML for everyone (Ledger::Broadcaster pushes one render to all members);
   # the style is a data attribute on the table container, switched by CSS.
-  TABLE_STYLES = %w[scattered neat list groups].freeze
+  TABLE_STYLES = %w[grid list groups].freeze
   # Offered in Settings and on /arrange, in this order.
   PICKABLE_TABLE_STYLES = TABLE_STYLES
 

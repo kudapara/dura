@@ -1,6 +1,6 @@
 <%= sheet title: "Cash in" do %>
-  <p class="hint">Record the exchange, then stuff the envelopes.</p>
-  <%= form_with url: cash_ins_path, scope: :cash_in, data: { controller: "cash-in", action: "input->cash-in#update" } do %>
+  <%= form_with url: cash_ins_path, scope: :cash_in, class: "cashin-sheet", data: { controller: "cash-in", action: "input->cash-in#update submit->cash-in#check" } do %>
+    <h3 class="step-h"><span class="step-n" aria-hidden="true">1</span>What came in</h3>
     <fieldset class="bare">
       <legend class="f">Where did the money come from?</legend>
       <div class="chips">
@@ -11,12 +11,23 @@
     </fieldset>
     <div class="row">
       <div><label class="f" for="cash_in_electronic">Sent electronically</label>
-        <%= money_input "cash_in[electronic]", @values[:electronic], id: "cash_in_electronic", class: "inp", autofocus: true, data: { cash_in_target: "electronic" } %></div>
+        <%= money_input "cash_in[electronic]", @values[:electronic], id: "cash_in_electronic", autofocus: true, size: :md, data: { cash_in_target: "electronic" } %></div>
       <div><label class="f" for="cash_in_cash">Cash in hand</label>
-        <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", class: "inp", data: { cash_in_target: "cash" } %></div>
+        <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", size: :md, data: { cash_in_target: "cash" } %></div>
     </div>
+    <p class="help">Paid by transfer and changed it to cash? Put what was sent and the cash you got: the gap is the exchange cost. Got cash straight away? Fill in cash only.</p>
     <p class="note" data-cash-in-target="fx" aria-live="polite"></p>
-    <p class="f">Stuff the envelopes</p>
+
+    <div class="step-h split-head">
+      <h3><span class="step-n" aria-hidden="true">2</span>Split it into envelopes</h3>
+      <p class="left-place" data-cash-in-target="leftBox" aria-live="polite"><span class="spend-lbl">Left to place</span><b class="num" data-cash-in-target="leftFig">—</b></p>
+    </div>
+    <div class="quick-fill" role="group" aria-label="Fill the split for me">
+      <button type="button" class="chip" data-action="cash-in#fill">Fill to budget</button>
+      <button type="button" class="chip" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>">Payday plan</button>
+      <button type="button" class="chip" data-action="cash-in#rest">Rest to piggy</button>
+    </div>
+    <p class="note" data-cash-in-target="payday" aria-live="polite"></p>
     <%# N3 / R6: what's due on piggy loans comes first, and Fill to budget covers it first. %>
     <% @repayment_rows.each do |row| %>
       <% loan = row.loan %>
@@ -27,8 +38,7 @@
           <span class="need">owes <%= money(row.due_cents) %> · <%= loan.behind? ? "behind" : "due now" %>
             <button type="button" class="del" data-action="cash-in#skipRepay" aria-label="Not this time: <%= loan.label %>"><%= icon "x" %></button></span>
         </div>
-        <%= text_field_tag "cash_in[repayments][#{loan.id}]", @values.dig(:repayments, loan.id.to_s), id: "repay_#{loan.id}",
-              class: "inp", inputmode: "decimal", placeholder: "0", autocomplete: "off",
+        <%= money_input "cash_in[repayments][#{loan.id}]", @values.dig(:repayments, loan.id.to_s), id: "repay_#{loan.id}", size: :sm,
               data: { cash_in_target: "split", need: row.due_cents, repay: true } %>
       </div>
     <% end %>
@@ -37,19 +47,14 @@
       <div class="split">
         <label class="nm" for="split_<%= envelope.id %>" data-env-color="<%= envelope.color %>"><span class="dot" aria-hidden="true"></span><%= envelope.name %>
           <% if need.positive? %><span class="need">needs <%= money(need) %> to cover the month</span><% end %></label>
-        <%= text_field_tag "cash_in[splits][#{envelope.id}]", @values.dig(:splits, envelope.id.to_s), id: "split_#{envelope.id}",
-              class: "inp", inputmode: "decimal", placeholder: "0", autocomplete: "off",
+        <%= money_input "cash_in[splits][#{envelope.id}]", @values.dig(:splits, envelope.id.to_s), id: "split_#{envelope.id}", size: :sm,
               data: { cash_in_target: "split", need: need, piggy: envelope.piggy?, envelope: envelope.id } %>
       </div>
     <% end %>
-    <div class="row mt-sm">
-      <button type="button" class="btn" data-action="cash-in#fill">Fill to budget</button>
-      <button type="button" class="btn" data-action="cash-in#rest">Rest to piggy</button>
-      <button type="button" class="btn" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>">Payday plan</button>
-    </div>
-    <p class="note" data-cash-in-target="payday" aria-live="polite"></p>
-    <p class="note" data-cash-in-target="left" aria-live="polite"></p>
     <%= form_error @error %>
-    <button type="submit" class="btn pri full" data-cash-in-target="submit" disabled>Stuff the envelopes</button>
+    <div class="sheet-foot">
+      <button type="submit" class="btn pri full" data-cash-in-target="submit">Stuff the envelopes</button>
+      <p class="help" data-cash-in-target="left" aria-live="polite"></p>
+    </div>
   <% end %>
 <% end %>

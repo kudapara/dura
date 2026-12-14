@@ -30,19 +30,19 @@ class BillsTest < ApplicationSystemTestCase
     end
     assert_selector ".bill-row", text: "Rent"
     assert_selector ".lpill.overdue", text: "Overdue"
-    assert_selector ".bill-totals .kv", text: /Still due\s*\$300/
+    assert_selector ".bill-totals .kv", text: /Still due\s*\$300\.00/
 
     within ".bill-row" do
       click_on "Pay"
     end
     within "#sheet" do
-      assert_text "$300 still due"
+      assert_text "$300.00 still due"
       fill_in "How much?", with: "300"
       click_on "Pay it"
     end
     assert_selector ".lpill.paid", text: "Paid"
-    assert_selector ".bill-totals .kv", text: /Paid\s*\$300/
-    assert_selector ".bill-totals .kv", text: /Still due\s*\$0/
+    assert_selector ".bill-totals .kv", text: /Paid\s*\$300\.00/
+    assert_selector ".bill-totals .kv", text: /Still due\s*\$0\.00/
     assert_equal 20_000, @groceries.reload.balance_cents, "the spend came out of the bill's envelope"
   end
 end

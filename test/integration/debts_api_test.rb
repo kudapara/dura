@@ -30,7 +30,7 @@ class DebtsApiTest < ActionDispatch::IntegrationTest
     body = add!(key: "visa-1")
     assert_response :created, body.inspect
     debt = body["data"]
-    assert_equal [ "Visa", 100_000, "$1,000", 1_200, "12%", 10_000, 1_000 ],
+    assert_equal [ "Visa", 100_000, "$1,000.00", 1_200, "12%", 10_000, 1_000 ],
       debt.values_at("name", "balance_cents", "balance", "annual_rate_bps", "annual_rate", "minimum_payment_cents", "monthly_interest_cents")
     assert_equal "added", debt["history"].sole["kind"]
     replay = add!(key: "visa-1")

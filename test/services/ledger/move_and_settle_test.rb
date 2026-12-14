@@ -44,7 +44,7 @@ class Ledger::MoveAndSettleTest < ActiveSupport::TestCase
     error = assert_raises(Ledger::Error) do
       Ledger::Settle.call(household: @household, user: @user, debtor_id: @groceries.id, creditor_id: @transport.id, amount_cents: 4_000)
     end
-    assert_match "only owes Transport $35", error.message
+    assert_match "only owes Transport $35.00", error.message
     assert_raises(Ledger::Error) do
       Ledger::Settle.call(household: @household, user: @user, debtor_id: @transport.id, creditor_id: @groceries.id, amount_cents: 100)
     end
