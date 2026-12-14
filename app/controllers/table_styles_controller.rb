@@ -15,9 +15,9 @@ class TableStylesController < ApplicationController
       end
       format.html do
         if saved
-          redirect_to settings_path(anchor: "table-style"), notice: "Table style saved.", status: :see_other
+          redirect_to settings_section_path("appearance", anchor: "table-style"), notice: "Table style saved.", status: :see_other
         else
-          redirect_to settings_path(anchor: "table-style"), alert: "Pick one of the table styles.", status: :see_other
+          redirect_to settings_section_path("appearance", anchor: "table-style"), alert: "Pick one of the table styles.", status: :see_other
         end
       end
     end

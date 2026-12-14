@@ -47,7 +47,7 @@ class VisaAuthController < ApplicationController
     reset_session
     link_user_id ? finish_link(link_user_id, claims, household_id) : finish_sign_in(claims, return_to)
   rescue Visa::Refused => e
-    redirect_to(link_user_id && authenticated? ? settings_path : new_session_path, alert: e.message)
+    redirect_to(link_user_id && authenticated? ? account_path : new_session_path, alert: e.message)
   rescue StandardError => e
     Rails.logger.warn("Visa callback failed: #{e.class}: #{e.message.truncate(200)}")
     redirect_to new_session_path, alert: "We couldn't sign you in with Visa. Please try again."
@@ -67,13 +67,13 @@ class VisaAuthController < ApplicationController
     session.delete(:visa_link)
     link["mode"] == "settings" ? accept_settings_link(link) : accept_sign_in_link(link)
   rescue Visa::Refused => e
-    redirect_to(link["mode"] == "settings" && authenticated? ? settings_path : new_session_path, alert: e.message)
+    redirect_to(link["mode"] == "settings" && authenticated? ? account_path : new_session_path, alert: e.message)
   end
 
   def decline_link
     link = session.delete(:visa_link)
     if link.is_a?(Hash) && link["mode"] == "settings" && authenticated?
-      redirect_to settings_path, notice: "Not linked. Nothing changed."
+      redirect_to account_path, notice: "Not linked. Nothing changed."
     else
       redirect_to new_session_path, notice: "Not linked. You can still sign in with your email."
     end
@@ -135,9 +135,9 @@ class VisaAuthController < ApplicationController
       session[:household_id] = household_id if household_id
       sub = claims.with_indifferent_access[:sub].to_s.strip
       if (reason = Visa::Link.refusal(user, sub))
-        return redirect_to(settings_path, alert: reason)
+        return redirect_to(account_path, alert: reason)
       end
-      return redirect_to(settings_path, notice: "This Visa is already linked.") if user.visa_sub == sub
+      return redirect_to(account_path, notice: "This Visa is already linked.") if user.visa_sub == sub
 
       session[:visa_link] = { "mode" => "settings", "sub" => sub, "user_id" => user.id, "at" => Time.current.to_i }
       redirect_to visa_confirm_path
@@ -149,7 +149,7 @@ class VisaAuthController < ApplicationController
       return redirect_to(new_session_path, alert: "Sign in to Dura first, then link your Visa.") unless user&.id == link["user_id"]
 
       Visa::Link.call(user: user, sub: link["sub"])
-      redirect_to settings_path, notice: "Your Visa is linked. Next time, sign in with Muchiround Visa."
+      redirect_to account_path, notice: "Your Visa is linked. Next time, sign in with Muchiround Visa."
     end
 
     # They proved the email to Visa and pressed "Link my account": link, then sign in.

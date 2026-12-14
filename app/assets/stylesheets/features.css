@@ -398,6 +398,135 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .visa-btn{display:flex;align-items:center;justify-content:center;gap:var(--s-2)}
 .visa-sign-in{margin-top:var(--s-3)}
 
+/* ---------- Settings: grouped rows, a page per group, two panes from 960 px ----------
+   settings/show renders the index (.set-index) and one page (.set-pane).
+   Phone: /settings shows only the index, /settings/<page> only the page.
+   Desktop: both, side by side; the page's back link hides. */
+.settings-shell.is-index .set-pane,.settings-shell.has-page .set-index{display:none}
+.set-index > h1{margin:var(--s-2) 0 var(--s-4)}
+.set-head{margin-bottom:var(--s-4)}
+.set-head h1{margin:var(--s-2) 0 var(--s-1)}
+.set-head .hint{margin:0;font:var(--t-sm);color:var(--text-2);max-width:56ch}
+.set-pane > .flash:first-child{margin-top:0}
+@media (min-width:960px){
+  .wrap.settings-shell{max-width:var(--content-wide);display:grid;grid-template-columns:272px minmax(0,1fr);column-gap:var(--s-8);align-items:start}
+  .settings-shell.has-page .set-index,.settings-shell.is-index .set-pane{display:block}
+  .set-index{position:sticky;top:var(--s-6);max-height:calc(100dvh - var(--s-7));overflow:auto;padding:2px 2px var(--s-4);margin:-2px}
+  .set-index > h1{font:var(--t-h2);letter-spacing:var(--tr-h2);margin:var(--s-1) 0 var(--s-4)}
+  .set-pane{max-width:640px;min-width:0}
+  .set-back{display:none}
+  .set-head h1{margin-top:0}
+  /* the index as a quiet side list: no cards, a highlighted current row */
+  .set-index .set-list{background:transparent;box-shadow:none;border-radius:0}
+  .set-index .set-row{min-height:40px;padding:0 var(--s-2);border-top:0;border-radius:var(--r-md);grid-template-columns:24px 1fr 0;gap:var(--s-2)}
+  .set-index .set-list > li > .set-row,.set-index .set-list > li > form > .set-row{border-top:0}
+  .set-index .set-list + .set-list,.set-index .set-profile + .set-list{margin-top:var(--s-1);padding-top:var(--s-1);border-top:1px solid var(--line)}
+  .set-index .set-row.neg .set-ic{background:transparent}
+  .set-index .set-row .v,.set-index .set-row .chev{display:none}
+  .set-index .set-ic{width:24px;height:24px;background:transparent;box-shadow:none}
+  .set-index .set-row.is-current,.set-index .set-row.is-default{background:var(--surface-3)}
+  .set-index .set-row.is-current .set-ic,.set-index .set-row.is-default .set-ic{color:var(--accent-text)}
+  .set-index .set-group-title{margin:var(--s-5) 0 var(--s-1);padding-left:var(--s-2)}
+  .set-index .set-profile{padding:var(--s-2);background:transparent;box-shadow:none;border-radius:var(--r-md)}
+  .set-index .set-profile:hover,.set-index .set-profile[aria-current]{background:var(--surface-3)}
+  .set-index .set-profile .avatar.lg{width:32px;height:32px;font-size:12px}
+  .set-index .set-profile .chev{display:none}
+  .set-index .set-signout{justify-content:flex-start;padding:0 var(--s-2);margin-top:var(--s-4)}
+}
+
+/* profile header (index) */
+.set-profile{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3) var(--s-4);
+  background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1);color:var(--text);text-decoration:none;
+  transition:background-color var(--d-1) ease}
+.set-profile:hover{background:var(--surface-2);text-decoration:none}
+.set-profile .bd{flex:1;min-width:0}
+.set-profile b{display:block;font:var(--t-h3);letter-spacing:var(--tr-h3)}
+.set-profile small{display:block;font:var(--t-sm);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-profile .chev,.set-row .chev{flex:none;font-size:14px;color:var(--text-3)}
+.avatar.lg{width:40px;height:40px;font-size:14px;background:var(--accent-soft);color:var(--accent-text);box-shadow:none}
+
+/* group title and the row list */
+.set-group-title{margin:var(--s-6) 0 var(--s-2);padding-left:var(--s-1);font:var(--t-label);letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--text-2)}
+.set-list{list-style:none;margin:0;padding:0;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1);overflow:hidden}
+.set-list + .set-list,.set-profile + .set-list{margin-top:var(--s-4)}
+.set-list > li{margin:0}
+.set-list > li + li > .set-row,.set-list > li + li > form > .set-row,.set-list > li + li.set-row{border-top:1px solid var(--line)}
+.set-list form{margin:0}
+.set-row{display:grid;grid-template-columns:28px minmax(0,auto) minmax(0,1fr) 14px;align-items:center;gap:var(--s-3);
+  width:100%;min-height:52px;padding:var(--s-2) var(--s-4);border:0;background:transparent;color:var(--text);
+  font:500 14px/1.3 var(--font);text-align:left;text-decoration:none;cursor:pointer;
+  transition:background-color var(--d-1) ease}
+.set-row:hover{background:var(--surface-2);text-decoration:none}
+.set-row:active{background:var(--surface-3)}
+.set-row:focus-visible{outline-offset:-2px;border-radius:var(--r-lg)}
+.set-row.static{cursor:default}
+.set-row.static:hover{background:transparent}
+.set-row .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-row .v{min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--t-sm);color:var(--text-2)}
+.set-row > .chev{grid-column:4}
+.set-ic{display:grid;place-items:center;width:28px;height:28px;border-radius:var(--r-sm);background:var(--surface-3);color:var(--text-2);font-size:16px}
+.set-ic.env .dot{width:9px;height:9px}
+.set-row.add .t{color:var(--accent-text)}
+.set-row.add .set-ic{background:var(--accent-soft);color:var(--accent-text)}
+.set-row.neg .t{color:var(--neg)}
+.set-row.neg .set-ic{background:var(--neg-soft);color:var(--neg)}
+.set-foot{padding-left:var(--s-1)}
+
+/* sign out: a quiet centred text button */
+.set-signout{display:flex;align-items:center;justify-content:center;gap:var(--s-2);width:100%;min-height:var(--tap);margin-top:var(--s-6);
+  padding:0 var(--s-3);border:0;border-radius:var(--r-md);background:transparent;color:var(--text-2);font:500 14px/1 var(--font);cursor:pointer}
+.set-signout:hover{background:var(--surface-3);color:var(--text)}
+.set-signout .ico{font-size:16px}
+
+/* cards on a settings page */
+.set-card{margin-top:var(--s-4)}
+.set-head + .set-card,.set-head + .flash + .set-card,.set-head + .set-stack > :first-child,.set-head + .set-stack > form > :first-child{margin-top:0}
+.set-card > h2{margin-bottom:var(--s-2)}
+.set-card .card-head{margin-bottom:var(--s-1)}
+.set-card .card-head h2{margin:0}
+.set-card > :is(form,.set-switch) + :is(form,.set-switch){margin-top:var(--s-2);padding-top:var(--s-2);border-top:1px solid var(--line)}
+.set-card .set-form .row{margin-top:0}
+.set-card .set-form > label.f:first-child,.set-card .set-form > .row:first-child label.f{margin-top:var(--s-1)}
+.set-switch .switch-row{border-top:0;padding:var(--s-2) 0}
+.set-switch noscript .btn{margin-top:var(--s-2)}
+.set-readonly{display:flex;align-items:center;gap:var(--s-2);margin:0 0 var(--s-2);padding:var(--s-2) var(--s-3);border-radius:var(--r-md);background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.set-readonly .ico{flex:none;color:var(--text-3)}
+.set-actions{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-3)}
+.set-actions form{margin:0}
+.set-divider{height:1px;margin:var(--s-4) 0 var(--s-2);background:var(--line)}
+.set-stack > form > .card:first-child{margin-top:0}
+
+/* status line beside a control: "Saved" and what is true now */
+.status-line{margin:0;font:var(--t-xs)}
+.status-line:empty{min-height:0}
+.status-line .saved,.status-line .err{display:inline-flex;align-items:center;gap:var(--s-1);margin:var(--s-1) 0 0;font:var(--t-xs);font-weight:500;animation:set-saved var(--d-2) var(--ease-out)}
+.status-line .ico{font-size:13px;flex:none}
+.card-head .status-line .saved,.card-head .status-line .err{margin:0}
+@keyframes set-saved{from{opacity:0;transform:translateY(calc(-2px * var(--move)))}}
+
+/* the switch says its state in words */
+.switch-state{flex:none;min-width:2em;font:var(--t-xs);color:var(--text-2);text-align:right}
+.switch-state::before{content:"Off"}
+.switch-row:has(.switch:checked) .switch-state{color:var(--text)}
+.switch-row:has(.switch:checked) .switch-state::before{content:"On"}
+.switch-row:has(.switch:disabled){cursor:default}
+
+/* calendar: add buttons, then the copy row */
+.cal-add{display:grid;gap:var(--s-2);margin-top:var(--s-3)}
+@media (min-width:480px){.cal-add{grid-template-columns:1fr 1fr}}
+
+/* danger zone */
+.danger-list{margin:var(--s-2) 0 var(--s-3);padding-left:1.15em;font:var(--t-sm);color:var(--text)}
+.danger-list li + li{margin-top:var(--s-1)}
+.danger-list li::marker{color:var(--neg)}
+#delete-household .btn.danger.pri{margin-top:var(--s-4)}
+#delete-household .btn.danger.pri:disabled{--btn-bg:var(--surface-2);--btn-fg:var(--text-3);--btn-shadow:0 0 0 1px var(--line)}
+#delete-household[data-matched] .help,#delete-household form[data-matched] .help{color:var(--neg)}
+
+/* devices and tokens */
+.device-list .t{display:flex;align-items:center;gap:var(--s-2);white-space:normal}
+.sessions .btn.sm{flex:none}
+
 /* ---------- /styleguide ---------- */
 .sg .sg-h{margin:var(--s-8) 0 var(--s-3);font:var(--t-h2);letter-spacing:var(--tr-h2)}
 .sg .card + .card,.sg .flash,.sg .insight,.sg .bill-strip,.sg .iou{margin-top:var(--s-3)}

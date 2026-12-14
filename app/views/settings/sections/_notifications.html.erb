@@ -1,0 +1,57 @@
+<% user = Current.user %>
+<%= settings_page_head "Notifications", "What Dura tells you, and how. These follow you into every household." %>
+
+<section class="card set-card" id="bill-reminders" aria-labelledby="bill-reminders-title">
+  <h2 id="bill-reminders-title">Bill reminders</h2>
+  <%= settings_switch id: "bill-reminders-enabled", url: bill_reminders_path, param: :enabled,
+        checked: user.bill_reminders_subscribed?, label: "Remind me about bills",
+        hint: "By email, and on this device if you allow it, while a bill is still unpaid." %>
+  <%= form_with url: bill_reminders_path, method: :patch, id: "bill-reminders-when", class: "set-form",
+        data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+    <div class="row">
+      <div>
+        <%= label_tag :days_before, "First reminder", class: "f" %>
+        <%= select_tag :days_before, options_for_select([ 1, 2, 3, 5, 7, 10, 14 ].map { |d| [ "#{pluralize(d, "day")} before", d ] }, user.bill_reminder_days_before), class: "inp" %>
+      </div>
+      <div>
+        <%= label_tag :at, "Time of day", class: "f" %>
+        <%= time_field_tag :at, user.bill_reminder_at, class: "inp", step: 900 %>
+      </div>
+    </div>
+    <p class="help">Then again the day before and on the day. Times follow each household's own zone (<%= zone_label(Current.household) %> here).</p>
+    <p class="status-line" id="bill-reminders-when-status" role="status"></p>
+    <noscript><button type="submit" class="btn sm mt-sm">Save</button></noscript>
+  <% end %>
+  <%= settings_switch id: "bill-reminders-amounts", url: bill_reminders_path, param: :show_amounts,
+        checked: user.bill_reminder_show_amounts, label: "Show amounts on the lock screen",
+        hint: "Off by default, so someone near your phone can't see them. The bill's name and due date always show." %>
+  <div class="set-actions">
+    <%= button_to send_test_bill_reminders_path, class: "btn sm", id: "send-test-reminder" do %><%= icon "bell-ringing" %>Send me a test<% end %>
+  </div>
+</section>
+
+<section class="card set-card" id="push" aria-labelledby="push-title">
+  <h2 id="push-title">This device</h2>
+  <div class="set-switch" data-controller="push" data-push-public-key-value="<%= WebPush.vapid_public_key %>"
+       data-push-subscribe-url-value="<%= push_subscriptions_path %>" data-push-unsubscribe-url-value="<%= push_subscription_path %>">
+    <label class="switch-row" for="push-input">
+      <span class="bd"><span class="t">Notifications on this device</span>
+        <span class="d" data-push-target="hint">Bill reminders pop up here, even when Dura is closed.</span></span>
+      <span class="switch-state" aria-hidden="true"></span>
+      <input type="checkbox" id="push-input" class="switch" role="switch" disabled aria-describedby="push-status"
+             data-push-target="toggle" data-action="change->push#toggle">
+    </label>
+    <p class="status-line" id="push-status" role="status" data-push-target="status"></p>
+    <noscript><p class="note">Notifications need JavaScript. Turn it on in your browser to use them.</p></noscript>
+  </div>
+</section>
+
+<section class="card set-card" aria-labelledby="email-title">
+  <h2 id="email-title">Email</h2>
+  <%= settings_switch id: "weekly-email", url: digest_subscription_path, param: :subscribed,
+        checked: user.digest_subscribed?, label: "Weekly email",
+        hint: "Every Monday morning: the coach's check-in, what's left in each envelope and last week's spending. Never your private pocket." %>
+  <%= settings_switch id: "dura-news", url: news_subscription_path, param: :subscribed,
+        checked: user.news_subscribed?, label: "Dura news",
+        hint: "Now and then, what's new in Dura. Every email has a link to stop them." %>
+</section>

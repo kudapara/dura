@@ -1,50 +1,58 @@
 <%# Settings > Appearance (per user). A change shows at once through the
     appearance controller on <body>, then autosubmit saves it in the
     background. The table style keeps its own form and endpoint. %>
-<section class="card" id="appearance" aria-labelledby="appearance-title">
-  <div class="card-head">
-    <h2 id="appearance-title">Appearance <span class="just-you">Just for you</span></h2>
-    <p class="status-line" id="appearance-status" role="status"></p>
-  </div>
+<div id="appearance" class="set-stack">
   <%= form_with model: user, url: appearance_path, method: :patch, scope: :user, id: "appearance-form",
         data: { controller: "autosubmit", action: "change->autosubmit#submit" } do |f| %>
-    <fieldset class="bare">
-      <legend class="setting-label">Accent</legend>
-      <div class="theme-picker">
-        <% User::ACCENTS.each do |key, name| %>
-          <label class="theme-opt" data-swatch="<%= key %>">
-            <%= f.radio_button :accent, key, data: { action: "appearance#preview", appearance_attr_param: "accent" } %>
-            <span class="theme-sw" aria-hidden="true"></span>
-            <span class="theme-name"><%= name %></span>
-            <%= icon "check" %>
-          </label>
-        <% end %>
+    <section class="card set-card" aria-labelledby="appearance-colour">
+      <div class="card-head">
+        <h2 id="appearance-colour">Colour <span class="just-you">Just for you</span></h2>
+        <p class="status-line" id="appearance-status" role="status"></p>
       </div>
-    </fieldset>
-    <fieldset class="bare">
-      <legend class="setting-label">Theme</legend>
-      <div class="seg full">
-        <% { "system" => [ "System", "monitor" ], "light" => [ "Light", "sun" ], "dark" => [ "Dark", "moon" ] }.each do |key, (label, ico)| %>
-          <label>
-            <%= f.radio_button :appearance, key, data: { action: "appearance#preview", appearance_attr_param: "theme" } %>
-            <%= icon ico %><%= label %>
-          </label>
-        <% end %>
+      <fieldset class="bare">
+        <legend class="setting-label">Accent</legend>
+        <div class="theme-picker">
+          <% User::ACCENTS.each do |key, name| %>
+            <label class="theme-opt" data-swatch="<%= key %>">
+              <%= f.radio_button :accent, key, data: { action: "appearance#preview", appearance_attr_param: "accent" } %>
+              <span class="theme-sw" aria-hidden="true"></span>
+              <span class="theme-name"><%= name %></span>
+              <%= icon "check" %>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+      <fieldset class="bare">
+        <legend class="setting-label">Theme</legend>
+        <div class="seg full">
+          <% { "system" => [ "System", "monitor" ], "light" => [ "Light", "sun" ], "dark" => [ "Dark", "moon" ] }.each do |key, (label, ico)| %>
+            <label>
+              <%= f.radio_button :appearance, key, data: { action: "appearance#preview", appearance_attr_param: "theme" } %>
+              <%= icon ico %><%= label %>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+    </section>
+    <section class="card set-card" aria-labelledby="appearance-feel">
+      <h2 id="appearance-feel">Sound and motion</h2>
+      <div class="switches">
+        <label class="switch-row" for="user_sound_enabled">
+          <span class="bd"><span class="t">Sound</span><span class="d">Soft clicks and plucks when money moves.</span></span>
+          <span class="switch-state" aria-hidden="true"></span>
+          <%= f.check_box :sound_enabled, { class: "switch", role: "switch", data: { action: "sound#set" } }, "1", "0" %>
+        </label>
+        <label class="switch-row" for="user_motion">
+          <span class="bd"><span class="t">Reduce motion</span><span class="d">Shorter, simpler animations. On by default when your device asks for it.</span></span>
+          <span class="switch-state" aria-hidden="true"></span>
+          <%= f.check_box :motion, { class: "switch", role: "switch",
+                data: { action: "appearance#preview", appearance_attr_param: "motion", off_value: "system" } }, "reduced", "system" %>
+        </label>
       </div>
-    </fieldset>
-    <div class="switches mt-sm">
-      <label class="switch-row" for="user_sound_enabled">
-        <span class="bd"><span class="t">Sound</span><span class="d">Soft clicks and coins when money moves.</span></span>
-        <%= f.check_box :sound_enabled, { class: "switch", role: "switch", data: { action: "sound#set" } }, "1", "0" %>
-      </label>
-      <label class="switch-row" for="user_motion">
-        <span class="bd"><span class="t">Reduce motion</span><span class="d">Shorter, simpler animations. On by default when your device asks for it.</span></span>
-        <%= f.check_box :motion, { class: "switch", role: "switch",
-              data: { action: "appearance#preview", appearance_attr_param: "motion", off_value: "system" } }, "reduced", "system" %>
-      </label>
-    </div>
-    <noscript><button type="submit" class="btn full mt-sm">Save appearance</button></noscript>
+      <noscript><button type="submit" class="btn full mt-sm">Save appearance</button></noscript>
+    </section>
   <% end %>
-  <div class="divider"></div>
-  <%= render "settings/table_style", user: user %>
-</section>
+  <section class="card set-card" aria-labelledby="table-style-title">
+    <%= render "settings/table_style", user: user %>
+  </section>
+</div>

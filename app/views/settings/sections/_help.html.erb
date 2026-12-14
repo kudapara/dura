@@ -1,0 +1,30 @@
+<% tour = Tour.new(Current.user) %>
+<%= settings_page_head "Help", "Short guides, and the tour of the table." %>
+<section class="card set-card" id="tour-settings" aria-labelledby="tour-title">
+  <h2 id="tour-title">Getting started</h2>
+  <p class="note">
+    <% if Current.user.tour_completed_at %>
+      You earned the <%= Tour::STICKER[:name] %> stamp. Take the tour again any time.
+    <% else %>
+      The welcome tour and the "Learn the table" checklist: <%= tour.done_count %> of <%= tour.steps.size %> done.
+    <% end %>
+  </p>
+  <% if tour.steps.any? %><span class="meter" aria-hidden="true"><i style="width:<%= (100 * tour.done_count / tour.steps.size.to_f).round %>%"></i></span><% end %>
+  <%= button_to restart_tour_path, class: "btn sm mt-sm" do %><%= icon "binoculars" %>Show me around again<% end %>
+</section>
+<ul class="set-list" role="list">
+  <li>
+    <%= link_to guides_path, class: "set-row" do %>
+      <span class="set-ic" aria-hidden="true"><%= icon "book-open" %></span>
+      <span class="t">Guides</span><span class="v">How Dura works</span>
+      <%= icon "caret-right", css: "chev" %>
+    <% end %>
+  </li>
+  <li>
+    <%= link_to developers_path, class: "set-row" do %>
+      <span class="set-ic" aria-hidden="true"><%= icon "plug" %></span>
+      <span class="t">Developers</span><span class="v">API, agents, CLI</span>
+      <%= icon "caret-right", css: "chev" %>
+    <% end %>
+  </li>
+</ul>

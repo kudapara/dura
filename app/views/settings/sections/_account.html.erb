@@ -1,0 +1,102 @@
+<% user = Current.user %>
+<%= settings_page_head "Account", "You, how you sign in, and where you're signed in." %>
+
+<section class="card set-card" id="profile" aria-labelledby="profile-title">
+  <div class="card-head">
+    <h2 id="profile-title">Profile</h2>
+    <p class="status-line" id="profile-status" role="status"></p>
+  </div>
+  <%= form_with model: user, url: account_path, method: :patch, scope: :user, class: "set-form",
+        data: { controller: "autosubmit", action: "change->autosubmit#submit" } do |f| %>
+    <%= f.label :first_name, "First name", class: "f" %>
+    <%= f.text_field :first_name, class: "inp", required: true, maxlength: 40, autocomplete: "given-name", autocapitalize: "words" %>
+    <p class="help">What other people at your table see beside your entries.</p>
+    <label class="f" for="account-email">Email</label>
+    <input class="inp" id="account-email" type="email" value="<%= user.email_address %>" readonly aria-describedby="account-email-help">
+    <p class="help" id="account-email-help">You sign in with this address. To change it, write to <%= mail_to "privacy@muchiround.com" %>.</p>
+    <noscript><button type="submit" class="btn pri sm mt-sm">Save</button></noscript>
+  <% end %>
+</section>
+
+<h2 class="set-group-title" id="sign-in">Signing in</h2>
+<ul class="set-list" role="list">
+  <li>
+    <%= link_to new_password_path, class: "set-row", id: "change-password" do %>
+      <span class="set-ic" aria-hidden="true"><%= icon "key" %></span>
+      <span class="t">Password</span><span class="v">Change by email</span>
+      <%= icon "caret-right", css: "chev" %>
+    <% end %>
+  </li>
+  <li class="set-row static">
+    <span class="set-ic" aria-hidden="true"><%= icon "envelope-simple" %></span>
+    <span class="t">Email link</span><span class="v">Always on</span>
+  </li>
+  <% if user.visa_linked? %>
+    <li class="set-row static" id="visa-status">
+      <span class="set-ic" aria-hidden="true"><%= icon "seal-check" %></span>
+      <span class="t">Muchiround Visa</span><span class="v">Linked to Muchiround Visa</span>
+    </li>
+  <% elsif Visa.configured? %>
+    <li>
+      <%= button_to visa_link_path, class: "set-row", id: "visa-link", form: { data: { turbo: false } } do %>
+        <span class="set-ic" aria-hidden="true"><%= icon "link-simple" %></span>
+        <span class="t">Link your Visa</span><span class="v">Sign in with Muchiround</span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
+
+<section class="card set-card" id="devices" aria-labelledby="devices-title">
+  <h2 id="devices-title">Signed-in devices</h2>
+  <ul class="list sessions device-list">
+    <% @sessions.each do |s| %>
+      <% this = s == Current.session %>
+      <li>
+        <span class="ic" aria-hidden="true"><%= icon device_icon(s.user_agent) %></span>
+        <span class="bd">
+          <span class="t"><%= device_name(s.user_agent) %><% if this %> <span class="badge accent">This device</span><% end %></span>
+          <span class="d"><%= this ? "Active now" : device_seen(s) %> · signed in <%= l(s.created_at.to_date, format: :short) %></span>
+        </span>
+        <% unless this %><%= button_to "Sign out", device_path(s), method: :delete, class: "btn sm" %><% end %>
+      </li>
+    <% end %>
+  </ul>
+  <% if @sessions.size > 1 %>
+    <%= button_to others_devices_path, method: :delete, class: "btn sm mt-sm", id: "sign-out-others",
+          form: { data: { turbo_confirm: "Sign out of #{pluralize(@sessions.size - 1, "other device")}?" } } do %>
+      <%= icon "sign-out" %>Sign out of all other devices
+    <% end %>
+  <% end %>
+</section>
+
+<section class="card set-card" id="api-tokens" aria-labelledby="api-tokens-title">
+  <h2 id="api-tokens-title">Apps and agents</h2>
+  <p class="note">A token lets an app, script or AI assistant use Dura as you: read the table, record spends, cash in and move cash. Give each one its own token so you can switch it off on its own. <%= link_to "How to connect an agent", developer_page_path("agents") %></p>
+  <% if @new_token %>
+    <p class="banner warn"><%= icon "warning" %><span>Copy this token now. It won't be shown again.</span></p>
+    <div class="copy-row" data-controller="copy">
+      <input class="inp" type="text" readonly value="<%= @new_token.token %>" aria-label="New API token for <%= @new_token.name %>" data-copy-target="source">
+      <button type="button" class="btn" data-action="copy#copy" data-copy-target="button"><%= icon "copy" %><span>Copy</span></button>
+    </div>
+  <% end %>
+  <% if @tokens.any? %>
+    <ul class="list sessions">
+      <% @tokens.each do |s| %>
+        <li>
+          <span class="ic" aria-hidden="true"><%= icon "plug" %></span>
+          <span class="bd"><span class="t"><%= s.name %></span>
+          <span class="d">Since <%= l(s.created_at.to_date, format: :short) %> · <%= s.last_used_at ? "last used #{time_ago_in_words(s.last_used_at)} ago" : "never used" %></span></span>
+          <%= button_to "Revoke", device_path(s), method: :delete, class: "btn sm danger", form: { data: { turbo_confirm: "Anything using #{s.name} will stop working. Revoke it?" } } %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= form_with url: api_tokens_path, scope: :api_token, class: "inline-form mt-sm", data: { turbo: false } do |f| %>
+    <div>
+      <%= f.label :name, "New token, named after what will use it", class: "f" %>
+      <%= f.text_field :name, class: "inp", placeholder: "e.g. Hermes assistant", maxlength: 60, required: true, autocomplete: "off" %>
+    </div>
+    <%= f.submit "Create", class: "btn" %>
+  <% end %>
+</section>

@@ -4,6 +4,7 @@
 # sign-in, no consent check and no household. Everything else is the signed-in
 # member of the current household.
 class CalendarFeedsController < ApplicationController
+  include SettingsResponder
   allow_unauthenticated_access only: :feed
   skip_household only: :feed
   skip_consent_check only: :feed
@@ -21,19 +22,19 @@ class CalendarFeedsController < ApplicationController
 
   def update
     current_membership.update!(calendar_show_amounts: ActiveModel::Type::Boolean.new.cast(params[:show_amounts]))
-    redirect_to settings_path(anchor: "calendar-feed"), status: :see_other,
-      notice: current_membership.calendar_show_amounts ? "Amounts are now in the calendar feed." : "Amounts are out of the calendar feed."
+    respond_setting "calendar", "calendar-amounts",
+      current_membership.calendar_show_amounts ? "Amounts are now in the calendar feed." : "Amounts are out of the calendar feed."
   end
 
   def rotate
     current_membership.regenerate_calendar_feed_token!
-    redirect_to settings_path(anchor: "calendar-feed"), status: :see_other,
+    redirect_to settings_section_path("calendar"), status: :see_other,
       notice: "New calendar URL. The old one stopped working."
   end
 
   def revoke
     current_membership.revoke_calendar_feed!
-    redirect_to settings_path(anchor: "calendar-feed"), status: :see_other,
+    redirect_to settings_section_path("calendar"), status: :see_other,
       notice: "Calendar feed stopped. Every old URL is dead."
   end
 end

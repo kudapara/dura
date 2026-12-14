@@ -18,9 +18,9 @@ class AppearancesController < ApplicationController
       end
       format.html do
         if saved
-          redirect_to settings_path(anchor: "appearance"), notice: "Appearance saved.", status: :see_other
+          redirect_to settings_section_path("appearance"), notice: "Appearance saved.", status: :see_other
         else
-          redirect_to settings_path(anchor: "appearance"), alert: user.errors.full_messages.to_sentence, status: :see_other
+          redirect_to settings_section_path("appearance"), alert: user.errors.full_messages.to_sentence, status: :see_other
         end
       end
     end
