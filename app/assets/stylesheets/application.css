@@ -1168,7 +1168,8 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .avatar{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--m,var(--ink-soft));color:#fff;font-size:.72rem;font-weight:800;line-height:1;flex:none;vertical-align:middle}
 .avatar.sm{width:18px;height:18px;font-size:.62rem}
 .member-chips{margin:12px 0 4px}
-.member-chips .chip{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit}
+.member-chips .chip{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.member-chips .chip:not(.on){color:inherit}
 .member-chips .chip.on .avatar{box-shadow:0 0 0 2px var(--sheet)}
 .member-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--line);margin:0 0 6px;gap:2px}
 .member-bar i{display:block;min-width:4px;background:var(--m)}
@@ -1179,7 +1180,7 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .bills .bill-row .paid-avatars{margin:4px 0 0;display:flex;align-items:center;gap:4px;color:var(--ink-soft);font-size:.78rem}
 .bills .bill-row .paid-avatars .names{margin-left:2px}
 .bill-split{border:0;padding:0;margin:14px 0 0}
-.bill-split legend{padding:0}
+.bill-split legend{font-size:.85rem;font-weight:600;margin:12px 0 5px;padding:0}
 .bill-split .split-everyone,.bill-split .split-equal,.bill-split .split-custom{display:none}
 .bill-split:has(#bill_split_everyone:checked) .split-everyone{display:block}
 .bill-split:has(#bill_split_equal:checked) .split-equal{display:block}

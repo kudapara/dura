@@ -13,7 +13,8 @@
 
   <div class="card bill-totals" id="bill_totals">
     <% if members.size > 1 %>
-      <%# The month bar: what each member has paid, then what is still to go. Same for every filter. %>
+      <%# The month bar: what each member has paid, then what is still to go. The household's
+          month, same for every filter (the totals under it are the filtered member's). %>
       <% parts = @month.paid_by_member.select { |_, cents| cents.positive? }.map { |id, cents| [ members.find { it.id == id }, cents ] } %>
       <% parts << [ nil, @month.others_paid_cents ] if @month.others_paid_cents.positive? %>
       <% committed = @month.committed_cents %>
@@ -28,6 +29,9 @@
           <%= safe_join(parts.map { |member, cents| tag.span(safe_join([ (member_avatar(member, members) if member), "#{member ? member.display_name : "Others"} #{money(cents)}" ].compact)) } +
                 [ tag.span("#{money(@month.still_due_cents)} to go", class: "togo") ], " · ") %>
         </p>
+        <% if who %>
+          <p class="small">The bar is the whole household's month; the figures below are <%= who == Current.user ? "yours" : "#{who.display_name}'s" %>.</p>
+        <% end %>
       <% end %>
     <% end %>
     <% totals = @month.totals %>
