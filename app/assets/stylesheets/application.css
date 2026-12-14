@@ -1146,6 +1146,8 @@ details.mk-share-today:not([open])>summary.kv,details.mk-share-line:not([open])>
 .ui-bills li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:.9rem}
 .ui-bills li+li{border-top:1px solid var(--line)}
 .ui-bills li.overdue b{color:var(--neg)}
+.ui-shopping li.ticked>span:first-child{color:var(--ink-soft);text-decoration:line-through}
+.ui-shopping>p.small{margin:6px 0 0}
 .ui-envelope{border-left:4px solid var(--c,var(--accent))}
 .ui-fallback{margin:0;font-size:.9rem}
 .coach-card{margin-top:10px;background:var(--paper,var(--sheet));border:1px solid var(--line-strong,var(--line));border-radius:var(--r-md);padding:10px 12px}

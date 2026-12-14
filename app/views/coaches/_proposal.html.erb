@@ -26,7 +26,7 @@
     <ul class="changes">
       <% proposal.changes.each do |change| %>
         <% summary, detail = change.card_text %>
-        <li><span><%= summary %></span><% if detail && state == "pending" %><span class="small"><%= detail %></span><% end %></li>
+        <li><span><%= summary %></span><% if state == "pending" %><% Array(detail).each do |line| %><span class="small"><%= line %></span><% end %><% end %></li>
       <% end %>
     </ul>
   <% end %>

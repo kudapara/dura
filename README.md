@@ -153,9 +153,10 @@ The coach only sees a compact JSON of the current household: first names, no
 emails. Its tools are bound to that household. Its read tools query; its
 `propose_*` tools only draft a card (`CoachProposal`, types in
 `app/models/coach/proposals/`), and nothing is written until the asker taps
-Confirm, which runs the normal services once. Answers can carry small UI
-blocks (`Coach::Ui`) built by the server from its own tool results. See PRD
-§8.7.
+Confirm, which runs the normal services once. In a chat it can also read the
+open shopping lists and draft items for one (`Groceries::AddItems`). Answers
+can carry small UI blocks (`Coach::Ui`) built by the server from its own tool
+results. See PRD §8.7.
 
 ## Guides and release notes
 

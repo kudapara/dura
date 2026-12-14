@@ -259,9 +259,9 @@
 - slug: coach-drafts-changes-you-confirm
   title: 'The coach can now draft changes for you to confirm'
   seo_title: 'The coach drafts changes you confirm | Dura'
-  description: Tell the coach about a spend, a move, a bill, a goal or a budget in your own words. It drafts a card, and nothing changes until you tap Confirm.
+  description: Tell the coach about a spend, a move, a bill, a goal, a budget or your shopping in your own words. It drafts a card, and nothing changes until you tap Confirm.
   category: Releases
-  summary: 'Spends, moves, bills, goals, budgets and reminder timing drafted by the coach as a card you confirm, plus small charts and lists in answers.'
+  summary: 'Spends, moves, bills, goals, budgets, reminder timing and shopping list items drafted by the coach as a card you confirm, plus small charts and lists in answers.'
   published: 2026-12-14
   faq: []
 
