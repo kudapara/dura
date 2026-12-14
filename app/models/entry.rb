@@ -9,6 +9,10 @@ class Entry < ApplicationRecord
 
   belongs_to :household
   belongs_to :created_by, class_name: "User"
+  # Whose money it was, when one member records another's contribution to a
+  # goal (Goals::Contributions). Outside the ledger's meaning: nil means the
+  # member who recorded it.
+  belongs_to :attributed_to, class_name: "User", optional: true
   belongs_to :reversed_entry, class_name: "Entry", optional: true
   has_one :reversal, class_name: "Entry", foreign_key: :reversed_entry_id
   has_many :postings, dependent: :delete_all, inverse_of: :entry
@@ -45,6 +49,9 @@ class Entry < ApplicationRecord
   def amount_for(envelope)
     postings.select { |p| p.account_type == "Envelope" && p.account_id == envelope.id.to_s }.sum(&:amount_cents)
   end
+
+  # The member this entry's money counts for.
+  def attributed_user_id = attributed_to_id || created_by_id
 
   def envelope_postings
     postings.select { |p| p.account_type == "Envelope" }

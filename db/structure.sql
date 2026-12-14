@@ -549,6 +549,7 @@ CREATE TABLE public.entries (
     receipt_extraction jsonb,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    attributed_to_id bigint,
     CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying])::text[])))
 );
 
@@ -2999,6 +3000,13 @@ CREATE INDEX index_consents_on_user_id_and_kind_and_id ON public.consents USING 
 
 
 --
+-- Name: index_entries_on_attributed_to_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_entries_on_attributed_to_id ON public.entries USING btree (attributed_to_id) WHERE (attributed_to_id IS NOT NULL);
+
+
+--
 -- Name: index_entries_on_created_by_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4797,6 +4805,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261214090000'),
 ('20261211180000'),
 ('20261211170000'),
 ('20261211160000'),

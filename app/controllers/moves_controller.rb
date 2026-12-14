@@ -8,7 +8,8 @@ class MovesController < ApplicationController
   def create
     from_id = move_params[:from_id].presence || @envelope.id
     entry = Ledger::MoveCash.call(household: Current.household, user: Current.user,
-      from_id: from_id, to_id: move_params[:to_id], amount_cents: Money.parse(move_params[:amount]), note: move_params[:note])
+      from_id: from_id, to_id: move_params[:to_id], amount_cents: Money.parse(move_params[:amount]), note: move_params[:note],
+      attributed_to_id: move_params[:attributed_to_id])
     from, to = entry.envelope_postings.partition { |p| p.amount_cents.negative? }.map { |ps| ps.first.envelope_id }
     to_envelope = Current.household.envelopes.find(to)
     effects = if to_envelope.piggy?
@@ -30,9 +31,10 @@ class MovesController < ApplicationController
       @to_id = params[:move] ? move_params[:to_id] : params[:to_id]
       @amount = move_params[:amount] if params[:move]
       @note = move_params[:note] if params[:move]
+      @attributed_to_id = move_params[:attributed_to_id] if params[:move]
     end
 
     def move_params
-      params.fetch(:move, {}).permit(:from_id, :to_id, :amount, :note)
+      params.fetch(:move, {}).permit(:from_id, :to_id, :amount, :note, :attributed_to_id)
     end
 end

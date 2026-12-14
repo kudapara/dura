@@ -7,6 +7,7 @@
     <select class="inp" id="move_from_id" name="move[from_id]"><%= envelope_options(@sources, snapshot: @snapshot) %></select>
     <label class="f" for="feed_amount">Amount</label>
     <%= money_input "move[amount]", nil, id: "feed_amount", autofocus: true, required: true %>
+    <%= render "goals/member_select", label: "Put in by", selected: nil %>
     <label class="f" for="feed_note">What for?</label>
     <%= text_field_tag "move[note]", nil, id: "feed_note", class: "inp", maxlength: 500 %>
     <button type="submit" class="btn pri full">Drop it in</button>
