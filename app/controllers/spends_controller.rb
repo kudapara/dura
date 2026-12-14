@@ -8,7 +8,6 @@ class SpendsController < ApplicationController
   end
 
   def create
-  def create
     spend = { budget_envelope_id: @envelope.id, cash_envelope_id: spend_params[:cash_envelope_id],
       amount_cents: Money.parse(spend_params[:amount]), note: spend_params[:note], receipts: receipt_signed_ids }
     entry = if spend_params[:change_from_id].present?
