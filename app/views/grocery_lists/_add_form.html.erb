@@ -1,10 +1,18 @@
-<%= form_with url: grocery_list_items_path(list), scope: :item, id: "add_item", class: "card shop-add",
+<%# The add bar. On a phone it sits fixed at the bottom, the name and Add
+    always in reach; the extras open while you type. From 720 px it is one
+    row in the page. %>
+<%= form_with url: grocery_list_items_path(list), scope: :item, id: "add_item", class: "shop-add",
       data: { controller: "grocery-form", grocery_form_keywords_value: Groceries::Aisles::KEYWORDS.to_json } do %>
-  <label class="f" for="item_name">Add something</label>
-  <%= text_field_tag "item[name]", nil, id: "item_name", class: "inp", required: true, maxlength: GroceryItem::NAME_LENGTH,
-        placeholder: "Bread, milk, washing powder…", autocomplete: "off",
-        data: { grocery_form_target: "name", action: "input->grocery-form#suggest" } %>
-  <div class="row">
+  <div class="add-main">
+    <div class="add-name">
+      <label class="f" for="item_name">Add something</label>
+      <%= text_field_tag "item[name]", nil, id: "item_name", class: "inp", required: true, maxlength: GroceryItem::NAME_LENGTH,
+            placeholder: "Bread, milk, washing powder…", autocomplete: "off", enterkeyhint: "done",
+            data: { grocery_form_target: "name", action: "input->grocery-form#suggest" } %>
+    </div>
+    <button type="submit" class="btn pri add-go"><%= icon "plus" %><span>Add</span></button>
+  </div>
+  <div class="add-more">
     <div>
       <label class="f" for="item_quantity">How many?</label>
       <%= text_field_tag "item[quantity]", nil, id: "item_quantity", class: "inp", maxlength: GroceryItem::QUANTITY_LENGTH,
@@ -19,9 +27,10 @@
         <% end %>
       </select>
     </div>
+    <div>
+      <label class="f" for="item_estimate">Price estimate (optional)</label>
+      <%= money_input "item[estimate]", nil, id: "item_estimate", aria: { describedby: "item_estimate_hint" } %>
+    </div>
+    <p class="small" id="item_estimate_hint">Leave the price blank and Dura looks for it on your past receipts. Estimates only, never a quote.</p>
   </div>
-  <label class="f" for="item_estimate">Price estimate (optional)</label>
-  <%= money_input "item[estimate]", nil, id: "item_estimate", aria: { describedby: "item_estimate_hint" } %>
-  <p class="small" id="item_estimate_hint">Leave it blank and Dura looks for it on your past receipts.</p>
-  <button type="submit" class="btn pri full"><%= icon "plus" %> Add to the list</button>
 <% end %>

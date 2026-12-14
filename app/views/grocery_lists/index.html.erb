@@ -7,7 +7,8 @@
   <%= flash_messages %>
 
   <% if @lists.empty? %>
-    <div class="empty">
+    <div class="empty" id="lists-empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "basket" %></span>
       <h2>No lists yet</h2>
       <p class="hint">Start one for the weekly groceries, or for the month-end bulk shop.</p>
     </div>
@@ -19,7 +20,5 @@
       <% end %>
     </ul>
   <% end %>
-  <div class="card">
-    <%= sheet_link safe_join([ icon("plus"), "New list" ], " "), new_grocery_list_path, class: "btn pri full" %>
-  </div>
+  <%= sheet_link safe_join([ icon("plus"), "New list" ], " "), new_grocery_list_path, class: "btn pri full lg", id: "new-list" %>
 </div>

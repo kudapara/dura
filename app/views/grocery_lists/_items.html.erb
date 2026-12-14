@@ -3,14 +3,15 @@
     The grocery controller marks the viewer's own claims in the browser. %>
 <div id="<%= dom_id(list, :items) %>" class="shop-items" data-controller="grocery">
   <% if summary.open_items.empty? %>
-    <div class="empty">
+    <div class="empty" id="shop-empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "basket" %></span>
       <h2>The list is empty</h2>
       <p class="hint">Add what the household needs. It shows up on everyone's phone straight away.</p>
     </div>
   <% end %>
   <% summary.by_aisle.each do |aisle, items| %>
     <section class="shop-aisle" aria-label="<%= Groceries::Aisles.label(aisle) %>">
-      <h2 class="sec"><%= Groceries::Aisles.label(aisle) %> <span class="small"><%= items.size %></span></h2>
+      <h2 class="sec"><%= Groceries::Aisles.label(aisle) %> <span class="count-pill"><%= items.size %></span></h2>
       <ul class="gi-list">
         <% items.each do |item| %>
           <%= render "grocery_lists/item", item: item, list: list, household: household %>
@@ -20,7 +21,7 @@
   <% end %>
   <% if summary.ticked.any? %>
     <section class="shop-aisle trolley" aria-label="In the trolley">
-      <h2 class="sec">In the trolley <span class="small"><%= summary.ticked.size %></span></h2>
+      <h2 class="sec">In the trolley <span class="count-pill"><%= summary.ticked.size %></span></h2>
       <ul class="gi-list">
         <% summary.ticked.each do |item| %>
           <%= render "grocery_lists/item", item: item, list: list, household: household %>

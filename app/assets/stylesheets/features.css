@@ -399,43 +399,87 @@ a.loan-card:hover{box-shadow:var(--e-2)}
 
 /* ---------- Shopping lists ---------- */
 .shop .sec{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3)}
-.shop-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--s-3)}
-.shop-links{display:flex;gap:var(--s-4);font:var(--t-sm);font-weight:500}
-.shop-links a{color:var(--text-2);text-decoration:none}
-.shop-links a:hover{color:var(--accent-text)}
-.shop-summary .kv.to-buy b{font:var(--t-h3);font-variant-numeric:tabular-nums}
-.shop-summary .no-estimate{color:var(--text-2)}
-.shop-add .row{margin-top:0}
-.shop-add .btn{margin-top:var(--s-3)}
-.shop-add .small{margin:var(--s-2) 0 0}
-.shop-aisle + .shop-aisle{margin-top:var(--s-2)}
-.shop-head h1{display:flex;align-items:center;gap:var(--s-2);margin:var(--s-2) 0 var(--s-1);min-width:0;overflow-wrap:anywhere}
-.shop-head h1 .ico{flex:none;font-size:22px;color:var(--text-2)}
+.shop-summary .no-estimate{margin:var(--s-3) 0 0;color:var(--text-2)}
+.shop-summary .stat-meter .meter{height:6px}
+.shop-summary .meter i{background:var(--accent);transition:width var(--d-3) var(--ease-out)}
+.shop-summary .meter.over i{background:var(--warn)}
+.shop-summary .meter.over.cash i{background:var(--neg)}
+.shop-summary .note.warn{margin:var(--s-3) 0 0}
+.shop-aisle .sec{margin:var(--s-5) 0 var(--s-2)}
 
-.gi .qty{font-weight:400;color:var(--text-2)}
-.gi .est{flex:none;font:var(--t-sm);color:var(--text-2);font-variant-numeric:tabular-nums}
+/* The add bar: one row in the page from 720 px, fixed to the bottom on a phone */
+.shop-add{margin:var(--s-4) 0 0;padding:var(--s-4);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--e-1)}
+.shop-add .add-main{display:flex;align-items:flex-end;gap:var(--s-2)}
+.shop-add .add-name{flex:1;min-width:0}
+.shop-add label.f{margin-top:0}
+.shop-add .add-go{flex:none;min-height:var(--tap);margin:0}
+.shop-add .add-more{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--s-2) var(--s-3);margin-top:var(--s-3)}
+.shop-add .add-more label.f{margin-top:0}
+.shop-add .add-more .inp{height:var(--tap);font:var(--t-body);font-variant-numeric:tabular-nums}
+.shop-add .add-more .small{grid-column:1/-1;margin:0;color:var(--text-2)}
+@media (max-width:719px){
+  .shop.has-add-bar{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+  .shop-add{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-bar);margin:0;padding:var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom,0px));
+    border-radius:var(--r-lg) var(--r-lg) 0 0;box-shadow:var(--e-3)}
+  .shop-add .add-name label.f{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .shop-add .add-more{display:none;grid-template-columns:1fr 1fr}
+  .shop-add .add-more > div:nth-child(3){grid-column:1/-1}
+  .shop-add:focus-within .add-more,.shop-add.is-open .add-more{display:grid}
+}
+
+/* Item rows: one shape in every state. tick | name, quantity | price | claim | menu */
+.gi{display:grid;grid-template-columns:var(--tap) minmax(0,1fr) auto auto var(--tap);align-items:center;gap:0 var(--s-2);min-height:60px;padding:var(--s-1) 0}
+.gi-list{padding:0 var(--s-2) 0 var(--s-1)}
+.gi .tick-form,.gi .claim-form{margin:0}
+.gi > form:first-child,.gi > .tick{grid-column:1}
+.gi .bd{grid-column:2;padding:var(--s-2) 0}
+.gi .est{grid-column:3}
+.gi .claim-form{grid-column:4}
+.gi .more-menu{grid-column:5}
+.gi .t{gap:0 var(--s-2);font:var(--t-body);font-weight:500}
+.gi .nm{overflow-wrap:anywhere}
+.gi .qty{font:var(--t-sm);font-weight:400;color:var(--text-2)}
+.gi .qty::before{content:"· ";color:var(--text-3)}
+.gi .est{font:var(--t-sm);font-weight:500;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .gi .d.who{color:var(--accent-text);font-weight:500}
 .gi .d.got{color:var(--pos);font-weight:500}
-.gi .tick{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--r-full);background:transparent;box-shadow:inset 0 0 0 1.5px var(--line-strong);color:transparent;cursor:pointer;
-  transition:background-color var(--d-1) var(--ease-out),box-shadow var(--d-1) var(--ease-out)}
-.gi .tick::before{content:"";position:absolute;inset:-8px}
-.gi .tick{position:relative}
-.gi .tick .ico{width:16px;height:16px}
-.gi .tick:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
-.gi.ticked .tick{background:var(--accent);box-shadow:none;color:var(--on-accent)}
-.gi.ticked .nm{text-decoration:line-through;color:var(--text-2)}
-.gi.ticked{opacity:.8}
-.gi .mini{padding-left:calc(28px + var(--s-3))}
+.gi .go.claim{min-height:36px;padding:0 var(--s-3);font:var(--t-xs);font-weight:600;white-space:nowrap;position:relative}
+.gi .go.claim::after{content:"";position:absolute;inset:-4px 0}
+.gi .tick{position:relative;display:grid;place-items:center;width:var(--tap);height:var(--tap);padding:0;border:0;background:transparent;color:transparent;cursor:pointer;border-radius:var(--r-full)}
+.gi .tick::before{content:"";position:absolute;inset:9px;border-radius:var(--r-full);box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);
+  transition:background-color var(--d-2) var(--ease-out),box-shadow var(--d-2) var(--ease-out),transform var(--d-3) var(--spring)}
+.gi .tick .ico{position:relative;width:16px;height:16px;transform:scale(.4);opacity:0;transition:transform var(--d-3) var(--spring),opacity var(--d-1) linear}
+.gi .tick:hover::before{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.gi .tick:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.gi.ticked .tick,.gi.is-ticking .tick{color:var(--on-accent)}
+.gi.ticked .tick::before,.gi.is-ticking .tick::before{background:var(--accent);box-shadow:none}
+.gi.ticked .tick .ico,.gi.is-ticking .tick .ico{transform:none;opacity:1}
+.gi.is-ticking .tick::before{transform:scale(1.12)}
+.gi.is-unticking .tick::before{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.gi.is-unticking .tick .ico{opacity:0}
+.gi .nm{background:linear-gradient(currentColor,currentColor) no-repeat 0 55% / 0 1.5px;transition:background-size var(--d-3) var(--ease-out),color var(--d-2) var(--ease-out)}
+.gi.ticked .nm,.gi.is-ticking .nm{background-size:100% 1.5px;color:var(--text-2)}
+.gi.ticked .est{color:var(--text-2)}
+.gi.is-ticking{transition:opacity var(--d-4) var(--ease-out) var(--d-2);opacity:.55}
+.gi .tick.is-static{cursor:default}
 .gi .claim-me,.gi .mine-only{display:none}
 .gi[data-mine] .claim-me{display:inline}
 .gi[data-mine] .claim-other{display:none}
 .gi[data-mine] .mine-only{display:inline-flex}
-.shop-finish{margin-top:var(--s-4);text-align:center}
-.shop-finish .small{margin:0 0 var(--s-3);text-align:left}
-.shop-finish .mini-form{margin-top:var(--s-2)}
+@media (max-width:419px){
+  .gi{gap:0 var(--s-1)}
+  .gi .go.claim{padding:0 var(--s-2)}
+  .gi .d{display:none}
+  .gi.claimed .d,.gi.ticked .d{display:block}
+}
+.trolley .gi-list{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.shop-finish{margin-top:var(--s-4)}
+.shop-finish .small{margin:0 0 var(--s-3)}
+.shop-finish .mini-form{margin-top:var(--s-2);text-align:center}
 .shop-ticked{margin:0 0 var(--s-2);padding-left:var(--s-5);font:var(--t-sm);line-height:1.6}
 .shop-entry{display:inline-flex;align-items:center;gap:var(--s-1);margin-top:var(--s-3);font:var(--t-sm);font-weight:500;text-decoration:none}
 .shop-lists{margin-top:var(--s-3)}
+.shop #new-list{margin-top:var(--s-5)}
 
 /* ---------- Mukando: savings groups ---------- */
 .mukando h1 .ico{margin-right:var(--s-2);color:var(--text-2);vertical-align:-3px}
