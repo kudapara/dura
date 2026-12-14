@@ -1,11 +1,18 @@
 <% content_for :title, "Welcome to Dura" %>
 <div class="wrap auth" id="visa-welcome">
-  <p class="brand"><%= brand_logo %></p>
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
   <p class="hint">You're signed in to Muchiround Visa<%= " as #{@pending["first_name"]}" if @pending["first_name"] %></p>
-  <h1 class="visa-title">Sign in to Dura with your Muchiround Visa</h1>
-  <%= render "visa_auth/notice" %>
-  <p class="note">There's no Dura account for this Visa yet. Link it and we'll make one, then you create a household or join one with a code or invitation.</p>
-  <%= button_to "Link my account", visa_welcome_path, class: "btn pri full", form: { data: { turbo: false } } %>
-  <%= button_to "Not now", visa_welcome_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
-  <p class="alt">Already use Dura with another email? <%= link_to "Sign in with your email", new_session_path %>, then link your Visa from Settings.</p>
+  <h1 class="visa-title">Make your Dura account with Visa</h1>
+  <div class="panel-card">
+    <div class="link-pair" aria-label="What gets linked">
+      <span class="link-side"><span class="eyebrow">Muchiround Visa</span><b><%= @pending["email"].presence || "Your Visa" %></b></span>
+      <span class="link-arrow" aria-hidden="true"><%= icon "arrows-left-right" %></span>
+      <span class="link-side"><span class="eyebrow">Dura</span><b>A new account</b></span>
+    </div>
+    <%= render "visa_auth/notice" %>
+    <p class="note">There's no Dura account for this Visa yet. Link it and we'll make one, then you create a household or join one with a code or invitation.</p>
+    <%= button_to "Link my account", visa_welcome_path, class: "btn pri full lg", form: { data: { turbo: false } } %>
+    <%= button_to "Not now", visa_welcome_path, method: :delete, class: "btn ghost full", form: { data: { turbo: false }, class: "visa-later" } %>
+  </div>
+  <p class="alt">Already use Dura with another email? <%= link_to "Sign in with your email", new_session_path %>, then link your Visa from Settings, Account.</p>
 </div>

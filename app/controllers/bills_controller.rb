@@ -8,7 +8,7 @@ class BillsController < ApplicationController
 
   def index
     @snapshot = Ledger::Snapshot.new(Current.household)
-    @month = Bills::Month.new(Current.household).prepare!
+    @month = Bills::Month.new(Current.household).prepare_page!
   end
 
   def show
@@ -28,7 +28,8 @@ class BillsController < ApplicationController
     if @bill.save
       Bills::Occurrences.ensure_for(Current.household, from: @bill.due_on,
         to: Current.household.month_range.end.to_date + 1.month)
-      redirect_to bills_path, notice: "Added #{@bill.name}. Nothing moves until you pay it.", status: :see_other
+      redirect_to bills_path, status: :see_other,
+        notice: "Added #{@bill.name}. First due #{l(@bill.due_on, format: :short)}. Nothing moves until you pay it."
     else
       prepare_form
       render :new, status: :unprocessable_entity

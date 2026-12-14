@@ -15,12 +15,12 @@ class AiStatusTest < ActionDispatch::IntegrationTest
 
   test "Q-1/Q-2: every member sees whether household AI is on, who turned it on, and their own status" do
     sign_in_with_household @tendai, @household
-    get settings_path
+    get settings_section_path("privacy")
     assert_select "#household-ai", text: "AI is off for this household."
     assert_select "#your-ai", text: /Your AI: off/
 
     give_ai_consent!(@rudo)
-    get settings_path
+    get settings_section_path("privacy")
     assert_select "#household-ai", text: "AI is on for this household. Turned on by Rudo."
     assert_select "#your-ai", text: /Your AI: off/
 

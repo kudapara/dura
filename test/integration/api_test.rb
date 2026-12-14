@@ -481,7 +481,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal "Hermes", Session.find_by_token(token).name
 
     delete device_path(Session.find_by_token(token))
-    assert_redirected_to account_path
+    assert_redirected_to account_path(anchor: "api-tokens")
     api(:get, "/me", token: token)
     assert_response :unauthorized
   end

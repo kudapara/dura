@@ -139,7 +139,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
 
     household = create_household
     sign_in_with_household owner_of(household), household
-    get settings_path
+    get settings_section_path("privacy")
     assert_select "#legal-links a[href=?]", terms_path
     assert_select "#legal-links a[href=?]", privacy_path
   end

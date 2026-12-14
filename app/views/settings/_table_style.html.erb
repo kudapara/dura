@@ -1,9 +1,14 @@
 <%# Per-user table style picker (User#table_style). Saves on change without leaving Settings. %>
 <% status = local_assigns[:status] %>
 <div class="sub-setting" id="table-style">
-  <h3 class="setting-label">Table style</h3>
+  <% if local_assigns[:heading] == :h2 %>
+    <h2 id="table-style-title">Table style</h2>
+  <% else %>
+    <h3 class="setting-label" id="table-style-title">Table style</h3>
+  <% end %>
   <p class="note">How your envelopes sit on the table, in every household you open. Others at the table keep their own style.</p>
   <%= form_with url: table_style_path, method: :patch, class: "styles-form", data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+    <% if local_assigns[:heading] == :h2 %><%= hidden_field_tag :heading, "h2", id: nil %><% end %>
     <fieldset class="styles">
       <legend class="sr-only">Table style</legend>
       <% User::PICKABLE_TABLE_STYLES.each do |style| %>

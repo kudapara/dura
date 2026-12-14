@@ -81,7 +81,7 @@ class TourTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#tour", 0
 
-    get settings_path
+    get settings_section_path("help")
     assert_select "#tour-settings", text: /0 of 6 done/
     post restart_tour_path
     get root_path
@@ -143,7 +143,7 @@ class TourTest < ActionDispatch::IntegrationTest
   end
 
   test "settings always offers the install panel" do
-    get settings_path
+    get settings_section_path("install")
     assert_select "#install[data-controller=install] [data-install-target=action][hidden]"
   end
 end

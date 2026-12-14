@@ -111,10 +111,11 @@ class ArrangementsTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select ".sec a.arrange-btn[href='#{arrangement_path}']", text: "Arrange"
 
-    get settings_path
-    assert_select "#envelopes a[href='#{arrangement_path}']", text: "Arrange envelopes and groups"
-    assert_select "#envelopes button[aria-label^='Move']", count: 0
-    assert_select "#table-style h3", text: "Table style"
+    get settings_section_path("household")
+    assert_select ".set-list a[href='#{arrangement_path}']", text: "Arrange envelopes and groups"
+    assert_select ".set-list button[aria-label^='Move']", count: 0
+    get settings_section_path("appearance")
+    assert_select "#table-style h2", text: "Table style"
   end
 
   test "one envelope: nothing to arrange, so no Arrange button" do

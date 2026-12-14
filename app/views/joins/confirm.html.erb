@@ -1,13 +1,15 @@
 <% content_for :title, "Join #{@household.name}" %>
 <%# Legal 5.6 Q-4: AI status before someone joins with a code. %>
-<div class="wrap page auth">
-  <h1 class="h-sm">Join <%= @household.name %>?</h1>
-  <p class="ai-line on" id="join-ai-notice"><%= icon "sparkle" %><span><%= join_ai_notice(@household) %></span></p>
-  <p class="note">You can keep your own AI off: the coach and receipt reading then stay off for you. You'll find this in Settings, then "Your agreement".</p>
+<div class="wrap auth" id="join-confirm">
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
+  <h1>Join <%= @household.name %>?</h1>
+  <p class="hint">One thing to know before you join.</p>
   <%= form_with url: join_path do %>
+    <p class="ai-line on" id="join-ai-notice"><%= icon "sparkle" %><span><%= join_ai_notice(@household) %></span></p>
+    <p class="note">You can keep your own AI off: the coach and receipt reading then stay off for you. You'll find it in Settings, Privacy and AI.</p>
     <%= hidden_field_tag :code, @code %>
     <%= hidden_field_tag :confirm, "1" %>
-    <button type="submit" class="btn pri full">Join <%= @household.name %></button>
+    <button type="submit" class="btn pri full lg">Join <%= @household.name %></button>
   <% end %>
-  <%= back_link "Not now", Current.user.memberships.any? ? root_path : new_household_path %>
+  <p class="alt"><%= link_to "Not now", Current.user.memberships.any? ? root_path : new_household_path %></p>
 </div>

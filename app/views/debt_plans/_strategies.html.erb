@@ -1,0 +1,22 @@
+<%# Which goes first: both strategies with what each one gets you, so the
+    choice is a comparison rather than a guess. Re-rendered with the headline. %>
+<fieldset class="bare strategy-pick" id="debt-plan-strategies">
+  <legend class="f" id="debt-strategy-title">Which goes first?</legend>
+  <div class="strategy-grid">
+    <% debt_strategy_cards(overview).each do |card| %>
+      <label class="strategy-card" id="strategy-<%= card.strategy %>">
+        <%= radio_button_tag "strategy", card.strategy, overview.strategy == card.strategy,
+              data: { action: "debt-plan#submitNow" }, aria: { describedby: "strategy-#{card.strategy}-facts" } %>
+        <span class="sc-head"><span class="sc-dot" aria-hidden="true"></span><span class="sc-name"><%= card.label %></span></span>
+        <span class="sc-facts" id="strategy-<%= card.strategy %>-facts">
+          <span class="sc-fact"><span class="eyebrow">Debt-free</span><b class="num"><%= card.when_line %></b></span>
+          <span class="sc-fact"><span class="eyebrow">Interest</span><b class="num"><%= card.interest_cents ? money(card.interest_cents) : "—" %></b></span>
+          <% if card.first_name %>
+            <span class="sc-first">First cleared: <b><%= card.first_name %></b>, <%= debt_month(card.first_on) %></span>
+          <% end %>
+          <span class="sc-blurb"><%= card.blurb %></span>
+        </span>
+      </label>
+    <% end %>
+  </div>
+</fieldset>

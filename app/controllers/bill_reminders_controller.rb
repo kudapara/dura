@@ -2,22 +2,35 @@
 # person's, not the household's: one switch covers every household they belong
 # to. The time of day is read in each household's own zone by the scheduler.
 class BillRemindersController < ApplicationController
+  include SettingsResponder
+
   def update
-    Current.user.update!(reminder_params)
-    redirect_to settings_path(anchor: "bill-reminders"), notice: reminder_notice, status: :see_other
-  rescue ActiveRecord::RecordInvalid => e
-    redirect_to settings_path(anchor: "bill-reminders"), alert: e.record.errors.full_messages.to_sentence, status: :see_other
+    user = Current.user
+    if user.update(reminder_params)
+      respond_setting "notifications", status_id, reminder_notice
+    else
+      message = user.errors.full_messages.to_sentence
+      user.restore_attributes
+      respond_setting "notifications", status_id, message, ok: false
+    end
   end
 
   # "Send me a test": one email and one push, no due date involved, no claim
   # rows, so the real schedule is untouched.
   def test
     BillReminders::Deliver.test(household: Current.household, user: Current.user)
-    redirect_to settings_path(anchor: "bill-reminders"),
+    redirect_to settings_section_path("notifications", anchor: "bill-reminders"),
       notice: "Test sent. Check your email#{Current.user.web_push_subscriptions.exists? ? " and this device" : ""}.", status: :see_other
   end
 
   private
+    # Which control on the Notifications page sent this (one form each).
+    def status_id
+      return "bill-reminders-enabled" if params.key?(:enabled)
+      return "bill-reminders-amounts" if params.key?(:show_amounts)
+      "bill-reminders-when"
+    end
+
     def reminder_params
       attrs = {}
       if params.key?(:enabled)
@@ -34,6 +47,9 @@ class BillRemindersController < ApplicationController
 
     def reminder_notice
       return "Bill reminders are off." unless Current.user.bill_reminders_subscribed?
+      if params.key?(:show_amounts)
+        return Current.user.bill_reminder_show_amounts ? "Amounts show in notifications." : "Amounts stay off the lock screen."
+      end
       "Bill reminders saved: #{Current.user.reminder_offsets.map { |o| o.zero? ? "on the day" : "#{o} day#{o == 1 ? "" : "s"} before" }.to_sentence} at #{Current.user.bill_reminder_at}."
     end
 end

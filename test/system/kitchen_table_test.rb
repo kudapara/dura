@@ -15,7 +15,7 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     fill_in "Household name", with: "Kuda & family"
     fill_in "goal", with: "400"
-    click_on "Lay them out"
+    click_on "Lay out my envelopes"
 
     # First visit: the welcome tour, ending on "Put cash in".
     within ".tour-pop" do
@@ -127,8 +127,8 @@ class KitchenTableTest < ApplicationSystemTestCase
     household = create_household(name: "Real")
     sign_in_through_ui owner_of(household)
 
-    visit settings_path
-    click_on "Explore with sample data"
+    visit settings_section_path("household")
+    click_on "Try a sample household"
     assert_text "Sample data. Nothing here is real."
     assert_selector ".iou"
 

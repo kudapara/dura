@@ -34,11 +34,11 @@ class GroceryListTest < ApplicationSystemTestCase
     assert_equal "dairy", find("#item_aisle").value, "the aisle is suggested while typing"
     fill_in "How many?", with: "2 litres"
     fill_in "Price estimate (optional)", with: "1.50"
-    click_on "Add to the list"
+    click_on "Add"
     assert_selector ".shop-aisle[aria-label=Dairy] .gi", text: "Fresh milk"
     fill_in "Add something", with: "Bread"
     fill_in "Price estimate (optional)", with: "1.20"
-    click_on "Add to the list"
+    click_on "Add"
     assert_selector ".shop-aisle[aria-label=Pantry] .gi", text: "Bread"
     assert_selector ".shop-summary .to-buy", text: "~$2.70"
 

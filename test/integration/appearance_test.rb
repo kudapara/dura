@@ -28,7 +28,7 @@ class AppearanceTest < ActionDispatch::IntegrationTest
   test "saving applies to this user only, everywhere they go" do
     sign_in_with_household(@kuda, @household)
     patch appearance_path, params: { user: { accent: "msasa", appearance: "dark", motion: "reduced", sound_enabled: "0" } }
-    assert_redirected_to settings_path(anchor: "appearance")
+    assert_redirected_to settings_section_path("appearance")
     @kuda.reload
     assert_equal [ "msasa", "dark", "reduced", false ], [ @kuda.accent, @kuda.appearance, @kuda.motion, @kuda.sound_enabled ]
     assert_equal %w[msasa dark reduced], html_attrs

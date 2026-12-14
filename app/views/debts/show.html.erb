@@ -1,42 +1,74 @@
 <% content_for :title, @debt.name %>
+<% started = @events.reverse.find { |e| e.kind == "added" }&.balance_after_cents.to_i
+   peak = [ started, @events.map(&:balance_after_cents).max.to_i ].max
+   paid = (peak - @debt.balance_cents).clamp(0, peak)
+   pct = peak.positive? ? (paid * 100.0 / peak).round(1) : 0
+   today = Current.household.today
+   next_due = if @debt.due_day && @debt.active? && @debt.balance_cents.positive?
+     d = today.change(day: [ @debt.due_day, today.end_of_month.day ].min)
+     d < today ? d.next_month.change(day: [ @debt.due_day, d.next_month.end_of_month.day ].min) : d
+   end %>
 <div class="wrap page debts">
   <%= back_link "Paying off debt", debt_plan_path %>
-  <h1><%= @debt.name %>
-    <% if @debt.paid_off? %><span class="lpill closed">Paid off</span><% elsif @debt.archived? %><span class="lpill off">Archived</span><% end %></h1>
-  <p class="hint"><%= @debt.kind_label %><%= " · owed to #{@debt.lender}" if @debt.lender %>. A record of what was agreed, not a bank balance.</p>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "hand-coins" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= @debt.name %>
+        <% if @debt.paid_off? %><span class="lpill closed">Paid off</span><% elsif @debt.archived? %><span class="lpill off">Archived</span><% end %></h1>
+      <p class="hint"><%= @debt.kind_label %><%= " · owed to #{@debt.lender}" if @debt.lender.present? %> · <%= @debt.rate_label %></p>
+    </div>
+    <details class="more-menu" id="debt-more">
+      <summary class="iconbtn" aria-label="More for <%= @debt.name %>"><%= icon "dots-three" %></summary>
+      <div class="more-pop" role="group">
+        <% if @debt.active? %>
+          <%= sheet_link safe_join([ icon("pencil-simple"), "Correct the balance" ]), new_debt_balance_path(@debt), class: "menu-item" %>
+          <%= sheet_link safe_join([ icon("pencil-simple"), "Edit details" ]), edit_debt_path(@debt), class: "menu-item" %>
+          <%= button_to close_debt_path(@debt, as: "paid_off"), method: :post, class: "menu-item",
+                form: { data: { turbo_confirm: "Mark #{@debt.name} paid off? Its balance becomes #{money(0)}." } } do %><%= icon "check-circle" %>Mark paid off<% end %>
+          <%= button_to close_debt_path(@debt, as: "archived"), method: :post, class: "menu-item danger",
+                form: { data: { turbo_confirm: "Archive #{@debt.name}? It leaves the plan; its history stays." } } do %><%= icon "tray" %>Archive<% end %>
+        <% else %>
+          <%= sheet_link safe_join([ icon("pencil-simple"), "Edit details" ]), edit_debt_path(@debt), class: "menu-item" %>
+        <% end %>
+      </div>
+    </details>
+  </header>
   <%= flash_messages %>
 
-  <div class="card">
-    <div class="kv"><span>Owed now</span><b id="debt-balance"><%= money(@debt.balance_cents) %></b></div>
-    <div class="kv"><span>Interest</span><b><%= @debt.rate_label %></b></div>
-    <div class="kv"><span>Minimum a month</span><b><%= @debt.minimum_payment_cents.positive? ? money(@debt.minimum_payment_cents) : "None set" %></b></div>
-    <% if @debt.due_day %><div class="kv"><span>Due on</span><b>Day <%= @debt.due_day %></b></div><% end %>
-    <% if @debt.note.present? %><div class="kv"><span>Note</span><b><%= @debt.note %></b></div><% end %>
+  <section class="card summary-card" aria-label="Summary">
+    <div class="stat-strip">
+      <div class="stat"><span class="eyebrow">Owed now</span><b class="num" id="debt-balance"><%= money(@debt.balance_cents) %></b></div>
+      <div class="stat"><span class="eyebrow">Minimum</span><b class="num"><%= @debt.minimum_payment_cents.positive? ? money(@debt.minimum_payment_cents) : "None set" %></b></div>
+      <div class="stat"><span class="eyebrow">Next due</span><b class="num"><%= next_due ? l(next_due, format: :short) : (@debt.due_day ? "—" : "No date") %></b></div>
+      <% if peak.positive? %>
+        <div class="stat-meter">
+          <div class="meter" role="img" aria-label="<%= pct.round %>% paid off"><i style="width:<%= pct %>%"></i></div>
+        </div>
+        <p class="stat-foot small"><%= money(paid) %> paid of <%= money(peak) %><%= " · #{money(@debt.monthly_interest_cents)} interest a month at this balance" if @debt.active? && @debt.monthly_interest_cents.positive? %></p>
+      <% end %>
+    </div>
+    <% if @debt.note.present? %><p class="note"><%= @debt.note %></p><% end %>
     <% if @debt.active? %>
-      <%= sheet_link safe_join([ icon("money"), "Log a payment" ], " "), new_debt_payment_path(@debt), class: "btn pri full" %>
-      <div class="acts two">
-        <%= sheet_link safe_join([ icon("pencil-simple"), "Correct the balance" ]), new_debt_balance_path(@debt) %>
-        <%= sheet_link safe_join([ icon("pencil-simple"), "Edit details" ]), edit_debt_path(@debt) %>
-      </div>
-      <div class="acts two">
-        <%= button_to "Mark paid off", close_debt_path(@debt, as: "paid_off"), method: :post,
-              form: { data: { turbo_confirm: "Mark #{@debt.name} paid off? Its balance becomes #{money(0)}." } } %>
-        <%= button_to "Archive", close_debt_path(@debt, as: "archived"), method: :post,
-              form: { data: { turbo_confirm: "Archive #{@debt.name}? It leaves the plan; its history stays." } } %>
-      </div>
+      <%= sheet_link safe_join([ icon("money"), "Log a payment" ], " "), new_debt_payment_path(@debt), class: "btn pri full lg", id: "log-payment" %>
     <% else %>
-      <%= button_to "Reopen", reopen_debt_path(@debt), method: :post, class: "btn full" %>
+      <%= button_to "Reopen", reopen_debt_path(@debt), method: :post, class: "btn full lg" %>
     <% end %>
-  </div>
+  </section>
+  <p class="small debt-record">A record of what was agreed, not a bank balance. Logging a payment never moves money unless you also record it as a spend.</p>
 
   <h2 class="sec">History</h2>
-  <ul class="debt-history">
-    <% @events.each do |event| %>
-      <li>
-        <span class="when"><%= l(event.occurred_on, format: :short) %></span>
-        <span><%= event.summary %><% if event.note.present? %> <span class="small">— <%= event.note %></span><% end %>
-          <% if event.entry %> <%= link_to "See the spend", entry_path(event.entry), class: "small" %><% end %></span>
-      </li>
-    <% end %>
-  </ul>
+  <% if @events.empty? %>
+    <div class="empty"><span class="empty-ico" aria-hidden="true"><%= icon "clock-counter-clockwise" %></span><h2>No history yet</h2><p>Payments and corrections show up here.</p></div>
+  <% else %>
+    <ul class="debt-history card">
+      <% @events.each do |event| %>
+        <li>
+          <span class="when"><%= l(event.occurred_on, format: :short) %></span>
+          <span class="what"><%= event.summary %><% if event.note.present? %> <span class="small">— <%= event.note %></span><% end %>
+            <% if event.entry %> <%= link_to "See the spend", entry_path(event.entry), class: "small" %><% end %></span>
+          <b class="num bal"><%= money(event.balance_after_cents) %></b>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
 </div>

@@ -1,0 +1,10 @@
+<%# Email input with an inline error slot. Locals: name, id, value, autofocus, error, label. %>
+<% id = local_assigns.fetch(:id, name.to_s) %>
+<% error = local_assigns[:error] %>
+<div class="field">
+  <label class="f" for="<%= id %>"><%= local_assigns.fetch(:label, "Email") %></label>
+  <%= email_field_tag name, local_assigns[:value], id: id, class: "inp", required: true, autofocus: local_assigns[:autofocus],
+        autocomplete: "username", autocapitalize: "off", autocorrect: "off", spellcheck: false, inputmode: "email",
+        aria: { describedby: "#{id}-error", invalid: (error.present? || nil) }, data: { validate_label: "email address" } %>
+  <p class="field-err" id="<%= id %>-error" role="alert"><% if error.present? %><%= icon "warning-circle" %><span><%= error %></span><% end %></p>
+</div>

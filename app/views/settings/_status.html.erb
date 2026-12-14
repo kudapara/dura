@@ -1,0 +1,6 @@
+<%# The status line beside a Settings control (SettingsResponder). %>
+<% if local_assigns.fetch(:ok, true) %>
+  <span class="saved"><%= icon "check" %><span><%= message %></span></span>
+<% else %>
+  <span class="err"><%= icon "warning-circle" %><span><%= message %></span></span>
+<% end %>

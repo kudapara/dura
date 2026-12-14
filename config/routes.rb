@@ -122,7 +122,9 @@ Rails.application.routes.draw do
   resource :table_style, only: :update
   resource :appearance, only: :update
   get "styleguide" => "styleguides#show", as: :styleguide
-  resources :devices, only: :destroy
+  resources :devices, only: :destroy do
+    delete :others, on: :collection
+  end
 
   # Household-scoped (Current.household). Every controller below loads records
   # through Current.household associations.
@@ -266,6 +268,11 @@ Rails.application.routes.draw do
   get "recap/card" => "recaps#card", as: :card_recap
   resource :export, only: :show
   resource :settings, only: :show
+  # Settings is a list of groups; each opens its own page (two panes from 960 px).
+  # Account lives at /account (AccountsController) and the agreement at
+  # /settings/agreement (ConsentsController#edit), declared above.
+  get "settings/:section" => "settings#show", as: :settings_section,
+    constraints: { section: /appearance|household|notifications|calendar|privacy|install|help|danger/ }
   resource :count_everything, only: :show, controller: "count_everything"
   resources :memberships, only: %i[index destroy] do
     post :transfer, on: :member

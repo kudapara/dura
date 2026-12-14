@@ -1,0 +1,36 @@
+<% ai_on = household_ai_on?(Current.household) %>
+<%= settings_page_head "Privacy and AI", "What you agreed to, who can use AI on your money, and a copy of your records." %>
+<section class="card set-card" id="ai-status" aria-labelledby="ai-title">
+  <h2 id="ai-title">AI</h2>
+  <p class="ai-line <%= ai_on ? "on" : "off" %>" id="household-ai"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
+  <p class="note" id="your-ai">Your AI: <b><%= Current.user.ai_consent? ? "on" : "off" %></b>. <%= Current.user.ai_consent? ? "You can use the coach and read receipts you upload." : "The coach and receipt reading are off for you." %></p>
+</section>
+<ul class="set-list" role="list" id="legal-links">
+  <li>
+    <%= link_to agreement_path, class: "set-row", id: "open-agreement" do %>
+      <span class="set-ic" aria-hidden="true"><%= icon "seal-check" %></span>
+      <span class="t">Your agreement</span><span class="v">AI consent, withdraw</span>
+      <%= icon "caret-right", css: "chev" %>
+    <% end %>
+  </li>
+  <li>
+    <%= link_to terms_path, class: "set-row" do %>
+      <span class="set-ic" aria-hidden="true"><%= icon "book-open" %></span><span class="t">Terms of Use</span>
+      <%= icon "caret-right", css: "chev" %>
+    <% end %>
+  </li>
+  <li>
+    <%= link_to privacy_path, class: "set-row" do %>
+      <span class="set-ic" aria-hidden="true"><%= icon "shield-check" %></span><span class="t">Privacy Notice</span>
+      <%= icon "caret-right", css: "chev" %>
+    <% end %>
+  </li>
+</ul>
+<section class="card set-card" id="export" aria-labelledby="export-title">
+  <h2 id="export-title">Your data</h2>
+  <p class="note">Everything in <%= Current.household.name %>: envelopes, entries, bills and plans. A spreadsheet, or JSON for another app.</p>
+  <div class="set-actions">
+    <%= link_to export_path(format: :csv), class: "btn sm", data: { turbo: false } do %><%= icon "download-simple" %>Export CSV<% end %>
+    <%= link_to export_path(format: :json), class: "btn sm", data: { turbo: false } do %><%= icon "download-simple" %>Export JSON<% end %>
+  </div>
+</section>

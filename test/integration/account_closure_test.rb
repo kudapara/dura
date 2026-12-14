@@ -20,7 +20,7 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
 
   test "Settings links to Close my account; the page offers the export first, then one tick" do
     sign_in_with_household(@tendai, @household)
-    get settings_path
+    get settings_section_path("danger")
     assert_select "a#open-close-account[href=?]", account_closure_path
 
     get account_closure_path

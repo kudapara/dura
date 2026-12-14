@@ -22,7 +22,9 @@ module Authentication
     end
 
     def resume_session
-      Current.session ||= find_session_by_cookie
+      # last_used_at is what Settings > Account shows as "last seen" (at most
+      # one write per Session::TOUCH_EVERY).
+      Current.session ||= find_session_by_cookie&.tap(&:touch_last_used!)
     end
 
     def find_session_by_cookie

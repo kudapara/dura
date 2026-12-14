@@ -1,14 +1,21 @@
 <% content_for :title, @list.name %>
 <%= turbo_stream_from Current.household, :groceries %>
-<div class="wrap page shop">
-  <%= back_link %>
-  <div class="shop-head">
-    <h1><%= icon "basket" %><%= @list.name %></h1>
-    <span class="shop-links">
-      <%= link_to "All lists", grocery_lists_path %>
-      <%= sheet_link "Edit", edit_grocery_list_path(@list) %>
-    </span>
-  </div>
+<div class="wrap page shop<%= " has-add-bar" unless @list.archived? %>">
+  <%= back_link "Shopping lists", grocery_lists_path %>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "basket" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= @list.name %> <% if @list.archived? %><span class="lpill off">Archived</span><% end %></h1>
+      <p class="hint">Live for everyone in the household.</p>
+    </div>
+    <details class="more-menu" id="list-more">
+      <summary class="iconbtn" aria-label="More for <%= @list.name %>"><%= icon "dots-three" %></summary>
+      <div class="more-pop" role="group">
+        <%= sheet_link safe_join([ icon("pencil-simple"), "Edit list" ]), edit_grocery_list_path(@list), class: "menu-item" %>
+        <%= link_to safe_join([ icon("list"), "All lists" ]), grocery_lists_path, class: "menu-item" %>
+      </div>
+    </details>
+  </header>
   <div id="shop_alert"><%= flash_messages %></div>
   <% if @list.archived? %>
     <p class="note warn">This list is archived. Its history stays.</p>

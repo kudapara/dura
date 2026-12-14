@@ -273,8 +273,8 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     post mukando_group_record_path(@group), params: { kind: "contribution", record: { member_id: mem(@group, @chipo).id,
       month_index: "0", location_id: cash.id, round_amount: "100", savings_amount: "20" } }
     follow_redirect!
-    assert_select "#mk-this-month .kv", text: /Pot so far \(confirmed\)\s*\$100\.00/
-    assert_select "#mk-this-month li.missing", text: /Tsitsi\s*\$120\.00 waiting for confirmation/
+    assert_select "#mk-this-month .stat", text: /Pot so far \(confirmed\)\s*\$100\.00/
+    assert_select "#mk-this-month li.missing", text: /Tsitsi.*\$120\.00 waiting for confirmation/
     assert_select "#mk-pool .kv", text: /Chipo cash.*\$120\.00.*\+\$240\.00 waiting/m
     assert_select "#mk-book .mk-pill", text: "Waiting for confirmation", count: 2
 
@@ -339,8 +339,6 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#rail-mukando[href=?]", mukando_root_path
     assert_select "#mukando-notice", text: /1 entry waits for you to confirm\.\s*Sisters circle/
-    get settings_path
-    assert_select "#settings-mukando[href=?]", mukando_root_path
     get mukando_root_path
     assert_select ".mk-group-link", text: /Sisters circle\s*Chipo keeps the book/
     assert_footer
@@ -352,5 +350,28 @@ class MukandoWebTest < ActionDispatch::IntegrationTest
     assert_select "#close-keeper", text: /You keep the book of Sisters circle/
     assert_select "#close-keeper a[href=?]", mukando_group_path(@group)
     assert_select "#close-confirm", false
+  end
+
+  test "the group overview: whose turn, who has paid in, one primary action, the rest in a menu" do
+    started!
+    cash = location!(@group, @chipo, @chipo, "Chipo cash")
+    confirm!(contribute!(@group, @chipo, @rudo, 0, cash, round_cents: 10_000, savings_cents: 2_000), @rudo)
+    sign_in_as @chipo
+    get mukando_group_path(@group)
+    assert_select "a#mk-record.btn.pri", 1
+    assert_select "#mk-this-month .mk-turn", /Pot goes to\s*Tsitsi/
+    assert_select "#mk-paid-count", "1 of 3"
+    assert_select "#mk-this-month .meter[aria-label=?]", "1 of 3 members have paid in"
+    assert_select "#mk-this-month li.is-turn", /Tsitsi\s*gets the pot/
+    assert_select "#mk-menu .more-pop" do
+      assert_select "a#mk-keeper-link", "Hand over the book"
+      assert_select "a#mk-membership-link"
+      assert_select "a[href=?]", mukando_group_members_path(@group), text: "Members & invites"
+    end
+    assert_select "#mk-more", 0
+
+    sign_in_as @tsitsi
+    get mukando_group_path(@group)
+    assert_select "a#mk-record", 0, "only the keeper records"
   end
 end

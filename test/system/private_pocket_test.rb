@@ -23,7 +23,8 @@ class PrivatePocketTest < ApplicationSystemTestCase
     assert_envelope "Transport", "$35.00"
 
     visit settings_path
-    click_on "Private"
+    click_on "Household"
+    click_on "Your private pocket"
     assert_selector ".hh.pocket-mark", text: "Private pocket"
     assert_selector ".pocket-bar", text: "Only you can see this book"
     assert_selector "#table_header .onhand", text: "$25.00"

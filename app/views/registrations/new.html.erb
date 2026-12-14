@@ -1,16 +1,26 @@
-<% content_for :title, "Create an account" %>
-<div class="wrap auth">
-  <p class="brand"><%= brand_logo %></p>
+<% content_for :title, "Create your account" %>
+<% err = ->(attr) { @user.errors.full_messages_for(attr).first } %>
+<div class="wrap auth" id="sign-up">
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
   <h1>Create your account</h1>
-  <p class="hint">One account each. You'll share a household with your partner.</p>
+  <p class="hint">One account each. Then make a household, or join the one you share.</p>
   <%= render "shared/visa_button" %>
-  <%= form_with model: @user, url: registration_path do |f| %>
-    <% if @user.errors.any? %><%= form_error @user.errors.full_messages.to_sentence %><% end %>
-    <%= f.label :first_name, class: "f" %><%= f.text_field :first_name, class: "inp", required: true, autofocus: true, autocomplete: "given-name" %>
-    <%= f.label :email_address, "Email", class: "f" %><%= f.email_field :email_address, class: "inp", required: true, autocomplete: "username" %>
-    <%= f.label :password, class: "f" %><%= f.password_field :password, class: "inp", required: true, minlength: 8, maxlength: 72, autocomplete: "new-password" %>
+  <%= form_with model: @user, url: registration_path, data: { controller: "validate", action: "submit->validate#submit focusout->validate#leave input->validate#fix" } do |f| %>
+    <div class="field">
+      <%= f.label :first_name, "First name", class: "f" %>
+      <%= f.text_field :first_name, class: "inp", required: true, autofocus: @user.errors.empty?, maxlength: 40,
+            autocomplete: "given-name", autocapitalize: "words", spellcheck: false,
+            aria: { describedby: "user_first_name-hint user_first_name-error", invalid: (err.(:first_name) ? true : nil) },
+            data: { validate_label: "first name" } %>
+      <p class="help" id="user_first_name-hint">What the people at your table see beside your entries.</p>
+      <p class="field-err" id="user_first_name-error" role="alert"><% if err.(:first_name) %><%= icon "warning-circle" %><span><%= err.(:first_name) %>.</span><% end %></p>
+    </div>
+    <%= render "auth/email_field", name: "user[email_address]", id: "user_email_address", value: @user.email_address,
+          error: (err.(:email_address) && "#{err.(:email_address)}#{". Sign in instead?" if @user.errors.of_kind?(:email_address, :taken)}") %>
+    <%= render "auth/password_field", name: "user[password]", id: "user_password", autocomplete: "new-password", minlength: 8,
+          hint: "At least 8 characters.", error: (err.(:password) && "#{err.(:password)}.") %>
     <p class="small legal-accept" id="legal-accept">By continuing you accept the <%= link_to "Terms of Use", terms_path, target: "_blank", rel: "noopener" %> and <%= link_to "Privacy Notice", privacy_path, target: "_blank", rel: "noopener" %>.</p>
-    <%= f.submit "Create account", class: "btn pri full" %>
+    <button type="submit" class="btn pri full lg">Create account</button>
   <% end %>
-  <p class="alt">Already have one? <%= link_to "Sign in", new_session_path %></p>
+  <p class="alt">Already have an account? <%= link_to "Sign in", new_session_path %></p>
 </div>
