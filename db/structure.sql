@@ -18,13 +18,53 @@ CREATE FUNCTION public.check_entry_balanced() RETURNS trigger
     AS $$
 DECLARE
   eid bigint;
-  total numeric;
+  bad record;
 BEGIN
   IF TG_OP = 'DELETE' THEN eid := OLD.entry_id; ELSE eid := NEW.entry_id; END IF;
-  SELECT COALESCE(SUM(amount_cents), 0) INTO total FROM postings WHERE entry_id = eid;
-  IF total <> 0 THEN
-    RAISE EXCEPTION 'ledger imbalance: postings for entry % sum to %', eid, total
+  SELECT currency_code, SUM(amount_cents) AS total INTO bad FROM postings
+    WHERE entry_id = eid GROUP BY currency_code HAVING SUM(amount_cents) <> 0 LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'ledger imbalance: % postings for entry % sum to %', bad.currency_code, eid, bad.total
       USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: check_envelope_currency_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.check_envelope_currency_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM postings WHERE household_id = NEW.household_id AND account_type = 'Envelope'
+             AND account_id = NEW.id::text AND currency_code <> NEW.currency_code) THEN
+    RAISE EXCEPTION 'currency mismatch: envelope % holds postings in another currency than %',
+      NEW.id, NEW.currency_code USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: check_posting_envelope_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.check_posting_envelope_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  envelope_currency varchar;
+BEGIN
+  IF NEW.account_type <> 'Envelope' THEN RETURN NULL; END IF;
+  SELECT currency_code INTO envelope_currency FROM envelopes WHERE id = NEW.account_id::bigint;
+  IF envelope_currency IS DISTINCT FROM NEW.currency_code THEN
+    RAISE EXCEPTION 'currency mismatch: posting % is in % but envelope % holds %',
+      NEW.id, NEW.currency_code, NEW.account_id, envelope_currency USING ERRCODE = 'check_violation';
   END IF;
   RETURN NULL;
 END;
@@ -40,6 +80,58 @@ CREATE FUNCTION public.consents_append_only() RETURNS trigger
     AS $$
 BEGIN
   RAISE EXCEPTION 'consents is append-only: add a new row instead of updating %', OLD.id;
+END;
+$$;
+
+
+--
+-- Name: fill_cash_in_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_cash_in_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM households WHERE id = NEW.household_id;
+  END IF;
+  IF NEW.electronic_currency_code IS NULL THEN NEW.electronic_currency_code := NEW.currency_code; END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: fill_currency_from_household(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_currency_from_household() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM households WHERE id = NEW.household_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: fill_posting_currency(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fill_posting_currency() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF NEW.currency_code IS NULL AND NEW.account_type = 'Envelope' THEN
+    SELECT currency_code INTO NEW.currency_code FROM envelopes WHERE id = NEW.account_id::bigint;
+  END IF;
+  IF NEW.currency_code IS NULL THEN
+    SELECT currency_code INTO NEW.currency_code FROM households WHERE id = NEW.household_id;
+  END IF;
+  RETURN NEW;
 END;
 $$;
 
@@ -469,7 +561,9 @@ CREATE TABLE public.cash_ins (
     electronic_cents bigint NOT NULL,
     cash_cents bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL,
+    electronic_currency_code character varying NOT NULL
 );
 
 
@@ -865,6 +959,7 @@ CREATE TABLE public.envelopes (
     goal_due_on date,
     goal_set_on date,
     owner_id bigint,
+    currency_code character varying NOT NULL,
     CONSTRAINT envelopes_kind CHECK (((kind)::text = ANY ((ARRAY['envelope'::character varying, 'piggy'::character varying])::text[]))),
     CONSTRAINT envelopes_non_negative_targets CHECK (((monthly_budget_cents >= 0) AND (goal_cents >= 0)))
 );
@@ -977,7 +1072,8 @@ CREATE TABLE public.funding_sources (
     name character varying NOT NULL,
     archived_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL
 );
 
 
@@ -1867,6 +1963,7 @@ CREATE TABLE public.postings (
     amount_cents bigint NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    currency_code character varying NOT NULL,
     CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
     CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying])::text[]))))
 );
@@ -4381,6 +4478,13 @@ CREATE INDEX index_write_offs_on_household_id ON public.write_offs USING btree (
 
 
 --
+-- Name: cash_ins cash_ins_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER cash_ins_fill_currency BEFORE INSERT ON public.cash_ins FOR EACH ROW EXECUTE FUNCTION public.fill_cash_in_currency();
+
+
+--
 -- Name: consents consents_no_update; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -4388,10 +4492,45 @@ CREATE TRIGGER consents_no_update BEFORE UPDATE ON public.consents FOR EACH ROW 
 
 
 --
+-- Name: envelopes envelopes_currency_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER envelopes_currency_change AFTER UPDATE OF currency_code ON public.envelopes DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_envelope_currency_change();
+
+
+--
+-- Name: envelopes envelopes_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER envelopes_fill_currency BEFORE INSERT ON public.envelopes FOR EACH ROW EXECUTE FUNCTION public.fill_currency_from_household();
+
+
+--
+-- Name: funding_sources funding_sources_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER funding_sources_fill_currency BEFORE INSERT ON public.funding_sources FOR EACH ROW EXECUTE FUNCTION public.fill_currency_from_household();
+
+
+--
 -- Name: postings postings_balanced; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE CONSTRAINT TRIGGER postings_balanced AFTER INSERT OR DELETE OR UPDATE ON public.postings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_entry_balanced();
+
+
+--
+-- Name: postings postings_envelope_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER postings_envelope_currency AFTER INSERT OR UPDATE ON public.postings DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_posting_envelope_currency();
+
+
+--
+-- Name: postings postings_fill_currency; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER postings_fill_currency BEFORE INSERT ON public.postings FOR EACH ROW EXECUTE FUNCTION public.fill_posting_currency();
 
 
 --

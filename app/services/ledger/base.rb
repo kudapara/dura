@@ -69,9 +69,12 @@ module Ledger
           occurred_at: occurred_at || Time.current, reversed_entry: reversed_entry)
       end
 
-      def add_posting(entry, account_type, account_id, cents)
+      # Every posting names its currency (R2): an envelope's own, or for an
+      # external account the currency of the envelope leg it balances.
+      def add_posting(entry, account_type, account_id, cents, currency:)
         return if cents.zero?
-        entry.postings.build(household: household, account_type: account_type, account_id: account_id.to_s, amount_cents: cents)
+        entry.postings.build(household: household, account_type: account_type, account_id: account_id.to_s,
+          amount_cents: cents, currency_code: currency)
       end
 
       # Saves the entry (model validates zero-sum; the deferred DB trigger

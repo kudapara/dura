@@ -24,8 +24,8 @@ module Ledger
         positive_amount!(@amount_cents)
 
         entry = new_entry("spend", note: @note, occurred_at: @occurred_at)
-        add_posting(entry, "Envelope", cash.id, -@amount_cents)
-        add_posting(entry, "External", "expense", @amount_cents)
+        add_posting(entry, "Envelope", cash.id, -@amount_cents, currency: cash.currency_code)
+        add_posting(entry, "External", "expense", @amount_cents, currency: cash.currency_code)
         entry.build_spend(household: household, budget_envelope: budget, cash_envelope: cash,
           amount_cents: @amount_cents, category: @category, receipt_scan: @receipt_scan)
         entry.receipts.attach(Receipts::Media.attachables(@receipts)) if @receipts.any?

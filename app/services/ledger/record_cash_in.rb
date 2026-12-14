@@ -30,10 +30,12 @@ module Ledger
         envelopes = splits.keys.map { |id| envelope!(id) }
 
         entry = new_entry("cash_in", note: @note, occurred_at: @occurred_at)
-        add_posting(entry, "External", "income", -@electronic_cents)
-        add_posting(entry, "External", "exchange_cost", @electronic_cents - @cash_cents)
-        envelopes.each { |e| add_posting(entry, "Envelope", e.id, splits[e.id.to_s]) }
-        entry.build_cash_in(household: household, funding_source: source, electronic_cents: @electronic_cents, cash_cents: @cash_cents)
+        currency = envelopes.first.currency_code
+        add_posting(entry, "External", "income", -@electronic_cents, currency: currency)
+        add_posting(entry, "External", "exchange_cost", @electronic_cents - @cash_cents, currency: currency)
+        envelopes.each { |e| add_posting(entry, "Envelope", e.id, splits[e.id.to_s], currency: e.currency_code) }
+        entry.build_cash_in(household: household, funding_source: source, electronic_cents: @electronic_cents, cash_cents: @cash_cents,
+          currency_code: currency, electronic_currency_code: currency)
         saved = save_and_apply!(entry)
         # It may answer an expected pay date. Matching never moves money and
         # never fails the cash-in (ExpectedIncomes::Match).

@@ -14,11 +14,14 @@ module Ledger
     private
       def perform
         entry = new_entry("loan", note: @note, occurred_at: @occurred_at)
+        envelopes = @legs.select { it.first == :envelope }.to_h { |_, id, _| [ id, envelope!(id) ] }
+        # A loan is in the currency of its envelope legs (R17: the piggy's).
+        currency = envelopes.values.first&.currency_code || household.currency_code
         @legs.each do |type, id, cents|
           if type == :envelope
-            add_posting(entry, "Envelope", envelope!(id).id, cents)
+            add_posting(entry, "Envelope", envelopes[id].id, cents, currency: envelopes[id].currency_code)
           else
-            add_posting(entry, "External", "loans", cents)
+            add_posting(entry, "External", "loans", cents, currency: currency)
           end
         end
         save_and_apply!(entry)

@@ -64,10 +64,15 @@ class Entry < ApplicationRecord
     postings.select { |p| p.account_type == "Envelope" }
   end
 
+  def currency_codes = postings.map(&:currency_code).uniq
+
   private
     def postings_balance
       return if postings.empty?
-      errors.add(:postings, "must sum to zero") unless postings.sum(&:amount_cents).zero?
+      # D5 / R3: per currency, so an exchange balances in each of its two.
+      unless postings.group_by(&:currency_code).values.all? { |ps| ps.sum(&:amount_cents).zero? }
+        errors.add(:postings, "must sum to zero")
+      end
       errors.add(:postings, "must belong to the entry's household") if postings.any? { |p| p.household_id != household_id }
     end
 end

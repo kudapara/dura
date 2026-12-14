@@ -54,13 +54,13 @@ module LedgerTestHelper
   end
 
   # Cached balances must equal the sum of postings, and every entry must net
-  # to zero. Asserted after every mutation in the ledger tests.
+  # to zero in each of its currencies. Asserted after every mutation in the ledger tests.
   def assert_ledger_consistent(household)
     household.envelopes.reload.each do |e|
       computed = household.postings.where(account_type: "Envelope", account_id: e.id.to_s).sum(:amount_cents)
       assert_equal computed, e.balance_cents, "cached balance drifted for #{e.name}"
     end
-    unbalanced = household.postings.group(:entry_id).having("SUM(amount_cents) <> 0").count
+    unbalanced = household.postings.group(:entry_id, :currency_code).having("SUM(amount_cents) <> 0").count
     assert_empty unbalanced, "unbalanced entries: #{unbalanced.keys}"
   end
 
