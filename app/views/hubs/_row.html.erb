@@ -1,0 +1,13 @@
+<%# One labelled row on a hub: icon, name, one line of context, the figure
+    that matters and a chevron. Locals: item (NavItem), meta, value, badge. %>
+<li>
+  <%= nav_link item, class: "hub-row", id: "hub-#{item.key}" do %>
+    <span class="hub-ic" aria-hidden="true"><%= icon item.icon %></span>
+    <span class="hub-bd">
+      <span class="hub-t"><%= item.label %><% if local_assigns[:badge].present? %><span class="badge warn"><%= badge %></span><% end %></span>
+      <% if local_assigns[:meta].present? %><span class="hub-d"><%= meta %></span><% end %>
+    </span>
+    <% if local_assigns[:value].present? %><span class="hub-v num"><%= value %></span><% end %>
+    <%= icon "caret-right", css: "hub-go" %>
+  <% end %>
+</li>

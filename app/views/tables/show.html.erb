@@ -1,7 +1,6 @@
 <% content_for :title, "#{Current.household.name}'s table" %>
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap home">
-  <%= render "tables/appbar", memberships: @memberships %>
   <%= render "shared/pocket_bar" %>
   <% if Current.household.demo? %>
     <div class="demo-banner">
@@ -10,11 +9,18 @@
     </div>
   <% end %>
   <%= flash_messages %>
-  <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
-  <%= render "tables/actions" %>
+  <%# Shell layout wrappers (sheets.css "home layout"): on phones they are
+      display:contents and CSS order keeps the old top-to-bottom reading
+      (bills first, stamps last); from 1200 px bills due, recent activity
+      and the savings pot form a right-hand column. %>
+  <div class="home-top">
+    <%= render "tables/header", household: Current.household, snapshot: @snapshot %>
+    <%= render "tables/actions" %>
+  </div>
+  <div class="home-cols">
+  <div class="home-main">
 
   <div class="notices">
-    <%= render "tables/bills_strip", snapshot: @snapshot %>
     <%= render "receipt_scans/inbox", household: Current.household %>
     <% if @tour&.card? %>
       <%= render "tours/card", tour: @tour, household: Current.household, just_finished: @tour_just_finished %>
@@ -97,6 +103,10 @@
     <% end %>
   </section>
 
+  <%= render "tables/stamps", household: Current.household, snapshot: @snapshot %>
+  </div>
+  <div class="home-side">
+  <div class="home-bills"><%= render "tables/bills_strip", snapshot: @snapshot %></div>
   <div class="sec">
     <h2 id="recent-title">Recent</h2>
     <%= link_to "All activity", entries_path, class: "sec-link" %>
@@ -104,11 +114,10 @@
   <%= render "tables/recent", household: Current.household %>
 
   <%= render "tables/piggy", household: Current.household, snapshot: @snapshot %>
-
-  <%= render "tables/stamps", household: Current.household, snapshot: @snapshot %>
   <p class="foot-link"><%= link_to "This month's summary", month_summary_path %></p>
+  </div>
+  </div>
 </div>
-<%= render "tables/dock" %>
 <% if @tour&.welcome? %>
   <%# The welcome ends on "Put cash in", so it replaces the auto-opened sheet. %>
   <%= render "tours/welcome" %>

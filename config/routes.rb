@@ -127,6 +127,9 @@ Rails.application.routes.draw do
   # Household-scoped (Current.household). Every controller below loads records
   # through Current.household associations.
   root "tables#show"
+  # The navigation hubs (NavigationHelper): what is coming, and what happened.
+  get "plan" => "hubs#plan", as: :plan
+  get "money" => "hubs#money", as: :money
   # Envelope order, saved as one list (the /arrange page, BRIEF R9-R11).
   resource :arrangement, path: "arrange", only: %i[show update]
   # Named sections of the table; order and membership are saved by the arrangement.

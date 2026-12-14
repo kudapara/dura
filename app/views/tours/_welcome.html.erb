@@ -8,8 +8,8 @@
         { title: "Welcome to your table#{", #{name}" if name}", body: "Dura works like envelopes of cash on a table. Cash goes in, spends come out, and everyone in the house sees the same table.", cta: "Show me around" },
         { target: "#table_header .onhand", title: "Your cash, at a glance", body: "All the cash sitting in your envelopes right now." },
         { target: ".tbl .slot", title: "One envelope per job", body: "Groceries, transport, school. Tap an envelope to spend from it, move cash or count it." },
-        { target: ".appbar .avatar-btn", title: "Snap your receipts", body: "Scan a receipt from this menu: take a photo and Dura suggests which envelopes it came out of. You confirm before anything changes." },
-        { target: ".dock a[href='/coach']", title: "Ask the coach", body: "Ask anything about your money. It only sees this household." },
-        { target: ".dock .main", title: "Start with cash in", body: "Tell Dura about money you have and split it into envelopes. The checklist on your table walks you through the rest.", cta: "Put cash in", last: true }
+        { target: "[data-tour='money']", title: "Snap your receipts", body: "Scan a receipt from Money: take a photo and Dura suggests which envelopes it came out of. You confirm before anything changes." },
+        { target: "[data-tour='plan']", title: "Plan ahead, ask the coach", body: "Bills, expected income, shopping lists and the coach live under Plan. The coach only sees this household." },
+        { target: "#cash-in", title: "Start with cash in", body: "Tell Dura about money you have and split it into envelopes. The checklist on your table walks you through the rest.", cta: "Put cash in", last: true }
       ].to_json
     } %>

@@ -1,6 +1,6 @@
 <% content_for :title, "Scan a receipt" %>
 <div class="wrap page" data-controller="shared-receipt" data-shared-receipt-scan-outlet="#scan-new">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <h1><%= icon "receipt" %>Scan a receipt</h1>
   <p class="hint">Take a photo, or upload photos, screenshots or a PDF. We read the lines and suggest an envelope for each. Nothing is deducted until you confirm.</p>
   <%= form_with url: receipt_scans_path, multipart: true, id: "scan-new", class: "scan-new",

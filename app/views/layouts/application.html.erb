@@ -18,6 +18,9 @@
     <% end %>
     <meta name="currency-symbol" content="<%= Current.household&.currency_symbol || "$" %>">
     <meta name="turbo-refresh-method" content="morph">
+    <%# Page visits cross-fade (sheets.css, "page transitions"). Turbo itself
+        skips them under prefers-reduced-motion; the in-app setting does too. %>
+    <% unless theme_user&.motion == "reduced" %><meta name="view-transition" content="same-origin"><% end %>
 
     <%= yield :head %>
 
@@ -26,15 +29,32 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body data-controller="sound appearance" data-sound-url-value="<%= account_path %>">
+  <body data-controller="sound appearance<%= " shell" if shell? %>" data-sound-url-value="<%= account_path %>"
+    <%= tag.attributes(class: ("has-shell" if shell?), data: ({ action: "keydown@document->shell#key" } if shell?)) %>>
     <a class="skip" href="#main">Skip to content</a>
-    <main id="main">
-      <%= yield %>
-    </main>
+    <% if shell? %>
+      <div class="app">
+        <%= render "shared/rail" %>
+        <div class="app-main">
+          <%= render "shared/topbar" %>
+          <main id="main" tabindex="-1">
+            <%= yield %>
+          </main>
+        </div>
+      </div>
+      <%= render "shared/tabbar" %>
+      <%= render "shared/user_menu" %>
+      <% if shell_household %><%= render "shared/household_switcher" %><% end %>
+      <%= render "shared/command" %>
+    <% else %>
+      <main id="main">
+        <%= yield %>
+      </main>
+    <% end %>
     <%= yield :bar %>
 
     <%# Mukando pages have no household but use the sheet too (@sheet_host). %>
-    <% if authenticated? && (Current.household || @sheet_host) %>
+    <% if shell? || (authenticated? && (Current.household || @sheet_host)) %>
       <dialog class="sheet" id="sheet-dialog" data-controller="sheet" aria-labelledby="sheet-title"
         data-action="click->sheet#backdrop cancel->sheet#cancel close->sheet#closed">
         <%= turbo_frame_tag "sheet", data: { sheet_target: "frame" } %>

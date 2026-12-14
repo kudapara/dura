@@ -1,7 +1,7 @@
 <% content_for :title, "Shopping lists" %>
 <%= turbo_stream_from Current.household, :groceries %>
 <div class="wrap page shop">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <h1><%= icon "basket" %>Shopping lists</h1>
   <p class="hint">Plan the shop together. Everyone in the household sees the same list live, says "I'll get this" so nothing is bought twice, and ticks things off in the shop.</p>
   <%= flash_messages %>

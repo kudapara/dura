@@ -1,7 +1,7 @@
 <% content_for :title, @bill.name %>
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap page bills">
-  <%= back_link "All bills", bills_path %>
+  <%= back_link "Bills", bills_path %>
   <h1><%= @bill.name %> <% if @bill.archived? %><span class="lpill skipped">Archived</span><% end %></h1>
   <p class="hint"><%= bill_plan_line(@bill) %>.<%= " Archived; its history stays." if @bill.archived? %></p>
   <%= flash_messages %>

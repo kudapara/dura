@@ -1,7 +1,7 @@
 <% content_for :title, "Bills" %>
 <%= turbo_stream_from Current.household, :ledger %>
 <div class="wrap page bills">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <h1><%= icon "bank" %>Bills</h1>
   <p class="hint">What the household has committed to pay. It's a plan: nothing leaves an envelope until you pay a bill, and the ledger stays the truth.</p>
   <p class="small"><%= link_to safe_join([ icon("money"), "Income you're expecting" ], " "), expected_incomes_path %> · what is coming in, and what is left after these bills.</p>

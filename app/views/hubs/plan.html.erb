@@ -1,0 +1,45 @@
+<% content_for :title, "Plan" %>
+<% items = nav_section(:plan).items.index_by(&:key) %>
+<div class="wrap page hub" id="plan-hub">
+  <header class="hub-head">
+    <h1>Plan</h1>
+    <p class="hint">What is coming this month. Plans move no money: paying a bill or finishing a shop records an ordinary spend.</p>
+  </header>
+
+  <section class="hub-figures" aria-label="This month">
+    <div class="hub-fig">
+      <span class="eyebrow">Bills still due</span>
+      <b class="num"><%= money(@bills.still_due_cents) %></b>
+      <span class="hub-fig-d"><%= money(@bills.paid_cents) %> of <%= money(@bills.committed_cents) %> paid</span>
+    </div>
+    <div class="hub-fig">
+      <span class="eyebrow">Income still expected</span>
+      <b class="num"><%= money(@plan.still_expected_cents) %></b>
+      <span class="hub-fig-d"><%= @plan.next_expected ? "Next on #{l(@plan.next_expected_on, format: :short)}" : "Nothing expected yet" %></span>
+    </div>
+    <% if @plan.planning? %>
+      <div class="hub-fig">
+        <span class="eyebrow">Left after bills</span>
+        <b class="num <%= "neg" if @plan.over_committed? %>"><%= money(@plan.left_after_commitments_cents) %></b>
+        <span class="hub-fig-d"><%= @plan.over_committed? ? "Bills are more than the income" : "Expected income less bills due" %></span>
+      </div>
+    <% end %>
+  </section>
+
+  <ul class="hub-list" aria-label="Plan">
+    <% overdue = @bills.overdue.size %>
+    <%= render "hubs/row", item: items[:bills],
+      meta: @bills.open_count.zero? ? "Nothing due" : "#{pluralize(@bills.open_count, "bill")} to pay#{", next #{l(@bills.open_occurrences.min_by(&:due_on).due_on, format: :short)}" if @bills.open_count.positive?}",
+      value: (money(@bills.still_due_cents) if @bills.still_due_cents.positive?),
+      badge: ("#{overdue} overdue" if overdue.positive?) %>
+    <%= render "hubs/row", item: items[:income],
+      meta: @plan.next_expected ? "#{@plan.next_expected.expected_income.name}, #{l(@plan.next_expected_on, format: :short)}" : "Salary, rent from a tenant, a remittance",
+      value: (money(@plan.expected_cents) if @plan.expected_cents.positive?) %>
+    <%= render "hubs/row", item: items[:shopping],
+      meta: @lists.any? ? "#{pluralize(@lists.size, "list")} · #{pluralize(@open_items, "item")} to buy" : "Shared lists the household fills together" %>
+    <%= render "hubs/row", item: items[:debt],
+      meta: @debts.any? ? "#{pluralize(@debts.size, "debt")} you are paying off" : "Store accounts, loans from family, the bank",
+      value: (money(@debts.sum { |d| d.balance_cents.to_i }) if @debts.any?) %>
+    <%= render "hubs/row", item: items[:coach], meta: "Ask about the month, or have it draft a change" %>
+  </ul>
+</div>

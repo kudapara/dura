@@ -1,6 +1,6 @@
 <% content_for :title, "Month summary" %>
 <div class="wrap page">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
   <h1><%= l(@snapshot.range.begin.to_date, format: :month) %></h1>
   <p class="hint"><%= l(@snapshot.range.begin.to_date, format: :short) %> to <%= l((@snapshot.range.end - 1.day).to_date, format: :short) %>.</p>
   <nav class="pager" aria-label="Months">

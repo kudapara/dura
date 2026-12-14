@@ -1,0 +1,63 @@
+<% content_for :title, "Money" %>
+<% items = nav_section(:money).items.index_by(&:key) %>
+<div class="wrap page hub" id="money-hub">
+  <header class="hub-head">
+    <h1>Money</h1>
+    <p class="hint">What happened: every entry, the month in numbers, and the money kept outside the envelopes.</p>
+  </header>
+
+  <section class="hub-figures" aria-label="This month">
+    <div class="hub-fig">
+      <span class="eyebrow">In envelopes</span>
+      <b class="num"><%= money(@snapshot.cash_in_envelopes_cents) %></b>
+      <span class="hub-fig-d"><%= pluralize(@snapshot.spendable.size, "envelope") %></span>
+    </div>
+    <div class="hub-fig">
+      <span class="eyebrow">Spent this month</span>
+      <b class="num"><%= money(@spent_cents) %></b>
+      <span class="hub-fig-d">Since day <%= Current.household.month_start_day %></span>
+    </div>
+    <% if @snapshot.piggy %>
+      <div class="hub-fig">
+        <span class="eyebrow">Savings pot</span>
+        <b class="num"><%= money(@snapshot.piggy_cents) %></b>
+        <span class="hub-fig-d"><%= @snapshot.piggy.goal? && @snapshot.piggy.goal_name.present? ? "For #{@snapshot.piggy.goal_name}" : "Kept aside" %></span>
+      </div>
+    <% end %>
+  </section>
+
+  <h2 class="hub-sec">Records</h2>
+  <ul class="hub-list" aria-label="Records">
+    <%= render "hubs/row", item: items[:activity],
+      meta: @last_entry ? "Last: #{entry_row(@last_entry, household: Current.household, envelopes: Current.household.envelopes.index_by(&:id)).title}, #{entry_date(@last_entry)}" : "Nothing recorded yet" %>
+    <%= render "hubs/row", item: items[:summary], meta: "Budget, spent and left per envelope; the year in review",
+      value: money(@spent_cents) %>
+  </ul>
+
+  <% if @snapshot.ious.any? %>
+    <h2 class="hub-sec">Owed between envelopes</h2>
+    <%= render "tables/ious", household: Current.household, snapshot: @snapshot %>
+  <% end %>
+
+  <h2 class="hub-sec">Kept aside</h2>
+  <ul class="hub-list" aria-label="Kept aside">
+    <% if @snapshot.piggy %>
+      <%= render "hubs/row", item: items[:savings], meta: "Feed it, set a goal, lend from it", value: money(@snapshot.piggy_cents) %>
+    <% end %>
+    <% if items[:loans] %>
+      <%= render "hubs/row", item: items[:loans],
+        meta: @loans.any? ? "#{pluralize(@loans.count { |l| l.status == "open" }, "open loan")}#{", #{@loans.count { |l| l.status == "pending" }} waiting" if @loans.any? { |l| l.status == "pending" }}" : "Borrow from the savings pot and pay it back",
+        badge: (@loans.count { |l| l.status == "pending" }.then { |n| "#{n} to approve" if n.positive? }) %>
+    <% end %>
+    <%= render "hubs/row", item: items[:mukando],
+      meta: @mukando_groups.positive? ? pluralize(@mukando_groups, "savings group") : "Save together with other households",
+      badge: ("#{@mukando_waiting} waiting" if @mukando_waiting.positive?) %>
+  </ul>
+
+  <h2 class="hub-sec">Cash</h2>
+  <ul class="hub-list" aria-label="Cash">
+    <%= render "hubs/row", item: items[:funding], meta: @sources.any? ? @sources.map(&:name).first(3).to_sentence : "Where cash comes from: a bank, mobile money, a salary" %>
+    <%= render "hubs/row", item: items[:count], meta: "Check every envelope against the cash in hand" %>
+    <%= render "hubs/row", item: items[:scan], meta: "Snap a till slip and Dura splits it into spends" %>
+  </ul>
+</div>

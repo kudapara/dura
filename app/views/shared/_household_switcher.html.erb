@@ -1,15 +1,34 @@
-<%# Private pockets never appear here: they open from Settings, and only for their owner. %>
-<% memberships = memberships.reject { |m| m.household.pocket? } %>
-<% if memberships.size > 1 && !Current.household.pocket? %>
-  <form method="post" class="switcher" data-controller="switcher" action="<%= switch_household_path(Current.household) %>">
-    <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>">
-    <label for="household-switch">Table</label>
-    <select id="household-switch" data-action="switcher#go">
-      <% memberships.sort_by(&:id).each do |m| %>
-        <option value="<%= m.household_id %>" data-url="<%= switch_household_path(m.household_id) %>" <%= "selected" if m.household_id == Current.household.id %>>
-          <%= m.household.name %><%= " (sample)" if m.household.demo? %>
-        </option>
-      <% end %>
-    </select>
-  </form>
-<% end %>
+<%# The household switcher: a button that opens a menu of the person's tables
+    (the current one checked), their private pocket, then "New household" and
+    "Join with a code". Rendered once; the top bar (phone) and the rail
+    (desktop) each have a trigger: shared/_household_trigger. %>
+<% household = shell_household %>
+<% memberships = Current.user.memberships.includes(:household).to_a %>
+<% shared = memberships.reject { |m| m.household.pocket? }.sort_by(&:id) %>
+<div class="menu hh-menu" popover id="household-menu" role="menu" aria-label="Tables" data-controller="menu">
+  <p class="menu-label" aria-hidden="true">Tables</p>
+  <% shared.each do |m| %>
+    <% current = household && m.household_id == household.id %>
+    <%= button_to switch_household_path(m.household_id), class: "menu-item", role: "menuitemradio",
+          aria: { checked: current.to_s }, form: { class: "menu-form" }, data: { menu_target: "item" } do %>
+      <span class="hh-mark" aria-hidden="true"><%= m.household.name.to_s.first.upcase %></span>
+      <span class="menu-t"><%= m.household.name %><% if m.household.demo? %><small>Sample data</small><% end %></span>
+      <% if current %><%= icon "check", css: "menu-check" %><% end %>
+    <% end %>
+  <% end %>
+  <% if household&.pocket? %>
+    <span class="menu-item is-current" role="menuitemradio" aria-checked="true" tabindex="-1" data-menu-target="item">
+      <span class="hh-mark" aria-hidden="true"><%= icon "lock-simple" %></span>
+      <span class="menu-t">Private pocket<small>Only you can see it</small></span>
+      <%= icon "check", css: "menu-check" %>
+    </span>
+  <% elsif household %>
+    <a class="menu-item" href="<%= pocket_path %>" role="menuitemradio" aria-checked="false" id="open-pocket-menu" data-menu-target="item">
+      <span class="hh-mark" aria-hidden="true"><%= icon "lock-simple" %></span>
+      <span class="menu-t">Private pocket<small>Only you can see it</small></span>
+    </a>
+  <% end %>
+  <hr>
+  <a class="menu-item" href="<%= new_household_path %>" role="menuitem" id="new-household" data-menu-target="item"><%= icon "plus" %>New household</a>
+  <a class="menu-item" href="<%= new_join_path %>" role="menuitem" id="join-household" data-menu-target="item"><%= icon "link-simple" %>Join with a code</a>
+</div>

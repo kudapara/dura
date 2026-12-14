@@ -1,6 +1,6 @@
 <% content_for :title, @summary.month? ? "#{@summary.label} recap" : "#{@summary.label} in review" %>
 <div class="wrap page">
-  <%= back_link "Back to the table", root_path %>
+  <%= back_link %>
 
   <h1><%= @summary.month? ? "#{@summary.label} recap" : "#{@summary.label} in review" %></h1>
   <p class="hint"><%= l(@summary.range.begin.to_date, format: :short) %> to <%= l((@summary.range.end - 1.day).to_date, format: :short) %>.</p>
