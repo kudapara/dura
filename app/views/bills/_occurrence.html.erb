@@ -55,7 +55,7 @@
             <% if entry.voided? %>
               <span class="undone">an undone spend</span>
             <% else %>
-              <%= link_to entry.summary, entry_path(entry) %>
+              <%= link_to entry_label(entry), entry_path(entry) %>
             <% end %>
           </li>
         <% end %>

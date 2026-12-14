@@ -60,4 +60,10 @@ module EntriesHelper
     undo = undo.start_with?("-") ? undo.delete_prefix("-") : "-#{undo.delete_prefix("+")}" if undo.start_with?("-", "+")
     EntryRow.new("ph:arrow-counter-clockwise", "Undo: #{row.title}", "#{date}, undone", undo, "", row.note)
   end
+
+  # One short name for an entry outside the ledger list (a bill's payments):
+  # the member's own note, else what it was for, else its kind. Never blank.
+  def entry_label(entry)
+    entry.note.presence || entry.spend&.budget_envelope&.name || entry.kind.humanize
+  end
 end
