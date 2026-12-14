@@ -1,0 +1,11 @@
+<%# After a spend: what happened, and a way back. Appended to #toasts by
+    shared/ledger_success; undo_toast_controller.js removes it after a while. %>
+<% spend = entry.spend %>
+<% amount = Current.household.format_money(spend.amount_cents) %>
+<div class="toast undo-toast" id="<%= dom_id(entry, :toast) %>" data-controller="undo-toast"
+     data-action="mouseenter->undo-toast#hold mouseleave->undo-toast#release focusin->undo-toast#hold focusout->undo-toast#release">
+  <span class="undo-msg">Recorded <b><%= amount %></b> from <%= spend.budget_envelope.name %></span>
+  <%= button_to "Undo", reverse_entry_path(entry), class: "toast-act",
+        aria: { label: "Undo the #{amount} spend from #{spend.budget_envelope.name}" },
+        form: { class: "undo-form", data: { action: "turbo:submit-start->undo-toast#dismiss" } } %>
+</div>

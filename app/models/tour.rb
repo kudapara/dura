@@ -31,8 +31,10 @@ class Tour
 
   def next_step = STEPS.find { |s| !done?(s) }
 
-  # Show the welcome spotlight once, on the first visit to the table.
-  def welcome? = user.tour_seen_at.nil?
+  # Show the welcome spotlight once, on the first visit to the table, and only
+  # to someone who has done none of the steps yet: it would cover a table the
+  # person already knows.
+  def welcome? = user.tour_seen_at.nil? && done_count.zero?
 
   # The checklist card: until hidden. Also shown (as the sticker moment) after
   # finishing until the person sticks it on the table.

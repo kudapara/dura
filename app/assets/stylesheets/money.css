@@ -1,0 +1,131 @@
+/* The core money loop: the money input (forms layer), and the spend, move,
+   count and cash-in sheets, the envelope page, activity and the month page
+   (features layer). Table cards and the home screen live in table.css. */
+
+/* ---------- money input: ApplicationHelper#money_input ----------
+   The wrapper draws the field so the currency prefix sits inside it and stays
+   visible while typing. Sizes: .money-sm (split rows), .money-md (forms),
+   .money-lg (a sheet's main amount), .money-hero (the spend sheet). */
+@layer forms{
+.money-field{
+  --mf-h:40px;--mf-font:500 16px/1.2 var(--font);--mf-cur:var(--text-3);
+  position:relative;display:flex;align-items:center;gap:2px;width:100%;min-height:var(--mf-h);padding:0 var(--s-3);
+  border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);box-shadow:var(--e-inset);
+  font:var(--mf-font);cursor:text;
+  transition:border-color var(--d-1) ease,box-shadow var(--d-1) ease}
+.money-field:hover:not(:focus-within){border-color:var(--text-2)}
+.money-field:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--focus-halo)}
+.money-field > .cur{flex:none;color:var(--mf-cur);font:inherit;letter-spacing:0;user-select:none;pointer-events:none}
+.money-field > .inp,.money-field > .inp.money{
+  flex:1;min-width:0;min-height:calc(var(--mf-h) - 2px);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+  font:inherit;letter-spacing:var(--tr-num);font-variant-numeric:tabular-nums;color:var(--text)}
+.money-field > .inp:focus,.money-field > .inp:focus-visible{outline:none;box-shadow:none;border:0}
+.money-field > .inp::placeholder{color:var(--text-3);opacity:.7}
+.money-field:has(> .inp:disabled){background:var(--surface-2);border-color:var(--line);box-shadow:none}
+.money-field:has(> .inp[aria-invalid="true"]){border-color:var(--neg)}
+.money-field:has(> .inp[aria-invalid="true"]):focus-within{box-shadow:0 0 0 4px color-mix(in oklab, var(--neg) 20%, transparent)}
+@media (min-width:960px){.money-md{--mf-font:500 15px/1.2 var(--font)}}
+
+.money-sm{--mf-h:36px;--mf-font:500 15px/1.2 var(--font);padding:0 var(--s-2)}
+.money-sm > .inp{text-align:right}
+.money-lg{--mf-h:56px;--mf-font:600 26px/1.15 var(--font);--mf-cur:var(--text-2);gap:4px;padding:0 var(--s-4);border-radius:var(--r-md)}
+.money-lg > .cur{font-weight:500;font-size:.8em}
+
+/* hero: no box, the figure is the field (the spend sheet) */
+.money-hero{--mf-h:64px;--mf-font:600 clamp(44px,13vw,52px)/1.05 var(--font);--mf-cur:var(--text-3);
+  justify-content:center;gap:4px;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.money-hero:hover:not(:focus-within),.money-hero:focus-within{border:0;box-shadow:none}
+.money-hero > .cur{font-size:.62em;font-weight:500;align-self:flex-start;margin-top:.32em}
+.money-hero > .inp,.money-hero > .inp.money{flex:0 1 auto;width:auto;field-sizing:content;min-width:1.4ch;max-width:100%;letter-spacing:var(--tr-hero);text-align:left;caret-color:var(--accent)}
+.money-hero > .inp::placeholder{color:var(--text-3);opacity:.55}
+.money-hero:has(> .inp[aria-invalid="true"]) > .inp{color:var(--neg)}
+.money-hero:has(> .inp[aria-invalid="true"]):focus-within{box-shadow:none}
+
+/* a money field inside an older .affix wrapper: the wrapper's prefix wins */
+.affix > .money-field{display:contents}
+.affix > .money-field > .cur{display:none}
+.affix > .money-field > .inp{padding-left:calc(var(--s-3) + 1.1em);border:1px solid var(--line-strong);background:var(--surface);min-height:40px;border-radius:var(--r-sm)}
+
+/* field error: under the field, in words, announced */
+.field-err{display:flex;align-items:flex-start;gap:6px;margin:6px 0 0;font:var(--t-sm);font-weight:500;color:var(--neg)}
+.field-err::before{content:"";flex:none;width:15px;height:15px;margin-top:2px;background:currentColor;
+  -webkit-mask:url("icons/warning-circle.svg") center/contain no-repeat;mask:url("icons/warning-circle.svg") center/contain no-repeat}
+.field-err[hidden]{display:none}
+}
+
+@layer features{
+/* ---------- shared sheet pieces ---------- */
+.opt{font-weight:400;color:var(--text-3)}
+/* the primary button stays in reach while the sheet scrolls */
+.sheet-foot{position:sticky;bottom:calc(-1 * (var(--s-6) + env(safe-area-inset-bottom,0px)));z-index:2;
+  margin:var(--s-4) calc(-1 * var(--s-5)) calc(-1 * (var(--s-6) + env(safe-area-inset-bottom,0px)));
+  padding:var(--s-3) var(--s-5) calc(var(--s-5) + env(safe-area-inset-bottom,0px));
+  background:var(--surface);box-shadow:0 -1px 0 var(--line)}
+.sheet-foot .btn.full{margin-top:0}
+.sheet-foot .help{margin:var(--s-2) 0 0;text-align:center}
+.page .sheet-foot{position:static;margin:var(--s-5) 0 0;padding:0;box-shadow:none;background:none}
+.sheet-empty{padding:var(--s-6) var(--s-2) var(--s-4)}
+.sheet-empty h3{font:var(--t-h3);letter-spacing:var(--tr-h3)}
+.spend-lbl{display:block;padding:0;font:var(--t-label);letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--text-2)}
+
+/* ---------- the spend sheet ---------- */
+.spend-hero{display:flex;flex-direction:column;align-items:center;gap:var(--s-1);padding:0 0 var(--s-5);text-align:center}
+.spend-hero .money-field{max-width:100%}
+.spend-hero .field-err{justify-content:center}
+.spend-after{min-height:1.45em;margin:0;font:var(--t-sm);color:var(--text-2);font-variant-numeric:tabular-nums;text-wrap:balance}
+.spend-after[data-tone="warn"]{color:var(--warn)}
+.spend-after[data-tone="neg"]{color:var(--neg);font-weight:500}
+
+.env-pick{margin:0;padding:0;border:0;min-width:0}
+.env-pick > legend{margin-bottom:var(--s-2)}
+.env-chips{display:flex;gap:var(--s-2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;
+  margin:0 calc(-1 * var(--s-5));padding:3px var(--s-5) var(--s-2);scroll-padding:0 var(--s-5)}
+.env-chips::-webkit-scrollbar{display:none}
+.env-chip{position:relative;flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"dot nm" ". bl";column-gap:6px;row-gap:1px;align-items:center;
+  min-width:104px;max-width:168px;min-height:52px;padding:var(--s-2) var(--s-3) var(--s-2) 10px;scroll-snap-align:start;
+  border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e-1);cursor:pointer;
+  transition:box-shadow var(--d-1) ease,background-color var(--d-1) ease,transform var(--d-1) ease}
+.env-chip:hover{background:var(--surface-2)}
+.env-chip:active{transform:scale(var(--press-scale))}
+.env-chip input{position:absolute;opacity:0;pointer-events:none}
+.env-chip .dot{grid-area:dot}
+.env-chip .nm{grid-area:nm;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px/1.3 var(--font);color:var(--text)}
+.env-chip .bl{grid-area:bl;font:var(--t-xs);font-weight:400;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.env-chip:has(input:checked){background:var(--accent-soft);box-shadow:0 0 0 1.5px var(--accent)}
+.env-chip:has(input:checked) .bl{color:var(--text)}
+.env-chip:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+
+.spend-warn{display:flex;align-items:flex-start;gap:var(--s-2);margin-top:var(--s-3);padding:var(--s-3);border-radius:var(--r-md);
+  background:var(--warn-soft);box-shadow:0 0 0 1px color-mix(in oklab, var(--warn) 25%, var(--surface));font:var(--t-sm);color:var(--text)}
+.spend-warn[hidden]{display:none}
+.spend-warn > .ico{flex:none;margin-top:2px;font-size:16px;color:var(--warn)}
+.spend-warn p{margin:0}
+.spend-warn.neg{background:var(--neg-soft);box-shadow:0 0 0 1px color-mix(in oklab, var(--neg) 25%, var(--surface))}
+.spend-warn.neg > .ico{color:var(--neg)}
+
+.spend-more{margin-top:var(--s-4);border-top:1px solid var(--line)}
+.spend-more > summary{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);list-style:none;cursor:pointer;
+  font:500 14px/1.3 var(--font);color:var(--text);border-radius:var(--r-sm)}
+.spend-more > summary::-webkit-details-marker{display:none}
+.spend-more > summary small{flex:1;min-width:0;font:var(--t-xs);font-weight:400;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spend-more > summary .ico{flex:none;color:var(--text-2);transition:transform var(--d-2) var(--ease-out)}
+.spend-more[open] > summary .ico{transform:rotate(180deg)}
+.spend-more > summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.spend-more-bd{padding-bottom:var(--s-2)}
+.spend-more-bd > label.f:first-child{margin-top:var(--s-1)}
+.spend-more-bd .rcpt{margin-top:var(--s-3)}
+@media (max-width:420px){.spend-more-bd .row{flex-direction:column;gap:0}}
+}
+
+@layer features{
+/* ---------- the undo toast ---------- */
+.toast.undo-toast{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-1) var(--s-1) var(--s-1) var(--s-4);font-variant-numeric:tabular-nums}
+.undo-msg{min-width:0;padding:var(--s-2) 0}
+.undo-msg b{font-weight:600}
+.undo-form{margin:0;flex:none}
+.toast-act{min-height:36px;padding:0 var(--s-3);border:0;border-radius:var(--r-sm);background:transparent;color:inherit;
+  font:600 13px/1 var(--font);cursor:pointer;box-shadow:inset 1px 0 0 color-mix(in oklab, var(--bg) 22%, transparent);border-radius:0 var(--r-sm) var(--r-sm) 0}
+.toast-act:hover{background:color-mix(in oklab, var(--bg) 12%, transparent)}
+.toast-act:focus-visible{outline:2px solid var(--bg);outline-offset:-2px}
+.toast.leaving{opacity:0;transform:translateY(calc(6px * var(--move)));transition:opacity var(--d-2) var(--ease-in),transform var(--d-2) var(--ease-in)}
+}
