@@ -68,6 +68,46 @@ module Bills
 
     def promised_cents(envelope) = promised_by_envelope[envelope.id].to_i
 
+    # --- The Bills page: nothing vanishes -------------------------------------
+    # The page looks one household month further ahead, so a bill first due
+    # next month shows the moment it is added (audit IA-5). The totals above
+    # stay this month's.
+
+    THIS_WEEK_DAYS = 6
+
+    def next_month_dates
+      @next_month_dates ||= begin
+        nxt = household.month_range(range.end + 1.hour)
+        nxt.begin.to_date..(nxt.end.to_date - 1)
+      end
+    end
+
+    def prepare_page!
+      prepare!
+      Bills::Occurrences.ensure_for(household, from: window_start, to: next_month_dates.end)
+      self
+    end
+
+    def page_occurrences
+      @page_occurrences ||= household.bill_occurrences.includes(:bill, payments: :entry)
+        .where(due_on: window_start..next_month_dates.end).ordered.to_a
+    end
+
+    # Ordered groups for the page: [key, title, occurrences]. Empty ones are kept
+    # so the caller decides what to show.
+    def page_groups
+      open = page_occurrences.select(&:open?)
+      week_end = today + THIS_WEEK_DAYS
+      [
+        [ :overdue, "Overdue", open.select { |o| o.due_on < today } ],
+        [ :this_week, "Due this week", open.select { |o| o.due_on.between?(today, week_end) } ],
+        [ :later, "Later this month", open.select { |o| o.due_on > week_end && month_dates.cover?(o.due_on) } ],
+        [ :next_month, "Next month", open.select { |o| o.due_on > week_end && next_month_dates.cover?(o.due_on) } ],
+        [ :paid, "Paid", page_occurrences.select { |o| o.paid? && month_dates.cover?(o.due_on) } ],
+        [ :skipped, "Skipped", page_occurrences.select { |o| o.skipped? && month_dates.cover?(o.due_on) } ]
+      ]
+    end
+
     # Everything open, in due order, for the counts in headings.
     def open_count = open_occurrences.size
   end

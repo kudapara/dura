@@ -226,6 +226,17 @@ legend .opt,label .opt{margin-left:var(--s-1);font:var(--t-xs);color:var(--text-
 .auth .panel-card form{margin-top:0}
 .auth .panel-card form + form{margin-top:var(--s-2)}
 
+/* full-row choice list: a radio or check per row, the whole row is the target */
+.pick-list{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1);overflow:hidden}
+.pick-row{display:flex;align-items:center;gap:var(--s-3);min-height:56px;padding:var(--s-2) var(--s-4);cursor:pointer;transition:background-color var(--d-1) ease}
+.pick-row + .pick-row{border-top:1px solid var(--line)}
+.pick-row:hover{background:var(--surface-2)}
+.pick-row:has(input:checked){background:var(--accent-soft)}
+.pick-row .bd{flex:1;min-width:0}
+.pick-row .t{display:block;font:var(--t-sm);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-row .d{display:block;font:var(--t-xs);color:var(--text-2)}
+.pick-row .amt{flex:none;font:var(--t-sm);font-weight:600}
+
 /* ---------- Settings ---------- */
 .settings .card{margin-top:var(--s-4)}
 .settings .card > .btn.full:first-of-type{margin-top:var(--s-4)}

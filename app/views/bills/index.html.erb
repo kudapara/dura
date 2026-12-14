@@ -1,35 +1,44 @@
 <% content_for :title, "Bills" %>
 <%= turbo_stream_from Current.household, :ledger %>
+<% groups = @month.page_groups %>
+<% committed = @month.committed_cents %>
 <div class="wrap page bills">
   <%= back_link "Back to the table", root_path %>
-  <h1><%= icon "bank" %>Bills</h1>
-  <p class="hint">What the household has committed to pay. It's a plan: nothing leaves an envelope until you pay a bill, and the ledger stays the truth.</p>
-  <p class="small"><%= link_to safe_join([ icon("money"), "Income you're expecting" ], " "), expected_incomes_path %> · what is coming in, and what is left after these bills.</p>
+  <div class="page-head">
+    <h1>Bills</h1>
+    <% unless groups.all? { |_, _, list| list.empty? } %>
+      <%= sheet_link safe_join([ icon("plus"), "Add a bill" ]), new_bill_path, class: "btn pri", id: "add-bill" %>
+    <% end %>
+  </div>
+  <p class="hint">What the household has committed to pay. Nothing leaves an envelope until you pay one.</p>
   <%= flash_messages %>
 
-  <div class="card bill-totals">
-    <div class="kv"><span>Committed this month</span><b><%= money(@month.committed_cents) %></b></div>
-    <div class="kv"><span>Paid</span><b><%= money(@month.paid_cents) %></b></div>
-    <div class="kv due"><span>Still due</span><b><%= money(@month.still_due_cents) %></b></div>
-    <% if @month.carried_over_cents.positive? %>
-      <p class="small">Plus <%= money(@month.carried_over_cents) %> still unpaid from before this month.</p>
-    <% end %>
-    <p class="small">Your household's month starts on day <%= Current.household.month_start_day %>, so these totals follow it.</p>
-    <%= sheet_link safe_join([ icon("plus"), "Add a bill" ], " "), new_bill_path, class: "btn pri full" %>
-  </div>
+  <section class="card bill-totals stat-strip" aria-label="This month">
+    <div class="stat"><span class="eyebrow">This month</span><b class="num"><%= money(committed) %></b></div>
+    <div class="stat"><span class="eyebrow">Paid</span><b class="num pos-text"><%= money(@month.paid_cents) %></b></div>
+    <div class="stat"><span class="eyebrow">Still due</span><b class="num"><%= money(@month.still_due_cents) %></b></div>
+    <span class="meter stat-meter" role="img" aria-label="<%= committed.positive? ? (100 * @month.paid_cents / committed) : 0 %>% paid"><i style="width:<%= committed.positive? ? (100.0 * @month.paid_cents / committed).round(1) : 0 %>%;--c:var(--pos)"></i></span>
+    <p class="small stat-foot">
+      <% if @month.carried_over_cents.positive? %><b class="warn-text">Plus <%= money(@month.carried_over_cents) %> unpaid from before.</b><% end %>
+      Your month starts on the <%= Current.household.month_start_day.ordinalize %>. <%= link_to "Income you're expecting", expected_incomes_path %>
+    </p>
+  </section>
 
-  <% groups = [ [ "Overdue", @month.overdue ], [ "Due soon", @month.due_soon ], [ "Later", @month.later ],
-                [ "Paid", @month.paid ], [ "Skipped", @month.skipped ] ] %>
-  <% if groups.all? { |_, list| list.empty? } %>
-    <div class="empty">
+  <% if groups.all? { |_, _, list| list.empty? } %>
+    <div class="empty" id="bills-empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "calendar-check" %></span>
       <h2>No bills yet</h2>
-      <p class="hint">Rent, school fees, DStv, a lay-by: add what you've committed to and Dura keeps the month's totals for you.</p>
+      <p>Rent, school fees, DStv, a lay-by: add what you've committed to and Dura keeps the month's totals and reminds you before each is due.</p>
+      <%= sheet_link safe_join([ icon("plus"), "Add a bill" ]), new_bill_path, class: "btn pri" %>
     </div>
   <% else %>
-    <% groups.each do |title, list| %>
+    <% groups.each do |key, title, list| %>
       <% next if list.empty? %>
-      <section class="bill-section" aria-label="<%= title %>">
-        <h2 class="sec"><%= title %> <span class="small"><%= list.size %></span></h2>
+      <section class="bill-section" id="bills-<%= key.to_s.dasherize %>" aria-labelledby="bills-<%= key.to_s.dasherize %>-title">
+        <h2 class="sec" id="bills-<%= key.to_s.dasherize %>-title">
+          <span><%= title %> <span class="count-pill<%= " neg" if key == :overdue %>"><%= list.size %></span></span>
+          <% if key == :next_month %><span class="sec-note"><%= l(@month.next_month_dates.begin, format: :short) %> to <%= l(@month.next_month_dates.end, format: :short) %></span><% end %>
+        </h2>
         <ul class="bill-list">
           <% list.each do |occurrence| %>
             <%= render "bills/occurrence", occurrence: occurrence %>
