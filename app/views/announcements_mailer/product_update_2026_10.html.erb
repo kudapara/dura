@@ -2,7 +2,7 @@
 <% content_for :preheader, "Arrange them, straighten them, group them. Three changes from one member's notes." %>
 <% content_for :footer_note, "You're getting this one-off update because you have a Dura account." %>
 <% cap_style = "font-family:#{font};font-size:13px;line-height:18px;color:#{c[:ink2]};text-align:center;" %>
-<% subhead = ->(text) { tag.h2(text, class: "em-ink", style: "margin:10px 0 8px;font-family:#{font};font-size:19px;line-height:25px;font-weight:600;color:#{c[:ink]};") } %>
+<% subhead = ->(text) { email_subheading(text) } %>
 
 <%= email_heading "You can move your envelopes now" %>
 <%= email_p "Hi #{@name}," %>
@@ -14,7 +14,7 @@
 <% [ [ "arrange.jpg", "The Arrange screen with Bills and Kids groups, drag handles and up/down arrows", "Arrange: drag a handle, or use the arrows" ],
      [ "groups.jpg", "The table in the Groups style: Bills and Kids sections with the cash inside each", "Your table, in groups" ] ].each do |file, alt, cap| %>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;">
-    <tr><td><img src="<%= @img %><%= file %>" width="478" alt="<%= alt %>" style="display:block;width:100%;max-width:478px;height:auto;border:0;border-radius:10px;"></td></tr>
+    <tr><td><img src="<%= @img %><%= file %>" width="478" alt="<%= alt %>" style="display:block;width:100%;max-width:478px;height:auto;border:0;border-radius:8px;"></td></tr>
     <tr><td class="em-ink2" style="padding-top:8px;<%= cap_style %>"><%= cap %></td></tr>
   </table>
 <% end %>
@@ -23,8 +23,8 @@
 <%= email_p "Scattered is the table you know. Neat lines every envelope up straight. List gives you one row each, which is handy when you have lots of envelopes. This one is just for you: the others at your table keep their own style." %>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 22px;">
   <tr>
-    <td width="50%" valign="top" style="padding-right:7px;"><img src="<%= @img %>neat.jpg" width="232" alt="Envelopes lined up straight in the Neat style" style="display:block;width:100%;max-width:232px;height:auto;border:0;border-radius:14px;"></td>
-    <td width="50%" valign="top" style="padding-left:7px;"><img src="<%= @img %>list.jpg" width="232" alt="Envelopes as compact rows in the List style" style="display:block;width:100%;max-width:232px;height:auto;border:0;border-radius:14px;"></td>
+    <td width="50%" valign="top" style="padding-right:7px;"><img src="<%= @img %>neat.jpg" width="232" alt="Envelopes lined up straight in the Neat style" style="display:block;width:100%;max-width:232px;height:auto;border:0;border-radius:8px;"></td>
+    <td width="50%" valign="top" style="padding-left:7px;"><img src="<%= @img %>list.jpg" width="232" alt="Envelopes as compact rows in the List style" style="display:block;width:100%;max-width:232px;height:auto;border:0;border-radius:8px;"></td>
   </tr>
   <tr>
     <td class="em-ink2" style="padding:8px 7px 0 0;<%= cap_style %>">Neat</td>
@@ -36,7 +36,6 @@
 <%= email_fallback_link @url %>
 
 <%= email_divider %>
-<div style="height:18px;line-height:18px;font-size:1px;">&nbsp;</div>
 <%= email_p "To the member who sent those notes: thank you. This is how Dura should get better. If something on your table bugs you, just reply to this email and tell me." %>
 <%= email_p "Kuda" %>
 <%= email_small "I make Dura. Replies come straight to me." %>
