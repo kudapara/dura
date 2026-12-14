@@ -1,11 +1,13 @@
 class Entry < ApplicationRecord
-  KINDS = %w[cash_in spend move settle adjustment loan write_off].freeze
+  KINDS = %w[cash_in spend move settle adjustment loan write_off exchange].freeze
   # Kinds whose memo can be corrected in place: they have no amount to revise,
   # so unlike a spend they are never reversed just to fix a note.
   NOTE_EDITABLE_KINDS = %w[move settle write_off].freeze
   # "loans": the other side of a personal loan crossing between a household
   # and a pocket (tmp/BRIEF-ledger.md). Neither income nor a spend.
-  EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment loans].freeze
+  # "exchange": the changer on the other side of a currency exchange; it
+  # nets to zero in each currency of the entry (multi-currency design D3).
+  EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment loans exchange].freeze
 
   belongs_to :household
   belongs_to :created_by, class_name: "User"
@@ -20,6 +22,7 @@ class Entry < ApplicationRecord
   has_one :received_expected_income, class_name: "ExpectedIncomeOccurrence", foreign_key: :received_entry_id, dependent: :nullify
   has_one :spend, dependent: :delete
   has_one :write_off, dependent: :delete
+  has_one :exchange, dependent: :delete
   has_one :cash_count
   has_many :note_edits, class_name: "EntryNoteEdit", dependent: :delete_all
 
@@ -64,10 +67,15 @@ class Entry < ApplicationRecord
     postings.select { |p| p.account_type == "Envelope" }
   end
 
+  def currency_codes = postings.map(&:currency_code).uniq
+
   private
     def postings_balance
       return if postings.empty?
-      errors.add(:postings, "must sum to zero") unless postings.sum(&:amount_cents).zero?
+      # D5 / R3: per currency, so an exchange balances in each of its two.
+      unless postings.group_by(&:currency_code).values.all? { |ps| ps.sum(&:amount_cents).zero? }
+        errors.add(:postings, "must sum to zero")
+      end
       errors.add(:postings, "must belong to the entry's household") if postings.any? { |p| p.household_id != household_id }
     end
 end

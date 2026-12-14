@@ -5,10 +5,21 @@
     <% else %>
       <p class="hh"><%= household.name %>'s table</p>
     <% end %>
-    <div class="onhand"><%= household.format_money(snapshot.cash_in_envelopes_cents) %><small>in envelopes</small></div>
-    <div class="sub">
-      <% if snapshot.piggy %><%= household.format_money(snapshot.piggy_cents) %> in the piggy<% end %><% if snapshot.exchange_cost_cents.positive? %> · <%= household.format_money(snapshot.exchange_cost_cents) %> lost to cash exchange this month<% end %>
-    </div>
+    <% if snapshot.multi_currency? %>
+      <%# F5 / AE8: one line per currency, then a labelled ≈ line, never a bare sum. %>
+      <% cash = snapshot.cash_by_currency %>
+      <div class="onhand multi"><%= currency_amounts(cash, household) %><small>in envelopes</small></div>
+      <% if (approx = snapshot.approx_home(cash)) %><p class="sub approx"><%= approx.text %></p><% end %>
+      <div class="sub">
+        <% costs = snapshot.exchange_cost_by_currency.select { |_, c| c.positive? } %>
+        <% if snapshot.piggy %><%= household.format_money(snapshot.piggy_cents) %> in the piggy<% end %><% if costs.any? %> · <%= currency_amounts(costs, household, joiner: " + ") %> lost to cash exchange this month<% end %>
+      </div>
+    <% else %>
+      <div class="onhand"><%= household.format_money(snapshot.cash_in_envelopes_cents) %><small>in envelopes</small></div>
+      <div class="sub">
+        <% if snapshot.piggy %><%= household.format_money(snapshot.piggy_cents) %> in the piggy<% end %><% if snapshot.exchange_cost_cents.positive? %> · <%= household.format_money(snapshot.exchange_cost_cents) %> lost to cash exchange this month<% end %>
+      </div>
+    <% end %>
     <% if snapshot.streak_days > 1 %>
       <span class="streak"><%= icon "flame" %><%= snapshot.streak_days %>-day streak</span>
     <% end %>

@@ -6,9 +6,9 @@
     <p class="small no-estimate"><%= pluralize(summary.unestimated_count, "item") %> <%= summary.unestimated_count == 1 ? "has" : "have" %> no estimate</p>
   <% end %>
   <% if envelope %>
-    <div class="kv left"><span>Left in <%= envelope.label %></span><b><%= household.format_money(summary.cash_left_cents) %></b></div>
+    <div class="kv left"><span>Left in <%= envelope.label %></span><b><%= envelope.format_money(summary.cash_left_cents) %></b></div>
     <% unless summary.budget_left_cents.nil? %>
-      <div class="kv"><span>Budget left this month</span><b><%= household.format_money(summary.budget_left_cents) %></b></div>
+      <div class="kv"><span>Budget left this month</span><b><%= envelope.format_money(summary.budget_left_cents) %></b></div>
     <% end %>
     <% if summary.over_cash? %>
       <p class="note warn" role="status">Heads up: the estimate is more than the <%= household.format_money(summary.cash_left_cents) %> in <%= envelope.name %>. Top it up, or leave something for next time.</p>

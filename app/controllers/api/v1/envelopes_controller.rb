@@ -62,7 +62,7 @@ module Api
         end
 
         def envelope_attributes
-          attrs = params.permit(:name, :emoji, :color).to_h.symbolize_keys
+          attrs = params.permit(:name, :emoji, :color, :currency_code).to_h.symbolize_keys
           budget = cents_param(:monthly_budget)
           attrs[:monthly_budget_cents] = budget unless budget.nil?
           # group_id: one of this household's groups (another's is a 404), or

@@ -161,7 +161,7 @@ module Dura
       "households" => "List households",
       "use" => "use <household>  Set the default household (id or name)",
       "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
-      "envelopes" => "envelopes [--all] [--owner me|MEMBER|everyone] | envelopes add NAME [--budget N --emoji E --group G --owner me|MEMBER] | envelopes edit REF [... --group G | --no-group | --owner me|MEMBER | --everyone | --goal N --goal-name S --goal-due D | --no-goal] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
+      "envelopes" => "envelopes [--all] [--owner me|MEMBER|everyone] | envelopes add NAME [--budget N --emoji E --group G --owner me|MEMBER --currency USD|ZWG|ZAR|...] | envelopes edit REF [... --group G | --no-group | --owner me|MEMBER | --everyone | --goal N --goal-name S --goal-due D | --no-goal] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
       "envelope" => "envelope REF  One envelope with its recent activity, and who put in what toward its goal",
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
       "bills" => "bills [--member me|MEMBER] | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] [--mine | --for MEMBER,MEMBER | --share MEMBER=AMOUNT ... | --everyone] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N --mine --for M,M --share M=A --everyone] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
@@ -180,6 +180,7 @@ module Dura
       "loan" => "loan LOAN  One loan with its plan and history (LOAN: id or part of its purpose)",
       "mukando" => "mukando [--group G] groups | show | position | rotation | book [--status S --kind K] | entry ID | places [add LABEL --holder MEMBER --kind cash|account | archive PLACE] | loans | loan LOAN | waiting | confirm ID | dispute ID NOTE | record contribution MEMBER --month N --into PLACE [--round A --savings A] | record payout --month N --from PLACE [AMOUNT] | record loan MEMBER AMOUNT --from PLACE [--check] | record repayment LOAN [AMOUNT] --into PLACE | record handover AMOUNT --from PLACE --to PLACE | record share-out MEMBER AMOUNT --from PLACE | record write-off MEMBER [--note N] | reverse ID [--note N] | swap MEMBER | swap accept|decline|cancel ID | keeper MEMBER | keeper accept|decline | share-out [finalise]  Savings groups: the keeper records, each member confirms; confirm, dispute, swap answers, keeper answers and finalise are people's own decisions",
       "move" => "move FROM TO AMOUNT [--note N] [--for MEMBER]  (--for: whose money it is, for savings goals; defaults to you)",
+      "exchange" => "exchange FROM TO HANDED (GOT | --rate R) [--fee N] [--note N] [--date D]  Change notes of one currency for another; the rate comes from the two amounts (or a rate the person gave)",
       "settle" => "settle DEBTOR CREDITOR [AMOUNT] [--note N]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
       "entries" => "entries [--envelope E --kind K --month YYYY-MM --member ID --since D --until D --page N --limit N --undone]",
@@ -552,8 +553,20 @@ module Dura
         emit(client.get(hh)) do |d|
           t = d["totals"]
           say "#{d["name"]} — month from #{d.dig("month", "starts_at")[0, 10]}"
-          say "Cash in envelopes #{t["cash_in_envelopes"]} · piggy #{t["piggy"]} · spent #{t["spent_this_month"]} this month"
-          say "Exchange cost this month #{t["exchange_cost_this_month"]}" if t["exchange_cost_this_month_cents"].to_i.positive?
+          by_currency = Array(d["totals_by_currency"])
+          if by_currency.size > 1
+            # One line per currency, never a sum across them, then the ≈ line.
+            by_currency.each do |c|
+              line = "#{c["currency_code"]}: cash in envelopes #{c["cash_in_envelopes"]} · spent #{c["spent_this_month"]} this month"
+              line += " · exchange cost #{c["exchange_cost_this_month"]}" if c["exchange_cost_this_month_cents"].to_i.positive?
+              say line
+            end
+            say d.dig("approximate_home_total", "text") if d["approximate_home_total"]
+            say "Piggy #{t["piggy"]}"
+          else
+            say "Cash in envelopes #{t["cash_in_envelopes"]} · piggy #{t["piggy"]} · spent #{t["spent_this_month"]} this month"
+            say "Exchange cost this month #{t["exchange_cost_this_month"]}" if t["exchange_cost_this_month_cents"].to_i.positive?
+          end
           say "Lent out from the piggy #{t["lent_out"]}, coming back: `dura loans`" if t["lent_out_cents"].to_i.positive?
           Array(d["loan_repayments_due"]).each { |r| say "Due now: repay piggy #{r["due"]} for #{r["label"]} (cash-in --repay #{r["loan_id"]}=AMOUNT)" }
           say
@@ -588,6 +601,7 @@ module Dura
           o.on("--budget AMOUNT") { |v| body[:monthly_budget] = v }
           o.on("--emoji EMOJI") { |v| body[:emoji] = v }
           o.on("--color HEX") { |v| body[:color] = v }
+          o.on("--currency CODE", "the one currency it holds (new envelopes)") { |v| body[:currency_code] = v.upcase }
           o.on("--group GROUP", "put it in this group") { |v| body[:group_id] = group_id(v) }
           o.on("--no-group", "take it out of its group") { body[:group_id] = nil }
           o.on("--owner MEMBER", "who keeps it: me or a member (a label; everyone can still spend from it)") { |v| body[:owner_id] = member_ref(v) }
@@ -1965,6 +1979,26 @@ module Dura
         attributed = member && member_id(member)
         emit(client.post(hh("/moves"), { from_envelope_id: from, to_envelope_id: to, amount: amount, note: note, occurred_at: date,
           attributed_to_member_id: attributed }.compact)) { |d| print_write(d) }
+      end
+
+      # Two amounts that really changed hands; or HANDED and a rate the person
+      # gave (--rate 30 = 30 of TO's currency per 1 of FROM's). Never guessed.
+      def cmd_exchange
+        note = date = fee = rate = nil
+        options do |o|
+          o.on("--rate RATE", "what one unit of FROM's currency fetched") { |v| rate = v }
+          o.on("--fee AMOUNT", "kept by the changer, on top of HANDED") { |v| fee = v }
+          o.on("--note NOTE") { |v| note = v }
+          o.on("--date DATE") { |v| date = v }
+        end
+        from = envelope_id(arg!("from envelope"))
+        to = envelope_id(arg!("to envelope"))
+        handed = arg!("amount handed over")
+        got = @argv.shift
+        raise UsageError, "Say what you got, or the rate: dura exchange FROM TO HANDED GOT | --rate R" if got.nil? && rate.nil?
+        body = { from_envelope_id: from, to_envelope_id: to, from_amount: handed, to_amount: got, rate: got ? nil : rate,
+                 fee: fee, note: note, occurred_at: date }.compact
+        emit(client.post(hh("/exchanges"), body)) { |d| print_write(d) }
       end
 
       def cmd_settle

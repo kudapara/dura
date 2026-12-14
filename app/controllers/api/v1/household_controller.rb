@@ -32,7 +32,7 @@ module Api
         end
 
         def entry_scope
-          household.entries.includes(:created_by, :attributed_to, :postings, :spend, { reversed_entry: [ :postings, :spend, { cash_in: :funding_source } ] },
+          household.entries.includes(:created_by, :attributed_to, :postings, :spend, :exchange, { reversed_entry: [ :postings, :spend, :exchange, { cash_in: :funding_source } ] },
             { cash_in: :funding_source }, receipts_attachments: :blob)
         end
 

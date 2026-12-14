@@ -8,9 +8,9 @@
     <div class="txt">
       <b><%= due.size == 1 ? due.first.bill.name : "#{due.size} bills" %> due this week</b>
       <%= if due.size == 1
-            "#{money(due.first.remaining_cents)} due #{l(due.first.due_on, format: :short)}"
+            "#{due.first.bill.format_money(due.first.remaining_cents)} due #{l(due.first.due_on, format: :short)}"
           else
-            due.map { |o| "#{o.bill.name} #{money(o.remaining_cents)} · #{l(o.due_on, format: :short)}" }.join(" · ")
+            due.map { |o| "#{o.bill.name} #{o.bill.format_money(o.remaining_cents)} · #{l(o.due_on, format: :short)}" }.join(" · ")
           end %>
       <% if snapshot.members.size > 1 %>
         <span class="mine">Your share still due: <%= money(snapshot.share_due_soon_cents(Current.user.id)) %></span>

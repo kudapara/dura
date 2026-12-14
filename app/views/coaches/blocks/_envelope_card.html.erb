@@ -1,8 +1,8 @@
 <div class="ui-block ui-envelope"<% if block["color"].present? %> style="--c:<%= block["color"] %>"<% end %>>
   <p class="ui-title"><%= block["emoji"] %> <%= block["title"] %></p>
-  <b class="ui-value"><%= household.format_money(block["balance_cents"]) %> <span class="small">cash</span></b>
+  <b class="ui-value"><%= household.format_money(block["balance_cents"], block["currency_code"]) %> <span class="small">cash</span></b>
   <% if block["budget_cents"] %>
     <progress max="<%= [ block["budget_cents"], 1 ].max %>" value="<%= block["spent_cents"].to_i %>"></progress>
-    <p class="small"><%= household.format_money(block["spent_cents"].to_i) %> of <%= household.format_money(block["budget_cents"]) %> spent this month</p>
+    <p class="small"><%= household.format_money(block["spent_cents"].to_i, block["currency_code"]) %> of <%= household.format_money(block["budget_cents"], block["currency_code"]) %> spent this month</p>
   <% end %>
 </div>

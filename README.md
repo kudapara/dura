@@ -65,6 +65,16 @@ path.
   - after commit, broadcasts Turbo Streams to every member's open table.
 - **Entries are immutable.** Undo writes a mirror entry and voids the
   original. Editing a spend means reverse plus re-create, in one transaction.
+- **Currencies.** Each envelope holds one currency (`envelopes.currency_code`,
+  the household's own by default), and every posting carries its currency.
+  An entry's postings sum to zero per currency, which the deferred trigger
+  also checks. Money only crosses currencies through `Ledger::Exchange`,
+  which posts both sides against `external:exchange`. Rates are exact integer
+  ratios (`Money::Rate`); nothing is fetched. Totals are shown per currency,
+  with a labelled `≈` home-currency line built from the household's own last
+  rates (`Ledger::HomeTotal`). Plain `*_cents` figures in the snapshot, the
+  recap, the digest and the coach are home currency only, so a household on
+  one currency sees exactly what it did before.
 - **IOUs are derived, never stored.** `Ious::Calculator` computes them in one
   SQL query: borrowed spends minus settles, netted per pair of envelopes.
 - **Nightly check.** `LedgerVerifyJob` recomputes every balance from the

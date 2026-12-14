@@ -11,7 +11,7 @@ class CashInsController < ApplicationController
     entry = Loans::CashIn.call(household: Current.household, user: Current.user,
       funding_source_id: cash_in_params[:funding_source_id], electronic_cents: Money.parse(cash_in_params[:electronic]),
       cash_cents: Money.parse(cash_in_params[:cash].presence || cash_in_params[:electronic]), splits: splits,
-      repayments: repayments, note: cash_in_params[:note])
+      repayments: repayments, note: cash_in_params[:note], electronic_currency_code: cash_in_params[:electronic_currency_code].presence)
     render_ledger_success(entry, effects: effects_for(entry))
   end
 
@@ -21,7 +21,15 @@ class CashInsController < ApplicationController
       @sources = Current.household.funding_sources.active
       @values = params[:cash_in] ? cash_in_params : {}
       @source_id = @values[:funding_source_id].presence || @sources.first&.id
-      @repayment_rows = Loans::CashIn.rows(Current.household, Current.user)
+      # R12: a cash-in stuffs envelopes of one currency (the home one unless
+      # another is picked); the money may have arrived in another.
+      codes = @snapshot.currency_codes
+      @currency = codes.include?(params[:currency].to_s) ? params[:currency].to_s : (@values[:currency].presence_in(codes) || Current.household.currency_code)
+      @currencies = codes
+      @envelopes = @snapshot.envelopes.select { it.currency_code == @currency }
+      @electronic_currency = @values[:electronic_currency_code].presence || @currency
+      piggy = @snapshot.piggy
+      @repayment_rows = piggy.nil? || piggy.currency_code == @currency ? Loans::CashIn.rows(Current.household, Current.user) : []
     end
 
     # {"12" => "40"} => {"12" => 4000}; absent or blank amounts drop out.
@@ -30,7 +38,8 @@ class CashInsController < ApplicationController
     end
 
     def cash_in_params
-      params.fetch(:cash_in, {}).permit(:funding_source_id, :electronic, :cash, :note, splits: {}, repayments: {})
+      params.fetch(:cash_in, {}).permit(:funding_source_id, :electronic, :cash, :note, :currency, :electronic_currency_code,
+        splits: {}, repayments: {})
     end
 
     def effects_for(entry)

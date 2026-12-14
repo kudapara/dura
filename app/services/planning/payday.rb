@@ -40,7 +40,9 @@ module Planning
       end
 
       snapshot = Ledger::Snapshot.new(household, at: at)
-      snapshot.spendable.each do |envelope|
+      # The payday plan is a split of home-currency cash: other currencies'
+      # envelopes and bills are left out, never converted (multi-currency).
+      snapshot.spendable.select { it.currency_code == household.currency_code }.each do |envelope|
         break if left.zero?
         # Bills already set aside for this envelope will be paid out of its
         # budget, so they count against its shortfall.
@@ -70,7 +72,7 @@ module Planning
       end
 
       def bills_due_before(month, payday)
-        month.occurrences.select { |o| o.open? && o.due_on <= payday }.sort_by { |o| [ o.due_on, o.id ] }
+        month.occurrences.select { |o| o.open? && o.due_on <= payday && o.bill.currency_code == household.currency_code }.sort_by { |o| [ o.due_on, o.id ] }
       end
 
       # One line per envelope, in first-touched order.

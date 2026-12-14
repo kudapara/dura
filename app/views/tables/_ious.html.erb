@@ -3,7 +3,7 @@
     <% debtor, creditor = snapshot.envelope(iou.debtor_id), snapshot.envelope(iou.creditor_id) %>
     <div class="iou">
       <%= icon "link-simple" %>
-      <span class="txt"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b> <%= household.format_money(iou.amount_cents) %></span>
+      <span class="txt"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b> <%= household.format_money(iou.amount_cents, creditor&.currency_code) %></span>
       <a class="forgive" href="<%= new_write_off_path(debtor_id: iou.debtor_id, creditor_id: iou.creditor_id) %>" data-turbo-frame="sheet">Forgive</a>
       <a class="settle" href="/settlements/new?debtor_id=<%= iou.debtor_id %>&creditor_id=<%= iou.creditor_id %>" data-turbo-frame="sheet">Settle</a>
     </div>

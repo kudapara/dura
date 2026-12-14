@@ -69,6 +69,29 @@ Clients should not pick a private pocket as a default household.
   cents.** To send cents, use the `_cents` field instead: `"amount_cents": 7499`
   (must be an integer).
 
+### Currencies
+
+A household has a **home currency** (`currency_code`, `currency_symbol`); most
+households only ever use that one, and for them nothing below changes.
+
+- Each **envelope holds one currency** (`currency_code`, default the home
+  currency; `USD`, `ZWG` (ZiG), `ZAR`, `BWP`, `GBP`, `EUR`). It is fixed once
+  the envelope has been used. The piggy holds the home currency.
+- Every object that carries money carries its `currency_code`, and its display
+  strings use that currency's symbol (`"ZiG300"`, `"R74.99"`). Amounts you send
+  are in the currency of the envelope they touch.
+- Money never moves between currencies except by an **exchange**
+  (`POST .../exchanges`). A spend's budget and cash envelopes must share a
+  currency, a move or a settle too: change the money first, then pay.
+- Plain totals (`totals.cash_in_envelopes`, ...) are the **home currency's
+  only**, never a sum across currencies. `totals_by_currency` has one row per
+  currency, and `approximate_home_total` is a display-only `≈` figure at the
+  household's last exchange rate for each currency, with the rates and the
+  dates they were set (`null` with one currency; `amount_cents: null` and
+  `missing_rates` when a currency has never been exchanged).
+- Rates are never stored or fetched: an exchange's rate is the exact ratio of
+  its two amounts.
+
 ## Dates
 
 `occurred_at` (optional on most writes) takes ISO 8601: a date
@@ -144,7 +167,7 @@ it on its own retries.
 |---|---|---|
 | GET | `/households/:hid/envelopes?include_archived=true&owner=me` | `owner`: `me`, a member's user id, or `everyone` (nobody keeps it) |
 | GET | `/households/:hid/envelopes/:id` | Envelope + its 10 most recent entries |
-| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id`, `owner_id` |
+| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id`, `owner_id`, `currency_code` (default: the home currency) |
 | PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group, `owner_id: null` makes it everyone's); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group or a keeper) |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
 | PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
@@ -209,8 +232,9 @@ or non-ids are `422 invalid_envelope_ids`. Another household's group in
 | Method | Path | Body |
 |---|---|---|
 | POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (one file) and/or `receipts[]` (several; multipart). See [Receipt files](#receipt-files) |
-| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `repayments` (see Loans), `note`, `occurred_at` |
+| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits` (all in one currency), `repayments` (see Loans), `note`, `occurred_at`, `electronic_currency_code` (when the money arrived in another currency than the cash: then send both `electronic` and `cash`) |
 | POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`, `attributed_to_member_id` (optional: whose money it is, for goal contributions; a member id from `/members`, default you). Feed the piggy by moving to it |
+| POST | `/households/:hid/exchanges` | `from_envelope_id`, `to_envelope_id` (another currency), `from_amount` (what was handed over), `to_amount` (what came back) **or** `rate` (a rate the person gave: `"30"` = 30 of the to-currency per 1 of the from-currency; `to_amount` is then rounded half up), `fee` (kept by the changer, on top of `from_amount`), `note`, `occurred_at`. Undo with `POST .../entries/:id/reverse` |
 | POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU), `note` |
 | POST | `/households/:hid/cash_counts` | `envelope_id`, `counted`, `reason` (needed if it doesn't match: `forgot_spend`, `change_not_recorded`, `lost`, `found_extra`, `other`) |
 | POST | `/households/:hid/allowances` | `member_id` (who gets it; must be in the household), `amount`, `envelope_id` (budget it counts against), `paid_from_envelope_id` (whose cash; defaults to `envelope_id`), `note`, `occurred_at` |
@@ -527,7 +551,7 @@ line, you check and confirm. Nothing is deducted until you confirm.
 | Method | Path | |
 |---|---|---|
 | GET | `/households/:hid/funding_sources?include_archived=true` | |
-| POST | `/households/:hid/funding_sources` | `name` |
+| POST | `/households/:hid/funding_sources` | `name`, `currency_code` (default: the home currency; "FNB Rand" is `ZAR`) |
 | PATCH | `/households/:hid/funding_sources/:id` | `name`; `archived: false` restores |
 | DELETE | `/households/:hid/funding_sources/:id` | Archive |
 
@@ -614,7 +638,7 @@ Entry kinds for `POST /mukando/groups/:gid/entries`:
 ## Objects
 
 **Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, owner_id,
-owner_name, archived, balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
+owner_name, archived, currency_code, balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
 needs(_cents), budget_state (null | "warn" | "over")`; a savings goal adds
 `goal(_cents), goal_name, goal_due_on, goal_percent, goal_remaining(_cents),
 goal_monthly(_cents), goal_state ("ahead" | "behind" | "reached" | null)`. The
@@ -655,9 +679,13 @@ zero.
 **Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name},
 attributed_to {id, first_name} (null unless someone recorded another member's money), undone,
 reversal_of_entry_id, has_receipt, receipt_count, postings [{account: "envelope" | "external",
-envelope_id | external, amount(_cents)}]`, plus `spend {budget_envelope_id,
-paid_from_envelope_id, borrowed, category, receipt_scan_id, amount(_cents)}` or
-`cash_in {funding_source_id, funding_source_name, electronic, cash, exchange_cost}`.
+envelope_id | external, currency_code, amount(_cents)}]`, plus `spend {budget_envelope_id,
+paid_from_envelope_id, borrowed, category, receipt_scan_id, currency_code, amount(_cents)}`,
+`cash_in {funding_source_id, funding_source_name, currency_code, electronic_currency_code,
+electronic, cash, exchange_cost}` or `exchange {from_envelope_id/name, to_envelope_id/name,
+from_currency_code, to_currency_code, from_amount(_cents), to_amount(_cents), fee(_cents),
+rate, inverse_rate, rate_text}` (`kind: "exchange"`; `rate` is to-units per from-unit,
+to four decimals at most). Postings net to zero in each currency.
 `summary` is one plain-English line, ready for a chat message.
 
 **Envelope group**: `id, name, position, envelope_ids, envelope_count, cash(_cents)`
@@ -684,16 +712,17 @@ amount_paid_to_borrower(_cents), interest_rate_flat(_bps), annual_equivalent(_bp
 rate_warning, charge(_cents), total(_cents), repaid(_cents), repayments_waiting(_cents),
 settled_from_share_out(_cents), left_to_repay(_cents), lent_on, due_on, past_due_date`.
 
-**IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
+**IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, currency_code, amount(_cents), summary`.
 
-**Bill**: `id, name, amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived,
+**Bill**: `id, name, currency_code (its envelope's), amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived,
 split ("everyone" | "equal" | "custom"), responsible [{user_id, first_name, share(_cents)}]`;
 one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), paid(_cents),
 remaining(_cents), state, skipped, overdue, shares [{user_id, first_name, share(_cents),
 still_due(_cents)}], payments [{entry_id, amount(_cents), undone, paid_by {id, first_name}}]}]`.
 `GET /households/:hid/bills` adds `month {starts_on, ends_on}`, `member_id`, `totals
-{committed(_cents), paid(_cents), still_due(_cents), carried_over(_cents)}`, `members [{user_id,
-first_name, committed(_cents), paid(_cents), still_due(_cents)}]`, `paid_by_others(_cents)` and
+{committed(_cents), paid(_cents), still_due(_cents), carried_over(_cents)}` (home currency),
+`members [{user_id, first_name, committed(_cents), paid(_cents), still_due(_cents)}]`,
+`paid_by_others(_cents)`, `totals_by_currency [{currency_code, committed, paid, still_due}]` and
 `occurrences {overdue, due_soon, later, paid, skipped}`.
 
 **Debt**: `id, name, kind, kind_label, lender, status ("active" | "paid_off" | "archived"),
@@ -708,12 +737,13 @@ estimates_are_not_quotes}`; one list adds `items`. **Shopping item**: `id, list_
 aisle, aisle_name, estimate(_cents), estimate_source, added_by, claimed_by, claimed_at, ticked,
 ticked_by, ticked_at, ticked_from_receipt_scan_id, done, done_at, entry_id` (people are `{id, first_name}`).
 
-**Expected income**: `id, name, amount(_cents), funding_source_id, funding_source_name,
+**Expected income**: `id, name, currency_code (default: its funding source's), amount(_cents), funding_source_id, funding_source_name,
 expected_on, repeat, note, archived`; one income adds `occurrences [{id, expected_income_id,
 expected_income_name, expected_on, amount(_cents), received, overdue, received_entry_id}]`.
 A plan adds `month {starts_on, ends_on}, expected_income {expected(_cents), received(_cents),
 still_expected(_cents)}, bills {committed(_cents), still_due(_cents)}, left_after_commitments(_cents),
-plan_not_balance, warnings [{code, message}]`. A payday plan adds `payday_on, allocated(_cents),
+plan_not_balance, warnings [{code, message}]` (home currency) and `by_currency [{currency_code,
+expected, received, still_expected, bills_still_due, left_after_commitments}]`. A payday plan adds `payday_on, allocated(_cents),
 unallocated(_cents), lines [{envelope_id, envelope_name, reason, amount(_cents)}]`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),
@@ -726,6 +756,9 @@ lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_id
 - Send an `Idempotency-Key` on every write you might retry.
 - Show the `summary` and the new balances back to the person; don't recompute
   balances yourself.
+- Never add amounts of different currencies, and never invent an exchange
+  rate: record an exchange with the two amounts the person gives you, or a
+  rate they gave. A `≈` figure is for display, never for a decision.
 - Mukando: confirm, dispute, swap and keeper answers, write-offs and the
   share-out are people's decisions. Show the person what is waiting; act
   only on her answer for that one entry.

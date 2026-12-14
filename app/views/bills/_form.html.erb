@@ -12,6 +12,9 @@
     <label class="f" for="bill_envelope_id">Which envelope pays it?</label>
     <%= f.select :envelope_id, envelope_options(@envelopes, selected: @bill.envelope_id, snapshot: @snapshot),
           { include_blank: "Pick an envelope" }, id: "bill_envelope_id", class: "inp" %>
+    <% if Current.household.multi_currency? %>
+      <p class="note">The amount is in the currency of the envelope that pays it.</p>
+    <% end %>
 
     <div class="row">
       <div>

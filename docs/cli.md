@@ -38,6 +38,9 @@ dura spend groceries 230 --receipt front.jpg --receipt back.heic   # several rec
 dura cash-in 200 --electronic 210 --source payoneer \
   --split groceries=120 --split transport=50 --split piggy=30
 dura move groceries school 10 --note "Uniform fund"
+dura envelopes add "ZiG transport" --currency ZWG --budget 600   # an envelope of ZiG notes
+dura exchange groceries "zig transport" 1 30      # changed $1 for ZiG30 (the rate is 30)
+dura exchange groceries "zig transport" 10 --rate 32   # or HANDED and a rate the person gave
 dura allowance kuda 25 October --from fun        # pay Kuda; it lands in Kuda's private pocket
 dura settle airtime transport --note "October share"   # square up the whole IOU
 dura count gas 10 --reason lost                   # count the notes; book the difference
@@ -260,6 +263,9 @@ label and a filter, everyone can still spend from it), `envelopes --owner me`
 ## Rules
 
 - **Amounts are in your currency**, not cents: `74.99`, `R74.99`, `$74.99`.
+  Each envelope holds one currency; an amount is in the currency of the
+  envelope it touches. Money changes currency only with `dura exchange`, and
+  `dura table` shows each currency on its own line, then a `≈` total.
 - **Envelopes and sources** take an id or a unique part of the name
   (`groc`, `airtime`, `piggy`). Partial names need at least 3 letters, and an
   ambiguous name is refused rather than guessed: money comes out of it.
@@ -281,6 +287,9 @@ label and a filter, everyone can still spend from it), `envelopes --owner me`
   response rather than doing the arithmetic.
 - Use a key derived from the source for writes you might repeat, e.g.
   `--idempotency-key "grocery-2026-10-10-peanut-butter"`.
+- Currencies: never add amounts of different currencies and never make up a
+  rate. Record `dura exchange` with the two amounts (or the rate) the person
+  gives you.
 - Loans: approving, declining, forgiving and the interest rate are the
   person's decisions; never make them on your own, and never suggest a rate.
   Describe a loan with `money_lent`, `amount_paid_to_borrower` and

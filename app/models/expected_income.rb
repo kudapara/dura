@@ -27,11 +27,17 @@ class ExpectedIncome < ApplicationRecord
   validates :note, length: { maximum: 1000 }
   validate :amount_is_positive
   validate :funding_source_in_household
+  validate -> { errors.add(:currency_code, "isn't a currency Dura knows") unless currency_code == household&.currency_code || Money::Currency.known?(currency_code) }
+
+  # Multi-currency (slice 7): the currency of the account it arrives in, by
+  # default the funding source's ("FNB Rand" is Rand).
+  before_validation -> { self.currency_code = funding_source&.currency_code if currency_code.blank? || (funding_source_id_changed? && !currency_code_changed?) }
 
   scope :active, -> { where(archived_at: nil) }
   scope :ordered, -> { order(:expected_on, :id) }
 
   def archived? = archived_at.present?
+  def format_money(cents = amount_cents) = household.format_money(cents, currency_code)
   def repeat_anchor = expected_on
 
   # The form's amount field, in currency units (Money.parse turns "12.50"

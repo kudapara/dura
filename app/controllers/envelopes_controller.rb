@@ -4,14 +4,15 @@ class EnvelopesController < ApplicationController
 
   def show
     @snapshot = Ledger::Snapshot.new(Current.household)
-    @entries = Current.household.entries_touching(@envelope).live.includes(:postings, :spend, :created_by, cash_in: :funding_source, receipts_attachments: :blob)
+    @entries = Current.household.entries_touching(@envelope).live.includes(:postings, :spend, :created_by, :exchange, cash_in: :funding_source, receipts_attachments: :blob)
       .newest_first.limit(10)
     @envelopes = Current.household.envelopes.index_by(&:id)
   end
 
   def new
     count = Current.household.envelopes.spendable.count
-    @envelope = Current.household.envelopes.new(emoji: "✉️", color: Envelope::COLORS[count % Envelope::COLORS.size])
+    @envelope = Current.household.envelopes.new(emoji: "✉️", color: Envelope::COLORS[count % Envelope::COLORS.size],
+      currency_code: Current.household.currency_code)
   end
 
   def create
@@ -69,7 +70,7 @@ class EnvelopesController < ApplicationController
     end
 
     def envelope_params
-      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id owner_id goal goal_name goal_due_on])
+      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id owner_id goal goal_name goal_due_on currency_code])
       # Optional keeper: a member of this household (Envelope validates it), or "" for everyone's.
       permitted[:owner_id] = permitted[:owner_id].presence if permitted.key?(:owner_id)
       budget = permitted.delete(:monthly_budget)

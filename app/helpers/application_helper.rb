@@ -43,7 +43,7 @@ module ApplicationHelper
   def envelope_options(envelopes, selected: nil, snapshot: nil, household: Current.household)
     safe_join(envelopes.map do |e|
       label = e.label
-      label += " (#{household.format_money(e.balance_cents)})" if snapshot
+      label += " (#{household.format_money(e.balance_cents, e.currency_code)})" if snapshot
       tag.option(label, value: e.id, selected: e.id.to_s == selected.to_s,
         data: { name: e.name, balance: e.balance_cents })
     end)
@@ -52,6 +52,21 @@ module ApplicationHelper
   def money_input(form_or_name, value = nil, **options)
     options = { class: "inp money", inputmode: "decimal", autocomplete: "off", placeholder: "#{Current.household&.currency_symbol || "$"}0" }.merge(options)
     text_field_tag(form_or_name, value, **options)
+  end
+
+  # Per-currency amounts side by side, never added (D8): "$120 · ZiG3,400".
+  # Zero lines are left out unless everything is zero.
+  def currency_amounts(amounts, household = Current.household, joiner: " · ")
+    shown = amounts.reject { |_, cents| cents.to_i.zero? }
+    shown = amounts.first(1).to_h if shown.empty?
+    shown.map { |code, cents| household.format_money(cents, code) }.join(joiner)
+  end
+
+  # { code => cash } for some envelopes, home first; just home when empty.
+  def cash_by_currency(envelopes, household = Current.household)
+    sums = envelopes.group_by(&:currency_code).transform_values { |es| es.sum(&:balance_cents) }
+    sums = { household.currency_code => 0 }.merge(sums) if sums.empty? || sums.key?(household.currency_code)
+    sums.sort_by { |code, _| code == household.currency_code ? "" : code }.to_h
   end
 
   def flash_messages

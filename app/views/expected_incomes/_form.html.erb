@@ -12,6 +12,12 @@
     <label class="f" for="expected_income_funding_source_id">Where does it come from?</label>
     <%= f.select :funding_source_id, @sources.map { |s| [ s.name, s.id ] },
           { include_blank: "Pick a source" }, id: "expected_income_funding_source_id", class: "inp" %>
+    <% if Current.household.multi_currency? %>
+      <%# Slice 7: the currency it arrives in (default: the source's). %>
+      <label class="f" for="expected_income_currency_code">It arrives in</label>
+      <%= f.select :currency_code, Money::Currency.all.map { [ it.label, it.code ] }, { include_blank: "The source's currency" },
+            id: "expected_income_currency_code", class: "inp" %>
+    <% end %>
 
     <div class="row">
       <div>

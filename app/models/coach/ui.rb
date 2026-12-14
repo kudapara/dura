@@ -85,7 +85,7 @@ module Coach
       end
     end
 
-    def money(household, cents) = household.format_money(cents)
+    def money(household, cents, code = nil) = household.format_money(cents, code)
 
     def int?(value) = value.is_a?(Integer)
     def str?(value) = value.is_a?(String)
@@ -157,15 +157,17 @@ module Coach
           else
             goal = data[:goals].find { it[:envelope].to_s.casecmp?(spec[:envelope].to_s.strip) } or
               return "Name the envelope whose goal to show. Goals: #{data[:goals].map { it[:envelope] }.join(", ")}."
-            { label: goal[:goal_name].presence || goal[:envelope], saved: goal[:saved], target: goal[:target], due: goal[:due_on] }
+            { label: goal[:goal_name].presence || goal[:envelope], saved: goal[:saved], target: goal[:target], due: goal[:due_on], currency: goal[:currency] }
           end
         return "That goal has no target to measure against." unless row[:saved].is_a?(Amount) && row[:target].is_a?(Amount) && row[:target].cents.positive?
         { "title" => row[:label].to_s.truncate(Ui::TITLE_LIMIT), "cents" => row[:saved].cents, "of_cents" => row[:target].cents,
-          "due_on" => row[:due], "text" => "#{row[:label]}: #{Ui.money(household, row[:saved].cents)} of #{Ui.money(household, row[:target].cents)}" }.compact
+          "currency_code" => row[:currency],
+          "due_on" => row[:due], "text" => "#{row[:label]}: #{Ui.money(household, row[:saved].cents, row[:currency])} of #{Ui.money(household, row[:target].cents, row[:currency])}" }.compact
       end
 
       def self.valid_block?(block)
         Ui.str?(block["title"]) && Ui.int?(block["cents"]) && Ui.int?(block["of_cents"]) && block["of_cents"].positive? &&
+          (block["currency_code"].nil? || Ui.str?(block["currency_code"])) &&
           (block["due_on"].nil? || (Ui.str?(block["due_on"]) && block["due_on"].match?(/\A\d{4}-\d{2}-\d{2}\z/)))
       end
 
@@ -182,13 +184,15 @@ module Coach
         budget = envelope.budget? ? envelope.monthly_budget_cents : nil
         { "title" => envelope.name, "emoji" => envelope.emoji.to_s, "color" => envelope.color.to_s,
           "balance_cents" => envelope.balance_cents, "budget_cents" => budget, "spent_cents" => spent,
-          "text" => "#{envelope.name}: #{Ui.money(household, envelope.balance_cents)} cash" +
-            (budget ? ", #{Ui.money(household, spent)} of #{Ui.money(household, budget)} spent this month" : "") }.compact
+          "currency_code" => envelope.currency_code,
+          "text" => "#{envelope.name}: #{Ui.money(household, envelope.balance_cents, envelope.currency_code)} cash" +
+            (budget ? ", #{Ui.money(household, spent, envelope.currency_code)} of #{Ui.money(household, budget, envelope.currency_code)} spent this month" : "") }.compact
       end
 
       def self.valid_block?(block)
         Ui.str?(block["title"]) && Ui.int?(block["balance_cents"]) &&
           %w[budget_cents spent_cents].all? { block[it].nil? || Ui.int?(block[it]) } &&
+          (block["currency_code"].nil? || Ui.str?(block["currency_code"])) &&
           (block["color"].nil? || block["color"].to_s.match?(/\A#\h{6}\z/))
       end
     end
@@ -202,15 +206,15 @@ module Coach
         return result if result.is_a?(String)
         rows = Array(result[:data][:bills]).first(MAX_ROWS).filter_map do |bill|
           next unless bill[:remaining].is_a?(Amount) && bill[:remaining].cents.positive?
-          { "label" => bill[:name].to_s.truncate(60), "due_on" => bill[:due].to_s, "cents" => bill[:remaining].cents, "state" => bill[:state].to_s }
+          { "label" => bill[:name].to_s.truncate(60), "due_on" => bill[:due].to_s, "cents" => bill[:remaining].cents, "state" => bill[:state].to_s, "currency_code" => bill[:currency] }.compact
         end
         return "Nothing is left to pay in that result." if rows.empty?
         { "title" => "Bills to pay", "rows" => rows,
-          "text" => rows.map { "#{it["label"]} #{Ui.money(household, it["cents"])} due #{it["due_on"]}" }.join("; ") }
+          "text" => rows.map { "#{it["label"]} #{Ui.money(household, it["cents"], it["currency_code"])} due #{it["due_on"]}" }.join("; ") }
       end
 
       def self.valid_block?(block)
-        Ui.str?(block["title"]) && Ui.rows_valid?(block["rows"]) { Ui.int?(it["cents"]) && Ui.str?(it["due_on"]) && it["due_on"].match?(/\A\d{4}-\d{2}-\d{2}\z/) }
+        Ui.str?(block["title"]) && Ui.rows_valid?(block["rows"]) { Ui.int?(it["cents"]) && Ui.str?(it["due_on"]) && it["due_on"].match?(/\A\d{4}-\d{2}-\d{2}\z/) && (it["currency_code"].nil? || Ui.str?(it["currency_code"])) }
       end
     end
   end

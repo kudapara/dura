@@ -22,10 +22,16 @@ module Ledger
         budget = envelope!(@budget_envelope_id, allow_piggy: false)
         cash = envelope!(@cash_envelope_id, allow_piggy: false)
         positive_amount!(@amount_cents)
+        # D6 / R11: no cross-currency IOU. Paying across currencies is
+        # exchange, then pay (Ledger::ExchangeThenSpend).
+        if budget.currency_code != cash.currency_code
+          raise Ledger::Error, "#{cash.name} holds #{cash.currency.name} and #{budget.name} is budgeted in " \
+            "#{budget.currency.name}. Change the money first, then pay."
+        end
 
         entry = new_entry("spend", note: @note, occurred_at: @occurred_at)
-        add_posting(entry, "Envelope", cash.id, -@amount_cents)
-        add_posting(entry, "External", "expense", @amount_cents)
+        add_posting(entry, "Envelope", cash.id, -@amount_cents, currency: cash.currency_code)
+        add_posting(entry, "External", "expense", @amount_cents, currency: cash.currency_code)
         entry.build_spend(household: household, budget_envelope: budget, cash_envelope: cash,
           amount_cents: @amount_cents, category: @category, receipt_scan: @receipt_scan)
         entry.receipts.attach(Receipts::Media.attachables(@receipts)) if @receipts.any?

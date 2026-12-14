@@ -46,12 +46,14 @@ module Gamification
 
     def self.find(key) = ALL.find { |s| s.key == key.to_s }
 
-    # [[electronic_cents, exchange_cost_cents], ...] per household month.
+    # [[electronic_cents, exchange_cost_cents], ...] per household month, from
+    # cash-ins wholly in the home currency (amounts never cross currencies).
     def self.monthly_exchange(h)
       tz = h.class.connection.quote(h.time_zone)
       shift = (h.month_start_day.to_i - 1).clamp(0, 27)
       bucket = "date_trunc('month', (entries.occurred_at AT TIME ZONE 'UTC' AT TIME ZONE #{tz}) - interval '#{shift} days')"
-      h.cash_ins.joins(:entry).where(entries: { voided_at: nil }).group(Arel.sql(bucket))
+      h.cash_ins.joins(:entry).where(entries: { voided_at: nil })
+        .where(currency_code: h.currency_code, electronic_currency_code: h.currency_code).group(Arel.sql(bucket))
         .pluck(Arel.sql("SUM(cash_ins.electronic_cents)"), Arel.sql("SUM(cash_ins.electronic_cents - cash_ins.cash_cents)"))
     end
   end

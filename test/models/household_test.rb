@@ -41,4 +41,14 @@ class HouseholdTest < ActiveSupport::TestCase
     household.month_start_day = 29
     assert_not household.valid?
   end
+
+  test "the home currency formats with the household's own symbol, others with the registry's" do
+    household = create_household
+    household.update!(currency_symbol: "US$")
+    assert_equal Money::Currency.fetch("USD"), household.currency
+    assert_equal "US$12.50", household.format_money(1250)
+    assert_equal "US$12.50", household.format_money(1250, "USD")
+    assert_equal "ZiG300", household.format_money(30_000, "ZWG")
+    assert_equal Money.new(500, "ZAR"), household.money(500, "ZAR")
+  end
 end

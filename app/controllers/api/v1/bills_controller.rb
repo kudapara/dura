@@ -27,6 +27,11 @@ module Api
           },
           members: month.member_ids.map { |id| serializer.bill_figures(month, id) },
           **serializer.amount(:paid_by_others, month.others_paid_cents),
+          # totals are the home currency's; never one figure across currencies.
+          totals_by_currency: month.totals_by_currency.map do |code, t|
+            { currency_code: code, **serializer.amount(:committed, t[:committed], code),
+              **serializer.amount(:paid, t[:paid], code), **serializer.amount(:still_due, t[:still_due], code) }
+          end,
           bills: serializer.bills(bills),
           occurrences: {
             overdue: serializer.bill_occurrences(month.overdue),

@@ -33,11 +33,18 @@ class Bill < ApplicationRecord
   validates :note, length: { maximum: 1000 }
   validate :amount_is_positive
   validate :envelope_in_household
+  validate :currency_unchanged_once_paid, on: :update
+
+  # Multi-currency (slice 7): a bill is in the currency of the envelope that
+  # pays it, and follows the envelope if the bill moves to another. It never
+  # stores a rate: paying from another currency is exchange, then pay.
+  before_validation -> { self.currency_code = envelope.currency_code if envelope && (currency_code.blank? || envelope_id_changed?) }
 
   scope :active, -> { where(archived_at: nil) }
   scope :ordered, -> { order(:due_on, :id) }
 
   def archived? = archived_at.present?
+  def format_money(cents = amount_cents) = household.format_money(cents, currency_code)
   def repeat_anchor = due_on
 
   # The form's amount field, in currency units. Money.parse turns "12.50"
@@ -86,5 +93,15 @@ class Bill < ApplicationRecord
 
     def amount_is_positive
       errors.add(:amount, "must be more than zero") unless amount_cents.is_a?(Integer) && amount_cents.positive?
+    end
+
+    # The payments already recorded are in its currency: moving the bill to
+    # another-currency envelope would relabel them (same guard as
+    # Envelope#currency_unchanged_once_used).
+    def currency_unchanged_once_paid
+      return unless currency_code_changed?
+      if BillOccurrence.where(bill_id: id).joins(:payments).exists?
+        errors.add(:currency_code, "can't change once a payment was recorded")
+      end
     end
 end

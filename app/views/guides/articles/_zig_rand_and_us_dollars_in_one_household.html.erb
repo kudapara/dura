@@ -1,0 +1,40 @@
+<%# Release note. Facts from the multi-currency PR and the code. FAQ in config/guides.yml. %>
+<p>Most households here keep more than one kind of note: US dollars for rent and school fees, ZiG for the market and kombi fares, sometimes rand from family across the border. Until now Dura assumed one currency, so people kept a second household or did the sums in their head. Now any envelope can hold its own currency, changing money is its own step with the rate you really got, and every total is shown per currency. Dura never adds ZiG to dollars.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>An envelope in another currency.</strong> When you add an envelope, open "Currency" and pick ZiG, South African rand, Botswana pula, pounds or euros. Your household's own currency stays the default.</li>
+<li><strong>Change money.</strong> Open an envelope and tap Change money: enter what you handed over and what you got, and Dura shows the rate, for example "ZiG30 per $1". If the changer kept a fee, add it and it counts as exchange cost.</li>
+<li><strong>Change then pay.</strong> Paying a ZiG price from dollars? The Spend sheet can change the money and record the spend in one go.</li>
+<li><strong>A total per currency.</strong> The table shows "$80 · ZiG450 in envelopes", then a labelled line such as "≈ $95 (ZiG at 30 per $1, set 14 Dec)" so you can see the whole picture without a made-up sum.</li>
+<li><strong>Cash in, bills and income in any currency.</strong> A cash-in is in one currency, and can arrive electronically in another. Bills follow their envelope's currency, and expected income follows its source.</li>
+<li><strong>Coach, weekly email and recap.</strong> They report each envelope in its own currency, and their totals are in your household's currency only.</li>
+<li><strong>In the API and command line too.</strong> Every amount comes with a <code>currency_code</code>, and <code>dura exchange</code> records a change.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Tap New envelope, name it (for example "ZiG market"), open "Currency" and pick ZiG.</li>
+<li>Open a dollar envelope, tap Change money, enter $20 handed over and ZiG600 received, and record the change.</li>
+<li>Spend from the ZiG envelope the ordinary way. Amounts on its sheet are in ZiG.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>One currency per envelope. Once an envelope has been used its currency is fixed; make a new envelope for other notes.</li>
+<li>Move cash, borrowing and IOUs only work between envelopes of the same currency. To get money across, Change money first.</li>
+<li>The piggy bank stays in your household's currency.</li>
+<li>Undo works on a change like any other entry: both envelopes go back.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/developers/api">The Dura API</a>: <code>currency_code</code> on every amount, <code>totals_by_currency</code> and <code>POST /api/v1/exchanges</code>.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura envelopes add "ZiG market" --currency ZWG</code> and <code>dura exchange groceries "zig market" 20 600</code>.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Does Dura look up exchange rates?</h3>
+<p>No. You enter what really changed hands, for example $20 for ZiG600, and the rate follows from that. The last rate you used is remembered for the next change and for the "≈" line on the table, which always says which rate and date it used.</p>
+<h3>I only use US dollars. Does anything change for me?</h3>
+<p>No. Until you give an envelope another currency, your table, emails, exports and coach look exactly as they did.</p>

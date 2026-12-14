@@ -1,7 +1,20 @@
 <%= sheet do %>
   <h2>Cash in</h2>
   <p class="hint">Record the exchange, then stuff the envelopes.</p>
-  <%= form_with url: cash_ins_path, scope: :cash_in, data: { controller: "cash-in", action: "input->cash-in#update" } do %>
+  <% multi = @currencies.size > 1 %>
+  <% cross = @electronic_currency != @currency %>
+  <% if multi %>
+    <%# R12: one currency's notes per cash-in. Pick which; the rest of the form follows. %>
+    <nav class="chips" aria-label="Cash currency">
+      <% @currencies.each do |code| %>
+        <%= link_to "#{Current.household.currency_for(code).name} cash", new_cash_in_path(currency: code), class: "chip #{"on" if code == @currency}",
+              aria: { current: code == @currency ? "true" : nil } %>
+      <% end %>
+    </nav>
+  <% end %>
+  <%= form_with url: cash_ins_path, scope: :cash_in, data: { controller: "cash-in", action: "input->cash-in#update",
+        cash_in_symbol_value: Current.household.symbol_for(@currency), cash_in_cross_value: cross } do %>
+    <%= hidden_field_tag "cash_in[currency]", @currency if multi %>
     <fieldset class="bare">
       <legend class="f">Where did the money come from?</legend>
       <div class="chips">
@@ -14,8 +27,14 @@
       <div><label class="f" for="cash_in_electronic">Sent electronically</label>
         <%= money_input "cash_in[electronic]", @values[:electronic], id: "cash_in_electronic", class: "inp", autofocus: true, data: { cash_in_target: "electronic" } %></div>
       <div><label class="f" for="cash_in_cash">Cash in hand</label>
-        <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", class: "inp", data: { cash_in_target: "cash" } %></div>
+        <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", class: "inp", placeholder: "#{Current.household.symbol_for(@currency)}0", data: { cash_in_target: "cash" } %></div>
     </div>
+    <% if multi %>
+      <label class="f" for="cash_in_electronic_currency_code">It arrived in</label>
+      <%= select_tag "cash_in[electronic_currency_code]", options_for_select(Money::Currency.all.map { [ it.label, it.code ] }, @electronic_currency),
+            id: "cash_in_electronic_currency_code", class: "inp" %>
+      <p class="note">Another currency than the cash? Then the cash-in records the rate you got, not an exchange cost.</p>
+    <% end %>
     <p class="note" data-cash-in-target="fx" aria-live="polite"></p>
     <label class="f">Stuff the envelopes</label>
     <%# N3 / R6: what's due on piggy loans comes first, and Fill to budget covers it first. %>
@@ -33,11 +52,11 @@
               data: { cash_in_target: "split", need: row.due_cents, repay: true } %>
       </div>
     <% end %>
-    <% @snapshot.envelopes.each do |envelope| %>
+    <% @envelopes.each do |envelope| %>
       <% need = @snapshot.need_cents(envelope) %>
       <div class="split">
         <label class="nm" for="split_<%= envelope.id %>"><%= envelope.piggy? ? "🐷" : envelope.emoji %> <%= envelope.name %>
-          <% if need.positive? %><br><span class="need">needs <%= money(need) %> to cover the month</span><% end %></label>
+          <% if need.positive? %><br><span class="need">needs <%= envelope.format_money(need) %> to cover the month</span><% end %></label>
         <%= text_field_tag "cash_in[splits][#{envelope.id}]", @values.dig(:splits, envelope.id.to_s), id: "split_#{envelope.id}",
               class: "inp", inputmode: "decimal", placeholder: "0", autocomplete: "off",
               data: { cash_in_target: "split", need: need, piggy: envelope.piggy?, envelope: envelope.id } %>
@@ -46,7 +65,7 @@
     <div class="row mt-sm">
       <button type="button" class="btn" data-action="cash-in#fill">Fill to budget</button>
       <button type="button" class="btn" data-action="cash-in#rest">Rest to piggy</button>
-      <button type="button" class="btn" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>">Payday plan</button>
+      <button type="button" class="btn" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>" <%= "hidden" unless @currency == Current.household.currency_code %>>Payday plan</button>
     </div>
     <p class="note" data-cash-in-target="payday" aria-live="polite"></p>
     <p class="note" data-cash-in-target="left" aria-live="polite"></p>

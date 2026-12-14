@@ -29,7 +29,11 @@ module Bills
           raise Ledger::Error, "Amount must be more than zero."
         end
         if amount > remaining
-          raise Ledger::Error, "That's more than the #{household.format_money(remaining)} still due on this bill."
+          raise Ledger::Error, "That's more than the #{bill.format_money(remaining)} still due on this bill."
+        end
+        if bill.envelope.currency_code != bill.currency_code
+          raise Ledger::Error, "#{bill.name} is due in #{bill.household.currency_for(bill.currency_code).name} but " \
+            "#{bill.envelope.name} holds #{bill.envelope.currency.name}. Change the money first, then pay."
         end
 
         entry = Ledger::RecordSpend.call(household: household, user: user, budget_envelope_id: bill.envelope_id,

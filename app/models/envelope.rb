@@ -29,6 +29,10 @@ class Envelope < ApplicationRecord
   validate :due_date_needs_a_target
   validate :group_in_household
   validate :owner_in_household
+  validate :currency_known
+  validate :currency_unchanged_once_used, on: :update
+
+  before_validation -> { self.currency_code = household&.currency_code if currency_code.blank? }
 
   # A new group or keeper changes where the card sits in each viewer's table
   # (groups, member filter), so open tables re-render themselves.
@@ -62,6 +66,12 @@ class Envelope < ApplicationRecord
 
   def account_key = id.to_s
 
+  # R1/R5: the one currency this envelope holds.
+  def currency = household.currency_for(currency_code)
+  def home_currency? = currency_code.blank? || currency_code == household.currency_code
+  def money(cents = balance_cents) = Money.new(cents.to_i, currency)
+  def format_money(cents = balance_cents) = household.format_money(cents, currency_code)
+
   private
     def due_date_needs_a_target
       errors.add(:goal_due_on, "needs a target amount") if goal_due_on.present? && !goal?
@@ -82,6 +92,22 @@ class Envelope < ApplicationRecord
         errors.add(:owner, "can't be set on the piggy bank: it is everyone's")
       elsif !household.memberships.exists?(user_id: owner_id)
         errors.add(:owner, "must be a member of this household")
+      end
+    end
+
+    def currency_known
+      return if currency_code == household&.currency_code
+      errors.add(:currency_code, "isn't a currency Dura knows") unless Money::Currency.known?(currency_code)
+      # K5 / D7: the piggy holds the home currency; foreign cash is changed first.
+      errors.add(:currency_code, "of the piggy bank is the household's own") if piggy?
+    end
+
+    # The postings already in it are in its currency: changing it would
+    # relabel history (the envelopes_currency_change trigger refuses too).
+    def currency_unchanged_once_used
+      return unless currency_code_changed?
+      if household.postings.where(account_type: "Envelope", account_id: id.to_s).exists?
+        errors.add(:currency_code, "can't change once the envelope has been used")
       end
     end
 

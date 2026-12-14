@@ -34,6 +34,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | A spend on an earlier day | `--date 2026-10-08` | `occurred_at` |
 | Money swapped to cash and shared out | `dura cash-in 200 --electronic 210 --source payoneer --split groceries=120 --split piggy=80` | `POST /households/:id/cash_ins {cash, electronic, funding_source_id, splits}` |
 | Move notes between envelopes | `dura move groceries school 10` | `POST /households/:id/moves` |
+| Change one currency for another | `dura exchange groceries "zig transport" 1 30` | `POST /households/:id/exchanges {from_envelope_id, to_envelope_id, from_amount, to_amount}` |
 | Square up an IOU | `dura settle airtime transport --note "October share"` | `POST /households/:id/settlements {debtor_envelope_id, creditor_envelope_id, amount, note}` |
 | Count the real cash | `dura count gas 10 --reason lost` | `POST /households/:id/cash_counts` |
 | Fix a spend's amount or note | `dura edit 18 --amount 70.50` | `PATCH /households/:id/entries/18` (the id changes) |
@@ -69,7 +70,8 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 5. **Errors** come back as `{"error": {"code", "message"}}` (CLI: exit code 1, JSON on stdout). The message is written for people; pass it on. `ledger_error` means Dura refused the change, so nothing was written.
 6. **Loans:** never approve, forgive or set an interest rate on your own initiative; those are the person's decisions. Don't suggest a rate. When you describe a loan, give `money_lent`, `amount_paid_to_borrower` and `interest_rate_flat` together, with `annual_equivalent`.
 7. **Savings groups (mukando) are people's decisions.** Never confirm or dispute an entry, accept or decline a turn swap, accept the keeper's book, record a write-off or finalise a share-out on your own initiative. Show the person what is waiting (`dura --json mukando waiting`) and act only on her answer for that one entry. See "Savings groups" below.
-8. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
+8. **Never add currencies or invent a rate.** Each envelope holds one currency, and every amount comes back with its `currency_code`. Show each currency on its own; a `≈` total is for display. Record a change of currency only as an exchange with the two amounts (or the rate) the person gives you.
+9. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
 
 ## Reading
 

@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { parse, format, toInput } from "lib/money"
+import { parse, format as formatIn, toInput } from "lib/money"
 import { sfx } from "controllers/sound_controller"
 
 // Cash in (prototype cashInSheet): live exchange cost, "every note has a home",
@@ -8,14 +8,18 @@ import { sfx } from "controllers/sound_controller"
 // the form, so Fill to budget covers them first; x removes one for this time.
 export default class extends Controller {
   static targets = [ "electronic", "cash", "fx", "split", "left", "payday", "submit" ]
+  // symbol: the cash's currency (multi-currency); cross: the money arrived in
+  // another currency, so there is a rate instead of an exchange cost.
+  static values = { symbol: String, cross: Boolean }
 
   connect() { this.update() }
 
-  cash() { return parse(this.cashTarget.value || this.electronicTarget.value) }
+  cash() { return parse(this.cashTarget.value || (this.crossValue ? "" : this.electronicTarget.value)) }
 
   update() {
     const el = parse(this.electronicTarget.value), ca = this.cash(), loss = el - ca
-    this.fxTarget.textContent = el > 0 && ca > 0
+    const format = (cents) => formatIn(cents, this.symbolValue || undefined)
+    this.fxTarget.textContent = this.crossValue ? "" : el > 0 && ca > 0
       ? (loss > 0 ? `Exchange cost ${format(loss)} (${(loss / el * 100).toFixed(1)}%)` : loss < 0 ? `You got ${format(-loss)} extra in cash` : "Straight swap, no exchange cost")
       : ""
     const allocated = this.splitTargets.reduce((sum, i) => sum + parse(i.value), 0)
@@ -66,7 +70,7 @@ export default class extends Controller {
       input.value = toInput(byEnvelope.get(String(id)) || 0)
     })
     this.paydayTarget.textContent = `Suggested for payday ${data.payday_on}: ` +
-      (data.lines.length ? data.lines.map(l => `${l.name} ${format(l.amount_cents)}`).join(", ") : "nothing to plan")
+      (data.lines.length ? data.lines.map(l => `${l.name} ${formatIn(l.amount_cents)}`).join(", ") : "nothing to plan")
     this.update(); sfx("tick")
   }
 
