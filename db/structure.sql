@@ -5553,6 +5553,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261214121000'),
 ('20261214120000'),
 ('20261214110000'),
 ('20261214100000'),
