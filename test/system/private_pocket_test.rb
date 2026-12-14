@@ -11,8 +11,7 @@ class PrivatePocketTest < ApplicationSystemTestCase
 
     sign_in_through_ui kuda
     open_envelope "Transport"
-    within("#sheet") { click_on "Spend" }
-    within("#sheet") { click_on "Pay allowance" }
+    within("#sheet") { click_on "Pay an allowance from Transport" }
     within "#sheet" do
       assert_text "Pay allowance from"
       pick_chip "Kuda"
