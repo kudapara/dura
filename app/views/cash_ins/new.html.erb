@@ -65,7 +65,7 @@
     <div class="row mt-sm">
       <button type="button" class="btn" data-action="cash-in#fill">Fill to budget</button>
       <button type="button" class="btn" data-action="cash-in#rest">Rest to piggy</button>
-      <button type="button" class="btn" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>">Payday plan</button>
+      <button type="button" class="btn" data-action="cash-in#payday" data-payday-url="<%= payday_plan_path %>" <%= "hidden" unless @currency == Current.household.currency_code %>>Payday plan</button>
     </div>
     <p class="note" data-cash-in-target="payday" aria-live="polite"></p>
     <p class="note" data-cash-in-target="left" aria-live="polite"></p>

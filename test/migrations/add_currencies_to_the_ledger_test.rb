@@ -1,5 +1,5 @@
 require "test_helper"
-require Rails.root.join("db/migrate/20261214100000_add_currencies_to_the_ledger")
+require Rails.root.join("db/migrate/20261214130000_add_currencies_to_the_ledger")
 
 # The production migration, run for real: roll it back inside the test
 # transaction (Postgres DDL is transactional), write rows the way the old

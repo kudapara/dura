@@ -1,5 +1,5 @@
 require "test_helper"
-require Rails.root.join("db/migrate/20261214120000_add_currency_to_bills_and_expected_incomes")
+require Rails.root.join("db/migrate/20261214150000_add_currency_to_bills_and_expected_incomes")
 
 # Slice 7's migration, run for real inside the test transaction: bills take
 # their envelope's currency, expected incomes their funding source's.

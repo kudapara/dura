@@ -51,7 +51,7 @@ module Api
         totals: {
           **amount(:cash_in_envelopes, snapshot.cash_in_envelopes_cents),
           **amount(:piggy, snapshot.piggy_cents),
-          **amount(:spent_this_month, snapshot.spendable.sum { |e| snapshot.spent_cents(e) }),
+          **amount(:spent_this_month, snapshot.spent_by_currency[snapshot.home].to_i),
           **amount(:exchange_cost_this_month, snapshot.exchange_cost_cents),
           **amount(:saved_this_month, snapshot.saved_cents),
           # N2: what open loans still owe the piggy. Not part of piggy (cash).
@@ -204,10 +204,11 @@ module Api
       { **amount(:cash, t.cash_cents), **amount(:monthly_budget, t.budget_cents), **amount(:spent_this_month, t.spent_cents) }
     end
 
-    # One member's month on the Bills page (Bills::Month#figures_for).
+    # One member's month on the Bills page (Bills::Month#figures_for): the
+    # plain figures are the home currency's, never a sum across currencies.
     def bill_figures(month, user_id)
       f = month.figures_for(user_id)
-      { user_id: user_id, first_name: member_name(user_id), **amount(:committed, f.committed_cents),
+      { user_id: user_id, first_name: member_name(user_id), currency_code: month.home, **amount(:committed, f.committed_cents),
         **amount(:paid, f.paid_cents), **amount(:still_due, f.still_due_cents) }
     end
 

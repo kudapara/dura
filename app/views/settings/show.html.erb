@@ -25,7 +25,7 @@
     <h2>Envelopes</h2>
     <% @envelopes.each do |e| %>
       <div class="member">
-        <span class="bd"><%= e.label %><br><span class="role"><%= e.budget? ? "#{money(e.monthly_budget_cents)} a month" : "No budget" %> · <%= money(e.balance_cents) %> inside</span></span>
+        <span class="bd"><%= e.label %><br><span class="role"><%= e.budget? ? "#{e.format_money(e.monthly_budget_cents)} a month" : "No budget" %> · <%= e.format_money %> inside</span></span>
         <span class="tools">
           <%= link_to "Edit", edit_envelope_path(e), class: "del" %>
         </span>

@@ -4,7 +4,7 @@
   <%= form_with url: envelope_moves_path(@envelope), scope: :move do %>
     <label class="f" for="move_to_id">To</label>
     <select class="inp" id="move_to_id" name="move[to_id]"><%= envelope_options(@targets, selected: @to_id) %></select>
-    <label class="f" for="move_amount">Amount (holds <%= money(@envelope.balance_cents) %>)</label>
+    <label class="f" for="move_amount">Amount (holds <%= @envelope.format_money %>)</label>
     <%= money_input "move[amount]", @amount, id: "move_amount", autofocus: true, required: true %>
     <% if @envelope.goal? || @targets.any?(&:goal?) %>
       <%= render "goals/member_select", label: "Whose money? (for savings goals)", selected: @attributed_to_id %>

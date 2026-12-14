@@ -1,12 +1,12 @@
 <%= sheet do %>
   <h2>Forgive a debt</h2>
-  <p class="hint"><%= @debtor.name %> owes <%= @creditor.name %> <%= money(@owed) %>. Forgiving it moves no cash: the notes were already spent out of <%= @creditor.name %>, so the loss stays there. This only records that the debt is let go.</p>
+  <p class="hint"><%= @debtor.name %> owes <%= @creditor.name %> <%= @debtor.format_money(@owed) %>. Forgiving it moves no cash: the notes were already spent out of <%= @creditor.name %>, so the loss stays there. This only records that the debt is let go.</p>
   <%= form_with url: write_offs_path, scope: :write_off do %>
     <%= hidden_field_tag "write_off[debtor_id]", @debtor.id %>
     <%= hidden_field_tag "write_off[creditor_id]", @creditor.id %>
     <label class="f" for="write_off_amount">Amount</label>
     <%= money_input "write_off[amount]", @amount, id: "write_off_amount", required: true %>
-    <p class="note">Up to <%= money(@owed) %>. A smaller amount leaves the rest owing.</p>
+    <p class="note">Up to <%= @debtor.format_money(@owed) %>. A smaller amount leaves the rest owing.</p>
     <label class="f" for="write_off_note">What for?</label>
     <%= text_field_tag "write_off[note]", @note, id: "write_off_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>

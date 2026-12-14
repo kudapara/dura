@@ -3,7 +3,7 @@
               count_spend_url_value: envelope.piggy? ? "" : new_envelope_spend_path(envelope, note: "Missed spend (found when counting)", return_to: step ? count_everything_path(step: step.to_i) : nil),
               turbo_frame: step ? "_top" : nil } do %>
   <%= hidden_field_tag :step, step.to_i + 1 if step %>
-  <p class="hint">The app says <b><%= money(envelope.balance_cents) %></b> should be inside. Count the notes and enter what's really there.</p>
+  <p class="hint">The app says <b><%= envelope.format_money %></b> should be inside. Count the notes and enter what's really there.</p>
   <label class="f" for="count_<%= envelope.id %>">Counted</label>
   <%= money_input "cash_count[counted]", counted, id: "count_#{envelope.id}", autofocus: true, required: true,
         data: { count_target: "counted", action: "input->count#update" } %>

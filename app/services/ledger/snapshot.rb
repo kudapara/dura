@@ -31,7 +31,10 @@ module Ledger
     def spendable_for(user_id) = user_id ? spendable.select { it.owner_id == user_id } : spendable
 
     # Cash held, monthly budget and spent this month, over a list of envelopes.
+    # Multi-currency: the plain figures are the home currency's only, never a
+    # sum across currencies (each envelope's own line says its currency).
     def envelope_totals(list)
+      list = list.select { it.currency_code == household.currency_code } if multi_currency?
       EnvelopeTotals.new(cash_cents: list.sum(&:balance_cents), budget_cents: list.sum(&:monthly_budget_cents),
         spent_cents: list.sum { spent_cents(it) })
     end

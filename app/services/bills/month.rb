@@ -140,8 +140,10 @@ module Bills
 
     # --- Per person (this month) ---------------------------------------------
 
+    # Per person, home currency only (each bill's own figures never add across
+    # currencies; the page lists other currencies separately).
     def figures_for(user_id)
-      counted = all_month_occurrences.reject(&:skipped?)
+      counted = in_home(all_month_occurrences).reject(&:skipped?)
       Figures.new(
         committed_cents: counted.sum { |o| breakdown(o).shares[user_id].to_i },
         paid_cents: counted.sum { |o| [ breakdown(o).paid[user_id], o.amount_cents ].min },
