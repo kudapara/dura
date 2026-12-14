@@ -71,7 +71,8 @@ class ShellTest < ApplicationSystemTestCase
     # S records a spend, in a right-hand drawer.
     press "s"
     within("#sheet") { assert_selector "#sheet-title", text: "Record a spend" }
-    right, width = evaluate_script("(() => { const r = document.getElementById('sheet-dialog').getBoundingClientRect(); return [innerWidth - r.right, r.width] })()")
+    sleep 0.4 # let the drawer finish arriving
+    right, width = evaluate_script("(() => { const d = document.getElementById('sheet-dialog'); return [innerWidth - d.offsetLeft - d.offsetWidth, d.offsetWidth] })()")
     assert_operator right, :<=, 12, "the drawer sits at the right edge"
     assert_operator width, :<=, 480
     find("#sheet-dialog").send_keys(:escape)
