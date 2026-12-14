@@ -113,11 +113,11 @@ form[aria-busy="true"] button.btn[data-busy]:not([type="button"])::after,.btn.bt
   background:var(--accent);box-shadow:0 0 0 3px var(--focus-halo),0 2px 6px var(--sh-blue)}
 
 /* ---------- celebration: a check that draws itself, a glow, a few shapes ---------- */
-.m-celebrate{position:fixed;z-index:var(--z-fx);width:56px;height:56px;transform:translate(-50%,-50%);
+.m-celebrate{position:fixed;z-index:var(--z-fx);width:44px;height:44px;transform:translate(-50%,-50%);
   display:grid;place-items:center;border-radius:50%;pointer-events:none;
   background:var(--accent);color:var(--on-accent);
-  box-shadow:0 0 0 6px var(--focus-halo),var(--e-3)}
-.m-celebrate svg{width:28px;height:28px}
+  box-shadow:0 0 0 5px var(--focus-halo),var(--e-3)}
+.m-celebrate svg{width:22px;height:22px}
 .m-celebrate path{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:0}
 .m-celebrate.is-drawing path{animation:m-check-draw var(--d-3) var(--ease-out) 120ms both}
 .m-part{position:fixed;z-index:var(--z-fx);width:7px;height:7px;pointer-events:none;background:var(--accent)}

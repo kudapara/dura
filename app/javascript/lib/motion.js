@@ -304,8 +304,10 @@ const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.
 export function celebrate({ near = null, burst = false } = {}) {
   const r = near?.getBoundingClientRect?.()
   const visible = r && r.bottom > 0 && r.top < innerHeight && r.width > 0
-  const cx = visible ? r.left + r.width / 2 : innerWidth / 2
-  const cy = visible ? r.top + r.height / 2 : innerHeight * 0.4
+  // Sit just above what is being celebrated (below it if there is no room),
+  // never on top of its words.
+  const cx = visible ? Math.min(Math.max(r.left + r.width / 2, 40), innerWidth - 40) : innerWidth / 2
+  const cy = !visible ? innerHeight * 0.4 : (r.top > 72 ? r.top - 36 : r.bottom + 36)
 
   const badge = document.createElement("div")
   badge.className = "m-celebrate"
@@ -322,12 +324,13 @@ export function celebrate({ near = null, burst = false } = {}) {
     return
   }
   badge.classList.add("is-drawing")
+  // Easing per segment: arrive with --ease-out, hold, leave with --ease-in.
   animate(badge, [
-    { opacity: 0, transform: "translate(-50%,-50%) scale(.8)" },
+    { opacity: 0, transform: "translate(-50%,-50%) scale(.8)", easing: EASE.out() },
     { opacity: 1, transform: "translate(-50%,-50%) scale(1)", offset: 0.25 },
-    { opacity: 1, transform: "translate(-50%,-50%) scale(1)", offset: 0.8 },
+    { opacity: 1, transform: "translate(-50%,-50%) scale(1)", offset: 0.8, easing: EASE.in() },
     { opacity: 0, transform: "translate(-50%,-50%) scale(.96)" }
-  ], { d: 1100, ease: "out" })?.finished.then(remove, remove)
+  ], { d: 1100, ease: "linear" })?.finished.then(remove, remove)
 
   if (near && visible) {
     near.classList.add("m-glow")
