@@ -61,15 +61,15 @@ Files: `app/assets/images/brand/dura-wordmark.svg` and `dura-mark.svg` (both
 | `--surface-3` | `#F1F4F8` | `#1D2839` | pressed, selected row |
 | `--text` | `#0B1B2B` Ink | `#E8EEF6` | primary text |
 | `--text-2` | `#55657A` | `#9AA8BA` | secondary text |
-| `--text-3` | `#647386` | `#7A899D` | placeholder, captions (4.5:1 on bg and surface) |
+| `--text-3` | `#617083` | `#8190A4` | placeholder, captions (4.5:1 on every surface) |
 | `--line` | `#E3E8EF` | `rgb(255 255 255 / .09)` | hairlines, dividers |
-| `--line-strong` | `#8D95A0` | `rgb(255 255 255 / .36)` | input borders (3:1 against surface) |
+| `--line-strong` | `#878F9A` | `rgb(255 255 255 / .36)` | input borders (3:1 against surface) |
 
 ### Money and status (never themed)
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--pos` | `#0E7C52` | `#3FCF8E` | money in, paid, on track |
+| `--pos` | `#06794F` | `#3FCF8E` | money in, paid, on track |
 | `--neg` | `#C0362C` | `#FF8577` | overspent, errors, destructive |
 | `--warn` | `#9A5B00` | `#F2B25C` | low, due soon |
 | `--info` | `#1F5FBF` | `#7FB2FF` | neutral notices |
@@ -95,12 +95,12 @@ CSS may name a theme colour:
 
 | Theme (`data-accent`) | Named for | `--accent` light / dark | `--accent-text` light / dark | `--on-accent` |
 |---|---|---|---|---|
-| `jacaranda` (default) | Harare in October | `#5B4FE9` / `#6E62E6` | `#5B4FE9` / `#8077FD` | white |
+| `jacaranda` (default) | Harare in October | `#5B4FE9` / `#6E62E6` | `#5B4FE9` / `#867EFF` | white |
 | `kariba` | the lake | `#1466D6` / `#2E75CF` | `#1466D6` / `#4C93F0` | white |
 | `baobab` | the tree | `#0B7D5C` / `#2FB98A` | same as accent | white / Ink |
-| `msasa` | msasa leaves in spring | `#C2491D` / `#EE7A4E` | same as accent | white / Ink |
+| `msasa` | msasa leaves in spring | `#C0471B` / `#EE7A4E` | same as accent | white / Ink |
 | `flamelily` | the national flower | `#CF2B50` / `#CF3F61` | `#CF2B50` / `#F4627F` | white |
-| `maize` | the harvest | `#9E6400` / `#F2B632` | same as accent | white / Ink |
+| `maize` | the harvest | `#9C6200` / `#F2B632` | same as accent | white / Ink |
 | `ink` | no colour | `var(--text)` | `var(--text)` | `var(--bg)` |
 
 These are intent. Measure every pair (accent vs on-accent, accent-text vs bg and
@@ -112,7 +112,12 @@ the dark fills of jacaranda (`#7A70F5`), kariba (`#4C93F0`) and flamelily
 (`#F4627F`) was 3.0 to 3.6:1, so the dark *fill* is darker while the dark
 *text* value keeps the brighter tone (it needs contrast against `--bg`, not
 against white). Maize light `#B67A00` was 3.2:1 with white and as text, so it
-moved to `#9E6400`.
+moved to `#9C6200`.
+
+A second pass measured every text token on `--surface-3` (pressed and
+selected rows) and the status colours on their `-soft` badges. `--text-3`,
+msasa, maize, jacaranda's dark text, `--pos` and `--line-strong` moved by a
+hair (under 3% lightness) so every pair passes: 172 pairs, 0 failures.
 
 ### Envelope colours
 

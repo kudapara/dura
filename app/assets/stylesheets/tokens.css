@@ -52,9 +52,9 @@
     --surface-3:   light-dark(#F1F4F8, #1D2839);   /* pressed, selected row */
     --text:        light-dark(#0B1B2B, #E8EEF6);
     --text-2:      light-dark(#55657A, #9AA8BA);
-    --text-3:      light-dark(#647386, #7A899D);   /* BRAND.md: was #8292A6 / #6F7E92, below 4.5:1 */
+    --text-3:      light-dark(#617083, #8190A4);   /* 4.5:1 on every surface incl. surface-3 */
     --line:        light-dark(#E3E8EF, rgb(255 255 255 / .09));
-    --line-strong: light-dark(#8D95A0, rgb(255 255 255 / .36)); /* 3:1 on surface. BRAND.md: was #C9D2DE (1.5:1) */
+    --line-strong: light-dark(#878F9A, rgb(255 255 255 / .36)); /* 3:1 on surface. BRAND.md: was #C9D2DE (1.5:1) */
     --line-soft:   light-dark(#EDF1F5, rgb(255 255 255 / .06));
     --scrim:       light-dark(rgb(11 27 43 / .36), rgb(0 0 0 / .6));
     --ink:         #0B1B2B;                        /* the brand Ink, fixed */
@@ -68,7 +68,7 @@
     --device:         #0A0F17;                        /* phone bezel in screenshots */
 
     /* ---------- money and status (never themed) ---------- */
-    --pos:  light-dark(#0E7C52, #3FCF8E);
+    --pos:  light-dark(#06794F, #3FCF8E);
     --neg:  light-dark(#C0362C, #FF8577);
     --warn: light-dark(#9A5B00, #F2B25C);
     --info: light-dark(#1F5FBF, #7FB2FF);
@@ -81,15 +81,15 @@
     /* ---------- accent (set by [data-accent] below; jacaranda is the default) ---------- */
     --accent:      light-dark(#5B4FE9, #6E62E6);
     --on-accent:   #FFFFFF;
-    --accent-text: light-dark(#5B4FE9, #8077FD);
+    --accent-text: light-dark(#5B4FE9, #867EFF);
     --accent-soft: color-mix(in oklch, var(--accent) 10%, var(--surface));
     --accent-hover: color-mix(in oklch, var(--accent) 90%, var(--text));
     --accent-line: color-mix(in oklch, var(--accent) 45%, var(--surface));
     --focus: var(--accent);
     /* each theme's own accent, for the Settings swatches */
     --swatch-jacaranda: light-dark(#5B4FE9, #6E62E6); --swatch-kariba: light-dark(#1466D6, #2E75CF);
-    --swatch-baobab: light-dark(#0B7D5C, #2FB98A);   --swatch-msasa: light-dark(#C2491D, #EE7A4E);
-    --swatch-flamelily: light-dark(#CF2B50, #CF3F61); --swatch-maize: light-dark(#9E6400, #F2B632);
+    --swatch-baobab: light-dark(#0B7D5C, #2FB98A);   --swatch-msasa: light-dark(#C0471B, #EE7A4E);
+    --swatch-flamelily: light-dark(#CF2B50, #CF3F61); --swatch-maize: light-dark(#9C6200, #F2B632);
     --focus-halo: color-mix(in oklch, var(--accent) 22%, transparent);
 
     /* ---------- envelope colours: identification only (dot, bar, chart series) ---------- */
@@ -178,13 +178,13 @@
     --accent:light-dark(#0B7D5C, #2FB98A); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#0B7D5C, #2FB98A);
   }
   :root[data-accent="msasa"]{
-    --accent:light-dark(#C2491D, #EE7A4E); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#C2491D, #EE7A4E);
+    --accent:light-dark(#C0471B, #EE7A4E); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#C0471B, #EE7A4E);
   }
   :root[data-accent="flamelily"]{
     --accent:light-dark(#CF2B50, #CF3F61); --on-accent:#FFFFFF; --accent-text:light-dark(#CF2B50, #F4627F);
   }
   :root[data-accent="maize"]{
-    --accent:light-dark(#9E6400, #F2B632); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#9E6400, #F2B632);
+    --accent:light-dark(#9C6200, #F2B632); --on-accent:light-dark(#FFFFFF, #0B1B2B); --accent-text:light-dark(#9C6200, #F2B632);
   }
   :root[data-accent="ink"]{
     --accent:var(--text); --on-accent:var(--bg); --accent-text:var(--text);
@@ -204,8 +204,8 @@
     :root{
       color-scheme:light;
       --bg:#F6F8FB; --bg-sunk:#EEF2F7; --surface:#FFFFFF; --surface-2:#F9FBFD; --surface-3:#F1F4F8;
-      --text:#0B1B2B; --text-2:#55657A; --text-3:#647386; --line:#E3E8EF; --line-strong:#8D95A0; --line-soft:#EDF1F5;
-      --scrim:rgb(11 27 43 / .36); --pos:#0E7C52; --neg:#C0362C; --warn:#9A5B00; --info:#1F5FBF; --on-status:#FFFFFF;
+      --text:#0B1B2B; --text-2:#55657A; --text-3:#617083; --line:#E3E8EF; --line-strong:#878F9A; --line-soft:#EDF1F5;
+      --scrim:rgb(11 27 43 / .36); --pos:#06794F; --neg:#C0362C; --warn:#9A5B00; --info:#1F5FBF; --on-status:#FFFFFF;
       --accent:#5B4FE9; --accent-text:#5B4FE9;
       --env-amber:#C7880A; --env-clay:#CC6A3D; --env-rose:#C2557A; --env-plum:#8B62C9; --env-blue:#3B82D6;
       --env-teal:#2FA58E; --env-green:#4A9E57; --env-olive:#8A963A; --env-slate:#7A8799; --env-ink:#33415A;
