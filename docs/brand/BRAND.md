@@ -58,11 +58,12 @@ Files: `app/assets/images/brand/dura-wordmark.svg` and `dura-mark.svg` (both
 | `--bg-sunk` | `#EEF2F7` | `#070B11` | wells, tracks, code |
 | `--surface` | `#FFFFFF` | `#111926` | cards, sheets, inputs |
 | `--surface-2` | `#F9FBFD` | `#172131` | hover, nested surface, table header |
+| `--surface-3` | `#F1F4F8` | `#1D2839` | pressed, selected row |
 | `--text` | `#0B1B2B` Ink | `#E8EEF6` | primary text |
 | `--text-2` | `#55657A` | `#9AA8BA` | secondary text |
-| `--text-3` | `#8292A6` | `#6F7E92` | placeholder, disabled, large text only |
+| `--text-3` | `#647386` | `#7A899D` | placeholder, captions (4.5:1 on bg and surface) |
 | `--line` | `#E3E8EF` | `rgb(255 255 255 / .09)` | hairlines, dividers |
-| `--line-strong` | `#C9D2DE` | `rgb(255 255 255 / .18)` | input borders (3:1 against surface) |
+| `--line-strong` | `#8D95A0` | `rgb(255 255 255 / .36)` | input borders (3:1 against surface) |
 
 ### Money and status (never themed)
 
@@ -72,6 +73,10 @@ Files: `app/assets/images/brand/dura-wordmark.svg` and `dura-mark.svg` (both
 | `--neg` | `#C0362C` | `#FF8577` | overspent, errors, destructive |
 | `--warn` | `#9A5B00` | `#F2B25C` | low, due soon |
 | `--info` | `#1F5FBF` | `#7FB2FF` | neutral notices |
+
+Photo and screenshot surfaces (landing only): `--on-photo-text`,
+`--on-photo-line`, `--on-photo-hover`, `--photo-scrim-2/3`, and `--device`
+(`#0A0F17`, the phone bezel). They are fixed, not themed.
 
 Each has `-soft` (`color-mix(in oklch, <colour> 12%, var(--surface))`) for
 badge and banner backgrounds. A spend is not "negative": ordinary outgoing
@@ -88,28 +93,39 @@ CSS may name a theme colour:
   `--surface` (links, the active nav item). Must pass 4.5:1.
 - `--accent-soft`: `color-mix(in oklch, var(--accent) 10%, var(--surface))`.
 
-| Theme (`data-accent`) | Named for | `--accent` light / dark | `--on-accent` |
-|---|---|---|---|
-| `jacaranda` (default) | Harare in October | `#5B4FE9` / `#7A70F5` | white |
-| `kariba` | the lake | `#1466D6` / `#4C93F0` | white |
-| `baobab` | the tree | `#0B7D5C` / `#2FB98A` | white / Ink |
-| `msasa` | msasa leaves in spring | `#C2491D` / `#EE7A4E` | white / Ink |
-| `flamelily` | the national flower | `#CF2B50` / `#F4627F` | white |
-| `maize` | the harvest | `#B67A00` / `#F2B632` | white / Ink |
-| `ink` | no colour | `var(--text)` | `var(--bg)` |
+| Theme (`data-accent`) | Named for | `--accent` light / dark | `--accent-text` light / dark | `--on-accent` |
+|---|---|---|---|---|
+| `jacaranda` (default) | Harare in October | `#5B4FE9` / `#6E62E6` | `#5B4FE9` / `#8077FD` | white |
+| `kariba` | the lake | `#1466D6` / `#2E75CF` | `#1466D6` / `#4C93F0` | white |
+| `baobab` | the tree | `#0B7D5C` / `#2FB98A` | same as accent | white / Ink |
+| `msasa` | msasa leaves in spring | `#C2491D` / `#EE7A4E` | same as accent | white / Ink |
+| `flamelily` | the national flower | `#CF2B50` / `#CF3F61` | `#CF2B50` / `#F4627F` | white |
+| `maize` | the harvest | `#9E6400` / `#F2B632` | same as accent | white / Ink |
+| `ink` | no colour | `var(--text)` | `var(--text)` | `var(--bg)` |
 
 These are intent. Measure every pair (accent vs on-accent, accent-text vs bg and
 surface, in light and dark) and adjust lightness, keeping the hue, until each
 passes 4.5:1. The measured value wins; update this table.
+
+Measured 2026-12-14 (rebrand build). Changes from the first draft: white on
+the dark fills of jacaranda (`#7A70F5`), kariba (`#4C93F0`) and flamelily
+(`#F4627F`) was 3.0 to 3.6:1, so the dark *fill* is darker while the dark
+*text* value keeps the brighter tone (it needs contrast against `--bg`, not
+against white). Maize light `#B67A00` was 3.2:1 with white and as text, so it
+moved to `#9E6400`.
 
 ### Envelope colours
 
 An envelope's colour is identification, not decoration: a 7 px dot beside the
 name, the 3 px progress bar, a chart series. Never a card background. Ten
 hues, each with a light and a dark value chosen to read on `--surface`:
-`amber #D9992B`, `clay #CC6A3D`, `rose #C2557A`, `plum #8B62C9`, `blue #3B82D6`,
+`amber #C7880A`, `clay #CC6A3D`, `rose #C2557A`, `plum #8B62C9`, `blue #3B82D6`,
 `teal #2FA58E`, `green #4A9E57`, `olive #8A963A`, `slate #7A8799`,
-`ink #33415A`. Stored envelope colours are free hex in the database: map each
+`ink #33415A` (light). Dark values are each lifted a step:
+`#D9992B`, `#D57449`, `#D46589`, `#9D74DD`, `#448BDF`, `#35B39A`, `#55AC62`,
+`#98A443`, `#7D8A9C`, and ink `#5E6E89` (the light ink vanished on dark
+surfaces). Amber light moved from `#D9992B` to reach 3:1 as a meter fill on
+white; the ten keys live in `tokens.css` as `--env-<key>`. Stored envelope colours are free hex in the database: map each
 existing value to the nearest of these ten with a data migration, and make the
 picker offer only these.
 
