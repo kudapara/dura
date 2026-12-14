@@ -129,3 +129,15 @@
 .toast-act:focus-visible{outline:2px solid var(--bg);outline-offset:-2px}
 .toast.leaving{opacity:0;transform:translateY(calc(6px * var(--move)));transition:opacity var(--d-2) var(--ease-in),transform var(--d-2) var(--ease-in)}
 }
+
+@layer features{
+/* ---------- count sheet ---------- */
+.count-expect{display:flex;flex-direction:column;gap:2px;padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface-2);box-shadow:0 0 0 1px var(--line)}
+.count-fig{font:var(--t-num-lg);letter-spacing:var(--tr-num);color:var(--text)}
+.diff.warn{color:var(--warn)}
+.diff:empty{display:none}
+}
+@layer features{
+.move-after{margin:var(--s-2) 0 0;font:var(--t-sm);color:var(--text-2);font-variant-numeric:tabular-nums}
+.move-after:empty{display:none}
+}

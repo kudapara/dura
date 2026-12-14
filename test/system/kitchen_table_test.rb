@@ -115,10 +115,10 @@ class KitchenTableTest < ApplicationSystemTestCase
     open_envelope "Gas"
     within("#sheet") { click_on "Count cash" }
     within "#sheet" do
-      fill_in "Counted", with: "22"
+      fill_in "What you counted", with: "22"
       assert_text "$3.00 less than the app says"
       pick_chip "Lost"
-      click_on "Accept as an adjustment"
+      click_on "Record $3.00 less"
     end
     assert_envelope "Gas", "$22.00"
   end
