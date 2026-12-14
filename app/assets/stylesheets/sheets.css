@@ -88,7 +88,8 @@ dialog.sheet[open]{display:flex;transform:none;opacity:1}
 dialog.sheet:not([open]){transform:translateY(calc(24px * var(--move)));opacity:0;transition-timing-function:var(--ease-in);transition-duration:var(--d-2)}
 dialog.sheet::backdrop{background:var(--scrim);opacity:1;transition:opacity var(--d-3) ease,overlay var(--d-3) allow-discrete,display var(--d-3) allow-discrete}
 @starting-style{dialog.sheet[open]::backdrop{opacity:0}}
-dialog.sheet:not([open])::backdrop{opacity:0}
+dialog.sheet:not([open])::backdrop{opacity:0;pointer-events:none}
+dialog.sheet:not([open]){pointer-events:none}
 @media (min-width:960px){
   dialog.sheet{inset:0;max-width:480px;max-height:min(86dvh, 760px);margin:auto;border-radius:var(--r-xl)}
   @starting-style{dialog.sheet[open]{transform:translateY(calc(8px * var(--move))) scale(calc(1 - .015 * var(--move)));opacity:0}}

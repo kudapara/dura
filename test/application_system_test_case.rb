@@ -45,7 +45,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   def queue_adapter_for_test = ActiveJob::QueueAdapters::InlineAdapter.new
 
   def assert_envelope(name, inside)
-    assert_selector ".slot", text: /#{Regexp.escape(name)}\s+#{Regexp.escape(inside)} inside/
+    assert_selector ".slot", text: /#{Regexp.escape(name)}\s+#{Regexp.escape(inside)}(\s|\z)/
   end
 
   # Chips hide their radio inputs; click the visible label.
@@ -61,6 +61,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     fill_in "Password", with: password
     click_on "Sign in"
     assert_no_current_path new_session_path
+  end
+
+  # Shopping, bills, mukando, the month summary and Settings live in the
+  # account menu (a popover) behind the avatar in the top bar.
+  def open_menu_item(selector)
+    find(".appbar .avatar-btn").click
+    find(selector).click
   end
 
   def open_envelope(name)

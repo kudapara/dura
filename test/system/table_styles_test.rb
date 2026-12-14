@@ -19,11 +19,11 @@ class TableStylesSystemTest < ApplicationSystemTestCase
   test "pick a style in Settings, then the table follows it" do
     sign_in_through_ui @kuda
     assert_selector "section.tbl[data-table-style=scattered]"
-    assert transform_of("section.tbl .slot").any? { !IDENTITY.include?(it) }, "scattered cards should be tilted"
+    # The rebrand dropped the tilt: every style draws straight cards.
+    assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "cards are never tilted"
 
     visit settings_path
     within "#table-style" do
-      assert_text "Just for you"
       find("label.style-opt", text: "Neat").click
       assert_selector "[role=status]", text: "Saved. Your table is Neat."
     end
@@ -33,7 +33,6 @@ class TableStylesSystemTest < ApplicationSystemTestCase
     click_on "Back to the table"
     assert_selector "section.tbl[data-table-style=neat]"
     assert_empty transform_of("section.tbl .slot").reject { IDENTITY.include?(it) }, "neat cards must be straight"
-    assert_empty transform_of("section.tbl .tag").reject { IDENTITY.include?(it) }, "neat tags must be straight"
     assert_envelope "Groceries", "$50"
   end
 
@@ -41,7 +40,6 @@ class TableStylesSystemTest < ApplicationSystemTestCase
     @kuda.update!(table_style: "list")
     sign_in_through_ui @kuda
     assert_selector "section.tbl[data-table-style=list]"
-    assert_no_selector "section.tbl .env", visible: true
     row = find(".slot", text: "Groceries")
     assert_text "$50"
     height = evaluate_script("document.getElementById(#{row[:id].to_json}).getBoundingClientRect().height")

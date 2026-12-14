@@ -56,14 +56,14 @@ class KitchenTableTest < ApplicationSystemTestCase
     within "#sheet" do
       fill_in "How much?", with: "35"
       fill_in "What for?", with: "Bread & milk"
-      select "🚌 Transport ($60)", from: "Whose cash did you actually hand over?"
+      select "Transport ($60)", from: "Whose cash did you actually hand over?"
       assert_text "Transport will lend Groceries $35"
       click_on "Pay $35"
     end
     assert_selector "#ious", text: "Groceries owes Transport $35"
     assert_envelope "Transport", "$25"
 
-    within("#ious") { click_on "Settle" }
+    within("#ious") { click_on "Square up" }
     within("#sheet") { click_on "Move the cash back" }
     assert_no_selector ".iou"
     assert_selector ".stamp.got", text: "All squared up"

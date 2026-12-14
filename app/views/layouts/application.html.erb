@@ -35,7 +35,7 @@
 
     <%# Mukando pages have no household but use the sheet too (@sheet_host). %>
     <% if authenticated? && (Current.household || @sheet_host) %>
-      <dialog class="sheet" id="sheet" data-controller="sheet" aria-labelledby="sheet-title"
+      <dialog class="sheet" id="sheet-dialog" data-controller="sheet" aria-labelledby="sheet-title"
         data-action="click->sheet#backdrop cancel->sheet#cancel close->sheet#closed">
         <%= turbo_frame_tag "sheet", data: { sheet_target: "frame" } %>
       </dialog>

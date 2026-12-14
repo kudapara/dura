@@ -25,7 +25,7 @@ class GroceryListTest < ApplicationSystemTestCase
     end
 
     sign_in_through_ui @rudo
-    find("#shopping-entry").click
+    open_menu_item("#shopping-entry")
     assert_selector "h1", text: "Shopping lists"
     click_on "Open"
     assert_selector "h1", text: "Groceries"

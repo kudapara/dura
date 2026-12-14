@@ -80,7 +80,7 @@
 .tbl[data-table-style="groups"]{display:block}
 .tsec + .tsec{margin-top:var(--s-4)}
 .tsec-head{display:flex;align-items:center;gap:var(--s-2);min-height:var(--tap);padding:0 2px;cursor:pointer;border-radius:var(--r-sm)}
-.tsec-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--t-label);letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--text-2);font-feature-settings:"case" 1}
+.tsec-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.3 var(--font);color:var(--text)}
 .tsec-meta{margin-left:auto;flex:none;font:var(--t-xs);font-weight:400;color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tsec-caret{flex:none;font-size:14px;color:var(--text-2);transition:transform var(--d-2) var(--ease-out)}
 .tsec:not([open]) .tsec-caret{transform:rotate(-90deg)}

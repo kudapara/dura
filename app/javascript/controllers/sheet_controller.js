@@ -20,6 +20,20 @@ export default class extends Controller {
       if (opener && !this.element.contains(opener)) this.opener = opener
     }
     document.addEventListener("click", this.remember, true)
+    // A page visit or a morph refresh must close the dialog properly: a morph
+    // that only drops the open attribute leaves it modal (invisible, but still
+    // in the top layer and swallowing every click). The same goes for the
+    // snapshot Turbo caches for the back button.
+    this.closeForVisit = () => {
+      if (this.element.open) this.element.close()
+      this.frameTarget.replaceChildren()
+    }
+    document.addEventListener("turbo:before-render", this.closeForVisit)
+    document.addEventListener("turbo:before-cache", this.closeForVisit)
+    this.keepClosed = (event) => {
+      if (event.target === this.element && event.detail.attributeName === "open") event.preventDefault()
+    }
+    this.element.addEventListener("turbo:before-morph-attribute", this.keepClosed)
     this.sync()
   }
 
@@ -27,6 +41,10 @@ export default class extends Controller {
     this.observer.disconnect()
     document.removeEventListener("sheet:close", this.closeHandler)
     document.removeEventListener("click", this.remember, true)
+    document.removeEventListener("turbo:before-render", this.closeForVisit)
+    document.removeEventListener("turbo:before-cache", this.closeForVisit)
+    this.element.removeEventListener("turbo:before-morph-attribute", this.keepClosed)
+    if (this.element.open) this.element.close()
     clearTimeout(this.clearTimer)
   }
 
