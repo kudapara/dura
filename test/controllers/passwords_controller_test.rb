@@ -11,24 +11,27 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
   test "create" do
     post passwords_path, params: { email_address: @user.email_address }
     assert_enqueued_email_with PasswordsMailer, :reset, args: [ @user ]
-    assert_redirected_to new_session_path
+    assert_redirected_to new_password_path
 
     follow_redirect!
-    assert_notice "reset instructions sent"
+    assert_select "#reset-sent h1", "Check your email"
   end
 
   test "create for an unknown user redirects but sends no mail" do
     post passwords_path, params: { email_address: "missing-user@example.com" }
     assert_enqueued_emails 0
-    assert_redirected_to new_session_path
+    assert_redirected_to new_password_path
 
     follow_redirect!
-    assert_notice "reset instructions sent"
+    assert_select "#reset-sent h1", "Check your email"
   end
 
   test "edit" do
     get edit_password_path(@user.password_reset_token)
     assert_response :success
+    assert_select "input#password[autocomplete=new-password][minlength='8']"
+    assert_select "button.pw-toggle[aria-controls=password][aria-pressed=false]"
+    assert_select "input[name=password_confirmation]", 0
   end
 
   test "edit with invalid password reset token" do
@@ -46,25 +49,26 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     end
 
     follow_redirect!
-    assert_notice "Password has been reset"
+    assert_notice "Password changed"
   end
 
   test "update with a too-short password" do
     token = @user.password_reset_token
     assert_no_changes -> { @user.reload.password_digest } do
       put password_path(token), params: { password: "short", password_confirmation: "short" }
-      assert_redirected_to edit_password_path(token)
+      assert_response :unprocessable_entity
     end
+    assert_select "#password[aria-invalid=true]"
+    assert_select "#password-error", /too short/
   end
 
   test "update with non matching passwords" do
     token = @user.password_reset_token
     assert_no_changes -> { @user.reload.password_digest } do
       put password_path(token), params: { password: "long-enough", password_confirmation: "different-one" }
-      assert_redirected_to edit_password_path(token)
+      assert_response :unprocessable_entity
     end
 
-    follow_redirect!
     assert_notice "Password confirmation doesn't match Password"
   end
 

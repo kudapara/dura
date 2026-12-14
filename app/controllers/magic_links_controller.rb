@@ -9,6 +9,7 @@ class MagicLinksController < ApplicationController
     if user = User.find_by(email_address: params[:email_address].to_s.strip.downcase)
       MagicLinksMailer.sign_in(user).deliver_later
     end
+    flash[:link_sent] = true
     redirect_to new_session_path, notice: "If that email has an account, a sign-in link is on its way."
   end
 

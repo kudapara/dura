@@ -6,7 +6,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     with_visa(configured: false) do
       get new_session_path
       assert_select "form.visa-sign-in", 0
-      assert_select "input[type=submit][value='Sign in']"
+      assert_select "form[action='#{session_path}'] button[type=submit].btn.pri", text: "Sign in"
       get new_registration_path
       assert_select "form.visa-sign-in", 0
 
@@ -24,8 +24,10 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     with_visa do
       get new_session_path
       assert_select "form.visa-sign-in[action='#{visa_sign_in_path}'] button.btn.pri", text: /Continue with Muchiround Visa/
-      assert_select "form[action='#{session_path}'] input[type=submit].btn.pri", 0
-      assert_select "form[action='#{session_path}'] input[type=submit][value='Sign in with email']"
+      assert_select "form[action='#{session_path}'] button[type=submit].btn.pri", 0
+      assert_select "form[action='#{session_path}'] button[type=submit]", text: "Sign in with email"
+      assert_select "a#use-magic-link"
+      get new_session_path(via: "link")
       assert_select "form[action='#{magic_link_path}']"
       get new_registration_path
       assert_select "form.visa-sign-in"
@@ -61,7 +63,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
       follow_redirect!
       assert_response :success
-      assert_select "h1", text: "Sign in to Dura with your Muchiround Visa"
+      assert_select "h1", text: "Link your Visa to this Dura account"
       assert_select ".visa-notice li", text: /household budgets and entries\) stays in Dura/
       assert_select "#visa-operators", text: /Dura is run by #{Visa::DURA_OPERATOR}\. Muchiround Visa is run by #{Visa::VISA_OPERATOR}\./
       assert_select "form[action='#{visa_confirm_path}'] button", text: "Link my account"
@@ -301,7 +303,8 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
 
     post session_path, params: { email_address: "off@example.test", password: "password123" }
-    assert_redirected_to new_session_path
+    assert_response :unprocessable_entity
+    assert_nil signed_in_user
 
     get "/api/v1/me", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :unauthorized

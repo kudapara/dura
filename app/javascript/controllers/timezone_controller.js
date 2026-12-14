@@ -4,9 +4,11 @@ import { Controller } from "@hotwired/stimulus"
 // zone is one the list offers and differs from the saved one. Picking it fires
 // change, so the form saves the way any other field does.
 export default class extends Controller {
-  static targets = [ "select", "use" ]
+  static targets = [ "select", "use", "field" ]
 
   connect() {
+    // Onboarding: a hidden field takes the device's zone as the default.
+    if (this.hasFieldTarget && !this.fieldTarget.value) this.fieldTarget.value = this.deviceZone() || ""
     if (!this.hasUseTarget) return
     const zone = this.deviceZone()
     const offered = zone && [ ...this.selectTarget.options ].some((o) => o.value === zone)

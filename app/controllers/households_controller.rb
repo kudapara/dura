@@ -76,7 +76,8 @@ class HouseholdsController < ApplicationController
     def setup_params
       {
         name: params[:name], envelope_names: Array(params[:envelopes]),
-        goal_name: params[:goal_name], goal_cents: Money.parse(params[:goal]) || 0
+        goal_name: params[:goal_name], goal_cents: Money.parse(params[:goal]) || 0,
+        currency_symbol: params[:currency_symbol], time_zone: params[:time_zone]
       }
     end
 

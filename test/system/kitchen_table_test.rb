@@ -15,7 +15,7 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     fill_in "Household name", with: "Kuda & family"
     fill_in "goal", with: "400"
-    click_on "Lay them out"
+    click_on "Lay out my envelopes"
 
     # First visit: the welcome tour, ending on "Put cash in".
     within ".tour-pop" do

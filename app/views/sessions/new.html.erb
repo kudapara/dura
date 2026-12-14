@@ -1,23 +1,35 @@
+<% link_mode = params[:via] == "link" %>
 <% content_for :title, "Sign in" %>
-<div class="wrap auth">
-  <p class="brand"><%= brand_logo %></p>
-  <h1>Sign in</h1>
+<div class="wrap auth" id="sign-in">
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
+  <h1>Sign in to Dura</h1>
   <p class="hint">Cash envelopes for the household.</p>
-  <%= flash_messages %>
-  <%= render "shared/visa_button" %>
-  <%= form_with url: session_path do |form| %>
-    <label class="f" for="email_address">Email</label>
-    <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", class: "inp", value: params[:email_address] %>
-    <label class="f" for="password">Password</label>
-    <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "inp" %>
-    <%= form.submit Visa.configured? ? "Sign in with email" : "Sign in", class: Visa.configured? ? "btn full" : "btn pri full" %>
-  <% end %>
-  <details class="card">
-    <summary>Email me a sign-in link instead</summary>
-    <%= form_with url: magic_link_path do |form| %>
-      <%= form.email_field :email_address, required: true, class: "inp", placeholder: "you@example.com", aria: { label: "Email" } %>
-      <%= form.submit "Send link", class: "btn full" %>
+  <%= flash_messages unless flash[:link_sent] %>
+
+  <% if flash[:link_sent] %>
+    <div class="panel-card auth-sent" id="link-sent" role="status">
+      <span class="auth-sent-ico" aria-hidden="true"><%= icon "envelope-simple" %></span>
+      <h2>Check your email</h2>
+      <p class="note">If that address has a Dura account, a sign-in link is on its way. It works once, for 15 minutes. Look in spam if it isn't there in a minute.</p>
+      <%= link_to "Use my password instead", new_session_path, class: "btn full" %>
+    </div>
+  <% elsif link_mode %>
+    <%= form_with url: magic_link_path, id: "magic-link-form", data: { controller: "validate", action: "submit->validate#submit focusout->validate#leave input->validate#fix" } do %>
+      <p class="note auth-lead">We'll email you a link that signs you in. No password needed.</p>
+      <%= render "auth/email_field", name: :email_address, id: "link_email", autofocus: true %>
+      <button type="submit" class="btn pri full lg"><%= icon "envelope-simple" %>Email me a sign-in link</button>
+      <%= link_to "Use my password instead", new_session_path, class: "auth-switch" %>
     <% end %>
-  </details>
-  <p class="alt"><%= link_to "Forgot password?", new_password_path %> · New here? <%= link_to "Create an account", new_registration_path %></p>
+  <% else %>
+    <%= render "shared/visa_button" %>
+    <%= form_with url: session_path, id: "password-form", data: { controller: "validate", action: "submit->validate#submit focusout->validate#leave input->validate#fix" } do %>
+      <%= render "auth/email_field", name: :email_address, value: @email || params[:email_address], autofocus: @email.blank? %>
+      <%= render "auth/password_field", name: :password, autocomplete: "current-password", error: @error,
+            aside: link_to("Forgot password?", new_password_path, class: "field-aside") %>
+      <button type="submit" class="btn full lg <%= "pri" unless Visa.configured? %>"><%= Visa.configured? ? "Sign in with email" : "Sign in" %></button>
+      <%= link_to "Email me a sign-in link instead", new_session_path(via: "link"), class: "auth-switch", id: "use-magic-link" %>
+    <% end %>
+  <% end %>
+
+  <p class="alt">New to Dura? <%= link_to "Create an account", new_registration_path %></p>
 </div>
