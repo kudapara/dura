@@ -54,7 +54,7 @@ select.inp option{color:var(--text);background:var(--surface)}
 /* ---------- checkbox and radio (custom, 18 px drawn, 44 px hit via label) ---------- */
 input[type=checkbox]:not(.switch):not(.native),input[type=radio]:not(.native){
   appearance:none;-webkit-appearance:none;flex:none;display:inline-grid;place-content:center;
-  width:18px;height:18px;margin:0;vertical-align:-4px;
+  width:20px;height:20px;margin:0;vertical-align:-5px;
   border:1px solid var(--line-strong);background:var(--surface);box-shadow:var(--e-inset);cursor:pointer;
   transition:background-color var(--d-1) ease,border-color var(--d-1) ease}
 input[type=checkbox]:not(.switch):not(.native){border-radius:var(--r-xs)}

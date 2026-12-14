@@ -27,13 +27,11 @@
 .bill-row .go:hover,.shop .go:hover{background:var(--surface-2)}
 .bill-row .go.pri,.shop .go.pri{background:var(--accent);color:var(--on-accent);box-shadow:var(--e-btn)}
 .bill-row .go.pri:hover,.shop .go.pri:hover{background:var(--accent-hover)}
-.bill-row .mini,.gi .mini{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-4);font:var(--t-xs)}
-.bill-row .mini a,.bill-row .mini summary,.bill-row .mini-form button,
-.gi .mini a,.gi .mini-form button,.shop .linkish{
-  display:inline-flex;align-items:center;min-height:32px;padding:0;border:0;background:none;cursor:pointer;
+.bill-row .mini{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-4);font:var(--t-xs)}
+.bill-row .mini a,.bill-row .mini summary,.bill-row .mini-form button,.shop .linkish{
+  display:inline-flex;align-items:center;min-height:var(--tap);padding:0;border:0;background:none;cursor:pointer;
   font:var(--t-xs);font-weight:500;color:var(--text-2);text-decoration:none}
-.bill-row .mini a:hover,.bill-row .mini summary:hover,.bill-row .mini-form button:hover,
-.gi .mini a:hover,.gi .mini-form button:hover,.shop .linkish:hover{color:var(--accent-text)}
+.bill-row .mini a:hover,.bill-row .mini summary:hover,.bill-row .mini-form button:hover,.shop .linkish:hover{color:var(--accent-text)}
 .mini-form,.tick-form,.claim-form{margin:0;display:inline-flex}
 .bill-row .mini summary{list-style:none}
 .bill-row .mini summary::-webkit-details-marker{display:none}
