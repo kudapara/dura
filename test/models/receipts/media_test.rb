@@ -123,6 +123,12 @@ class Receipts::MediaTest < ActiveSupport::TestCase
     assert_includes entry.errors[:receipts], "must be #{Receipts::Media::LABEL}"
   end
 
+  test "an older receipt file of another image type stays valid" do
+    scan = @household.receipt_scans.new(user: @user, source: "camera", status: "ready")
+    scan.pages.attach(io: file_fixture("receipt.png").open, filename: "old.gif", content_type: "image/gif", identify: false)
+    assert scan.valid?, "a GIF stored before the gate must not block a confirm"
+  end
+
   test "a scan needs pages or email text" do
     scan = @household.receipt_scans.new(user: @user, source: "camera")
     assert_not scan.valid?

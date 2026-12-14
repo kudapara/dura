@@ -51,6 +51,12 @@ module Receipts
     def pdf?(content_type) = content_type.to_s == "application/pdf"
     def heif?(content_type) = %w[image/heic image/heif].include?(content_type.to_s)
 
+    # A file stored before this gate existed may be another image type (a GIF
+    # mailed in, an odd type from an old API client). Those records must stay
+    # confirmable and discardable, so the model validations let them through;
+    # new files can only arrive through `attachables`, which accepts TYPES.
+    LEGACY_IMAGE = %r{\Aimage/}.freeze
+
     def too_big_message(filename = nil)
       "#{filename.presence || "That file"} is over #{MAX_BYTES / 1.megabyte} MB. Take a photo of it instead, or shrink the PDF."
     end
@@ -69,7 +75,7 @@ module Receipts
       blobs = attachments.map(&:blob)
       record.errors.add(name, "can have up to #{max} files") if blobs.size > max
       blobs.each do |blob|
-        record.errors.add(name, "must be #{LABEL}") unless TYPES.include?(blob.content_type.to_s)
+        record.errors.add(name, "must be #{LABEL}") unless TYPES.include?(blob.content_type.to_s) || blob.content_type.to_s.match?(LEGACY_IMAGE)
         record.errors.add(name, "must be smaller than #{MAX_BYTES / 1.megabyte} MB") if blob.byte_size.to_i > MAX_BYTES
       end
     end

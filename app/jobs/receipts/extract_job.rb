@@ -24,14 +24,21 @@ module Receipts
       return unless AiGate.allowed?(household: entry.household, user: entry.created_by)
 
       blob.open do |file|
-        path = Receipts::Media.heif?(blob.content_type) ? Receipts::Media.jpeg_for_reading(file.path).path : file.path
-        response = AiGate.chat(household: entry.household, user: entry.created_by,
-          model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
-          .with_schema(SCHEMA)
-          .ask("Read this receipt. Return the total, merchant, date (YYYY-MM-DD) and line items.", with: path)
-        Coach.log_usage(entry.household, tokens: Coach.tokens_used(response), kind: "receipt")
-        data = response.content.is_a?(Hash) ? response.content : JSON.parse(response.content.to_s)
-        entry.update_columns(receipt_extraction: data.slice("total", "merchant", "date", "line_items"))
+        # A HEIC page is converted to JPEG for the model; the temp file must
+        # stay referenced until the request is done (a Tempfile is unlinked
+        # when it is garbage collected).
+        jpeg = Receipts::Media.jpeg_for_reading(file.path) if Receipts::Media.heif?(blob.content_type)
+        begin
+          response = AiGate.chat(household: entry.household, user: entry.created_by,
+            model: Rails.configuration.x.coach.model, provider: Rails.configuration.x.coach.provider.to_sym, assume_model_exists: true)
+            .with_schema(SCHEMA)
+            .ask("Read this receipt. Return the total, merchant, date (YYYY-MM-DD) and line items.", with: jpeg ? jpeg.path : file.path)
+          Coach.log_usage(entry.household, tokens: Coach.tokens_used(response), kind: "receipt")
+          data = response.content.is_a?(Hash) ? response.content : JSON.parse(response.content.to_s)
+          entry.update_columns(receipt_extraction: data.slice("total", "merchant", "date", "line_items"))
+        ensure
+          jpeg&.close!
+        end
       end
     rescue RubyLLM::Error, JSON::ParserError, Faraday::Error, Vips::Error => e
       Rails.logger.warn({ event: "receipt.extract_error", entry_id: entry_id, error: e.class.name }.to_json)
