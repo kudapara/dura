@@ -78,6 +78,9 @@
 
   <nav class="month-more" aria-label="More about this month">
     <%= link_to recap_path(month: month.strftime("%Y-%m")), class: "month-link" do %><%= icon "export" %>Share this month as a card<% end %>
+    <% if @current %>
+      <%= link_to count_everything_path, class: "month-link" do %><%= icon "calculator" %>Count every envelope<% end %>
+    <% end %>
     <%= link_to recap_path(year: month.year), class: "month-link" do %><%= icon "calendar-blank" %><%= month.year %> in review<% end %>
   </nav>
 </div>

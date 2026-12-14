@@ -271,6 +271,7 @@ turbo-frame > .elist{margin-top:0;border-top:1px solid var(--line);border-radius
 .month-link{display:inline-flex;align-items:center;gap:var(--s-2);min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--line);border-radius:var(--r-md);color:var(--text);font:500 14px/1 var(--font);text-decoration:none;background:var(--surface)}
 .month-link:hover{background:var(--surface-3)}
 .month-link .ico{color:var(--text-2)}
+.count-progress{margin:var(--s-1) 0 var(--s-3);height:4px;--c:var(--accent)}
 }
 
 /* ── Square up / forgive: the two envelopes, before → after ── */
