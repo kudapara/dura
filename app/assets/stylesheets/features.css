@@ -258,7 +258,7 @@
 .ui-fallback{margin:0;font:var(--t-sm)}
 
 /* Coach drafted-change card */
-.coach-card{white-space:normal}
+.coach-card{margin-top:var(--s-3);white-space:normal}
 .coach-card .card-head{margin:0 0 var(--s-2)}
 .coach-card .changes{list-style:none;margin:0;padding:0}
 .coach-card .changes li{display:flex;flex-direction:column;gap:2px;padding:var(--s-2) 0;font:var(--t-sm);font-weight:500}
