@@ -201,7 +201,7 @@ or non-ids are `422 invalid_envelope_ids`. Another household's group in
 |---|---|---|
 | POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (image, multipart) |
 | POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `repayments` (see Loans), `note`, `occurred_at` |
-| POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`. Feed the piggy by moving to it |
+| POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`, `attributed_to_member_id` (optional: whose money it is, for goal contributions; a member id from `/members`, default you). Feed the piggy by moving to it |
 | POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU), `note` |
 | POST | `/households/:hid/cash_counts` | `envelope_id`, `counted`, `reason` (needed if it doesn't match: `forgot_spend`, `change_not_recorded`, `lost`, `found_extra`, `other`) |
 | POST | `/households/:hid/allowances` | `member_id` (who gets it; must be in the household), `amount`, `envelope_id` (budget it counts against), `paid_from_envelope_id` (whose cash; defaults to `envelope_id`), `note`, `occurred_at` |
@@ -494,8 +494,37 @@ One goal per envelope, and progress is the envelope's own balance: putting money
 in is an ordinary move, and undoing the move drops progress. `goal_monthly` is
 what to put in a month to land on `goal_due_on`; `goal_state` compares the
 balance with a straight line from the day the goal was set to that date.
+Goals also carry `goal_set_on`, `goal_projected_month` (`"2027-03"`: when the
+pace since `goal_set_on` reaches the target; null when reached, under 7 days
+in, or not growing) and `goal_contributions`, null unless more than one person
+could have put money in (never in a private pocket or a one-member household):
 
-**Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name}, undone,
+```json
+"goal_contributions": {
+  "counted_since": "2026-11-01",
+  "members": [{ "member_id": 3, "first_name": "Rudo", "current_member": true, "color": "#2F7F86",
+                "amount_cents": 25000, "amount": "$250.00" }],
+  "already_there_cents": 4000, "already_there": "$40.00",
+  "spent_cents": -1500, "spent": "-$15.00",
+  "other_cents": 0, "other": "$0.00"
+}
+```
+
+Derived from the ledger, never stored. Counted from the start of
+`goal_set_on` (changing a goal's target or date restarts it). Undone entries
+and their undos never count. Moves and cash-ins into or out of the envelope
+count for the member they are attributed to (`attributed_to_member_id` on the
+move), else the member who recorded them, so each member's figure is net of
+what they took out (it can be negative). Spends paid from the envelope and
+settles are `spent`, never charged to one person. Cash-count corrections,
+loans and write-offs are `other`. What the envelope held before
+`counted_since` is `already_there`. `already_there + members + spent + other`
+equals `balance`. Every current member is listed (in join order, each with a
+fixed `color`); someone who has left is listed only while their figure is not
+zero.
+
+**Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name},
+attributed_to {id, first_name} (null unless someone recorded another member's money), undone,
 reversal_of_entry_id, has_receipt, postings [{account: "envelope" | "external",
 envelope_id | external, amount(_cents)}]`, plus `spend {budget_envelope_id,
 paid_from_envelope_id, borrowed, category, receipt_scan_id, amount(_cents)}` or

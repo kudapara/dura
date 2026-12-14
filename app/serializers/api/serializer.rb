@@ -86,16 +86,34 @@ module Api
 
     # A savings goal (one per envelope). goal and goal_name keep their old
     # place; the rest is the progress the app shows: percent, what is left,
-    # the monthly amount to land on the date, and ahead/behind.
+    # the monthly amount to land on the date, and ahead/behind. Then the
+    # finish month at the current pace and who put in what
+    # (Goals::Contributions; null unless more than one person could have).
     def goal(e)
       progress = Goals::Progress.new(e)
+      contributions = Goals::Contributions.new(e)
       {
         goal_name: e.goal_name, goal_due_on: e.goal_due_on&.iso8601,
         goal_percent: progress.percent, goal_state: progress.state&.to_s,
         **amount(:goal, e.goal_cents),
         **amount(:goal_saved, progress.saved_cents),
         **amount(:goal_remaining, progress.remaining_cents),
-        **amount(:goal_monthly, progress.monthly_cents)
+        **amount(:goal_monthly, progress.monthly_cents),
+        goal_set_on: e.goal_set_on&.iso8601,
+        goal_projected_month: contributions.projected_month&.strftime("%Y-%m"),
+        goal_contributions: contributions.breakdown? ? goal_contributions(contributions) : nil
+      }
+    end
+
+    def goal_contributions(c)
+      {
+        counted_since: c.counted_since&.iso8601,
+        members: c.members.map do |m|
+          { member_id: m.user_id, first_name: m.name, current_member: m.current, color: m.color, **amount(:amount, m.cents) }
+        end,
+        **amount(:already_there, c.already_there_cents),
+        **amount(:spent, c.spent_cents),
+        **amount(:other, c.other_cents)
       }
     end
 
@@ -220,6 +238,7 @@ module Api
         id: e.id, kind: e.kind, occurred_at: e.occurred_at.in_time_zone(household.zone).iso8601,
         note: e.note, summary: summary(e),
         created_by: { id: e.created_by_id, first_name: e.created_by.display_name },
+        attributed_to: e.attributed_to && person(e.attributed_to),
         undone: e.voided?, reversal_of_entry_id: e.reversed_entry_id,
         has_receipt: e.receipt.attached?,
         postings: e.postings.sort_by(&:id).map { |p| posting(p) }

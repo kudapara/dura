@@ -1,21 +1,64 @@
-<%# Savings goal for any envelope: the bar, saved of target, the monthly figure
-    to land on the date, and ahead/behind against the straight line. %>
+<%# Savings goal for any envelope: the bar, saved of target, what is still to
+    save, the monthly figure to land on the date, the finish at the current
+    pace, ahead/behind against the straight line, and who put in what
+    (Goals::Contributions; only when more than one person could have). %>
 <% progress = Goals::Progress.new(envelope) %>
 <% if progress.goal? %>
-  <div class="goal">
+  <% contributions = Goals::Contributions.new(envelope) %>
+  <% breakdown = contributions.breakdown? %>
+  <% segments = breakdown ? contributions.segments : [] %>
+  <div class="goal" id="<%= dom_id(envelope, :goal) %>">
     <div class="goal-head">
       <strong><%= envelope.goal_name.presence || "Savings goal" %></strong>
       <span><%= progress.percent %>%</span>
     </div>
-    <span class="meter goalbar <%= progress.state %>"><i style="width:<%= progress.percent %>%"></i></span>
-    <p class="note"><%= money(progress.saved_cents) %> of <%= money(progress.target_cents) %><% if progress.reached? %> · target reached<% end %></p>
+    <% if segments.any? %>
+      <% label = segments.map { |who, _| who == :already_there ? "already there #{money(contributions.already_there_cents)}" : "#{who.name} #{money(who.cents)}" } %>
+      <span class="meter goalbar split <%= progress.state %>" role="img" aria-label="<%= progress.percent %>% saved: <%= label.join(", ") %>">
+        <% segments.each do |who, pct| %><i style="width:<%= pct %>%;background:<%= who == :already_there ? "var(--line-strong)" : who.color %>"></i><% end %>
+      </span>
+    <% else %>
+      <span class="meter goalbar <%= progress.state %>" role="img" aria-label="<%= progress.percent %>% saved"><i style="width:<%= progress.percent %>%"></i></span>
+    <% end %>
+    <p class="note"><%= money(progress.saved_cents) %> of <%= money(progress.target_cents) %><% if progress.reached? %> · target reached<% else %> · <%= money(progress.remaining_cents) %> still to save<% end %></p>
     <% if progress.due_on && !progress.reached? %>
       <p class="note"><%= money(progress.monthly_cents) %> a month to get there by <%= progress.due_on.strftime("%-d %b %Y") %></p>
+    <% end %>
+    <% if (finish = contributions.projected_month) %>
+      <p class="note">At this pace: <%= finish.strftime("%b %Y") %></p>
     <% end %>
     <% if progress.state == :ahead || progress.state == :behind %>
       <p class="note <%= progress.state %>">
         <%= progress.state == :ahead ? "Ahead of plan by" : "Behind plan by" %> <%= money(progress.gap_cents.abs) %>
       </p>
+    <% end %>
+    <% if breakdown %>
+      <div class="goal-who">
+        <h3>Who's put in</h3>
+        <% top = [ contributions.members.map { |m| m.cents.abs }.max.to_i, 1 ].max %>
+        <ul>
+          <% contributions.members.each do |m| %>
+            <li>
+              <span class="swatch" style="background:<%= m.color %>" aria-hidden="true"></span>
+              <span class="who"><%= m.name %><% if m.former? %> <small>(left)</small><% end %></span>
+              <span class="amt <%= "neg" if m.cents.negative? %>"><%= m.cents.negative? ? "took out #{money(-m.cents)}" : money(m.cents) %></span>
+              <span class="meter" aria-hidden="true"><i style="width:<%= [ m.cents, 0 ].max * 100 / top %>%;background:<%= m.color %>"></i></span>
+            </li>
+          <% end %>
+        </ul>
+        <% if contributions.already_there_cents.nonzero? %>
+          <p class="note">Already there when the goal was set: <%= money(contributions.already_there_cents) %></p>
+        <% end %>
+        <% if contributions.spent_cents.nonzero? %>
+          <p class="note"><%= contributions.spent_cents.negative? ? "Spent from it" : "Paid back into it" %>: <%= money(contributions.spent_cents.abs) %></p>
+        <% end %>
+        <% if contributions.other_cents.nonzero? %>
+          <p class="note">Counts, loans and write-offs: <%= contributions.other_cents.negative? ? "−" : "+" %><%= money(contributions.other_cents.abs) %></p>
+        <% end %>
+        <% if contributions.counted_since %>
+          <p class="note">Counted since <%= contributions.counted_since.strftime("%-d %b %Y") %></p>
+        <% end %>
+      </div>
     <% end %>
   </div>
 <% end %>

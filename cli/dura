@@ -161,7 +161,7 @@ module Dura
       "use" => "use <household>  Set the default household (id or name)",
       "table" => "The table: balances, budgets, IOUs, totals (alias: status)",
       "envelopes" => "envelopes [--all] | envelopes add NAME [--budget N --emoji E --group G] | envelopes edit REF [... --group G | --no-group | --goal N --goal-name S --goal-due D | --no-goal] | envelopes archive REF | envelopes order REF REF ...  (every envelope, top to bottom; not the piggy)",
-      "envelope" => "envelope REF  One envelope with its recent activity",
+      "envelope" => "envelope REF  One envelope with its recent activity, and who put in what toward its goal",
       "groups" => "groups | groups add NAME | groups rename GROUP NAME | groups delete GROUP | groups order GROUP GROUP ...  Named sections of the table (same for everyone); deleting one never deletes its envelopes",
       "bills" => "bills | bills add NAME AMOUNT --due D [--envelope E] [--repeat none|weekly|monthly|yearly] [--note N] | bills edit REF [--name N --amount A --due D --envelope E --repeat R --note N] | bills pay REF [AMOUNT] | bills skip REF | bills unskip REF | bills match REF ENTRY [AMOUNT] | bills archive REF  What you've committed to pay; paying records a spend",
       "bill" => "bill REF  One bill with its due dates",
@@ -175,7 +175,7 @@ module Dura
       "loans" => "loans [--status pending|open|behind|closed|declined|cancelled] | loans ask AMOUNT --months N [PURPOSE] [--joint --into ENVELOPE] [--rate PERCENT] [--start YYYY-MM-DD] | loans approve LOAN [--note N] | loans decline LOAN [--note N] | loans cancel LOAN | loans repay LOAN [AMOUNT] [--from ENVELOPE] [--note N] | loans skip LOAN | loans reschedule LOAN MONTHS [--start YYYY-MM-DD] | loans forgive LOAN AMOUNT [--note N]  Loans from the piggy; another member approves before any cash moves",
       "loan" => "loan LOAN  One loan with its plan and history (LOAN: id or part of its purpose)",
       "mukando" => "mukando [--group G] groups | show | position | rotation | book [--status S --kind K] | entry ID | places [add LABEL --holder MEMBER --kind cash|account | archive PLACE] | loans | loan LOAN | waiting | confirm ID | dispute ID NOTE | record contribution MEMBER --month N --into PLACE [--round A --savings A] | record payout --month N --from PLACE [AMOUNT] | record loan MEMBER AMOUNT --from PLACE [--check] | record repayment LOAN [AMOUNT] --into PLACE | record handover AMOUNT --from PLACE --to PLACE | record share-out MEMBER AMOUNT --from PLACE | record write-off MEMBER [--note N] | reverse ID [--note N] | swap MEMBER | swap accept|decline|cancel ID | keeper MEMBER | keeper accept|decline | share-out [finalise]  Savings groups: the keeper records, each member confirms; confirm, dispute, swap answers, keeper answers and finalise are people's own decisions",
-      "move" => "move FROM TO AMOUNT [--note N]",
+      "move" => "move FROM TO AMOUNT [--note N] [--for MEMBER]  (--for: whose money it is, for savings goals; defaults to you)",
       "settle" => "settle DEBTOR CREDITOR [AMOUNT] [--note N]  Square up an IOU (all of it by default)",
       "count" => "count ENVELOPE COUNTED [--reason forgot_spend|change_not_recorded|lost|found_extra|other]",
       "entries" => "entries [--envelope E --kind K --month YYYY-MM --member ID --since D --until D --page N --limit N --undone]",
@@ -402,6 +402,24 @@ module Dura
         end
         line += "  (archived)" if e["archived"]
         say "  #{line}  ##{e["id"]}"
+      end
+
+      # The goal's figures and, when more than one person could have put money
+      # in, who did (goal_contributions).
+      def print_goal(e)
+        return unless e["goal_cents"].to_i.positive?
+        say "  #{e["goal_name"] || "Savings goal"}: #{e["goal_saved"]} of #{e["goal"]}, #{e["goal_remaining"]} still to save (#{e["goal_percent"]}%)"
+        say "  #{e["goal_monthly"]} a month to get there by #{e["goal_due_on"]}" if e["goal_monthly_cents"] && e["goal_due_on"]
+        say "  At this pace: #{e["goal_projected_month"]}" if e["goal_projected_month"]
+        c = e["goal_contributions"] or return
+        say "  Who's put in#{" since #{c["counted_since"]}" if c["counted_since"]}:"
+        c["members"].each do |m|
+          amount = m["amount_cents"].negative? ? "took out #{m["amount"].delete("-")}" : m["amount"]
+          say "    #{m["first_name"]}#{" (left)" unless m["current_member"]}: #{amount}"
+        end
+        say "    Already there: #{c["already_there"]}" unless c["already_there_cents"].zero?
+        say "    Spends and settles: #{c["spent"]}" unless c["spent_cents"].zero?
+        say "    Counts, loans and write-offs: #{c["other"]}" unless c["other_cents"].zero?
       end
 
       def print_envelopes(list)
@@ -901,6 +919,7 @@ module Dura
         id = envelope_id(arg!("envelope"))
         emit(client.get(hh("/envelopes/#{id}"))) do |e|
           print_envelopes([ e ])
+          print_goal(e)
           say
           print_entries(e["recent_entries"])
         end
@@ -1548,14 +1567,18 @@ module Dura
       def cmd_move
         note = nil
         date = nil
+        member = nil
         options do |o|
           o.on("--note NOTE") { |v| note = v }
           o.on("--date DATE") { |v| date = v }
+          o.on("--for MEMBER", "Whose money it is, for savings goals (defaults to you)") { |v| member = v }
         end
         from = envelope_id(arg!("from envelope"))
         to = envelope_id(arg!("to envelope"))
         amount = arg!("amount")
-        emit(client.post(hh("/moves"), { from_envelope_id: from, to_envelope_id: to, amount: amount, note: note, occurred_at: date }.compact)) { |d| print_write(d) }
+        attributed = member && member_id(member)
+        emit(client.post(hh("/moves"), { from_envelope_id: from, to_envelope_id: to, amount: amount, note: note, occurred_at: date,
+          attributed_to_member_id: attributed }.compact)) { |d| print_write(d) }
       end
 
       def cmd_settle

@@ -120,6 +120,17 @@ p{text-wrap:pretty}
 .goal .note{margin:4px 0 0}
 .goal .note.ahead{color:#4F6B45}
 .goal .note.behind{color:var(--warn)}
+/* Who's put in: one colour per member, on the bar and in the list. */
+.goalbar.split{display:flex}
+.goalbar.split i{border-radius:0;flex:none}
+.goal-who{margin-top:10px}
+.goal-who h3{font-size:.9rem;margin:0 0 4px}
+.goal-who ul{list-style:none;margin:0;padding:0}
+.goal-who li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:2px 8px;padding:3px 0}
+.goal-who li .meter{grid-column:2 / 4;margin-top:0;height:4px}
+.goal-who .swatch{width:10px;height:10px;border-radius:50%}
+.goal-who .amt{font-variant-numeric:tabular-nums}
+.goal-who .amt.neg{color:var(--neg)}
 .cap .gbar{display:block;height:4px;margin-top:5px}
 .cap .goalhint{white-space:nowrap}
 .piggybar{display:block;max-width:230px;height:6px}

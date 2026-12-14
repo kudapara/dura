@@ -1,0 +1,11 @@
+<%# Whose money a move into or out of a goal envelope counts for
+    (Goals::Contributions). Only with more than one member; defaults to you. %>
+<% members = Current.household.memberships.includes(:user).order(:id).map(&:user) %>
+<% if members.size > 1 %>
+  <label class="f" for="move_attributed_to_id"><%= label %></label>
+  <select class="inp" id="move_attributed_to_id" name="move[attributed_to_id]">
+    <% members.each do |u| %>
+      <option value="<%= u.id %>" <%= "selected" if u.id.to_s == (selected.presence || Current.user.id).to_s %>><%= u.id == Current.user.id ? "#{u.display_name} (you)" : u.display_name %></option>
+    <% end %>
+  </select>
+<% end %>

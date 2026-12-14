@@ -157,6 +157,35 @@ class DuraCliTest < ActiveSupport::TestCase
     assert_match "--from ENVELOPE", err
   end
 
+  test "move --for records whose money it is; envelope prints who's put in" do
+    @config.save(token: "dura_x", household_id: 9)
+    piggy = ENVELOPES.last.merge("balance" => "$65", "goal_cents" => 100_000, "goal" => "$1000", "goal_name" => "Holiday",
+      "goal_percent" => 6, "goal_saved" => "$65", "goal_remaining" => "$935", "goal_projected_month" => "2027-09",
+      "goal_contributions" => { "counted_since" => "2026-12-01", "members" => [
+        { "member_id" => 3, "first_name" => "Kuda", "current_member" => true, "amount_cents" => 4_000, "amount" => "$40" },
+        { "member_id" => 4, "first_name" => "Rudo", "current_member" => true, "amount_cents" => -500, "amount" => "-$5" }
+      ], "already_there_cents" => 3_000, "already_there" => "$30", "spent_cents" => 0, "spent" => "$0", "other_cents" => 0, "other" => "$0" },
+      "recent_entries" => [])
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "GET /households/9/members" => { "data" => [ { "id" => 3, "first_name" => "Kuda" }, { "id" => 4, "first_name" => "Rudo" } ] },
+      "POST /households/9/moves" => { "data" => { "entry" => { "id" => 12, "summary" => "Moved $20 from Groceries to Piggy bank" }, "envelopes" => [] } },
+      "GET /households/9/envelopes/5" => { "data" => piggy }
+    )
+    code, _out, _err = run_cli("--human", "move", "groceries", "piggy", "20", "--for", "rudo", client: client)
+    assert_equal 0, code
+    assert_equal [ "POST", "/households/9/moves", { from_envelope_id: 1, to_envelope_id: 5, amount: "20", attributed_to_member_id: 4 } ], client.requests.last
+
+    code, out, _err = run_cli("--human", "envelope", "piggy", client: client)
+    assert_equal 0, code
+    assert_includes out, "Holiday: $65 of $1000, $935 still to save (6%)"
+    assert_includes out, "At this pace: 2027-09"
+    assert_includes out, "Who's put in since 2026-12-01:"
+    assert_includes out, "Kuda: $40"
+    assert_includes out, "Rudo: took out $5"
+    assert_includes out, "Already there: $30"
+  end
+
   test "envelopes order resolves names and PUTs the whole list" do
     @config.save(token: "dura_x", household_id: 9)
     ordered = [ 4, 3, 1, 2 ].map { |id| ENVELOPES.find { |e| e["id"] == id }.merge("balance" => "$0") }

@@ -50,6 +50,7 @@ module Users
     # their borrower, requester and approver as the stand-in (N12, N18).
     REFERENCES = [
       [ "Entry", :created_by_id ],
+      [ "Entry", :attributed_to_id ],
       [ "EntryNoteEdit", :user_id ],
       [ "CashCount", :counted_by_id ],
       [ "ReceiptScan", :user_id ],

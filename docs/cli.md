@@ -182,7 +182,11 @@ bottom; the order is the same for everyone in the household),
 `groups order bills kids fun` (every group, top to bottom),
 `envelopes edit rent --group bills` / `--no-group`,
 `envelopes edit school --goal 500 --goal-name "School fees" --goal-due 2027-01-15`
-(one savings goal per envelope, the piggy included; `--no-goal` clears it),
+(one savings goal per envelope, the piggy included; `--no-goal` clears it;
+`envelope REF` shows saved of target, still to save, the monthly figure, the
+finish month at this pace and, with more than one member, who has put in
+what), `move groceries piggy 20 --for rudo` (records Rudo's contribution to a
+goal; without `--for` it counts as yours),
 `sources`, `sources add NAME`, `members`, `ious`, `tokens`, `tokens revoke ID`,
 `whoami`, `logout [--revoke]`, and `dura api METHOD PATH [JSON]` for anything else.
 `dura help COMMAND` shows the options.
