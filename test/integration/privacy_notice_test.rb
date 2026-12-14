@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Legal and Harvey's section 4: Privacy Notice 1.4 is announced in the app
+# Legal and Harvey's section 4: Privacy Notice 1.5 is announced in the app
 # (never a block), the reminder switch really switches off, amounts in a
 # notification are opt-in, a device's push subscription can be removed (and
 # moves with the person on a shared phone), and a withdrawal releases the
@@ -17,12 +17,12 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
     sign_in_with_household @kuda, @household
     get root_path
     assert_response :success
-    assert_select "#privacy-notice", text: /Privacy Notice to version 1\.4/
+    assert_select "#privacy-notice", text: /Privacy Notice to version #{Regexp.escape(Consent::PRIVACY_VERSION)}/
     assert_select "#privacy-notice a[href=?]", privacy_path
 
     delete privacy_notice_path
     assert_redirected_to root_path
-    assert_equal "1.4", @kuda.reload.privacy_notice_seen_version
+    assert_equal Consent::PRIVACY_VERSION, @kuda.reload.privacy_notice_seen_version
 
     get root_path
     assert_response :success

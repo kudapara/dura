@@ -10,7 +10,8 @@ module Coach
   #   propose_*    one per Coach::Proposals type: drafts a change into the
   #                turn. Nothing is written; the person confirms the card.
   #
-  # Background work (the weekly check-in) gets the read tools only.
+  # Background work (the weekly check-in) gets the read tools only, and not
+  # the shopping lists (a chat-only read tool).
   module Tools
     class Base < RubyLLM::Tool
       # visible_user_ids: nil shows every member's notes; a list (household
@@ -258,6 +259,52 @@ module Coach
       end
     end
 
+    # The household's open shopping lists, as the list page shows them: what
+    # is on each (claimed and ticked as yes/no, never who), the "still to buy"
+    # estimate and what is left in the linked envelope. Chat only (Tools.for):
+    # the weekly check-in doesn't read lists. Estimates are in the household
+    # currency and the envelope's figures in its own: never added together.
+    class ShoppingLists < Base
+      MAX_LISTS = 5
+      MAX_ITEMS = 40
+
+      description "The household's open shopping lists: each item (quantity, aisle, estimate, claimed, ticked), the still-to-buy estimate and what is left in the list's envelope. Estimates are guides, never quotes."
+      parameter :list, type: :string, description: "A list's name, to see just that one. Omit for all open lists.", required: false
+
+      def execute(list: nil)
+        lists = @household.grocery_lists.active.includes(:envelope).ordered
+        if list.present?
+          lists = lists.where("name ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(list.to_s.strip)}%")
+          return { error: "There is no shopping list called #{list.to_s.truncate(40)}." } unless lists.exists?
+        end
+        snapshot = Ledger::Snapshot.new(@household)
+        { lists: lists.limit(MAX_LISTS).map { list_row(Groceries::Summary.new(it, snapshot: snapshot)) } }
+      end
+
+      private
+        def list_row(summary)
+          items = summary.open_items
+          row = {
+            name: summary.list.name,
+            items: items.first(MAX_ITEMS).map do |item|
+              { name: item.name, quantity: item.quantity, aisle: item.aisle_label,
+                estimate: item.estimate? ? money(item.estimate_cents) : nil,
+                claimed: item.claimed?, ticked: item.ticked? }.compact
+            end,
+            more_items: items.size > MAX_ITEMS ? items.size - MAX_ITEMS : nil,
+            still_to_buy: money(summary.still_to_buy_cents),
+            items_without_estimate: summary.unestimated_count,
+            estimates_currency: (@household.currency_code if multi?),
+            estimate_over_cash: summary.over_cash?, estimate_over_budget: summary.over_budget?
+          }
+          if (envelope = summary.envelope)
+            row[:envelope] = tag({ name: envelope.name, cash_left: money(summary.cash_left_cents),
+              budget_left: summary.budget_left_cents.nil? ? nil : money(summary.budget_left_cents) }.compact, envelope.currency_code)
+          end
+          row.compact
+        end
+    end
+
     # Asks for one UI block in the answer. Every value in it comes from the
     # server: a ref to an earlier tool result, or an envelope's live record.
     class Show < Base
@@ -268,13 +315,14 @@ module Coach
       parameter :source, description: "The ref of the tool result to show (e.g. r1). Not needed for envelope_card.", required: false
       parameter :field, description: "figure only: the name of the number in that result to show (e.g. budget_remaining)", required: false
       parameter :envelope, description: "envelope_card and progress: the envelope's name", required: false
+      parameter :list, description: "shopping_list: the list's name, when the result has more than one", required: false
       parameter :title, description: "Optional short heading, words only (no numbers)", required: false
 
       def self.recorded? = false
 
-      def execute(component:, source: nil, field: nil, envelope: nil, title: nil)
+      def execute(component:, source: nil, field: nil, envelope: nil, list: nil, title: nil)
         return { error: "Blocks only work in a chat." } unless @turn
-        block, error = Coach::Ui.build({ component: component, source: source, field: field, envelope: envelope, title: title },
+        block, error = Coach::Ui.build({ component: component, source: source, field: field, envelope: envelope, list: list, title: title },
           turn: @turn, household: @household)
         return { error: error } if error
         if (full = @turn.add_block(block))
@@ -311,7 +359,8 @@ module Coach
         if (problem = @turn.add_line(line))
           return { error: problem }
         end
-        { drafted: line.summary, status: "Not done yet. The person sees a card with this change and must tap Confirm. Tell them to check it." }
+        { drafted: line.summary, note: line.tool_note,
+          status: "Not done yet. The person sees a card with this change and must tap Confirm. Tell them to check it." }.compact
       end
     end
 
@@ -322,7 +371,7 @@ module Coach
     def self.for(household, visible_user_ids: nil, user: nil, turn: nil)
       tools = ALL.map { |t| t.new(household, visible_user_ids: visible_user_ids, user: user, turn: turn) }
       return tools unless turn && user
-      tools + [ Show.new(household, user: user, turn: turn) ] +
+      tools + [ ShoppingLists.new(household, user: user, turn: turn), Show.new(household, user: user, turn: turn) ] +
         proposal_tools.map { it.new(household, user: user, turn: turn) }
     end
   end

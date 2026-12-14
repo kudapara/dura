@@ -43,9 +43,13 @@ module Coach
       def to_payload = { "type" => key }.merge(attributes.transform_values { it.is_a?(Date) ? it.iso8601 : it })
 
       # What the card lists: one plain sentence, plus an optional smaller line
-      # (before -> after). Built from the household's current records.
+      # (before -> after), or several (an Array). Built from the household's
+      # current records.
       def summary = raise(NotImplementedError)
       def detail = nil
+
+      # Optional extra words for the model with the draft (what was left off).
+      def tool_note = nil
 
       # [summary, detail] for the card. A line whose records have gone since
       # (an envelope archived) still renders, without the details.

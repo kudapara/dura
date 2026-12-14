@@ -21,6 +21,15 @@ module Groceries
       wanted.all? { |w| have.include?(w) }
     end
 
+    # The same thing to buy, whatever the quantity or plural: "2 kg rice" and
+    # "Rice", "Onions" and "onion". Stricter than match? (both ways), so
+    # "Bread" and "Brown bread" stay two items.
+    def same_item?(a, b)
+      wa, wb = words(a), words(b)
+      return Aisles.normalize(a) == Aisles.normalize(b) if wa.empty? || wb.empty?
+      wa.sort == wb.sort
+    end
+
     def singular(word)
       if word.end_with?("ies") && word.length > 4 then "#{word[0..-4]}y"
       elsif word.end_with?("oes") && word.length > 4 then word[0..-3]

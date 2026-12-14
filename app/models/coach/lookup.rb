@@ -39,5 +39,29 @@ module Coach
       else [ nil, "#{clean.truncate(40)} could be #{partial.map(&:name).to_sentence(last_word_connector: " or ")}. Ask which one." ]
       end
     end
+
+    # The shopping list to draft into, as strictly: with no name, the only
+    # active list; with a name, an exact or one unambiguous partial match.
+    # Several lists and no name asks which. Returns [list, error].
+    def grocery_list!(name)
+      lists = @household.grocery_lists.active.ordered
+      clean = name.to_s.strip
+      if clean.blank?
+        all = lists.limit(4).to_a
+        return [ all.first, nil ] if all.size == 1
+        return [ nil, "There is no shopping list yet. They can start one on the Shopping page." ] if all.empty?
+        return [ nil, "There are several shopping lists: #{lists.pluck(:name).to_sentence}. Ask which one." ]
+      end
+
+      exact = lists.find_by("LOWER(name) = ?", clean.downcase)
+      return [ exact, nil ] if exact
+
+      partial = lists.where("name ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(clean)}%").limit(3).to_a
+      case partial.size
+      when 1 then [ partial.first, nil ]
+      when 0 then [ nil, "There is no shopping list called #{clean.truncate(40)}. Lists: #{lists.pluck(:name).to_sentence.presence || "none yet"}." ]
+      else [ nil, "#{clean.truncate(40)} could be #{partial.map(&:name).to_sentence(last_word_connector: " or ")}. Ask which one." ]
+      end
+    end
   end
 end

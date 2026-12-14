@@ -30,7 +30,7 @@ module Coach
 
     module_function
 
-    def components = [ Figure, Breakdown, BarChart, Progress, EnvelopeCard, BillsList ]
+    def components = [ Figure, Breakdown, BarChart, Progress, EnvelopeCard, BillsList, ShoppingList ]
     def component_names = components.map(&:type)
     def component_help = components.map { "#{it.type} (#{it.help})" }.join(", ")
     def find(type) = components.find { it.type == type.to_s }
@@ -215,6 +215,38 @@ module Coach
 
       def self.valid_block?(block)
         Ui.str?(block["title"]) && Ui.rows_valid?(block["rows"]) { Ui.int?(it["cents"]) && Ui.str?(it["due_on"]) && it["due_on"].match?(/\A\d{4}-\d{2}-\d{2}\z/) && (it["currency_code"].nil? || Ui.str?(it["currency_code"])) }
+      end
+    end
+
+    class ShoppingList
+      STATES = %w[ticked claimed].freeze
+      def self.type = "shopping_list"
+      def self.help = "one shopping list's items and still-to-buy estimate, with source from shopping_lists (plus list when it has several)"
+
+      def self.build(spec, turn:, household:)
+        result = Ui.source!(spec, turn, %w[shopping_lists])
+        return result if result.is_a?(String)
+        lists = Array(result[:data][:lists])
+        list = spec[:list].present? ? lists.find { it[:name].to_s.casecmp?(spec[:list].to_s.strip) } : (lists.first if lists.one?)
+        return "Name the list to show. Lists: #{lists.map { it[:name] }.join(", ")}." unless list
+        items = Array(list[:items])
+        return "That list is empty." if items.empty?
+        rows = items.first(MAX_ROWS).map do |item|
+          { "label" => [ item[:name], item[:quantity] ].compact.join(", ").truncate(60),
+            "cents" => item[:estimate].is_a?(Amount) ? item[:estimate].cents : nil,
+            "state" => (item[:ticked] ? "ticked" : ("claimed" if item[:claimed])) }.compact
+        end
+        more = items.size - rows.size + list[:more_items].to_i
+        total = list[:still_to_buy].is_a?(Amount) ? list[:still_to_buy].cents : 0
+        { "title" => list[:name].to_s.truncate(Ui::TITLE_LIMIT), "rows" => rows, "more" => more.positive? ? more : nil,
+          "total_cents" => total, "currency_code" => list[:estimates_currency],
+          "text" => "#{list[:name]}: #{rows.map { it["label"] }.join(", ")}#{" and #{more} more" if more.positive?}. Still to buy ~#{Ui.money(household, total, list[:estimates_currency])}" }.compact
+      end
+
+      def self.valid_block?(block)
+        Ui.str?(block["title"]) && Ui.int?(block["total_cents"]) && (block["more"].nil? || Ui.int?(block["more"])) &&
+          (block["currency_code"].nil? || Ui.str?(block["currency_code"])) &&
+          Ui.rows_valid?(block["rows"]) { (it["cents"].nil? || Ui.int?(it["cents"])) && (it["state"].nil? || STATES.include?(it["state"])) }
       end
     end
   end
