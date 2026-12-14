@@ -272,3 +272,13 @@ turbo-frame > .elist{margin-top:0;border-top:1px solid var(--line);border-radius
 .month-link:hover{background:var(--surface-3)}
 .month-link .ico{color:var(--text-2)}
 }
+
+/* ── Square up / forgive: the two envelopes, before → after ── */
+@layer features{
+.iou-pair{list-style:none;margin:var(--s-3) 0 var(--s-2);padding:0;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2)}
+.iou-pair li{display:flex;align-items:center;gap:var(--s-2);min-height:44px;padding:0 var(--s-3);font:var(--t-sm)}
+.iou-pair li + li{border-top:1px solid var(--line)}
+.iou-pair .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.iou-pair .num{flex:none;color:var(--text-2);font-variant-numeric:tabular-nums}
+.iou-pair .num b{color:var(--text);font-weight:600}
+}
