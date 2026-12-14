@@ -102,7 +102,7 @@ export function enter(el, delay = 0) {
   if (!el) return null
   if (reduced()) return fadeIn(el)
   return animate(el, [
-    { opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }
+    { opacity: 0.01, translate: "0 6px" }, { opacity: 1, translate: "0 0" }
   ], { d: "--d-2", ease: "out", delay, fill: "backwards" })
 }
 
@@ -110,11 +110,15 @@ export function enter(el, delay = 0) {
 
 // Lists stagger in at 20 ms per row, eight rows at most; the rest arrive with
 // the eighth. Called on a first visit only (lib/interactions.js decides).
+// Entrances move with the individual `translate` property, so they compose
+// with an element's own transform (a press, a hover lift) instead of
+// replacing it, and start at 1% opacity rather than 0 so the row is still
+// "there" for anything that asks while it arrives.
 export function stagger(items, { step = 20, max = 8 } = {}) {
   if (reduced()) return
   ;[ ...items ].slice(0, 24).forEach((el, i) => {
     if (el.offsetParent === null) return
-    animate(el, [ { opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" } ],
+    animate(el, [ { opacity: 0.01, translate: "0 4px" }, { opacity: 1, translate: "0 0" } ],
       { d: "--d-2", ease: "out", delay: Math.min(i, max) * step, fill: "backwards" })
   })
 }
