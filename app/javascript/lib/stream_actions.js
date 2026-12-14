@@ -22,7 +22,7 @@ StreamActions.stamp_awarded = function () {
   const justCelebrated = Date.now() - Number(document.body.dataset.stickerCelebrated || 0) < 15000
   setTimeout(() => {
     if (!justCelebrated) { sfx("fanfare"); confetti(90) }
-    toast(`${this.getAttribute("data-emoji")} Stamp earned: ${this.getAttribute("data-name")}`)
+    toast(`Stamp earned: ${this.getAttribute("data-name")}`)
   }, 700)
 }
 

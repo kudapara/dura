@@ -21,7 +21,7 @@ module EntriesHelper
       sp = source.spend
       budget = envelopes[sp.budget_envelope_id]
       sub = "#{date}, #{budget&.name}#{sp.borrowed? ? " paid with #{name.(sp.cash_envelope_id)} cash" : ""}"
-      EntryRow.new(budget&.emoji.presence || "ph:receipt", source.note.presence || budget&.name || "Spent", sub, "-#{fmt.(sp.amount_cents)}", "neg", nil)
+      EntryRow.new(budget ? "env:#{budget.color}" : "ph:receipt", source.note.presence || budget&.name || "Spent", sub, "-#{fmt.(sp.amount_cents)}", "neg", nil)
     when "adjustment"
       posting = source.envelope_postings.first
       amount = posting&.amount_cents.to_i

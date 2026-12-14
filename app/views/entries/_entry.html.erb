@@ -2,7 +2,7 @@
 <% context = local_assigns[:context] %>
 <% row = entry_row(entry, household: household, envelopes: envelopes, context: context) %>
 <li id="<%= dom_id(entry) %>" class="<%= "voided" if entry.voided? %>">
-  <span class="ic" aria-hidden="true"><%= row.icon.start_with?("ph:") ? icon(row.icon.delete_prefix("ph:")) : row.icon %></span>
+  <span class="ic" aria-hidden="true"<% if row.icon.start_with?("env:") %> data-env-color="<%= row.icon.delete_prefix("env:") %>"<% end %>><%= row.icon.start_with?("ph:") ? icon(row.icon.delete_prefix("ph:")) : tag.span(class: "dot") %></span>
   <span class="bd">
     <%# A real button with aria-expanded: the row text is clamped until it is
         opened, by tap, Enter or Space. Rows whose text already fits are left

@@ -1,10 +1,7 @@
 <% content_for :title, "Lay out your envelopes" %>
 <div class="wrap page">
   <div class="empty onboard">
-    <div class="onboard-env">
-      <div class="env" style="--c:#CDA772;--seal:0"><div class="env-back"></div><div class="env-cash"></div>
-        <div class="env-front"><span class="label">🛒 Groceries</span><span class="bal">$0 inside</span></div><div class="env-flap"></div></div>
-    </div>
+    <span class="empty-ico" aria-hidden="true"><%= icon "envelope-open" %></span>
     <h2>The table is clear</h2>
     <p class="hint onboard-hint">Lay out your envelopes, then cash in your Payoneer or FNB money and stuff them.</p>
   </div>
@@ -17,7 +14,7 @@
       <fieldset class="bare"><legend class="f">Envelopes</legend>
         <div class="chips">
           <% Envelope::PRESETS.each do |name, emoji, _| %>
-            <label class="chip"><%= check_box_tag "envelopes[]", name, @picked.include?(name), id: "env_#{name.parameterize}", data: { action: "sound#play", sound_name_param: "tick" } %><%= emoji %> <%= name %></label>
+            <label class="chip"><%= check_box_tag "envelopes[]", name, @picked.include?(name), id: "env_#{name.parameterize}", data: { action: "sound#play", sound_name_param: "tick" } %><%= name %></label>
           <% end %>
         </div>
       </fieldset>

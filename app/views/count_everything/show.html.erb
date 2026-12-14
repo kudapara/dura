@@ -6,7 +6,7 @@
   <% if @envelope %>
     <p class="small">Envelope <%= @step + 1 %> of <%= @envelopes.size %></p>
     <div class="card">
-      <h2><%= @envelope.piggy? ? "🐷" : @envelope.emoji %> <%= @envelope.name %></h2>
+      <h2><%= @envelope.name %></h2>
       <%= render "cash_counts/form", envelope: @envelope, counted: nil, reason: nil, step: @step, error: nil %>
       <%= link_to "Skip this one", count_everything_path(step: @step + 1), class: "btn full" %>
     </div>

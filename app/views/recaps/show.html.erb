@@ -55,12 +55,10 @@
     <h2>Stamps earned</h2>
     <% if @summary.stamps.any? %>
       <ul class="stampgrid">
-        <% @summary.stamps.each_with_index do |stamp, i| %>
-          <li class="stamp got" style="--r:<%= [ -2.5, 1.5, -1, 2, -1.5, 1 ][i % 6] %>deg">
-            <span class="stamp-in">
-              <span class="e" aria-hidden="true"><%= stamp.emoji %></span>
-              <span class="nm"><%= stamp.name %></span>
-            </span>
+        <% @summary.stamps.each do |stamp| %>
+          <li class="stamp got">
+            <span class="stamp-ico" aria-hidden="true"><%= icon Gamification::Stamps::ICONS.fetch(stamp.key, "seal-check") %></span>
+            <span class="nm"><%= stamp.name %></span>
           </li>
         <% end %>
       </ul>

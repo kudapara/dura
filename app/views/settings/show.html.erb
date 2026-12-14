@@ -155,7 +155,7 @@
     <% tour = Tour.new(Current.user) %>
     <p class="note">
       <% if Current.user.tour_completed_at %>
-        You earned the <%= Tour::STICKER[:emoji] %> <%= Tour::STICKER[:name] %> sticker. Take the tour again any time.
+        You earned the <%= Tour::STICKER[:name] %> stamp. Take the tour again any time.
       <% else %>
         The welcome tour and the "Learn the table" checklist (<%= tour.done_count %> of <%= tour.steps.size %> done).
       <% end %>

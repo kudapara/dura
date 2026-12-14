@@ -1,8 +1,8 @@
 <%# One envelope on /arrange. `field` names its hidden id for the Done form; the
     arrange controller renames it when the row moves to another group. %>
-<li class="arow" id="arrange-<%= envelope.id %>" data-name="<%= envelope.name %>" style="--c:<%= envelope.color %>">
+<li class="arow" id="arrange-<%= envelope.id %>" data-name="<%= envelope.name %>" data-env-color="<%= envelope.color %>">
   <span class="grip" aria-hidden="true" title="Drag to move"><%= icon "dots-six-vertical" %></span>
-  <span class="aemo" aria-hidden="true"><%= envelope.emoji.presence || envelope.name.first %></span>
+  <span class="dot" aria-hidden="true"></span>
   <span class="aname"><%= envelope.name %><small><%= money(envelope.balance_cents) %> inside</small></span>
   <%= hidden_field_tag field, envelope.id, id: nil %>
   <button type="submit" name="nudge" value="<%= envelope.id %>:up" class="del" data-dir="up" data-action="arrange#up"

@@ -16,14 +16,14 @@
         <%= money_input "cash_in[cash]", @values[:cash], id: "cash_in_cash", class: "inp", data: { cash_in_target: "cash" } %></div>
     </div>
     <p class="note" data-cash-in-target="fx" aria-live="polite"></p>
-    <label class="f">Stuff the envelopes</label>
+    <p class="f">Stuff the envelopes</p>
     <%# N3 / R6: what's due on piggy loans comes first, and Fill to budget covers it first. %>
     <% @repayment_rows.each do |row| %>
       <% loan = row.loan %>
       <div class="split repay" id="<%= dom_id(loan, :repay_row) %>">
         <%# One line for the label; the x sits on the caption line, so the input keeps the envelope inputs' column. %>
         <div class="nm">
-          <label class="ln" for="repay_<%= loan.id %>">🐷 Repay piggy · <%= loan.label %></label>
+          <label class="ln" for="repay_<%= loan.id %>">Repay piggy · <%= loan.label %></label>
           <span class="need">owes <%= money(row.due_cents) %> · <%= loan.behind? ? "behind" : "due now" %>
             <button type="button" class="del" data-action="cash-in#skipRepay" aria-label="Not this time: <%= loan.label %>"><%= icon "x" %></button></span>
         </div>
@@ -35,8 +35,8 @@
     <% @snapshot.envelopes.each do |envelope| %>
       <% need = @snapshot.need_cents(envelope) %>
       <div class="split">
-        <label class="nm" for="split_<%= envelope.id %>"><%= envelope.piggy? ? "🐷" : envelope.emoji %> <%= envelope.name %>
-          <% if need.positive? %><br><span class="need">needs <%= money(need) %> to cover the month</span><% end %></label>
+        <label class="nm" for="split_<%= envelope.id %>" data-env-color="<%= envelope.color %>"><span class="dot" aria-hidden="true"></span><%= envelope.name %>
+          <% if need.positive? %><span class="need">needs <%= money(need) %> to cover the month</span><% end %></label>
         <%= text_field_tag "cash_in[splits][#{envelope.id}]", @values.dig(:splits, envelope.id.to_s), id: "split_#{envelope.id}",
               class: "inp", inputmode: "decimal", placeholder: "0", autocomplete: "off",
               data: { cash_in_target: "split", need: need, piggy: envelope.piggy?, envelope: envelope.id } %>

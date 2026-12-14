@@ -1,9 +1,6 @@
 <%= form_with model: envelope, data: { turbo_frame: "_top" } do |f| %>
   <% if envelope.errors.any? %><%= form_error envelope.errors.full_messages.to_sentence %><% end %>
-  <div class="row">
-    <div class="narrow"><%= f.label :emoji, "Icon", class: "f" %><%= f.text_field :emoji, class: "inp", maxlength: 8 %></div>
-    <div><%= f.label :name, class: "f" %><%= f.text_field :name, class: "inp", placeholder: "e.g. Electricity", autofocus: envelope.new_record?, required: true %></div>
-  </div>
+  <%= f.label :name, class: "f" %><%= f.text_field :name, class: "inp", placeholder: "e.g. Electricity", autofocus: envelope.new_record?, required: true, maxlength: 40 %>
   <label class="f" for="envelope_monthly_budget">Monthly budget</label>
   <%= text_field_tag "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", class: "inp", inputmode: "decimal", placeholder: "#{Current.household.currency_symbol}0" %>
   <fieldset class="bare">
@@ -28,10 +25,10 @@
     <%= f.select :envelope_group_id, groups.map { [ it.name, it.id ] }, { include_blank: "No group (Other)" }, class: "inp" %>
   <% end %>
   <fieldset class="bare">
-    <legend class="f">Paper colour</legend>
+    <legend class="f">Colour</legend>
     <div class="swatches">
       <% Envelope::COLORS.each do |color| %>
-        <label><%= f.radio_button :color, color, aria: { label: "Colour #{color}" } %><span class="sw <%= "on" if envelope.color == color %>" style="background:<%= color %>;display:block"></span></label>
+        <label data-env-color="<%= color %>" title="<%= color.capitalize %>"><%= f.radio_button :color, color, aria: { label: color.capitalize } %><span class="sw"></span></label>
       <% end %>
     </div>
   </fieldset>
