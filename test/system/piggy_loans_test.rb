@@ -35,7 +35,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
         assert_selector "[data-loan-form-target=rateOut]", text: "0% (no interest)"
         # Over the piggy's cash: said under the amount, and the button waits.
         fill_in "How much?", with: "2600"
-        assert_selector "#loan_amount_over", text: "The piggy has $2500 in cash"
+        assert_selector "#loan_amount_over", text: "The piggy has $2,500 in cash"
         assert_button "Ask to borrow", disabled: true
         fill_in "How much?", with: "2000"
         assert_no_selector "#loan_amount_over", visible: true
@@ -45,14 +45,14 @@ class PiggyLoansTest < ApplicationSystemTestCase
         find("summary", text: "Add interest (optional)").click
         fill_in "Interest rate, flat (% of the amount, charged once)", with: "25"
         click_on "No interest (0%)"
-        assert_selector "[data-loan-form-target=total]", text: "$2000"
+        assert_selector "[data-loan-form-target=total]", text: "$2,000"
         assert_no_field "Interest rate, flat (% of the amount, charged once)"
         find("summary", text: "Add interest (optional)").click
         fill_in "Interest rate, flat (% of the amount, charged once)", with: "10"
         assert_selector "[data-loan-form-target=instalment]", text: "11 × $183.33, then $183.37"
-        assert_selector "[data-loan-form-target=total]", text: "$2200"
+        assert_selector "[data-loan-form-target=total]", text: "$2,200"
         assert_selector "[data-loan-form-target=rateOut]", text: "10%, about 18% a year (APR)"
-        assert_selector "[data-loan-form-target=lent]", text: "$2000"
+        assert_selector "[data-loan-form-target=lent]", text: "$2,000"
         # Legal P1-1..P1-3: about 18% a year warns on a personal loan, word for word.
         assert_selector "p.rate-warn[role=note]", exact_text: RATE_WARNING.sub("{apr}", "18%")
         # A joint loan keeps the APR line with no warning.
@@ -86,14 +86,14 @@ class PiggyLoansTest < ApplicationSystemTestCase
     using_session(:rudo) do
       sign_in_through_ui @rudo
       within("#loan-notice") do
-        assert_text "Tendai asks to borrow $2000 from the piggy"
+        assert_text "Tendai asks to borrow $2,000 from the piggy"
         click_on "Review the request"
       end
       assert_selector ".terms .kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
       assert_selector ".terms p.rate-warn[role=note]", exact_text: RATE_WARNING.sub("{apr}", "18%")
       fill_in "Note (optional)", with: "Go for it"
       click_on "Approve and pay out"
-      assert_text "Approved. $2000 left the piggy."
+      assert_text "Approved. $2,000 left the piggy."
       assert_selector ".lpill", text: /open/i
     end
 

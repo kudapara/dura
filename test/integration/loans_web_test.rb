@@ -38,11 +38,11 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     back_then(SEPT) { approved!(request!(200_000)) }
     sign_in_with_household(@rudo, @household)
     get root_path
-    assert_select "#piggy_card", text: /\$500 in cash of \$3000/
+    assert_select "#piggy_card", text: /\$500 in cash of \$3,000/
     assert_select "#piggy_card .lent", text: "Lent out $2200, coming back"
 
     get piggy_path
-    assert_select ".env-sheet-head .lent", text: /Lent out \$2200/
+    assert_select ".env-sheet-head .lent", text: /Lent out \$2,200/
     assert_select "a[href=?]", new_loan_path, text: /Lend from the piggy/
     assert_select "a[href=?]", loans_path, text: /Loans/
   end
@@ -54,7 +54,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     get loans_path
     assert_response :success
     assert_select ".pig-split .kv", text: /Cash in the piggy\s*\$500/
-    assert_select ".pig-split .kv", text: /Lent out\s*\$2200/
+    assert_select ".pig-split .kv", text: /Lent out\s*\$2,200/
     assert_select "section[aria-label='Waiting for approval'] .loan-card", text: /Date night/ do
       assert_select "p.small", text: /The household wants to borrow, into Groceries/
       assert_select ".lpill", 0 # the section heading already says it
@@ -62,11 +62,11 @@ class LoansWebTest < ActionDispatch::IntegrationTest
       assert_select ".kv", text: /APR/, count: 0
     end
     assert_select "section[aria-label=Behind] .loan-card", text: /Phone/ do
-      assert_select ".kv", text: /Money lent\s*\$2000/
-      assert_select ".kv", text: /Amount paid to borrower\s*\$2000/
+      assert_select ".kv", text: /Money lent\s*\$2,000/
+      assert_select ".kv", text: /Amount paid to borrower\s*\$2,000/
       assert_select ".kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
       assert_select ".lpill.behind", text: "Behind"
-      assert_select ".loan-progress", text: /Paid\s*\$0.*Left\s*\$2200.*Behind since\s*1 Oct 2026/m
+      assert_select ".loan-progress", text: /Paid\s*\$0.*Left\s*\$2,200.*Behind since\s*1 Oct 2026/m
       assert_select ".loan-progress", text: /Next due/, count: 0
       assert_select "p.small", text: /Tendai borrowed, to their pocket/
     end
@@ -111,7 +111,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     sign_in_with_household(@tendai, @household)
     post loans_path, params: { loan: { kind: "personal", amount: "9000", months: "12", purpose: "Car" } }
     assert_response :unprocessable_entity
-    assert_select ".err", text: "The piggy has $2500 in cash. You can borrow up to $2500."
+    assert_select ".err", text: "The piggy has $2,500 in cash. You can borrow up to $2,500."
     assert_select "#loan_amount[value=?]", "9000"
   end
 
@@ -169,7 +169,7 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     loan = request!
     sign_in_with_household(@rudo, @household)
     get root_path
-    assert_select "#loan-notice", text: /Tendai asks to borrow \$2000 from the piggy/
+    assert_select "#loan-notice", text: /Tendai asks to borrow \$2,000 from the piggy/
     assert_select "#loan-notice a.btn.review[href=?]", loan_path(loan), text: "Review the request"
 
     delete loan_notice_path
@@ -177,13 +177,13 @@ class LoansWebTest < ActionDispatch::IntegrationTest
     assert_select "#loan-notice", false
 
     get loan_path(loan)
-    assert_select "#loan_approval h2", text: "Tendai asks to borrow $2000 from the piggy"
+    assert_select "#loan_approval h2", text: "Tendai asks to borrow $2,000 from the piggy"
     post approve_loan_path(loan), params: { note: "Fine by me" }
     assert_redirected_to loan_path(loan)
     assert loan.reload.open?
     assert_equal 50_000, @piggy.reload.balance_cents
     follow_redirect!
-    assert_select ".flash", text: "Approved. $2000 left the piggy."
+    assert_select ".flash", text: "Approved. $2,000 left the piggy."
     assert_select ".history", text: /Rudo approved/
     assert_select ".history", text: /Fine by me/
     assert_select ".schedule tbody tr", 12

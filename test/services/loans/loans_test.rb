@@ -67,7 +67,7 @@ class LoansTest < ActiveSupport::TestCase
     loan = request!
     Ledger::MoveCash.call(household: @household, user: @rudo, from_id: @piggy.id, to_id: @groceries.id, amount_cents: 100_000)
     error = assert_raises(Ledger::Error) { Loans::Approve.call(loan: loan, user: @rudo) }
-    assert_equal "The piggy has $1500 in cash now, not enough for this $2000 loan. Nothing moved.", error.message
+    assert_equal "The piggy has $1,500 in cash now, not enough for this $2,000 loan. Nothing moved.", error.message
     assert loan.reload.pending?
     assert_equal 150_000, @piggy.reload.balance_cents
     assert_nil @tendai.reload.pocket
@@ -275,7 +275,7 @@ class LoansTest < ActiveSupport::TestCase
     assert_equal [ "Tendai repaid the piggy: Phone, 1 of 12", "$183.33" ], [ row.title, row.amount ]
     payout = loan.events.find_by!(kind: "disbursed").entry
     row = ApplicationController.helpers.entry_row(payout, household: @household, envelopes: envelopes, context: @piggy)
-    assert_equal [ "-$2000", "neg" ], [ row.amount, row.tone ]
+    assert_equal [ "-$2,000", "neg" ], [ row.amount, row.tone ]
     assert_equal "Tendai repaid the piggy: Phone, 1 of 12 ($183.33)", Api::Serializer.new(@household).send(:summary, entry)
   end
 
@@ -302,7 +302,7 @@ class LoansTest < ActiveSupport::TestCase
     repay!(loan, 110_000)
     assert_equal 110_000, loan.reload.remaining_cents
     error = assert_raises(Ledger::Error) { repay!(loan, 110_001) }
-    assert_equal "Only $1100 is left to repay.", error.message
+    assert_equal "Only $1,100 is left to repay.", error.message
     repay!(loan, 110_000)
     assert loan.reload.closed?
     assert_equal 220_000, loan.total_cents, "the agreed total never changed"
@@ -453,7 +453,7 @@ class LoansTest < ActiveSupport::TestCase
     loan = personal_loan!
     entry = repay!(loan, 18_333)
     original = Ledger::Reverse.instance_method(:as_loan_link)
-    Ledger::Reverse.define_method(:as_loan_link) { raise Ledger::Error, "Spending has $1816.67 left." }
+    Ledger::Reverse.define_method(:as_loan_link) { raise Ledger::Error, "Spending has $1,816.67 left." }
     error = assert_raises(Ledger::Error) { Ledger::Reverse.call(household: @household, user: @rudo, entry_id: entry.id) }
     assert_equal "Couldn't undo the loan payment. Nothing changed; try again.", error.message
     assert_not entry.reload.voided?

@@ -54,13 +54,13 @@ class DebtsCliTest < ActionDispatch::IntegrationTest
 
     code, out, err = dura("debts", "add", "Visa", "1000", "--rate", "12", "--minimum", "100", "--kind", "credit-card", "--lender", "First Bank")
     assert_equal 0, code, err
-    assert_match "✓ Added Visa: $1000 owed, 12% a year, $100 a month", out
+    assert_match "✓ Added Visa: $1,000 owed, 12% a year, $100 a month", out
     assert_match "Nothing moved.", out
     assert_equal 0, dura("debts", "add", "Edgars", "200", "--minimum", "20", "--kind", "store_account").first
 
     code, out, = dura("debts")
     assert_match "Highest interest first, $0 extra a month ($120 to debt in all)", out
-    assert_match(/1\s+Visa\s+\$1000\s+\$100\/mo  paid off/, out)
+    assert_match(/1\s+Visa\s+\$1,000\s+\$100\/mo  paid off/, out)
     assert_match "Estimates from the figures entered. Nothing here moves money.", out
 
     code, out, = dura("debts", "plan", "--strategy", "smallest-balance", "--extra", "50")

@@ -37,7 +37,7 @@ class ExpectedIncomesTest < ApplicationSystemTestCase
       click_on "Add it"
     end
     assert_selector ".bill-row", text: "Salary"
-    assert_selector ".bill-totals .kv", text: /Still expected\s*\$1200/
+    assert_selector ".bill-totals .kv", text: /Still expected\s*\$1,200/
 
     click_on "Salary"
     assert_text "Dates"
