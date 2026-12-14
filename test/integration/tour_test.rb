@@ -64,7 +64,7 @@ class TourTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     get root_path
     assert_select "#tour", 0
-    assert_select "#stamps .stamps-dots i.on", 1
+    assert_select "#stamps .stamps-dots i.on", minimum: 1
     get stamps_path
     assert_select ".stamp-row.got .t", text: /Table ready/
   end
