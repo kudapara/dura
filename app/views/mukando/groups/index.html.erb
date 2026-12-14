@@ -10,21 +10,28 @@
   <% if @groups.any? %>
     <section aria-label="Your groups">
       <h2 class="sec">Your groups</h2>
-      <% @groups.each do |g| %>
-        <%= link_to mukando_group_path(g), class: "card mk-group-link" do %>
-          <b><%= g.name %></b>
-          <span class="small"><%= g.keeper&.user_id == Current.user.id ? "You keep the book" : "#{g.keeper&.display_name} keeps the book" %></span>
+      <ul class="bill-list mk-groups">
+        <% @groups.each do |g| %>
+          <li class="bill-row mk-group-row">
+            <span class="avatar lg" aria-hidden="true"><%= g.name.first %></span>
+            <%= link_to mukando_group_path(g), class: "mk-group-link" do %>
+              <b class="mk-group-name"><%= g.name %></b>
+              <span class="small"><%= g.keeper&.user_id == Current.user.id ? "You keep the book" : "#{g.keeper&.display_name} keeps the book" %></span>
+            <% end %>
+            <span class="chev" aria-hidden="true"><%= icon "caret-right" %></span>
+          </li>
         <% end %>
-      <% end %>
+      </ul>
     </section>
   <% else %>
-    <div class="empty">
+    <div class="empty" id="mk-empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "users-three" %></span>
       <h2>No groups yet</h2>
       <p class="hint">Start one and invite the people you save with, or open the invite link a keeper emailed you.</p>
     </div>
   <% end %>
 
-  <%= link_to safe_join([ icon("plus"), "Start a group" ]), new_mukando_group_path, class: "btn pri full" %>
+  <%= link_to safe_join([ icon("plus"), "Start a group" ]), new_mukando_group_path, class: "btn pri full lg mk-start-group" %>
   <% if Current.user.memberships.none? %>
     <div class="card">
       <h2>You</h2>

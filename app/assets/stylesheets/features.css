@@ -487,7 +487,12 @@ a.loan-card:hover{box-shadow:var(--e-2)}
 .mk-footer a{color:inherit;font-weight:500}
 .mk-entry .role,.mk-pool .role{display:block;font:var(--t-xs);font-weight:400;color:var(--text-2)}
 .mk-pool .kv.total,.mk-breakdown .kv.total{border-top:1px solid var(--line-strong);margin-top:var(--s-1);padding-top:var(--s-3)}
-.mk-group-link{display:flex;flex-direction:column;gap:2px;color:inherit;text-decoration:none}
+.mk-group-link{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;color:inherit;text-decoration:none}
+.mk-group-row{position:relative;flex-wrap:nowrap}
+.mk-group-row .mk-group-link::after{content:"";position:absolute;inset:0}
+.mk-group-row:hover .mk-group-name{color:var(--accent-text)}
+.mk-group-row .chev{flex:none;color:var(--text-3)}
+.mk-start-group{margin-top:var(--s-5)}
 .mk-group-name{font:var(--t-sm);font-weight:500}
 .mk-choices{display:grid;gap:var(--s-2)}
 .mk-choice{display:flex;align-items:center;gap:var(--s-3);min-height:64px;padding:var(--s-3) var(--s-4);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--e-1);color:inherit;text-decoration:none;transition:box-shadow var(--d-1) var(--ease-out)}
@@ -525,10 +530,6 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .mk-effect .kv b{text-align:right}
 .mk-effect-head{font:var(--t-xs);color:var(--text-2)}
 .mk-effect-changed b{color:var(--text);font-weight:600}
-.mk-more{display:grid;padding:var(--s-1) var(--s-4)}
-.mk-more a{display:flex;align-items:center;justify-content:space-between;min-height:var(--tap);border-top:1px solid var(--line);font:var(--t-sm);font-weight:500;color:inherit;text-decoration:none}
-.mk-more a:first-child{border-top:0}
-.mk-more a:hover{color:var(--accent-text)}
 .mk-place{padding:var(--s-1) 0;border-top:1px solid var(--line)}
 .mk-place:first-child{border-top:0}
 .mk-place.archived{opacity:.6}
@@ -537,6 +538,32 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .mk-flagged .mk-flag + .mk-flag{margin-top:var(--s-2)}
 .mk-swap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-2)}
 .mk-month,.mk-position,.mk-waiting,.mk-share-ready{font:var(--t-sm)}
+.mk-month h2{margin:0 0 var(--s-3);font:var(--t-h3)}
+.mk-turn{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-3);margin-bottom:var(--s-4);border-radius:var(--r-md);background:var(--accent-soft)}
+.mk-turn .kv{flex:1;min-width:0;padding:0;border:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.mk-turn .kv span{font:var(--t-xs);color:var(--accent-text);font-weight:600}
+.mk-turn .kv b{font:var(--t-h3);color:var(--text)}
+.mk-turn .avatar.lg{background:var(--accent);color:var(--on-accent)}
+.mk-month-stats{margin-bottom:var(--s-3);grid-template-columns:repeat(2,minmax(0,1fr))}
+.mk-month .meter{height:6px}
+.mk-month .meter i{background:var(--pos)}
+.mk-book{padding:var(--s-1) var(--s-4);margin-top:var(--s-2);background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1)}
+.mk-book > .sec{margin:var(--s-3) 0 var(--s-1)}
+.mk-book .mk-entry{display:block;padding:var(--s-3) 0;border-top:1px solid var(--line)}
+.mk-book .mk-entry:first-of-type{border-top:0}
+.mk-book .mk-entry-top{font:var(--t-sm);font-weight:500}
+.mk-book .mk-entry-top .amt{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.mk-book .mk-entry-sub{margin-top:2px}
+.mk-paid{list-style:none;margin:var(--s-2) 0 var(--s-3);padding:0}
+.mk-paid li{display:flex;align-items:center;gap:var(--s-3);min-height:52px;padding:var(--s-2) 0;border-top:1px solid var(--line)}
+.mk-paid li:first-child{border-top:0}
+.mk-paid .nm{flex:1;min-width:0;font:var(--t-sm);font-weight:500;overflow-wrap:anywhere}
+.mk-paid .nm .role{display:block;font:var(--t-xs);font-weight:400;color:var(--accent-text)}
+.mk-paid li.missing .avatar{background:var(--surface-3);color:var(--text-2)}
+.mk-paid li.paid .avatar{background:var(--pos-soft);color:var(--pos)}
+.mk-paid .mk-pill{flex:none;max-width:55%;text-align:right;white-space:normal}
+.mk-month .btn.ghost{margin-top:var(--s-1)}
+#mk-record{margin:0 0 var(--s-4)}
 .mk-position b{font:var(--t-h3);font-variant-numeric:tabular-nums}
 .mk-missed-savings{color:var(--neg)}
 .pill-row{display:flex;flex-wrap:wrap;gap:var(--s-1);margin-top:var(--s-1)}

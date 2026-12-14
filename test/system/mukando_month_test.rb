@@ -109,7 +109,7 @@ class MukandoMonthTest < ApplicationSystemTestCase
       end
       # Chipo recorded her own: it counts at once. Tsitsi's waits for her.
       assert_selector "#mk-this-month li.paid", text: "Chipo"
-      assert_selector "#mk-this-month li.missing", text: /Tsitsi\s*\$120 waiting for confirmation/
+      assert_selector "#mk-this-month li.missing", text: /Tsitsi.*\$120 waiting for confirmation/m
       assert_selector "#mk-pool .kv.total", text: "$120"
     end
 
@@ -123,7 +123,7 @@ class MukandoMonthTest < ApplicationSystemTestCase
     using_session(:chipo) do
       visit mukando_root_path
       click_on "Sisters circle"
-      assert_selector "#mk-this-month .kv", text: /Pot so far \(confirmed\)\s*\$200/
+      assert_selector "#mk-this-month .stat", text: /Pot so far \(confirmed\)\s*\$200/i
       assert_no_selector "#mk-this-month li.missing"
       click_on "Record"
       within("#sheet") do
