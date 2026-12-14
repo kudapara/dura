@@ -73,8 +73,16 @@ class BillsController < ApplicationController
       {
         split: split,
         user_ids: split == "equal" ? Array(params[:bill][:member_ids]) : nil,
-        shares: split == "custom" ? params[:bill].fetch(:shares, {}).permit!.to_h.transform_keys(&:to_i).transform_values { |v| v.present? ? Money.parse(v.to_s) : nil } : nil
+        shares: split == "custom" ? custom_shares_params : nil
       }
+    end
+
+    # bill[shares][<user id>] = amount: scalar values only, one per key sent.
+    # Bills::Responsibility refuses anyone who isn't a member.
+    def custom_shares_params
+      raw = params[:bill][:shares]
+      return {} unless raw.respond_to?(:keys)
+      raw.permit(*raw.keys).to_h.transform_keys(&:to_i).transform_values { |v| v.present? ? Money.parse(v.to_s) : nil }
     end
 
     def prepare_form
