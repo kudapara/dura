@@ -1,5 +1,5 @@
 // The recap share card: draws the month or year on a canvas in Dura's own
-// look (paper on the table, tape, postage stamps) at story (1080x1920) or
+// look (a quiet surface card on the page background) at story (1080x1920) or
 // square (1080x1080), then hands the PNG to the Web Share API with a download
 // fallback. Colors and fonts come from the app's CSS tokens, never from
 // constants here, so the card matches the table.
@@ -7,23 +7,34 @@ import { Controller } from "@hotwired/stimulus"
 
 const SIZES = { story: [1080, 1920], square: [1080, 1080] }
 
+// Custom properties hold light-dark() and var() chains, which a canvas can't
+// read, so each colour is resolved through a probe element's computed colour.
 function tokens() {
-  const style = getComputedStyle(document.documentElement)
-  const get = (name, fallback) => (style.getPropertyValue(name) || fallback).trim()
-  return {
-    table: get("--table", "#EEE4D3"),
-    paper: get("--paper", "#FFF9EC"),
-    ink: get("--ink", "#2B2018"),
-    soft: get("--ink-soft", "#5C4A39"),
-    kraft: get("--kraft", "#CDA772"),
-    kraftD: get("--kraft-d", "#AE8650"),
-    tape: get("--tape", "rgba(240,225,170,.75)"),
-    stamp: get("--stamp", "#C2402D"),
-    gold: get("--gold", "#E8B93A"),
-    line: get("--line", "rgba(70,45,20,.15)"),
-    hand: get("--hand", "Kalam, cursive"),
-    ui: get("--ui", "system-ui, sans-serif")
+  const probe = document.createElement("span")
+  probe.style.display = "none"
+  document.body.appendChild(probe)
+  const color = (name) => {
+    probe.style.color = `var(${name})`
+    return getComputedStyle(probe).color
   }
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--font").trim() || "system-ui, sans-serif"
+  const t = {
+    table: color("--bg"),
+    paper: color("--surface"),
+    paper2: color("--surface-2"),
+    ink: color("--text"),
+    soft: color("--text-2"),
+    accent: color("--accent"),
+    accentSoft: color("--accent-soft"),
+    accentText: color("--accent-text"),
+    track: color("--env-track"),
+    line: color("--line"),
+    shadow: color("--scrim"),
+    hand: font,
+    ui: font
+  }
+  probe.remove()
+  return t
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -143,7 +154,6 @@ export default class extends Controller {
     const cardW = W - 120
     const cardH = Math.round(H * 0.85)
     this.paper(ctx, cardX, cardY, cardW, cardH, t)
-    this.tape(ctx, W / 2, cardY + 2, t)
 
     const pad = tall ? 68 : 60
     const x = cardX + pad
@@ -153,7 +163,7 @@ export default class extends Controller {
     ctx.textAlign = "left"
     ctx.textBaseline = "alphabetic"
     ctx.fillStyle = t.soft
-    ctx.font = `700 ${tall ? 38 : 32}px ${t.hand}`
+    ctx.font = `600 ${tall ? 34 : 30}px ${t.hand}`
     ctx.fillText("Dura", x, y - 58)
     ctx.textAlign = "right"
     ctx.fillText(card.label || "", right, y - 58)
@@ -165,7 +175,7 @@ export default class extends Controller {
       : (card.kind === "year" ? "of what came in, spent" : "of the month's budget, spent")
 
     ctx.fillStyle = t.ink
-    ctx.font = `800 ${tall ? 128 : 104}px ${t.ui}`
+    ctx.font = `600 ${tall ? 128 : 104}px ${t.ui}`
     ctx.fillText(headline, x, y + (tall ? 74 : 56))
 
     y += tall ? 128 : 104
@@ -183,12 +193,11 @@ export default class extends Controller {
     ctx.font = `600 ${tall ? 34 : 30}px ${t.ui}`
     rows.forEach(([ label, value ]) => {
       ctx.strokeStyle = t.line
-      ctx.setLineDash([ 8, 8 ])
+      ctx.lineWidth = 2
       ctx.beginPath()
       ctx.moveTo(x, y - 30)
       ctx.lineTo(right, y - 30)
       ctx.stroke()
-      ctx.setLineDash([])
       ctx.fillStyle = t.soft
       ctx.textAlign = "left"
       ctx.fillText(label, x, y)
@@ -203,22 +212,22 @@ export default class extends Controller {
     const top = (card.top || []).slice(0, tall ? 3 : 2)
     if (top.length) {
       ctx.fillStyle = t.soft
-      ctx.font = `700 ${tall ? 34 : 30}px ${t.hand}`
+      ctx.font = `600 ${tall ? 30 : 26}px ${t.hand}`
       ctx.fillText("Where it went", x, y)
       y += tall ? 58 : 46
       top.forEach((row) => {
         ctx.fillStyle = t.ink
-        ctx.font = `700 ${tall ? 32 : 28}px ${t.ui}`
+        ctx.font = `500 ${tall ? 32 : 28}px ${t.ui}`
         ctx.fillText(row.name, x, y)
         ctx.textAlign = "right"
         ctx.fillStyle = t.soft
         ctx.fillText(row.spent ? `${row.spent} · ${row.share}%` : `${row.share}%`, right, y)
         ctx.textAlign = "left"
-        ctx.fillStyle = t.line
-        roundRect(ctx, x, y + 14, right - x, 12, 6)
+        ctx.fillStyle = t.track
+        roundRect(ctx, x, y + 18, right - x, 6, 3)
         ctx.fill()
-        ctx.fillStyle = t.kraftD
-        roundRect(ctx, x, y + 14, Math.max(12, (right - x) * Math.min(row.share, 100) / 100), 12, 6)
+        ctx.fillStyle = t.accent
+        roundRect(ctx, x, y + 18, Math.max(6, (right - x) * Math.min(row.share, 100) / 100), 6, 3)
         ctx.fill()
         y += tall ? 96 : 78
       })
@@ -236,7 +245,7 @@ export default class extends Controller {
       // notebook space falls in the middle where it reads as breathing room.
       if (tall) y = Math.max(y, cardY + cardH - (card.household ? 340 : 310) - blockH)
       ctx.fillStyle = t.soft
-      ctx.font = `700 ${tall ? 34 : 30}px ${t.hand}`
+      ctx.font = `600 ${tall ? 30 : 26}px ${t.hand}`
       ctx.fillText("Stamps earned", x, y)
       y += tall ? 56 : 44
       stamps.forEach((stamp, i) => {
@@ -251,7 +260,7 @@ export default class extends Controller {
     ctx.fillText("dura.muchiround.com", W / 2, cardY + cardH - (card.household ? 82 : 52))
     if (card.household) {
       ctx.fillStyle = t.ink
-      ctx.font = `700 ${tall ? 34 : 30}px ${t.hand}`
+      ctx.font = `600 ${tall ? 30 : 26}px ${t.hand}`
       ctx.fillText(card.household, W / 2, cardY + cardH - 38)
     }
     ctx.textAlign = "left"
@@ -260,77 +269,55 @@ export default class extends Controller {
   table(ctx, W, H, t) {
     ctx.fillStyle = t.table
     ctx.fillRect(0, 0, W, H)
-    ctx.fillStyle = t.line
-    for (let gx = 6; gx < W; gx += 12) {
-      for (let gy = 6; gy < H; gy += 12) {
-        ctx.beginPath()
-        ctx.arc(gx, gy, 1.4, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }
   }
 
   paper(ctx, x, y, w, h, t) {
     ctx.save()
-    ctx.shadowColor = "rgba(70,40,15,.35)"
-    ctx.shadowBlur = 40
-    ctx.shadowOffsetY = 18
+    ctx.shadowColor = t.shadow
+    ctx.shadowBlur = 48
+    ctx.shadowOffsetY = 16
     ctx.fillStyle = t.paper
-    roundRect(ctx, x, y, w, h, 30)
+    roundRect(ctx, x, y, w, h, 28)
     ctx.fill()
     ctx.restore()
-
     ctx.save()
-    roundRect(ctx, x, y, w, h, 30)
-    ctx.clip()
-    ctx.globalAlpha = 0.5
     ctx.strokeStyle = t.line
     ctx.lineWidth = 2
-    for (let line = y + 70; line < y + h; line += 58) {
-      ctx.beginPath()
-      ctx.moveTo(x, line)
-      ctx.lineTo(x + w, line)
-      ctx.stroke()
-    }
+    roundRect(ctx, x, y, w, h, 28)
+    ctx.stroke()
     ctx.restore()
   }
 
-  tape(ctx, cx, y, t) {
-    ctx.save()
-    ctx.translate(cx, y)
-    ctx.rotate(-0.035)
-    ctx.fillStyle = t.tape
-    ctx.fillRect(-120, -26, 240, 52)
-    ctx.restore()
-  }
-
+  // A stamp: a soft tile with a check seal and the stamp's name.
   stampTile(ctx, x, y, size, t, stamp) {
     ctx.save()
-    ctx.fillStyle = t.paper
-    roundRect(ctx, x, y, size, size, 8)
+    ctx.fillStyle = t.paper2
+    roundRect(ctx, x, y, size, size, 16)
     ctx.fill()
-    ctx.strokeStyle = t.kraftD
+    ctx.strokeStyle = t.line
     ctx.lineWidth = 2
-    roundRect(ctx, x + 8, y + 8, size - 16, size - 16, 4)
+    roundRect(ctx, x, y, size, size, 16)
     ctx.stroke()
 
-    // Perforation: punch the paper colour along every edge.
-    ctx.fillStyle = t.paper
-    for (let edge = 10; edge < size; edge += 18) {
-      [ [ x + edge, y ], [ x + edge, y + size ], [ x, y + edge ], [ x + size, y + edge ] ].forEach(([ px, py ]) => {
-        ctx.beginPath()
-        ctx.arc(px, py, 5, 0, Math.PI * 2)
-        ctx.fill()
-      })
-    }
+    const cx = x + size / 2, cy = y + size * 0.36, r = size * 0.16
+    ctx.fillStyle = t.accentSoft
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = t.accentText
+    ctx.lineWidth = Math.max(3, size * 0.03)
+    ctx.lineCap = "round"
+    ctx.lineJoin = "round"
+    ctx.beginPath()
+    ctx.moveTo(cx - r * 0.45, cy + r * 0.02)
+    ctx.lineTo(cx - r * 0.1, cy + r * 0.36)
+    ctx.lineTo(cx + r * 0.5, cy - r * 0.3)
+    ctx.stroke()
 
     ctx.textAlign = "center"
-    ctx.fillStyle = t.ink
-    ctx.font = `400 ${size * 0.34}px ${t.ui}`
-    ctx.fillText(stamp.emoji || "🎟️", x + size / 2, y + size * 0.48)
     ctx.fillStyle = t.soft
-    ctx.font = `700 ${size * 0.11}px ${t.hand}`
-    this.wrap(ctx, stamp.name || "", x + size / 2, y + size * 0.68, size - 22, size * 0.13, 2)
+    ctx.font = `500 ${size * 0.11}px ${t.ui}`
+    this.wrap(ctx, stamp.name || "", x + size / 2, y + size * 0.7, size - 22, size * 0.13, 2)
     ctx.textAlign = "left"
     ctx.restore()
   }
