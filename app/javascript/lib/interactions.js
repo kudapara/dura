@@ -264,6 +264,17 @@ document.addEventListener("turbo:before-stream-render", (event) => {
 let morphBefore = null
 let morphRects = null
 document.addEventListener("turbo:before-render", (event) => {
+  // Turbo Drive swaps <body> but keeps <html>, so after signing in (or any
+  // visit that changes who is looking) the look would stay the previous
+  // page's. Carry the viewer's accent, theme and motion across.
+  const next = event.detail.newBody?.ownerDocument?.documentElement
+  if (next && next !== document.documentElement) {
+    for (const key of [ "accent", "theme", "motion" ]) {
+      const value = next.dataset[key]
+      if (value && document.documentElement.dataset[key] !== value) document.documentElement.dataset[key] = value
+    }
+  }
+
   morphBefore = null
   if (event.detail.renderMethod !== "morph") return
   morphBefore = snapshot([ document.body ])
