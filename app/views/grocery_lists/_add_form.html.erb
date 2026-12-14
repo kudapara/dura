@@ -28,7 +28,7 @@
       </select>
     </div>
     <div>
-      <label class="f" for="item_estimate">Price estimate (optional)</label>
+      <label class="f" for="item_estimate">Price estimate <span class="opt">optional</span></label>
       <%= money_input "item[estimate]", nil, id: "item_estimate", aria: { describedby: "item_estimate_hint" } %>
     </div>
     <p class="small" id="item_estimate_hint">Leave the price blank and Dura looks for it on your past receipts. Estimates only, never a quote.</p>

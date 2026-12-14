@@ -5,7 +5,7 @@
   <%= money_input "envelope[monthly_budget]", Money.to_input(envelope.monthly_budget_cents), id: "envelope_monthly_budget", aria: { describedby: "envelope_budget_help" } %>
   <p class="note" id="envelope_budget_help">What you plan to spend from it each month. Leave it empty for no budget.</p>
   <fieldset class="bare">
-    <legend class="f">Savings goal (optional)</legend>
+    <legend class="f">Savings goal <span class="opt">optional</span></legend>
     <label class="f" for="envelope_goal_name">Saving for</label>
     <%= text_field_tag "envelope[goal_name]", envelope.goal_name, id: "envelope_goal_name", class: "inp", maxlength: 60, placeholder: "e.g. School fees" %>
     <div class="row">
@@ -14,7 +14,7 @@
         <%= money_input "envelope[goal]", Money.to_input(envelope.goal_cents), id: "envelope_goal" %>
       </div>
       <div>
-        <label class="f" for="envelope_goal_due_on">By (optional)</label>
+        <label class="f" for="envelope_goal_due_on">By <span class="opt">optional</span></label>
         <%= date_field_tag "envelope[goal_due_on]", envelope.goal_due_on, id: "envelope_goal_due_on", class: "inp" %>
       </div>
     </div>

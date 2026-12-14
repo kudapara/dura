@@ -11,7 +11,7 @@
         <%= f.select :kind, debt_kind_options, {}, id: "debt_kind", class: "inp" %>
       </div>
       <div>
-        <label class="f" for="debt_lender">Owed to (optional)</label>
+        <label class="f" for="debt_lender">Owed to <span class="opt">optional</span></label>
         <%= f.text_field :lender, id: "debt_lender", class: "inp", maxlength: Debt::LENDER_LENGTH, placeholder: "Bank, shop, person" %>
       </div>
     </div>
@@ -33,10 +33,10 @@
     </div>
     <p class="small">The yearly rate (APR) from the statement or agreement; 0 if there's no interest.</p>
 
-    <label class="f" for="debt_due_day">Due on day (optional)</label>
+    <label class="f" for="debt_due_day">Due on day <span class="opt">optional</span></label>
     <%= f.number_field :due_day, id: "debt_due_day", class: "inp", min: 1, max: 31, placeholder: "e.g. 25" %>
 
-    <label class="f" for="debt_note">Note (optional)</label>
+    <label class="f" for="debt_note">Note <span class="opt">optional</span></label>
     <%= f.text_area :note, id: "debt_note", class: "inp", rows: 2, maxlength: 1000, placeholder: "Account number, what was agreed…" %>
 
     <%= form_error @debt.errors.full_messages.to_sentence.presence %>

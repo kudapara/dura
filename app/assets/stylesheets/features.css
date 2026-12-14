@@ -173,8 +173,6 @@
 .scan-drop.over{background:var(--accent-soft);border-color:var(--accent)}
 .drop-hint{display:none;margin:var(--s-2) 0 0;font:var(--t-xs);color:var(--text-2);text-align:center}
 @media (hover:hover) and (pointer:fine){.drop-hint{display:block}}
-.scan-inbox{margin:var(--s-4) 0 0}
-.scan-inbox h2{margin:0 0 var(--s-2);font:var(--t-label);letter-spacing:var(--tr-label);text-transform:uppercase;color:var(--text-2)}
 .scan-img{display:flex;align-items:center;justify-content:center;gap:var(--s-2);max-height:260px;margin:var(--s-1) 0 var(--s-4);overflow:hidden;border-radius:var(--r-md);background:var(--surface-3);box-shadow:0 0 0 1px var(--line);color:var(--text-2);text-decoration:none}
 .scan-img img{width:100%;height:260px;object-fit:cover;object-position:top}
 .scan-img > .ico{font-size:24px}
@@ -207,8 +205,8 @@
 .scan-acts form{flex:1}
 .scan-acts .btn{width:100%}
 [data-controller~=scan][aria-busy=true] .ibtn,[data-controller~=scan][aria-busy=true] .attach{opacity:.5;pointer-events:none}
-.scan-chip.failed{box-shadow:0 0 0 1px var(--neg)}
-.scan-chip.reading .t{color:var(--text-2)}
+.scan-chip.failed > .ico{color:var(--neg)}
+.scan-chip.reading .nrow-t b{color:var(--text-2)}
 
 /* ---------- Coach: a calm thread, not chat bubbles ---------- */
 .coach-thread{display:flex;flex-direction:column;gap:var(--s-3);margin-top:var(--s-4)}

@@ -33,7 +33,7 @@
         First payment <%= loan_date(@loan.start_on) %>. The piggy has <%= money(Current.household.piggy.balance_cents) %> in cash now.</p>
       <% if @loan.approver?(Current.user) %>
         <%= form_with url: approve_loan_path(@loan), class: "decide" do %>
-          <label class="f" for="decision_note">Note (optional)</label>
+          <label class="f" for="decision_note">Note <span class="opt">optional</span></label>
           <%= text_field_tag :note, nil, id: "decision_note", class: "inp", maxlength: 500, placeholder: "e.g. Fine, pay it back from December" %>
           <div class="row mt-sm">
             <button type="submit" class="btn pri">Approve and pay out</button>

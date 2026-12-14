@@ -17,7 +17,7 @@
             aria: { describedby: "loan_amount_over" }, data: { loan_form_target: "amount" } %>
     <p class="err" id="loan_amount_over" data-loan-form-target="over" role="alert" hidden></p>
 
-    <label class="f" for="loan_purpose">What for? (optional)</label>
+    <label class="f" for="loan_purpose">What for? <span class="opt">optional</span></label>
     <%= text_field_tag "loan[purpose]", @values[:purpose], id: "loan_purpose", class: "inp", maxlength: Loan::PURPOSE_LIMIT, placeholder: "e.g. Phone" %>
 
     <div data-loan-form-target="destination" <%= "hidden" unless kind == "joint" %>>

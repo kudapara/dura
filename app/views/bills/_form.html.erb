@@ -24,7 +24,7 @@
     </div>
     <p class="small">Monthly and yearly keep the day you pick: the 31st becomes the 28th in February and the 31st again in March.</p>
 
-    <label class="f" for="bill_note">Note (optional)</label>
+    <label class="f" for="bill_note">Note <span class="opt">optional</span></label>
     <%= f.text_area :note, id: "bill_note", class: "inp", rows: 2, maxlength: 1000, placeholder: "Account number, who it's for…" %>
 
     <%= form_error @bill.errors.full_messages.to_sentence.presence %>

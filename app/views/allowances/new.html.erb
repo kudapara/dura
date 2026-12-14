@@ -15,7 +15,7 @@
     </fieldset>
     <label class="f" for="allowance_amount">How much?</label>
     <%= money_input "allowance[amount]", @values[:amount], id: "allowance_amount", autofocus: true, required: true %>
-    <label class="f" for="allowance_note">Note <span class="opt">(optional)</span></label>
+    <label class="f" for="allowance_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "allowance[note]", @values[:note], id: "allowance_note", class: "inp", placeholder: "e.g. October", maxlength: 200 %>
     <%= form_error @error %>
     <div class="sheet-foot"><button type="submit" class="btn pri full">Pay allowance</button></div>

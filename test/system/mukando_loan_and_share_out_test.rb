@@ -123,7 +123,7 @@ class MukandoLoanAndShareOutTest < ApplicationSystemTestCase
       assert_button "Finalise the share-out", disabled: true
       # M21 #3: on the ready screen every breakdown is open already.
       assert_selector "#mk-line-#{mem(@group, @chipo).id} .mk-breakdown .kv", text: /Share of the loan charges\s*\+\$2\.00/
-      fill_in "Note for the group (optional)", with: "Agreed at our meeting"
+      fill_in "Note for the group optional", with: "Agreed at our meeting"
       click_on "Ask the group to write off $4.00 for Rudo"
       assert_text "Recorded the write-off of $4.00 for Rudo. It counts once Tsitsi agrees."
       assert_selector "#mk-write-offs-waiting", text: "Waiting for Tsitsi"

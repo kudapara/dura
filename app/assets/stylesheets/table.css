@@ -28,12 +28,12 @@
 
 /* ---------- notices: one card of single-line rows ---------- */
 .notices{margin-top:var(--s-4);background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1);overflow:hidden}
-.notices:not(:has(.nrow, .insight, .install-card:not([hidden]), .scan-inbox)){display:none}
+.notices:not(:has(.nrow, .insight, .install-card:not([hidden]))){display:none}
 .notices > :empty,.notices > turbo-frame:empty{display:none}
 .notices > *{margin:0}
 .notices > * + *:not([hidden]){border-top:1px solid var(--line)}
 .notices > div:not(.nrow):not(.insight):not(:has(*)){display:none}
-.ious > .nrow + .nrow{border-top:1px solid var(--line)}
+.ious > .nrow + .nrow,.scan-inbox > .nrow + .nrow{border-top:1px solid var(--line)}
 .nrow{display:flex;align-items:center;gap:var(--s-3);min-height:52px;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);margin:0;
   background:transparent;color:var(--text);font:var(--t-sm);box-shadow:none;border-radius:0}
 .nrow > .ico{flex:none;font-size:16px;color:var(--text-2)}
@@ -56,7 +56,7 @@
 .nrow.loan-notice .nrow-t{display:block;-webkit-line-clamp:unset}
 .nrow.loan-notice .nrow-t p + p{margin-top:var(--s-2)}
 .nrow .ai-by{display:none}
-.notices .insight,.notices .scan-inbox,.notices .install-card{margin:0;border-radius:0;box-shadow:none}
+.notices .insight,.notices .install-card{margin:0;border-radius:0;box-shadow:none}
 @media (max-width:360px){.nrow.iou{flex-wrap:wrap}.nrow.iou .nrow-acts{margin-left:auto}}
 
 /* section headings on the table */

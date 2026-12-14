@@ -65,7 +65,7 @@
                     after: Mukando::ShareOut.new(@cycle_book, assume_write_off: [ line.member ]) %>
               <%= form_with url: write_off_mukando_group_share_out_path(group), method: :post, class: "mk-write-off-form" do %>
                 <%= hidden_field_tag :member_id, line.member.id %>
-                <label class="f" for="write_off_note_<%= line.member.id %>">Note for the group (optional)</label>
+                <label class="f" for="write_off_note_<%= line.member.id %>">Note for the group <span class="opt">optional</span></label>
                 <%= text_field_tag :note, nil, id: "write_off_note_#{line.member.id}", class: "inp", maxlength: Mukando::Entry::NOTE_LIMIT, placeholder: "e.g. Agreed at our meeting" %>
                 <button type="submit" class="btn full" id="mk-write-off-<%= line.member.id %>">Ask the group to write off <%= gmoney(room) %> for <%= line.member.display_name %></button>
               <% end %>

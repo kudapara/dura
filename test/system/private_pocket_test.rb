@@ -16,7 +16,7 @@ class PrivatePocketTest < ApplicationSystemTestCase
       assert_text "Pay allowance from"
       pick_chip "Kuda"
       fill_in "How much?", with: "25"
-      fill_in "Note (optional)", with: "October"
+      fill_in "Note optional", with: "October"
       click_on "Pay allowance"
     end
     assert_text "Allowance paid to Kuda: $25.00"

@@ -10,7 +10,7 @@
     <label class="f" for="write_off_amount">Amount</label>
     <%= money_input "write_off[amount]", @amount, id: "write_off_amount", required: true, aria: { describedby: "write_off_amount_help" } %>
     <p class="note" id="write_off_amount_help">Up to <%= money(@owed) %>. Less leaves the rest owing.</p>
-    <label class="f" for="write_off_note">Note <span class="opt">(optional)</span></label>
+    <label class="f" for="write_off_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "write_off[note]", @note, id: "write_off_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
     <div class="sheet-foot"><button type="submit" class="btn pri full">Forgive it</button></div>

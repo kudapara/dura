@@ -157,7 +157,7 @@
         </div>
       <% end %>
       <% if %w[contribution payout loan repayment handover share_out].include?(@kind) %>
-        <label class="f" for="record_note">Note (optional)</label>
+        <label class="f" for="record_note">Note <span class="opt">optional</span></label>
         <%= text_field_tag "record[note]", @values[:note], id: "record_note", class: "inp", maxlength: Mukando::Entry::NOTE_LIMIT %>
         <% if @kind == "handover" %>
           <p class="small" id="mk-explain">Both people who hold these places are asked to confirm it. Until both have, neither place changes.</p>

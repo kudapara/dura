@@ -9,7 +9,7 @@
     <%= select_tag "repayment[from_envelope_id]", envelope_options(@envelopes, selected: @values[:from_envelope_id]),
           id: "repayment_from_envelope_id", class: "inp" %>
     <% if @loan.personal? %><p class="small">From your private pocket. The household sees the repayment, never your pocket.</p><% end %>
-    <label class="f" for="repayment_note">Note (optional)</label>
+    <label class="f" for="repayment_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "repayment[note]", @values[:note], id: "repayment_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
     <button type="submit" class="btn pri full">Repay</button>

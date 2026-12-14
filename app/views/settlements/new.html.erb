@@ -10,7 +10,7 @@
     <label class="f" for="settlement_amount">Amount</label>
     <%= money_input "settlement[amount]", @amount, id: "settlement_amount", required: true, aria: { describedby: "settlement_amount_help" } %>
     <p class="note" id="settlement_amount_help">Up to <%= money(@owed) %>. Less leaves the rest owing.</p>
-    <label class="f" for="settlement_note">Note <span class="opt">(optional)</span></label>
+    <label class="f" for="settlement_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "settlement[note]", @note, id: "settlement_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
     <div class="sheet-foot"><button type="submit" class="btn pri full">Move the cash back</button></div>

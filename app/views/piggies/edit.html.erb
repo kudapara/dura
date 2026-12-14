@@ -4,7 +4,7 @@
     <%= text_field_tag "piggy[goal_name]", @piggy.goal_name, id: "piggy_goal_name", class: "inp", maxlength: 60 %>
     <label class="f" for="piggy_goal">Target</label>
     <%= money_input "piggy[goal]", Money.to_input(@piggy.goal_cents), id: "piggy_goal" %>
-    <label class="f" for="piggy_goal_due_on">By (optional)</label>
+    <label class="f" for="piggy_goal_due_on">By <span class="opt">optional</span></label>
     <%= date_field_tag "piggy[goal_due_on]", @piggy.goal_due_on, id: "piggy_goal_due_on", class: "inp" %>
     <p class="note">Changing the target resets the 25/50/75/100% milestones and restarts the plan line.</p>
     <%= form_error @error %>

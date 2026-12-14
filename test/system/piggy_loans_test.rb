@@ -30,7 +30,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
         assert_text "Nothing leaves the piggy until another member approves"
         pick_chip "Me, to my pocket"
         fill_in "How much?", with: "2000"
-        fill_in "What for? (optional)", with: "Phone"
+        fill_in "What for? optional", with: "Phone"
         fill_in "Months to repay", with: "12"
         assert_selector "[data-loan-form-target=rateOut]", text: "0% (no interest)"
         # Over the piggy's cash: said under the amount, and the button waits.
@@ -91,7 +91,7 @@ class PiggyLoansTest < ApplicationSystemTestCase
       end
       assert_selector ".terms .kv", text: /Interest rate \(flat\)\s*10%, about 18% a year \(APR\)/
       assert_selector ".terms p.rate-warn[role=note]", exact_text: RATE_WARNING.sub("{apr}", "18%")
-      fill_in "Note (optional)", with: "Go for it"
+      fill_in "Note optional", with: "Go for it"
       click_on "Approve and pay out"
       assert_text "Approved. $2,000.00 left the piggy."
       assert_selector ".lpill", text: /open/i

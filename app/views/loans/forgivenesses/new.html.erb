@@ -3,7 +3,7 @@
   <%= form_with url: loan_forgiveness_path(@loan), scope: :forgiveness, data: { turbo_frame: "_top" } do %>
     <label class="f" for="forgiveness_amount">How much?</label>
     <%= money_input "forgiveness[amount]", @values[:amount], id: "forgiveness_amount", autofocus: true, required: true %>
-    <label class="f" for="forgiveness_note">Note (optional)</label>
+    <label class="f" for="forgiveness_note">Note <span class="opt">optional</span></label>
     <%= text_field_tag "forgiveness[note]", @values[:note], id: "forgiveness_note", class: "inp", maxlength: 500 %>
     <%= form_error @error %>
     <button type="submit" class="btn pri full">Forgive</button>
