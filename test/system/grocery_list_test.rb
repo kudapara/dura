@@ -17,6 +17,23 @@ class GroceryListTest < ApplicationSystemTestCase
   # Item buttons are named by their aria-label ("Tick Bread").
   def press(label) = find("button[aria-label=\"#{label}\"]").click
 
+  # On a phone the extras (quantity, aisle, estimate) show only while focus is
+  # inside the add bar. Cuprite 1.0 blurs and refocuses a field after filling
+  # it, which closes the bar and loses the focus, so put focus back in the bar
+  # first, as a thumb tapping the name field would.
+  def fill_extra(label, with:)
+    focus_add_bar
+    fill_in label, with: with
+  end
+
+  def focus_add_bar = page.execute_script("document.getElementById('item_name').focus()")
+
+  # With the bar closed, Add sits under the tab bar, so open it before the tap.
+  def submit_item
+    focus_add_bar
+    click_on "Add"
+  end
+
   test "add, claim, tick and finish the shop, live on a partner's phone" do
     using_session(:tafadzwa) do
       sign_in_through_ui @tafadzwa
@@ -32,13 +49,13 @@ class GroceryListTest < ApplicationSystemTestCase
 
     fill_in "Add something", with: "Fresh milk"
     assert_equal "dairy", find("#item_aisle").value, "the aisle is suggested while typing"
-    fill_in "How many?", with: "2 litres"
-    fill_in "Price estimate optional", with: "1.50"
-    click_on "Add"
+    fill_extra "How many?", with: "2 litres"
+    fill_extra "Price estimate optional", with: "1.50"
+    submit_item
     assert_selector ".shop-aisle[aria-label=Dairy] .gi", text: "Fresh milk"
     fill_in "Add something", with: "Bread"
-    fill_in "Price estimate optional", with: "1.20"
-    click_on "Add"
+    fill_extra "Price estimate optional", with: "1.20"
+    submit_item
     assert_selector ".shop-aisle[aria-label=Pantry] .gi", text: "Bread"
     assert_selector ".shop-summary .to-buy", text: "~$2.70"
 

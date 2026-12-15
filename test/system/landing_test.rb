@@ -6,7 +6,7 @@ class LandingTest < ApplicationSystemTestCase
   def horizontal_overflow = page.evaluate_script("document.documentElement.scrollWidth - window.innerWidth")
 
   test "renders its primary action and has no sideways scroll at 320 px" do
-    page.driver.resize(320, 640)
+    page.current_window.resize_to(320, 640)
     visit root_path
     assert_selector "h1", text: "Know what's left, together."
     assert_link "Start your household", href: new_registration_path
@@ -16,15 +16,15 @@ class LandingTest < ApplicationSystemTestCase
     assert_selector "#close-title", text: "Start your household tonight."
     assert_equal 0, horizontal_overflow
   ensure
-    page.driver.resize(400, 860)
+    page.current_window.resize_to(400, 860)
   end
 
   test "no sideways scroll at 640 px, a 1280 px screen at 200% zoom" do
-    page.driver.resize(640, 800)
+    page.current_window.resize_to(640, 800)
     visit root_path
     assert_equal 0, horizontal_overflow
   ensure
-    page.driver.resize(400, 860)
+    page.current_window.resize_to(400, 860)
   end
 
   test "the hero spend lands and settles on the real numbers" do
