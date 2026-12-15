@@ -2,8 +2,18 @@ module Gamification
   # Single registry of stamps (PRD F10). Each stamp is a key, emoji, name and an
   # earned?(household) predicate. Order is display order.
   module Stamps
+    # The line icon each stamp shows in the app (app/assets/images/icons).
+    # The emoji stays for the share card and old clients.
+    ICONS = {
+      "table_ready" => "ticket", "first_stuffing" => "envelope-simple", "receipt_keeper" => "receipt",
+      "square_deal" => "handshake", "piggy_halfway" => "piggy-bank", "steady_month" => "calendar-check",
+      "all_squared_up" => "link-simple", "counted_and_correct" => "target", "two_person_team" => "users-three",
+      "exchange_hawk" => "binoculars"
+    }.freeze
+
     Definition = Data.define(:key, :emoji, :name, :predicate) do
       def earned?(household) = predicate.call(household)
+      def icon = ICONS.fetch(key, "seal-check")
     end
 
     def self.define(key, emoji, name, &predicate)
@@ -18,7 +28,7 @@ module Gamification
       end,
       define("first_stuffing", "✉️", "First stuffing") { |h| live_entries(h).where(kind: "cash_in").exists? },
       define("receipt_keeper", "🧾", "Receipt keeper (5)") do |h|
-        live_entries(h).joins(:receipt_attachment).count >= 5
+        live_entries(h).joins(:receipts_attachments).distinct.count >= 5
       end,
       define("square_deal", "🤝", "Square deal") { |h| live_entries(h).where(kind: "settle").exists? },
       define("piggy_halfway", "🐷", "Piggy halfway") do |h|
@@ -46,12 +56,14 @@ module Gamification
 
     def self.find(key) = ALL.find { |s| s.key == key.to_s }
 
-    # [[electronic_cents, exchange_cost_cents], ...] per household month.
+    # [[electronic_cents, exchange_cost_cents], ...] per household month, from
+    # cash-ins wholly in the home currency (amounts never cross currencies).
     def self.monthly_exchange(h)
       tz = h.class.connection.quote(h.time_zone)
       shift = (h.month_start_day.to_i - 1).clamp(0, 27)
       bucket = "date_trunc('month', (entries.occurred_at AT TIME ZONE 'UTC' AT TIME ZONE #{tz}) - interval '#{shift} days')"
-      h.cash_ins.joins(:entry).where(entries: { voided_at: nil }).group(Arel.sql(bucket))
+      h.cash_ins.joins(:entry).where(entries: { voided_at: nil })
+        .where(currency_code: h.currency_code, electronic_currency_code: h.currency_code).group(Arel.sql(bucket))
         .pluck(Arel.sql("SUM(cash_ins.electronic_cents)"), Arel.sql("SUM(cash_ins.electronic_cents - cash_ins.cash_cents)"))
     end
   end

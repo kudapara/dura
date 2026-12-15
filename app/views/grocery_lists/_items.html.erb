@@ -1,0 +1,43 @@
+<%# Items by aisle, then the trolley (ticked) with Finish the shop. Locals
+    only: this is also broadcast, so nothing here depends on the viewer.
+    The grocery controller marks the viewer's own claims in the browser. %>
+<div id="<%= dom_id(list, :items) %>" class="shop-items" data-controller="grocery">
+  <% if summary.open_items.empty? %>
+    <div class="empty" id="shop-empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "basket" %></span>
+      <h2>The list is empty</h2>
+      <p class="hint">Add what the household needs. It shows up on everyone's phone straight away.</p>
+    </div>
+  <% end %>
+  <% summary.by_aisle.each do |aisle, items| %>
+    <section class="shop-aisle" aria-label="<%= Groceries::Aisles.label(aisle) %>">
+      <h2 class="sec"><%= Groceries::Aisles.label(aisle) %> <span class="count-pill"><%= items.size %></span></h2>
+      <ul class="gi-list">
+        <% items.each do |item| %>
+          <%= render "grocery_lists/item", item: item, list: list, household: household %>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+  <% if summary.ticked.any? %>
+    <section class="shop-aisle trolley" aria-label="In the trolley">
+      <h2 class="sec">In the trolley <span class="count-pill"><%= summary.ticked.size %></span></h2>
+      <ul class="gi-list">
+        <% summary.ticked.each do |item| %>
+          <%= render "grocery_lists/item", item: item, list: list, household: household %>
+        <% end %>
+      </ul>
+      <div class="card shop-finish">
+        <p class="small">
+          ~<%= household.format_money(summary.ticked_estimate_cents) %> estimated for what's ticked<% if summary.ticked_unestimated_count.positive? %>, plus <%= pluralize(summary.ticked_unestimated_count, "item") %> with no estimate<% end %>.
+          Finishing records one spend<% if list.envelope %> from <%= list.envelope.name %><% end %>; anything not ticked stays for next time.
+        </p>
+        <% unless list.archived? %>
+          <%= sheet_link "Finish the shop", new_grocery_list_finish_path(list), class: "btn pri full", id: "finish-shop" %>
+          <%= button_to "Already recorded? Clear the ticked items", clear_grocery_list_path(list), method: :post,
+                class: "linkish", form: { class: "mini-form", data: { turbo_confirm: "Take the ticked items off the list without recording a spend?" } } %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+</div>

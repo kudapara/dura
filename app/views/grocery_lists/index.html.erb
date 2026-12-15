@@ -1,0 +1,24 @@
+<% content_for :title, "Shopping lists" %>
+<%= turbo_stream_from Current.household, :groceries %>
+<div class="wrap page shop">
+  <%= back_link %>
+  <h1>Shopping lists</h1>
+  <p class="hint">Plan the shop together. Everyone in the household sees the same list live, says "I'll get this" so nothing is bought twice, and ticks things off in the shop.</p>
+  <%= flash_messages %>
+
+  <% if @lists.empty? %>
+    <div class="empty" id="lists-empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "basket" %></span>
+      <h2>No lists yet</h2>
+      <p class="hint">Start one for the weekly groceries, or for the month-end bulk shop.</p>
+    </div>
+  <% else %>
+    <ul class="hub-list shop-lists">
+      <% @lists.each do |list| %>
+        <%= render "grocery_lists/card", list: list, household: Current.household,
+              summary: Groceries::Summary.new(list, snapshot: @snapshot) %>
+      <% end %>
+    </ul>
+  <% end %>
+  <%= sheet_link safe_join([ icon("plus"), "New list" ], " "), new_grocery_list_path, class: "btn pri full lg", id: "new-list" %>
+</div>

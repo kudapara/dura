@@ -1,0 +1,41 @@
+<% household = Current.household %>
+<% pocket = household.pocket? %>
+<%= settings_page_head "Danger zone", "Things that can't be undone. Each one asks you to confirm." %>
+
+<% if current_membership.owner? %>
+  <section class="card set-card danger-zone" id="delete-household" aria-labelledby="delete-household-title">
+    <h2 id="delete-household-title"><%= pocket ? "Delete your private pocket" : "Delete #{household.name}" %></h2>
+    <p class="note">This permanently deletes, for everyone<%= " at the table" unless pocket %>:</p>
+    <ul class="danger-list">
+      <li><%= pluralize(household.envelopes.count, "envelope") %> and every entry in them</li>
+      <li>Every receipt, bill, shopping list, goal and plan</li>
+      <% others = household.memberships.count - 1 %>
+      <% unless pocket %><li>The household itself<%= others.positive? ? ": #{pluralize(others, "other member")} lose#{"s" if others == 1} access" : "" %></li><% end %>
+      <% if pocket %><li>Allowances you were paid stay in the households that paid them</li><% end %>
+    </ul>
+    <p class="note">Take a copy first from <%= link_to "Privacy and AI", settings_section_path("privacy", anchor: "export") %> if you want one.</p>
+    <%= form_with url: household_path(household), method: :delete, class: "set-form",
+          data: { controller: "match", match_expected_value: household.name } do %>
+      <label class="f" for="confirm_name">Type <b><%= household.name %></b> to confirm</label>
+      <%= text_field_tag :confirm_name, nil, class: "inp", autocomplete: "off", autocapitalize: "off", spellcheck: false,
+            aria: { describedby: "confirm-name-hint" }, data: { match_target: "input", action: "input->match#check" } %>
+      <p class="help" id="confirm-name-hint" data-match-target="hint">The button unlocks when the name matches exactly.</p>
+      <button type="submit" class="btn danger pri full" data-match-target="submit">
+        <%= icon "trash" %><%= pocket ? "Delete my private pocket" : "Delete #{household.name}" %>
+      </button>
+    <% end %>
+  </section>
+<% elsif !pocket %>
+  <section class="card set-card danger-zone" id="leave-household" aria-labelledby="leave-household-title">
+    <h2 id="leave-household-title">Leave <%= household.name %></h2>
+    <p class="note">You stop seeing this table. The entries you made stay, under your first name, so the household's books still add up. Someone would have to invite you again.</p>
+    <%= button_to "Leave #{household.name}", membership_path(current_membership), method: :delete, class: "btn danger mt-sm",
+          form: { data: { turbo_confirm: "Leave #{household.name}?" } } %>
+  </section>
+<% end %>
+
+<section class="card set-card danger-zone" id="close-account-card" aria-labelledby="close-account-title">
+  <h2 id="close-account-title">Close your Dura account</h2>
+  <p class="note" id="close-account-lead">You can close your account at any time. The next page lets you take your records first, and shows what happens to each household.</p>
+  <%= link_to "Close my account", account_closure_path, class: "btn danger mt-sm", id: "open-close-account" %>
+</section>

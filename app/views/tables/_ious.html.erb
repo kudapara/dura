@@ -1,11 +1,20 @@
+<%# Cash one envelope owes another (a spend paid with another envelope's
+    cash). One row each: who owes whom, the figure on its own line (long envelope
+    names wrap, the amount is never cut), Forgive as a quiet text action, and
+    Square up (BRAND.md voice). Names in the labels: many rows, one page. %>
 <div class="ious" id="ious">
   <% snapshot.ious.each do |iou| %>
     <% debtor, creditor = snapshot.envelope(iou.debtor_id), snapshot.envelope(iou.creditor_id) %>
-    <div class="iou">
+    <div class="nrow iou">
       <%= icon "link-simple" %>
-      <span class="txt"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b> <%= household.format_money(iou.amount_cents) %></span>
-      <a class="forgive" href="<%= new_write_off_path(debtor_id: iou.debtor_id, creditor_id: iou.creditor_id) %>" data-turbo-frame="sheet">Forgive</a>
-      <a class="settle" href="/settlements/new?debtor_id=<%= iou.debtor_id %>&creditor_id=<%= iou.creditor_id %>" data-turbo-frame="sheet">Settle</a>
+      <% amount = household.format_money(iou.amount_cents, creditor&.currency_code) %>
+      <p class="nrow-t"><span class="iou-who"><b><%= debtor.name %></b> owes <b><%= creditor.name %></b></span> <span class="num iou-amt"><%= amount %></span></p>
+      <span class="nrow-acts">
+        <a class="nrow-a forgive" href="<%= new_write_off_path(debtor_id: iou.debtor_id, creditor_id: iou.creditor_id) %>" data-turbo-frame="sheet"
+           aria-label="Forgive the <%= amount %> <%= debtor.name %> owes <%= creditor.name %>">Forgive</a>
+        <a class="btn sm settle" href="<%= new_settlement_path(debtor_id: iou.debtor_id, creditor_id: iou.creditor_id) %>" data-turbo-frame="sheet"
+           aria-label="Square up the <%= amount %> <%= debtor.name %> owes <%= creditor.name %>">Square up</a>
+      </span>
     </div>
   <% end %>
 </div>

@@ -12,7 +12,7 @@ class ArrangeSystemTest < ApplicationSystemTestCase
     EXTRA.each_with_index { |name, i| @household.envelopes.create!(name: name, color: Envelope::COLORS[i % Envelope::COLORS.size]) }
   end
 
-  def table_order = all("section.tbl .slot").map { it[:"aria-label"][/\AOpen (.+) envelope,/, 1] }
+  def table_order = all("section.tbl .slot").map { it[:"aria-label"][/\A([^,]+),/, 1] }
   def arrange_order = all(".arow").map { it[:"data-name"] }
   def arrow(label) = find("button[aria-label=#{label.to_json}]")
 

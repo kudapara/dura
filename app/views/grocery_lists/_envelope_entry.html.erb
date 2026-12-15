@@ -1,0 +1,18 @@
+<%# Rows for the envelope's link list (envelopes/show), from an envelope's sheet: its shopping list (or a new one, for the
+    groceries envelope). Nothing for the piggy or envelopes nobody shops from. %>
+<% unless envelope.piggy? %>
+  <% list = Current.household.grocery_lists.active.where(envelope: envelope).order(:id).first %>
+  <% if list %>
+    <li><%= link_to grocery_list_path(list), class: "hub-row shop-entry", data: { turbo_frame: "_top" } do %>
+      <span class="hub-ic" aria-hidden="true"><%= icon "basket" %></span>
+      <span class="hub-bd"><span class="hub-t">Shopping list: <%= list.name %></span><span class="hub-d"><%= pluralize(list.items.open.size, "item") %> to buy</span></span>
+      <%= icon "caret-right", css: "hub-go" %>
+    <% end %></li>
+  <% elsif GroceryList.default_envelope(Current.household)&.id == envelope.id %>
+    <li><%= link_to grocery_lists_path, class: "hub-row shop-entry", data: { turbo_frame: "_top" } do %>
+      <span class="hub-ic" aria-hidden="true"><%= icon "basket" %></span>
+      <span class="hub-bd"><span class="hub-t">Start a shopping list</span><span class="hub-d">Shop together and record it as one spend</span></span>
+      <%= icon "caret-right", css: "hub-go" %>
+    <% end %></li>
+  <% end %>
+<% end %>

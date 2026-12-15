@@ -78,7 +78,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     cash_in!(@household, { @groceries => 5_000, @transport => 2_000 })
     data = api(:get, hh)["data"]
     assert_equal 7_000, data.dig("totals", "cash_in_envelopes_cents")
-    assert_equal "$70", data.dig("totals", "cash_in_envelopes")
+    assert_equal "$70.00", data.dig("totals", "cash_in_envelopes")
     groceries = data["envelopes"].find { |e| e["name"] == "Groceries" }
     assert_equal 5_000, groceries["balance_cents"]
     assert data["envelopes"].any? { |e| e["kind"] == "piggy" }
@@ -229,7 +229,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     body = api(:post, hh("/spends"), params: { envelope_id: @groceries.id, amount: 12, note: "Bread and milk" })
     assert_response :created
     assert_equal 1_200, body.dig("data", "entry", "spend", "amount_cents")
-    assert_equal "Spent $12 from Groceries: Bread and milk", body.dig("data", "entry", "summary")
+    assert_equal "Spent $12.00 from Groceries: Bread and milk", body.dig("data", "entry", "summary")
     assert_equal 8_800, body.dig("data", "envelopes").first["balance_cents"]
 
     body = api(:post, hh("/spends"), params: { envelope_id: @groceries.id, paid_from_envelope_id: @transport.id, amount_cents: 2_550 })
@@ -411,7 +411,7 @@ class ApiTest < ActionDispatch::IntegrationTest
   test "receipt scans: confirm with edited lines, paid from one envelope; discard" do
     cash_in!(@household, { @groceries => 10_000, @transport => 2_000 })
     scan = @household.receipt_scans.new(user: @user, source: "camera", status: "ready", merchant: "Spar")
-    scan.image.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
+    scan.pages.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
     scan.save!
 
     body = api(:post, hh("/receipt_scans/#{scan.id}/confirm"), params: {
@@ -424,7 +424,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert body.dig("data", "entries").any? { |e| e.dig("spend", "borrowed") }
 
     other = @household.receipt_scans.new(user: @user, source: "camera", status: "ready")
-    other.image.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
+    other.pages.attach(io: file_fixture("receipt.png").open, filename: "r.png", content_type: "image/png")
     other.save!
     api(:delete, hh("/receipt_scans/#{other.id}"))
     assert_equal "discarded", response.parsed_body.dig("data", "status")
@@ -481,7 +481,7 @@ class ApiTest < ActionDispatch::IntegrationTest
     assert_equal "Hermes", Session.find_by_token(token).name
 
     delete device_path(Session.find_by_token(token))
-    assert_redirected_to account_path
+    assert_redirected_to account_path(anchor: "api-tokens")
     api(:get, "/me", token: token)
     assert_response :unauthorized
   end

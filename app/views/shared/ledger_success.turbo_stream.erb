@@ -4,8 +4,22 @@
 <%= turbo_stream.replace "ious", partial: "tables/ious", locals: locals %>
 <%= turbo_stream.replace "piggy_card", partial: "tables/piggy", locals: locals %>
 <%= turbo_stream.replace "stamps", partial: "tables/stamps", locals: locals %>
+<%= turbo_stream.replace "recent_entries", partial: "tables/recent", locals: locals %>
 <% @snapshot.spendable.each do |envelope| %>
   <%= turbo_stream.replace dom_id(envelope, :card), partial: "tables/envelope_card", locals: locals.merge(envelope: envelope) %>
+<% end %>
+<%# Groups-style section totals follow the cards. Ledger::Broadcaster sends the
+    same parts tagged with this request's id, and lib/stream_dedupe.js drops
+    them in this tab, so this response must cover everything tagged there. %>
+<% if @snapshot.groups.any? %>
+  <% @snapshot.groups.each do |group| %>
+    <%= turbo_stream.replace dom_id(group, :totals), partial: "tables/group_totals", locals: { household: Current.household, id: dom_id(group, :totals), envelopes: @snapshot.in_group(group) } %>
+  <% end %>
+  <%= turbo_stream.replace "envelope_group_other_totals", partial: "tables/group_totals", locals: { household: Current.household, id: "envelope_group_other_totals", envelopes: @snapshot.ungrouped } %>
+<% end %>
+<%# The member filter is this person's (not broadcast): its figures follow. %>
+<% if @snapshot.members.size > 1 %>
+  <%= turbo_stream.replace "member_filter", partial: "tables/member_filter", locals: { snapshot: @snapshot, member_id: Current.membership.member_filter_user_id } %>
 <% end %>
 <% if @removed %>
   <%= turbo_stream.remove dom_id(@removed) %>

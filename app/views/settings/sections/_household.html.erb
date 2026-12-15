@@ -1,0 +1,129 @@
+<% household = Current.household %>
+<% pocket = household.pocket? %>
+<% owner = current_membership.owner? %>
+<%= settings_page_head(pocket ? "Private pocket" : "Household",
+      pocket ? "Your own book. Nobody else can see it, join it or tell that it exists." : "Shared by everyone at #{household.name}.") %>
+
+<section class="card set-card" id="household-details" aria-labelledby="household-details-title">
+  <div class="card-head">
+    <h2 id="household-details-title">Details</h2>
+    <p class="status-line" id="household-details-status" role="status"></p>
+  </div>
+  <% unless owner %>
+    <p class="note set-readonly"><%= icon "lock-simple" %>Only <%= household.memberships.find_by(role: "owner")&.user&.display_name || "the owner" %> can change these.</p>
+  <% end %>
+  <%= form_with model: household, url: household_path(household), method: :patch, class: "set-form",
+        data: { controller: "autosubmit timezone", action: "change->autosubmit#submit" } do |f| %>
+    <% unless pocket %>
+      <%= f.label :name, "Name", class: "f" %>
+      <%= f.text_field :name, class: "inp", disabled: !owner, required: true, maxlength: 60, autocomplete: "off", autocapitalize: "words" %>
+    <% end %>
+    <div class="row">
+      <div>
+        <%= f.label :currency_symbol, "Currency symbol", class: "f" %>
+        <%= f.text_field :currency_symbol, class: "inp", maxlength: 4, required: true, disabled: !owner, list: "currency-symbols", autocomplete: "off", autocapitalize: "off" %>
+        <datalist id="currency-symbols"><% %w[$ R ZiG P £ € K].each do |s| %><option value="<%= s %>"></option><% end %></datalist>
+      </div>
+      <div>
+        <%= f.label :month_start_day, "Month starts on", class: "f" %>
+        <%= f.select :month_start_day, (1..28).map { |d| [ "The #{d.ordinalize}", d ] }, {}, class: "inp", disabled: !owner %>
+      </div>
+    </div>
+    <%= f.label :time_zone, "Time zone", class: "f" %>
+    <%= f.select :time_zone, ActiveSupport::TimeZone.all.map { |z| [ z.to_s, z.tzinfo.identifier ] }.uniq(&:last), {}, class: "inp", disabled: !owner, data: { timezone_target: "select" } %>
+    <% if owner %>
+      <button type="button" class="linkish" hidden data-timezone-target="use" data-action="timezone#useDevice">Use this device's zone</button>
+      <noscript><button type="submit" class="btn pri mt-sm">Save details</button></noscript>
+    <% end %>
+  <% end %>
+</section>
+
+<% unless pocket %>
+  <h2 class="set-group-title">People</h2>
+  <ul class="set-list" role="list">
+    <li>
+      <%= link_to memberships_path, class: "set-row", id: "settings-members" do %>
+        <span class="set-ic" aria-hidden="true"><%= icon "users-three" %></span>
+        <span class="t">Members and invitations</span>
+        <span class="v"><%= pluralize(household.memberships.count, "member") %></span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+  </ul>
+<% end %>
+
+<h2 class="set-group-title" id="envelopes">Envelopes</h2>
+<ul class="set-list" role="list">
+  <% @envelopes.each do |e| %>
+    <li>
+      <%= link_to edit_envelope_path(e), class: "set-row", data: { env_color: e.color } do %>
+        <span class="set-ic env" aria-hidden="true"><span class="dot"></span></span>
+        <span class="t"><%= e.label %></span>
+        <span class="v"><%= e.budget? ? "#{money(e.monthly_budget_cents, currency: e.currency_code)} a month" : "No budget" %></span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+  <% end %>
+  <li>
+    <%= link_to new_envelope_path, class: "set-row add" do %>
+      <span class="set-ic" aria-hidden="true"><%= icon "plus" %></span><span class="t">New envelope</span>
+    <% end %>
+  </li>
+  <% if @envelopes.size > 1 %>
+    <li>
+      <%= link_to arrangement_path, class: "set-row" do %>
+        <span class="set-ic" aria-hidden="true"><%= icon "arrows-down-up" %></span><span class="t">Arrange envelopes and groups</span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
+<% if @archived.any? %>
+  <p class="small set-foot">Archived: <%= @archived.map(&:name).to_sentence %></p>
+<% end %>
+
+<% if Receipts::Inbox.enabled? %>
+  <section class="card set-card" id="receipts" aria-labelledby="receipts-title">
+    <h2 id="receipts-title">Email receipts</h2>
+    <p class="note">Forward e-receipts or photos to your private address. They wait under "To check" on the table until you confirm. Only you can use this address.</p>
+    <div class="copy-row" data-controller="copy">
+      <input class="inp" type="text" readonly value="<%= current_membership.receipt_email_address %>" aria-label="Your receipts address" data-copy-target="source">
+      <button type="button" class="btn" data-action="copy#copy" data-copy-target="button"><%= icon "copy" %><span>Copy</span></button>
+    </div>
+    <%= button_to "Make a new address", receipt_address_path, class: "btn ghost sm mt-sm", form: { data: { turbo_confirm: "The old address will stop working. Continue?" } } %>
+  </section>
+<% end %>
+
+<% unless pocket %>
+  <h2 class="set-group-title">Other tables</h2>
+  <ul class="set-list" role="list">
+    <li>
+      <%= link_to pocket_path, class: "set-row", id: "open-pocket" do %>
+        <span class="set-ic" aria-hidden="true"><%= icon "lock-simple" %></span>
+        <span class="t">Your private pocket</span><span class="v">Only you</span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+    <li>
+      <%= link_to new_join_path, class: "set-row" do %>
+        <span class="set-ic" aria-hidden="true"><%= icon "ticket" %></span>
+        <span class="t">Join another household</span><span class="v">With a code</span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+    <li>
+      <%= link_to new_household_path, class: "set-row" do %>
+        <span class="set-ic" aria-hidden="true"><%= icon "plus" %></span>
+        <span class="t">Start a new household</span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+    <li>
+      <%= button_to demo_households_path, class: "set-row" do %>
+        <span class="set-ic" aria-hidden="true"><%= icon "flask" %></span>
+        <span class="t">Try a sample household</span><span class="v">Sample data</span>
+        <%= icon "caret-right", css: "chev" %>
+      <% end %>
+    </li>
+  </ul>
+<% end %>

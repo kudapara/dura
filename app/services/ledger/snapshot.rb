@@ -10,10 +10,36 @@ module Ledger
     end
 
     def envelopes
-      @envelopes ||= household.envelopes.active.ordered.to_a
+      @envelopes ||= household.envelopes.active.ordered.includes(:owner).to_a
     end
 
     def spendable = envelopes.reject(&:piggy?)
+
+    # --- Per person (the member filter on the table) -------------------------
+    # Envelope ownership is a label: these only narrow what is drawn, never
+    # what a member may see or spend from.
+
+    EnvelopeTotals = Struct.new(:cash_cents, :budget_cents, :spent_cents, keyword_init: true)
+
+    def members
+      @members ||= household.memberships.includes(:user).order(:user_id).map(&:user)
+    end
+
+    def member_ids = members.map(&:id)
+
+    # The spendable envelopes a member keeps (nil: every envelope).
+    def spendable_for(user_id) = user_id ? spendable.select { it.owner_id == user_id } : spendable
+
+    # Cash held, monthly budget and spent this month, over a list of envelopes.
+    # Multi-currency: the plain figures are the home currency's only, never a
+    # sum across currencies (each envelope's own line says its currency).
+    def envelope_totals(list)
+      list = list.select { it.currency_code == household.currency_code } if multi_currency?
+      EnvelopeTotals.new(cash_cents: list.sum(&:balance_cents), budget_cents: list.sum(&:monthly_budget_cents),
+        spent_cents: list.sum { spent_cents(it) })
+    end
+
+    def envelope_totals_for(user_id) = envelope_totals(spendable_for(user_id))
 
     # Envelope groups (the Groups table style): the household's groups in
     # order, the spendable envelopes in each (in table order), and the rest.
@@ -31,8 +57,20 @@ module Ledger
       @by_id ||= household.envelopes.index_by(&:id)
     end
 
-    def cash_in_envelopes_cents = spendable.sum(&:balance_cents)
+    # Never a sum across currencies (D8). The plain *_cents totals are the
+    # home currency's; a single-currency household's are exactly as before.
+    # The *_by_currency maps hold every currency, home first.
+    def home = household.currency_code
+    def multi_currency? = envelopes.any? { it.currency_code != home }
+    def currency_codes = ordered_codes(envelopes.map(&:currency_code))
+
+    def cash_by_currency = by_currency(spendable) { |e| e.balance_cents }
+    def cash_in_envelopes_cents = cash_by_currency[home].to_i
     def piggy_cents = piggy&.balance_cents.to_i
+
+    def spent_by_currency
+      by_currency(spendable) { |e| spent_cents(e) }
+    end
 
     def spent_cents(envelope)
       spent_by_envelope[envelope.id].to_i
@@ -44,7 +82,21 @@ module Ledger
         .group(:budget_envelope_id).sum(:amount_cents)
     end
 
-    def exchange_cost_cents = exchange_cost_for(range)
+    def exchange_cost_cents = exchange_cost_by_currency[home].to_i
+
+    # Lost to exchanging, per currency: the gap on same-currency cash-ins plus
+    # fees changers kept on exchanges, each in the currency it was lost in.
+    def exchange_cost_by_currency
+      @exchange_cost_by_currency ||= begin
+        costs = household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+          .where("cash_ins.electronic_currency_code = cash_ins.currency_code")
+          .group(:currency_code).sum("cash_ins.electronic_cents - cash_ins.cash_cents")
+        fees = household.exchanges.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+          .group(:from_currency_code).sum(:fee_cents)
+        merged = costs.merge(fees) { |_, a, b| a + b }.transform_values(&:to_i)
+        ordered_codes(merged.keys).index_with { merged[it] }
+      end
+    end
 
     # R9: what was forgiven this month. Write-offs move no cash, so this is
     # shown on its own, never folded into a balance.
@@ -56,12 +108,40 @@ module Ledger
 
     def exchange_cost_for(r)
       household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: r })
+        .where(currency_code: home, electronic_currency_code: home)
         .sum("cash_ins.electronic_cents - cash_ins.cash_cents").to_i
     end
 
-    def electronic_cents
-      household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range }).sum(:electronic_cents).to_i
+    # Cash that came in this month (the hero's "+$320.00 this month"), home
+    # currency only; cashed_in_by_currency has every currency, home first.
+    def cashed_in_cents = cashed_in_by_currency[home].to_i
+
+    def cashed_in_by_currency
+      @cashed_in_by_currency ||= begin
+        sums = household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+          .group(:currency_code).sum(:cash_cents).transform_values(&:to_i)
+        ordered_codes(sums.keys).index_with { sums[it] }
+      end
     end
+
+    # Spent this month across every home-currency envelope (never a sum
+    # across currencies, D8).
+    def spent_total_cents = spent_by_currency[home].to_i
+
+    def electronic_cents = electronic_by_currency[home].to_i
+
+    # What arrived electronically, in the currency it arrived in.
+    def electronic_by_currency
+      @electronic_by_currency ||= begin
+        sums = household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+          .group(:electronic_currency_code).sum(:electronic_cents).transform_values(&:to_i)
+        ordered_codes(sums.keys).index_with { sums[it] }
+      end
+    end
+
+    # The "≈" line (K6, R21): a display-only home-currency figure for
+    # per-currency amounts, at the last rate the household used.
+    def approx_home(amounts) = Ledger::HomeTotal.new(household).call(amounts)
 
     # Net cash that went into the piggy this month (moves, cash-ins, undo).
     def saved_cents
@@ -96,9 +176,20 @@ module Ledger
 
     # Unpaid bill occurrences in the next week, for the strip on the table.
     def bills_due_soon
-      @bills_due_soon ||= household.bill_occurrences.includes(:bill, payments: :entry)
+      @bills_due_soon ||= household.bill_occurrences.includes({ bill: :shares }, payments: :entry)
         .where(due_on: household.today..(household.today + 7)).ordered
         .select { |o| o.open? && !o.bill.archived? }
+    end
+
+    # One member's part of what is due this week (Bills::Month.person_split).
+    # Home currency only (never a sum across currencies, D8); the by-currency
+    # map holds every currency due this week, home first.
+    def share_due_soon_cents(user_id) = share_due_soon_by_currency(user_id)[home].to_i
+
+    def share_due_soon_by_currency(user_id)
+      sums = bills_due_soon.group_by { it.bill.currency_code }
+        .transform_values { |os| os.sum { |o| Bills::Month.person_split(o, member_ids).owed[user_id].to_i } }
+      ordered_codes([ home ] + sums.keys).index_with { sums[it].to_i }
     end
 
     # Money still needed to cover the month's budget (prototype "needs X").
@@ -126,8 +217,9 @@ module Ledger
       [ [ piggy.balance_cents.to_f / goal, 1.0 ].min, 0 ].max
     end
 
-    def tilt(envelope)
-      Envelope::TILTS[(spendable.index(envelope) || 0) % Envelope::TILTS.size]
+    def format(cents, envelope_or_code)
+      code = envelope_or_code.respond_to?(:currency_code) ? envelope_or_code.currency_code : envelope_or_code
+      household.format_money(cents, code)
     end
 
     # Consecutive local days, ending today or yesterday, with an entry or count.
@@ -151,5 +243,17 @@ module Ledger
         count
       end
     end
+
+    private
+      def ordered_codes(codes)
+        codes = codes.compact.uniq
+        ([ home ] & codes) + (codes - [ home ]).sort
+      end
+
+      # { code => sum } for the envelopes, home first; always has home.
+      def by_currency(list)
+        sums = list.group_by(&:currency_code).transform_values { |es| es.sum { yield it } }
+        ordered_codes([ home ] + sums.keys).index_with { sums[it].to_i }
+      end
   end
 end

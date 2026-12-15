@@ -8,12 +8,16 @@ module Calendars
   # turned them on, because calendar apps sync the feed widely (to other
   # devices, and to the calendar provider).
   #
+  # Membership#calendar_scope "mine" keeps only the bills that member is
+  # responsible for (Bill#responsible_user_ids); "all" (the default) is every
+  # bill, as before.
+  #
   # Paydays belong here once the income card lands; today bills are the only
   # dated plan Dura keeps.
   class Feed
     WINDOW_BACK = 2.months
     WINDOW_AHEAD = 12.months
-    PRODID = "-//Muchiround//Dura bills//EN".freeze
+    PRODID = "-//Kudapara//Dura bills//EN".freeze
 
     def initialize(membership, now: Time.current)
       @membership = membership
@@ -25,7 +29,11 @@ module Calendars
       from = @household.today - WINDOW_BACK
       to = @household.today + WINDOW_AHEAD
       Bills::Occurrences.ensure_for(@household, from: from, to: to)
-      @household.bill_occurrences.includes(bill: :envelope).where(due_on: from..to).ordered
+      list = @household.bill_occurrences.includes(bill: %i[envelope shares]).where(due_on: from..to).ordered
+      return list unless @membership.calendar_scope == "mine"
+
+      member_ids = @household.memberships.order(:user_id).pluck(:user_id)
+      list.select { |o| o.bill.responsible_user_ids(member_ids).include?(@membership.user_id) }
     end
 
     def to_ics

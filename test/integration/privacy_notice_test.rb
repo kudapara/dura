@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Legal D2 and Harvey's section 4: Privacy Notice 1.3 is announced in the app
+# Legal and Harvey's section 4: Privacy Notice 1.5 is announced in the app
 # (never a block), the reminder switch really switches off, amounts in a
 # notification are opt-in, a device's push subscription can be removed (and
 # moves with the person on a shared phone), and a withdrawal releases the
@@ -17,12 +17,12 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
     sign_in_with_household @kuda, @household
     get root_path
     assert_response :success
-    assert_select "#privacy-notice", text: /Privacy Notice to version 1\.3/
+    assert_select "#privacy-notice", text: /Privacy Notice to version #{Regexp.escape(Consent::PRIVACY_VERSION)}/
     assert_select "#privacy-notice a[href=?]", privacy_path
 
     delete privacy_notice_path
     assert_redirected_to root_path
-    assert_equal "1.3", @kuda.reload.privacy_notice_seen_version
+    assert_equal Consent::PRIVACY_VERSION, @kuda.reload.privacy_notice_seen_version
 
     get root_path
     assert_response :success
@@ -34,9 +34,18 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
     assert_select "#privacy-notice"
   end
 
+  test "someone who just agreed to the current Privacy Notice is not told it changed" do
+    Consent.where(user: @rudo).delete_all # a newcomer who has not agreed yet
+    Consents::Grant.call(user: @rudo, kinds: %w[core])
+    assert_equal Consent::PRIVACY_VERSION, @rudo.reload.privacy_notice_seen_version
+    sign_in_with_household @rudo, @household
+    get root_path
+    assert_select "#privacy-notice", count: 0
+  end
+
   test "the reminder switch turns reminders off and amounts are opt-in" do
     sign_in_with_household @kuda, @household
-    get settings_path
+    get settings_section_path("notifications")
     assert_response :success
     # Without the hidden companion an unchecked box sends no param at all.
     assert_select "input[type=hidden][name=enabled][value='0']"
@@ -45,7 +54,7 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
 
     assert_nil @kuda.bill_reminder_opted_out_at
     patch bill_reminders_path, params: { enabled: "0", days_before: "3", at: "08:00", show_amounts: "0" }
-    assert_redirected_to settings_path(anchor: "bill-reminders")
+    assert_redirected_to settings_section_path("notifications", anchor: "bill-reminders-enabled")
     assert_not_nil @kuda.reload.bill_reminder_opted_out_at
     assert_not @kuda.bill_reminders_subscribed?
 

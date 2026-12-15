@@ -4,6 +4,9 @@ module Api
     #   { funding_source_id, electronic, cash, splits: [{ envelope_id, amount }],
     #     repayments: [{ loan_id, amount }], note }
     # `cash` defaults to `electronic`; the difference is the exchange cost.
+    # `electronic_currency_code` (multi-currency R12): the money arrived in
+    # another currency than the envelopes' cash; then `electronic` and `cash`
+    # are both required and the entry carries the rate instead of a cost.
     # Splits plus repayments must add up to the cash. `splits` and
     # `repayments` may also be objects keyed by id: { "12": "50.00" }.
     #
@@ -18,6 +21,7 @@ module Api
         electronic = cents_param(:electronic)
         cash = cents_param(:cash) || electronic
         raise ActionController::ParameterMissing.new(:cash) if cash.nil?
+        raise ActionController::ParameterMissing.new(:electronic) if params[:electronic_currency_code].present? && electronic.nil?
 
         repayments = by_id(:repayments, :loan_id) do |id|
           id.to_s.match?(/\A\d+\z/) ? id.to_s : raise(Api::BadRequest, "Each repayment needs a loan_id.")
@@ -29,7 +33,8 @@ module Api
         end
         entry = Loans::CashIn.call(household: household, user: Current.user,
           funding_source_id: household.funding_sources.find(source_id).id, electronic_cents: electronic || cash,
-          cash_cents: cash, splits: splits, repayments: repayments, note: params[:note], occurred_at: occurred_at_param)
+          cash_cents: cash, splits: splits, repayments: repayments, note: params[:note], occurred_at: occurred_at_param,
+          electronic_currency_code: params[:electronic_currency_code].presence)
         render_write(entry, extra: repayments.any? ? { repayments: repaid(repayments) } : {})
       end
 

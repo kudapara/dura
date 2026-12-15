@@ -32,12 +32,12 @@ class EnvelopeGroupsWebTest < ActionDispatch::IntegrationTest
     assert_select "section.tbl[data-table-style=groups][data-controller=tgroups]"
     assert_equal %w[Fun Bills Kids Other], section_names
     assert_select "##{dom_id(bills, :section)} .slot", count: 2
-    assert_select "##{dom_id(bills, :section)} .tsec-meta##{dom_id(bills, :totals)}", text: "2 envelopes · $60 inside"
+    assert_select "##{dom_id(bills, :section)} .tsec-meta##{dom_id(bills, :totals)}", text: "2 envelopes · $60.00 inside"
     assert_select "##{dom_id(empty, :section)} .tsec-none", text: /Nothing in Kids yet/
     assert_select "#envelope_group_other_section .slot", count: 1
-    assert_select "#envelope_group_other_totals", text: "1 envelope · $20 inside"
+    assert_select "#envelope_group_other_totals", text: "1 envelope · $20.00 inside"
     # Same cards as every style: the bills cards are Gas then Groceries, by table order.
-    names = css_select("##{dom_id(bills, :section)} .slot").map { it["aria-label"][/\AOpen (.+) envelope/, 1] }
+    names = css_select("##{dom_id(bills, :section)} .slot").map { it["aria-label"][/\A([^,]+),/, 1] }
     assert_equal %w[Gas Groceries], names
     assert_select "details.tsec[open]", count: 4 # open on the server; collapsing is per device
   end
@@ -61,7 +61,7 @@ class EnvelopeGroupsWebTest < ActionDispatch::IntegrationTest
     assert_includes targets, dom_id(bills, :totals)
     assert_includes targets, "envelope_group_other_totals"
     totals = streams.find { it["target"] == dom_id(bills, :totals) }
-    assert_match "1 envelope · $10 inside", totals.to_html
+    assert_match "1 envelope · $10.00 inside", totals.to_html
   end
 
   test "no groups, no section broadcasts" do

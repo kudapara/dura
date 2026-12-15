@@ -2,8 +2,8 @@
   <div class="top">
     <input class="inp" type="text" name="receipt[lines][<%= index %>][name]" value="<%= row["name"] %>" maxlength="80"
            placeholder="Item" aria-label="Item" autocomplete="off">
-    <input class="inp money" type="text" name="receipt[lines][<%= index %>][amount]" value="<%= row["amount"] %>"
-           inputmode="decimal" placeholder="<%= household.currency_symbol %>0" aria-label="Price" autocomplete="off" data-field="amount">
+    <%= money_input "receipt[lines][#{index}][amount]", row["amount"], size: :sm, currency: household.currency_symbol,
+          aria: { label: "Price" }, data: { field: "amount" } %>
     <button type="button" class="del" data-action="scan-review#remove" aria-label="Remove this line"><%= icon "x" %></button>
   </div>
   <select class="inp" name="receipt[lines][<%= index %>][envelope_id]" aria-label="Envelope for this line">

@@ -1,34 +1,51 @@
 <% content_for :title, @bill.name %>
 <%= turbo_stream_from Current.household, :ledger %>
+<% next_open = @occurrences.find(&:open?) %>
 <div class="wrap page bills">
-  <%= back_link "All bills", bills_path %>
-  <h1><%= @bill.envelope.emoji %> <%= @bill.name %> <% if @bill.archived? %><span class="lpill skipped">Archived</span><% end %></h1>
-  <p class="hint"><%= bill_plan_line(@bill) %>.<%= " Archived; its history stays." if @bill.archived? %></p>
+  <%= back_link "Bills", bills_path %>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "receipt" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= @bill.name %> <% if @bill.archived? %><span class="lpill skipped">Archived</span><% end %></h1>
+      <p class="hint"><%= bill_repeat_label(@bill.repeat) %> · paid from
+        <span class="env-chip" data-env-color="<%= @bill.envelope.color %>"><span class="dot"></span><%= @bill.envelope.label %></span></p>
+    </div>
+    <details class="more-menu">
+      <summary class="iconbtn" aria-label="More for <%= @bill.name %>"><%= icon "dots-three" %></summary>
+      <div class="more-pop" role="group">
+        <%= sheet_link safe_join([ icon("pencil-simple"), "Edit bill" ]), edit_bill_path(@bill), class: "menu-item" %>
+        <% unless @bill.archived? %>
+          <%= button_to archive_bill_path(@bill), method: :post, class: "menu-item danger",
+                form: { data: { turbo_confirm: "Archive #{@bill.name}? Its history stays." } } do %><%= icon "tray" %>Archive<% end %>
+        <% end %>
+      </div>
+    </details>
+  </header>
   <%= flash_messages %>
 
-  <div class="card">
-    <div class="kv"><span>Amount</span><b><%= money(@bill.amount_cents) %></b></div>
-    <div class="kv"><span>First due</span><b><%= l(@bill.due_on, format: :short) %></b></div>
-    <div class="kv"><span>Repeats</span><b><%= bill_repeat_label(@bill.repeat) %></b></div>
-    <% if @bill.note.present? %>
-      <div class="kv"><span>Note</span><b><%= @bill.note %></b></div>
-    <% end %>
-    <div class="acts two">
-      <%= sheet_link safe_join([ icon("pencil-simple"), "Edit" ]), edit_bill_path(@bill) %>
-      <% unless @bill.archived? %>
-        <%= button_to "Archive", archive_bill_path(@bill), method: :post,
-              form: { data: { turbo_confirm: "Archive #{@bill.name}? Its history stays." } } %>
-      <% end %>
+  <% cur = @bill.currency_code %>
+  <section class="card summary-card" aria-label="Summary">
+    <div class="stat-strip">
+      <div class="stat"><span class="eyebrow">Amount</span><b class="num"><%= @bill.format_money %></b></div>
+      <div class="stat"><span class="eyebrow">Next due</span><b class="num"><%= next_open ? l(next_open.due_on, format: :short) : "Nothing due" %></b></div>
+      <div class="stat"><span class="eyebrow">In envelope</span><b class="num<%= " neg-text" if @bill.envelope.balance_cents.negative? %>"><%= @bill.envelope.format_money %></b></div>
     </div>
-  </div>
+    <% if @members.size > 1 %>
+      <p class="bill-whose"><span class="eyebrow">Who pays it</span> <%= bill_whose_line(@bill, @members) %></p>
+    <% end %>
+    <% if @bill.note.present? %><p class="note"><%= @bill.note %></p><% end %>
+    <% if next_open && !@bill.archived? %>
+      <%= sheet_link "Pay #{money(next_open.remaining_cents, currency: cur)} due #{l(next_open.due_on, format: :short)}", pay_bill_occurrence_path(@bill, next_open), class: "btn pri full lg", id: "pay-next" %>
+    <% end %>
+  </section>
 
   <h2 class="sec">Due dates</h2>
   <% if @occurrences.empty? %>
-    <p class="note">No due dates yet. Edit the bill to set one.</p>
+    <div class="empty"><span class="empty-ico" aria-hidden="true"><%= icon "calendar-blank" %></span><h2>No due dates yet</h2><p>Edit the bill to set when it's due.</p></div>
   <% else %>
     <ul class="bill-list">
       <% @occurrences.each do |occurrence| %>
-        <%= render "bills/occurrence", occurrence: occurrence, manage: true %>
+        <%= render "bills/occurrence", occurrence: occurrence, manage: true, members: @members %>
       <% end %>
     </ul>
   <% end %>

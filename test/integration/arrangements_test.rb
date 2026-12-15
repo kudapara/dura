@@ -80,7 +80,7 @@ class ArrangementsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ "Groceries", "Transport", "Gas", "Airtime & data" ], css_select(".arow .aname").map { it.children.first.text.strip }
     assert_equal [ @groceries, @transport, @gas, @airtime ].map { it.id.to_s }, css_select("input[name='envelope_ids[]']").map { it["value"] }
-    assert_select "#table-style .just-you", text: "Just for you"
+    assert_select "#table-style h3", text: "Table style"
     assert_select "button[name=nudge][value='#{@groceries.id}:up'][disabled]"
     assert_select "button[name=nudge][value='#{@airtime.id}:down'][disabled]"
     assert_select "button[name=nudge][value='#{@gas.id}:up']:not([disabled])"
@@ -109,12 +109,13 @@ class ArrangementsTest < ActionDispatch::IntegrationTest
   test "the table header has an Arrange button and Settings links to it instead of arrows" do
     sign_in_with_household(@kuda, @household)
     get root_path
-    assert_select "#table_header a.arrange-btn[href='#{arrangement_path}']", text: "Arrange"
+    assert_select ".sec a.arrange-btn[href='#{arrangement_path}']", text: "Arrange"
 
-    get settings_path
-    assert_select "#envelopes a[href='#{arrangement_path}']", text: "Arrange envelopes and groups"
-    assert_select "#envelopes button[aria-label^='Move']", count: 0
-    assert_select "#table-style .just-you", text: "Just for you"
+    get settings_section_path("household")
+    assert_select ".set-list a[href='#{arrangement_path}']", text: "Arrange envelopes and groups"
+    assert_select ".set-list button[aria-label^='Move']", count: 0
+    get settings_section_path("appearance")
+    assert_select "#table-style h2", text: "Table style"
   end
 
   test "one envelope: nothing to arrange, so no Arrange button" do

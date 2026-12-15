@@ -1,34 +1,21 @@
+<%# One entry in a list (activity, an envelope's history): the whole row opens
+    the entry page, where Edit and Undo live with their names. Two lines of
+    title are allowed; the entry page has the rest.
+    Locals: entry, household, envelopes (optional), context (an envelope),
+    day (the list is grouped by day, so the date leaves the sub-line). %>
 <% envelopes ||= household.envelopes.index_by(&:id) %>
 <% context = local_assigns[:context] %>
 <% row = entry_row(entry, household: household, envelopes: envelopes, context: context) %>
-<li id="<%= dom_id(entry) %>" class="<%= "voided" if entry.voided? %>">
-  <span class="ic" aria-hidden="true"><%= row.icon.start_with?("ph:") ? icon(row.icon.delete_prefix("ph:")) : row.icon %></span>
-  <span class="bd">
-    <%# A real button with aria-expanded: the row text is clamped until it is
-        opened, by tap, Enter or Space. Rows whose text already fits are left
-        as plain text by the controller (no tab stop for a no-op toggle). %>
-    <button type="button" class="xp" aria-expanded="false" data-controller="expand" data-action="expand#toggle">
+<% sub = row.sub %>
+<% sub = sub.sub(/\A[^,]+, /, "") if local_assigns[:day] %>
+<% sub = [ row.note.presence, sub.sub(/\A(\d+ \w+), /, '\1 · '), entry.created_by.display_name ].compact.join(" · ") %>
+<li id="<%= dom_id(entry) %>" class="erow-li<%= " voided" if entry.voided? %>">
+  <a class="erow" href="<%= entry_path(entry) %>" data-turbo-frame="sheet">
+    <span class="ic" aria-hidden="true"<% if row.icon.start_with?("env:") %> data-env-color="<%= row.icon.delete_prefix("env:") %>"<% end %>><%= row.icon.start_with?("ph:") ? icon(row.icon.delete_prefix("ph:")) : tag.span(class: "dot") %></span>
+    <span class="bd">
       <span class="t"><%= row.title %></span>
-      <span class="d"><%= row.sub %></span>
-      <% if row.note.present? %><span class="d n"><%= row.note %></span><% end %>
-    </button>
-    <div class="who">by <%= entry.created_by.display_name %><%= " · undone" if entry.voided? %></div>
-  </span>
-  <% if entry.receipt.attached? %>
-    <a href="<%= receipt_path(entry, variant: "full") %>" target="_blank" rel="noopener" aria-label="Open receipt">
-      <img class="th" src="<%= receipt_path(entry, variant: "thumb") %>" alt="Receipt" loading="lazy">
-    </a>
-  <% end %>
-  <span class="amt <%= row.tone %>"><%= row.amount %></span>
-  <% if entry.reversible? %>
-    <% if entry.kind == "spend" && entry.spend&.category != Ledger::PayAllowance::CATEGORY %>
-      <a class="del" href="<%= edit_entry_path(entry) %>" data-turbo-frame="sheet" aria-label="Edit"><%= icon "pencil-simple" %></a>
-    <% elsif entry.note_editable? %>
-      <a class="del" href="<%= edit_entry_path(entry) %>" data-turbo-frame="sheet" aria-label="Edit note"><%= icon "pencil-simple" %></a>
-    <% end %>
-    <form action="<%= reverse_entry_path(entry) %>" method="post" data-turbo-confirm="Undo this entry? Balances will be recalculated.">
-      <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>">
-      <button class="del" type="submit" aria-label="Undo"><%= icon "arrow-counter-clockwise" %></button>
-    </form>
-  <% end %>
+      <span class="d"><%= sub %><%= " · undone" if entry.voided? %><% if entry.receipts.attached? %><%= icon "paperclip", label: "Has a receipt", css: "rc" %><% end %></span>
+    </span>
+    <span class="amt <%= row.tone %>"><%= row.amount %></span>
+  </a>
 </li>

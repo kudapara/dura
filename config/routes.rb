@@ -120,18 +120,31 @@ Rails.application.routes.draw do
   resource :news_subscription, only: :update
   # How the table looks to the signed-in user (Settings). Per user, web only.
   resource :table_style, only: :update
-  resources :devices, only: :destroy
+  resource :appearance, only: :update
+  get "styleguide" => "styleguides#show", as: :styleguide
+  resources :devices, only: :destroy do
+    delete :others, on: :collection
+  end
 
   # Household-scoped (Current.household). Every controller below loads records
   # through Current.household associations.
   root "tables#show"
+  # The navigation hubs (NavigationHelper): what is coming, and what happened.
+  get "plan" => "hubs#plan", as: :plan
+  get "money" => "hubs#money", as: :money
   # Envelope order, saved as one list (the /arrange page, BRIEF R9-R11).
   resource :arrangement, path: "arrange", only: %i[show update]
   # Named sections of the table; order and membership are saved by the arrangement.
   resources :envelope_groups, only: %i[create update destroy]
+  # Record a spend from anywhere (the table's Record spend, the nav's Spend):
+  # one sheet that picks the envelope itself. Move still picks the envelope first.
+  resources :spends, only: %i[new create]
+  get "moves/new" => "envelope_picks#show", as: :new_move, defaults: { kind: "move" }
   resources :envelopes, except: :index do
     resources :spends, only: %i[new create]
     resources :moves, only: %i[new create]
+    # Change notes of one currency for another (multi-currency R6).
+    resources :exchanges, only: %i[new create]
     resources :cash_counts, only: %i[new create]
     resources :allowances, only: %i[new create]
   end
@@ -154,6 +167,19 @@ Rails.application.routes.draw do
     end
   end
   resource :loan_notice, only: :destroy
+  # Paying off debt: debts owed outside Dura (a record, not money) and the
+  # payoff plan, which also lists the Dura loans the household or you owe.
+  resource :debt_plan, path: "debt", only: %i[show update]
+  resources :debts, only: %i[show new create edit update] do
+    member do
+      post :close
+      post :reopen
+    end
+    scope module: :debts do
+      resources :payments, only: %i[new create]
+      resource :balance, only: %i[new create]
+    end
+  end
   resources :settlements, only: %i[new create]
   resources :write_offs, only: %i[new create]
   # Bills: what the household has committed to pay, with due dates. A plan,
@@ -168,6 +194,23 @@ Rails.application.routes.draw do
         delete :skip, action: :unskip
         get :match
         post :match, action: :link_spend, as: :link_spend
+      end
+    end
+  end
+  # Shared shopping lists: a plan, not money. Finishing the shop records an
+  # ordinary spend (Groceries::FinishShop -> Ledger::RecordSpend).
+  resources :grocery_lists, path: "shopping", except: :destroy do
+    member do
+      post :archive
+      post :clear
+    end
+    resource :finish, only: %i[new create], module: :grocery_lists
+    resources :items, only: %i[edit update destroy create], controller: "grocery_items" do
+      member do
+        post :claim
+        delete :claim, action: :unclaim
+        post :tick
+        delete :tick, action: :untick
       end
     end
   end
@@ -187,6 +230,8 @@ Rails.application.routes.draw do
   get "payday_plan" => "payday_plans#show", as: :payday_plan
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
+    # Add or remove receipt files on a spend (Receipts::EntryFiles).
+    resources :receipts, only: %i[create destroy], controller: "entry_receipts"
   end
   resources :receipts, only: :show
   # Receipt scanning: snap or pick a receipt, check the suggested envelopes,
@@ -209,13 +254,27 @@ Rails.application.routes.draw do
   end
   resource :coach, only: :show do
     resources :messages, only: :create, module: :coaches
+    # A card of changes the coach drafted: nothing happens until Confirm.
+    resources :proposals, only: [], module: :coaches do
+      member do
+        post :confirm
+        post :dismiss
+      end
+    end
   end
   resource :month_summary, only: :show
+  # Achievements ("stamps"): their own quiet page, a one-line hint on the table.
+  resource :stamps, only: :show
   # The month or year in review, and the JSON behind its share card.
   resource :recap, only: :show
   get "recap/card" => "recaps#card", as: :card_recap
   resource :export, only: :show
   resource :settings, only: :show
+  # Settings is a list of groups; each opens its own page (two panes from 960 px).
+  # Account lives at /account (AccountsController) and the agreement at
+  # /settings/agreement (ConsentsController#edit), declared above.
+  get "settings/:section" => "settings#show", as: :settings_section,
+    constraints: { section: /appearance|household|notifications|calendar|privacy|install|help|danger/ }
   resource :count_everything, only: :show, controller: "count_everything"
   resources :memberships, only: %i[index destroy] do
     post :transfer, on: :member
@@ -316,6 +375,7 @@ Rails.application.routes.draw do
         resources :spends, only: :create
         resources :cash_ins, only: :create
         resources :moves, only: :create
+        resources :exchanges, only: :create
         resources :settlements, only: :create
         resources :cash_counts, only: :create
         resources :allowances, only: :create
@@ -333,6 +393,16 @@ Rails.application.routes.draw do
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
         end
+        # Debts owed outside Dura (records, not money) and the payoff plan.
+        resource :debt_plan, only: %i[show update], controller: "debt_plans"
+        resources :debts, only: %i[index show create update destroy] do
+          member do
+            post :pay
+            post :correct
+            post :paid_off
+            post :reopen
+          end
+        end
         resources :ious, only: :index
         resource :month_summary, only: :show
         resource :recap, only: :show
@@ -346,6 +416,21 @@ Rails.application.routes.draw do
               post :skip
               delete :skip, action: :unskip
               post :match
+            end
+          end
+        end
+        # Shopping lists (a plan, not money). finish records a normal spend.
+        resources :grocery_lists, only: %i[index show create update destroy] do
+          member do
+            post :finish
+            post :clear
+          end
+          resources :items, only: %i[index create update destroy], controller: "grocery_items" do
+            member do
+              post :claim
+              delete :claim, action: :unclaim
+              post :tick
+              delete :tick, action: :untick
             end
           end
         end

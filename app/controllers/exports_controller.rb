@@ -10,8 +10,8 @@ class ExportsController < ApplicationController
     exporter = Households::Export.new(household)
     stamp = household.today.iso8601
     respond_to do |format|
-      format.csv { send_data exporter.to_csv, filename: "kitchen-table-#{stamp}.csv", type: "text/csv" }
-      format.json { send_data exporter.to_json, filename: "kitchen-table-#{stamp}.json", type: "application/json" }
+      format.csv { send_data exporter.to_csv, filename: "dura-#{stamp}.csv", type: "text/csv" }
+      format.json { send_data exporter.to_json, filename: "dura-#{stamp}.json", type: "application/json" }
     end
   end
 end

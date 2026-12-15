@@ -1,0 +1,24 @@
+<%# A scan button with a choice behind it (scan_controller): take a photo
+    now, or upload from the phone or computer (several files at once; then we
+    ask whether they are pages of one receipt or separate receipts).
+    Locals: trigger_class, trigger_html, aria_label, frame (data-turbo-frame). %>
+<span class="scan-pick" data-controller="scan" data-scan-url-value="<%= receipt_scans_path %>"
+      data-scan-direct-url-value="<%= direct_uploads_path %>" data-scan-max-bytes-value="<%= Receipts::Media::MAX_BYTES %>"
+      data-scan-max-pages-value="<%= Receipts::Media::MAX_PAGES %>" data-scan-max-files-value="<%= Receipts::Media::MAX_PAGES * 3 %>"
+      data-action="keydown.esc->scan#close click@window->scan#outside">
+  <a class="<%= trigger_class %>" href="<%= new_receipt_scan_path %>" data-action="scan#pick" data-scan-target="trigger"
+     aria-haspopup="dialog" aria-expanded="false" aria-label="<%= aria_label %>"<% if local_assigns[:frame] %> data-turbo-frame="<%= frame %>"<% end %>><%= trigger_html %></a>
+  <span class="scan-menu" role="dialog" aria-label="Add a receipt" hidden data-scan-target="menu">
+    <button type="button" class="scan-opt" data-action="scan#snap"><%= icon "camera" %><span><b>Take a photo</b><small>Use the camera now</small></span></button>
+    <button type="button" class="scan-opt" data-action="scan#browse"><%= icon "upload-simple" %><span><b>Upload</b><small>Photos, screenshots or a PDF. Several at once.</small></span></button>
+    <ul class="rq" data-scan-target="list" aria-live="polite"></ul>
+    <span class="scan-choice" data-scan-target="choice" hidden>
+      <span class="note" data-scan-target="question" hidden></span>
+      <button type="button" class="btn pri full" data-scan-target="pages" data-action="scan#sendPages" hidden>One receipt</button>
+      <button type="button" class="btn full" data-scan-target="separate" data-action="scan#sendSeparate" hidden>Separate receipts</button>
+    </span>
+    <a class="inline-link" href="<%= new_receipt_scan_path %>" data-turbo-frame="_top">On a computer? Drop or paste files on the scan page</a>
+  </span>
+  <input type="file" accept="image/*" capture="environment" hidden data-scan-target="camera" data-action="change->scan#added" aria-label="Take a photo of the receipt">
+  <input type="file" accept="<%= Receipts::Media::ACCEPT %>" multiple hidden data-scan-target="files" data-action="change->scan#added" aria-label="Upload receipt photos or PDFs">
+</span>

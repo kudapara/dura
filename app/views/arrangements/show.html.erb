@@ -1,7 +1,7 @@
 <% content_for :title, "Arrange" %>
 <div class="wrap page arrange-page<%= " has-groups" if @groups.any? %>" data-controller="arrange">
-  <%= link_to safe_join([ icon("arrow-left"), "Back to the table" ]), root_path, class: "back", data: { action: "arrange#leave" } %>
-  <h1><%= icon "arrows-down-up" %>Arrange</h1>
+  <%= back_link "Table", root_path, data: { action: "arrange#leave" } %>
+  <h1>Arrange</h1>
   <%= render "shared/pocket_bar" %>
   <%= flash_messages %>
 

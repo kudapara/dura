@@ -4,14 +4,16 @@ class EnvelopesController < ApplicationController
 
   def show
     @snapshot = Ledger::Snapshot.new(Current.household)
-    @entries = Current.household.entries_touching(@envelope).live.includes(:postings, :spend, :created_by, cash_in: :funding_source, receipt_attachment: :blob)
+    @entries = Current.household.entries_touching(@envelope).live.includes(:postings, :spend, :created_by, :exchange, cash_in: :funding_source, receipts_attachments: :blob)
       .newest_first.limit(10)
     @envelopes = Current.household.envelopes.index_by(&:id)
+    @months = spending_by_month(@envelope, 6) unless @envelope.piggy?
   end
 
   def new
     count = Current.household.envelopes.spendable.count
-    @envelope = Current.household.envelopes.new(emoji: "✉️", color: Envelope::COLORS[count % Envelope::COLORS.size])
+    @envelope = Current.household.envelopes.new(emoji: "✉️", color: Envelope::COLORS[count % Envelope::COLORS.size],
+      currency_code: Current.household.currency_code)
   end
 
   def create
@@ -69,7 +71,9 @@ class EnvelopesController < ApplicationController
     end
 
     def envelope_params
-      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id goal goal_name goal_due_on])
+      permitted = params.expect(envelope: %i[name emoji color monthly_budget envelope_group_id owner_id goal goal_name goal_due_on currency_code])
+      # Optional keeper: a member of this household (Envelope validates it), or "" for everyone's.
+      permitted[:owner_id] = permitted[:owner_id].presence if permitted.key?(:owner_id)
       budget = permitted.delete(:monthly_budget)
       permitted[:monthly_budget_cents] = Money.parse(budget) || 0 unless budget.nil?
       # Optional group: one of this household's (another's id is a 404), or none.
@@ -78,5 +82,14 @@ class EnvelopesController < ApplicationController
         permitted[:envelope_group_id] = group_id && Current.household.envelope_groups.find(group_id).id
       end
       permitted
+    end
+
+    # The last n budget months, oldest first: [range start, cents spent].
+    def spending_by_month(envelope, n)
+      ranges = (0...n).map { |i| Current.household.month_range(i.months.ago) }.reverse
+      spends = Current.household.spends.joins(:entry)
+        .where(budget_envelope_id: envelope.id, entries: { voided_at: nil, occurred_at: ranges.first.begin...ranges.last.end })
+        .pluck("entries.occurred_at", :amount_cents)
+      ranges.map { |r| [ r.begin, spends.sum { |at, c| r.cover?(at) ? c : 0 } ] }
     end
 end

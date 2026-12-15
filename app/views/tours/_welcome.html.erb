@@ -1,15 +1,28 @@
-<%# First visit to a real table: a short spotlight tour. Steps whose target is missing are skipped. %>
+<%# First visit to a real table: a short spotlight tour. Steps whose target is missing are skipped.
+    People who knew Dura before a redesign get the "what moved" version once (Tour#refresher?). %>
 <% name = Current.user.first_name.presence %>
+<% refresher = Tour.new(Current.user).refresher? %>
 <%= tag.div hidden: true, data: {
       controller: "welcome",
       welcome_seen_url_value: seen_tour_path,
       welcome_cash_in_url_value: new_cash_in_path,
-      welcome_steps_value: [
-        { title: "Welcome to your table#{", #{name}" if name}", body: "Dura works like envelopes of cash on the kitchen table. Cash goes in, spends come out, and everyone in the house sees the same table.", cta: "Show me around" },
-        { target: "#table_header .onhand", title: "Your cash, at a glance", body: "All the cash sitting in your envelopes right now." },
-        { target: ".tbl .slot", title: "One envelope per job", body: "Groceries, transport, school. Tap an envelope to spend from it, move cash or count it." },
-        { target: ".top .scan-btn", title: "Snap your receipts", body: "Take a photo of a receipt and Dura suggests which envelopes it came out of. You confirm before anything changes." },
-        { target: ".dock a[href='/coach']", title: "Ask the coach", body: "Ask anything about your money. It only sees this household." },
-        { target: ".dock .main", title: "Start with cash in", body: "Tell Dura about money you have and split it into envelopes. The checklist on your table walks you through the rest.", cta: "Put cash in", last: true }
-      ].to_json
+      welcome_steps_value: (if refresher
+        [
+          { title: "Dura has a new look#{", #{name}" if name}", body: "Everything you recorded is exactly where you left it. The table is cleaner, and a few things have moved. Here is where to find them.", cta: "Show me around" },
+          { target: "#table_header .onhand", title: "Your cash, first", body: "The cash in your envelopes leads the table. Each envelope shows what is in it and how much of its budget is left." },
+          { target: "#record-spend", title: "Record a spend in one step", body: "Type the amount, pick the envelope, done. Dura warns you before a spend takes an envelope below zero, and you can undo it straight after." },
+          { target: "[data-tour='plan']", title: "Plan: what is coming", body: "Bills, expected income, shopping lists, paying off debt and the coach now live together under Plan." },
+          { target: "[data-tour='money']", title: "Money: what happened", body: "Activity, the month summary, the piggy bank, loans, receipts and Mukando are under Money." },
+          { target: "[data-tour='you']", title: "Make it yours", body: "Under You, open Appearance to pick a colour, light or dark, and whether Dura makes sound.", cta: "Got it" }
+        ]
+      else
+        [
+          { title: "Welcome to your table#{", #{name}" if name}", body: "Dura works like envelopes of cash on a table. Cash goes in, spends come out, and everyone in the house sees the same table.", cta: "Show me around" },
+          { target: "#table_header .onhand", title: "Your cash, at a glance", body: "All the cash sitting in your envelopes right now." },
+          { target: ".tbl .slot", title: "One envelope per job", body: "Groceries, transport, school. Tap an envelope to spend from it, move cash or count it." },
+          { target: "[data-tour='money']", title: "Snap your receipts", body: "Scan a receipt from Money: take a photo and Dura suggests which envelopes it came out of. You confirm before anything changes." },
+          { target: "[data-tour='plan']", title: "Ask the coach", body: "The coach lives under Plan, with bills, income and shopping lists. Ask anything about your money; it only sees this household." },
+          { target: "#cash-in", title: "Start with cash in", body: "Tell Dura about money you have and split it into envelopes. The checklist on your table walks you through the rest.", cta: "Put cash in", last: true }
+        ]
+      end).to_json
     } %>

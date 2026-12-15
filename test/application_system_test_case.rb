@@ -45,7 +45,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   def queue_adapter_for_test = ActiveJob::QueueAdapters::InlineAdapter.new
 
   def assert_envelope(name, inside)
-    assert_selector ".slot", text: /#{Regexp.escape(name)}\s+#{Regexp.escape(inside)} inside/
+    assert_selector ".slot", text: /#{Regexp.escape(name)}\s+#{Regexp.escape(inside)}(\s|\z)/
   end
 
   # Chips hide their radio inputs; click the visible label.
@@ -63,8 +63,42 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     assert_no_current_path new_session_path
   end
 
+  # Every feature lives under a tab (phone width): Plan holds bills,
+  # income, shopping, debt and the coach; Money holds activity, the month,
+  # loans, the savings pot, funding and mukando. NavigationHelper.
+  def navigate_to(section, item = nil)
+    find("#tab-#{section}").click
+    find("#hub-#{item}").click if item
+  end
+
+  # The person's menu (a popover) behind the avatar in the top bar.
+  def open_menu_item(selector)
+    find("#app-menu-button").click
+    find(selector).click
+  end
+
+  # data-turbo-confirm opens Dura's own dialog (lib/confirm.js), not the
+  # browser's confirm(): answer it like a person would.
+  def accept_confirm_dialog(text = nil)
+    yield
+    within("dialog.confirm-dialog[open]") do
+      assert_text text if text
+      find("button[value=ok]").click
+    end
+    assert_no_selector "dialog.confirm-dialog[open]"
+  end
+
+  def dismiss_confirm_dialog(text = nil)
+    yield
+    within("dialog.confirm-dialog[open]") do
+      assert_text text if text
+      find("button[value=cancel]").click
+    end
+    assert_no_selector "dialog.confirm-dialog[open]"
+  end
+
   def open_envelope(name)
     find(".slot", text: name).click
-    assert_selector "#sheet .acts"
+    assert_selector "#sheet .env-acts"
   end
 end

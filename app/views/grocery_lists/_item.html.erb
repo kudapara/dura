@@ -1,0 +1,45 @@
+<%# One item. Locals only (broadcast). The row keeps one shape whatever its
+    state: tick, name and quantity, price, claim, menu. Claim wording for the
+    viewer is set in the browser from data-claimed-by-id (grocery controller). %>
+<% zone = household.zone %>
+<li class="gi<%= " ticked" if item.ticked? %><%= " claimed" if item.claimed? %>" id="<%= dom_id(item) %>"
+    data-shopping-item="<%= item.id %>" data-claimed-by-id="<%= item.claimed_by_id %>" data-grocery-target="item">
+  <% if list.archived? %>
+    <span class="tick is-static" aria-hidden="true"><%= icon("check") %></span>
+  <% else %>
+    <%= button_to tick_grocery_list_item_path(list, item), method: item.ticked? ? :delete : :post,
+          class: "tick", form: { class: "tick-form", data: { action: "submit->grocery#tick" } },
+          aria: { label: item.ticked? ? "Untick #{item.name}" : "Tick #{item.name}", pressed: item.ticked? } do %>
+      <%= icon("check") %>
+    <% end %>
+  <% end %>
+  <div class="bd">
+    <p class="t"><span class="nm"><%= item.name %></span><% if item.quantity.present? %><span class="qty"><%= item.quantity %></span><% end %></p>
+    <% if item.ticked? %>
+      <p class="d got"><%= item.ticked_by.display_name %> got it, <%= item.ticked_at.in_time_zone(zone).strftime("%H:%M") %><%= " (from a receipt)" if item.receipt_scan_id %></p>
+    <% elsif item.claimed? %>
+      <p class="d who"><span class="claim-other"><%= item.claimed_by.display_name %> is getting this</span><span class="claim-me">You're getting this</span></p>
+    <% else %>
+      <p class="d">Added by <%= item.added_by.display_name %><%= " · price from your receipts" if item.from_history? %></p>
+    <% end %>
+  </div>
+  <span class="est num"><%= item.estimate? ? "~#{household.format_money(item.estimate_cents)}" : "" %></span>
+  <% unless list.archived? || item.ticked? %>
+    <% if item.claimed? %>
+      <%= button_to "Unclaim", claim_grocery_list_item_path(list, item), method: :delete, class: "go claim mine-only",
+            form: { class: "claim-form" }, aria: { label: "Unclaim #{item.name}" } %>
+    <% else %>
+      <%= button_to "I'll get it", claim_grocery_list_item_path(list, item), method: :post, class: "go claim",
+            form: { class: "claim-form" }, aria: { label: "I'll get #{item.name}" } %>
+    <% end %>
+  <% end %>
+  <% unless list.archived? %>
+    <details class="more-menu">
+      <summary class="iconbtn" aria-label="More for <%= item.name %>"><%= icon "dots-three-vertical" %></summary>
+      <div class="more-pop" role="group">
+        <%= sheet_link safe_join([ icon("pencil-simple"), "Edit" ]), edit_grocery_list_item_path(list, item), class: "menu-item", aria: { label: "Edit #{item.name}" } %>
+        <%= button_to grocery_list_item_path(list, item), method: :delete, class: "menu-item danger", aria: { label: "Remove #{item.name}" } do %><%= icon "trash" %>Remove<% end %>
+      </div>
+    </details>
+  <% end %>
+</li>

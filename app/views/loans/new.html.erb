@@ -1,5 +1,4 @@
-<%= sheet do %>
-  <h2>Lend from the piggy</h2>
+<%= sheet title: "Lend from the piggy" do %>
   <p class="hint"><%= @solo ? "You're the only member, so there's no one to ask: the cash moves when you save." : "This asks the household. Nothing leaves the piggy until another member approves." %>
     The piggy has <b><%= money(@snapshot.piggy_cents) %></b> in cash.</p>
   <%= form_with url: loans_path, scope: :loan, data: { turbo_frame: "_top", controller: "loan-form", action: "input->loan-form#update change->loan-form#update",
@@ -14,14 +13,11 @@
     </fieldset>
 
     <label class="f" for="loan_amount">How much?</label>
-    <div class="affix pre">
-      <span aria-hidden="true"><%= Current.household.currency_symbol %></span>
-      <%= money_input "loan[amount]", @values[:amount], id: "loan_amount", required: true, placeholder: "0",
+    <%= money_input "loan[amount]", @values[:amount], id: "loan_amount", required: true,
             aria: { describedby: "loan_amount_over" }, data: { loan_form_target: "amount" } %>
-    </div>
     <p class="err" id="loan_amount_over" data-loan-form-target="over" role="alert" hidden></p>
 
-    <label class="f" for="loan_purpose">What for? (optional)</label>
+    <label class="f" for="loan_purpose">What for? <span class="opt">optional</span></label>
     <%= text_field_tag "loan[purpose]", @values[:purpose], id: "loan_purpose", class: "inp", maxlength: Loan::PURPOSE_LIMIT, placeholder: "e.g. Phone" %>
 
     <div data-loan-form-target="destination" <%= "hidden" unless kind == "joint" %>>

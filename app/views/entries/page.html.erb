@@ -1,6 +1,6 @@
 <%= turbo_frame_tag "entries_page_#{@page}" do %>
-  <ul class="list">
-    <%= render partial: "entries/entry", collection: @entries, as: :entry, locals: { household: Current.household, envelopes: @envelopes } %>
+  <ul class="elist">
+    <%= render "entries/day_list", entries: @entries, envelopes: @envelopes %>
   </ul>
   <% if @more %>
     <%= turbo_frame_tag "entries_page_#{@page + 1}", src: entries_path(@filters.merge(page: @page + 1)), loading: :lazy do %>

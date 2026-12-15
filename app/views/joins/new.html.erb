@@ -1,11 +1,19 @@
 <% content_for :title, "Join a household" %>
-<div class="wrap page auth">
+<div class="wrap auth" id="join">
+  <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
   <h1>Join a household</h1>
-  <p class="hint">Ask the owner for the 6-character code in Settings → Members.</p>
+  <p class="hint">Ask the owner for their 6-character code. They'll find it in Settings, Household, Members.</p>
   <%= flash_messages %>
-  <%= form_with url: join_path do %>
-    <%= text_field_tag :code, params[:code], class: "inp code", maxlength: 6, autocapitalize: "characters", autocomplete: "off", required: true, aria: { label: "Join code" } %>
-    <button type="submit" class="btn pri full">Join</button>
+  <%= form_with url: join_path, data: { controller: "validate", action: "submit->validate#submit focusout->validate#leave input->validate#fix" } do %>
+    <div class="field">
+      <label class="f" for="code">Join code</label>
+      <%= text_field_tag :code, params[:code], class: "inp code-inp", maxlength: 6, minlength: 6, required: true, autofocus: true,
+            autocapitalize: "characters", autocomplete: "one-time-code", autocorrect: "off", spellcheck: false, inputmode: "text",
+            pattern: "[A-Za-z0-9]{6}", title: "The code is 6 letters and numbers.",
+            aria: { describedby: "code-error", invalid: (flash[:alert] ? true : nil) }, data: { validate_label: "join code" } %>
+      <p class="field-err" id="code-error" role="alert"></p>
+    </div>
+    <button type="submit" class="btn pri full lg">Join</button>
   <% end %>
-  <%= back_link "Back", Current.user.memberships.any? ? root_path : new_household_path %>
+  <p class="alt"><%= Current.user.memberships.any? ? back_link("Table", root_path) : back_link("New household", new_household_path) %></p>
 </div>

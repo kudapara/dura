@@ -1,22 +1,25 @@
-<%# Release note. Facts from the savings-goals PR and the code. No FAQ (faq: [] in config/guides.yml). %>
+<%# Release note. Facts from the savings-goals and goal-contributions PRs and the code. No FAQ (faq: [] in config/guides.yml). %>
 <p>Saving needs a finish line. The piggy bank has always had a target, and milestones along the way, but no date and no sense of whether you were on track. Now every envelope, the piggy included, can hold one savings goal with a name, a target and an optional date, and Dura does the arithmetic: how far along you are, what to put in a month to get there, and whether you are ahead of the plan or behind it.</p>
 
 <h2 id="whats-new">What's new</h2>
 <ul>
-<li><strong>A goal on any envelope.</strong> Open an envelope, tap Edit, and fill in "Saving for", a target and an optional date. The piggy bank's Goal sheet has the same date field.</li>
+<li><strong>A goal on any envelope.</strong> Tap an envelope on the table, tap Edit, and under "Savings goal (optional)" fill in "Saving for", a target and a date if you want one. The piggy bank's Goal sheet has the same fields.</li>
 <li><strong>See the progress.</strong> A bar on the envelope, on its sheet and on the table shows the percent saved, with what you have of the target.</li>
-<li><strong>A monthly figure.</strong> With a date, Dura says what to put in a month to get there, for example "$120 a month to get there by 15 Jan 2027".</li>
+<li><strong>A monthly figure.</strong> With a date, Dura says what to put in a month to get there, for example "$120.00 a month to get there by 15 Jan 2027".</li>
 <li><strong>Ahead or behind.</strong> Dura draws a straight line from the day you set the goal to its date and tells you whether you are ahead of it or behind, and by how much.</li>
-<li><strong>The same celebration.</strong> The 25, 50, 75 and 100% moments still fire stamps, sounds and confetti. Reaching the target is celebrated once, not every time you open the app.</li>
-<li><strong>In the API and command line too.</strong> Set and read goals from an agent or a script, with the same progress numbers.</li>
+<li><strong>Milestones, kept short.</strong> At 25, 50, 75 and 100% Dura shows a short note, such as "50% of the way to School fees", and a check that draws itself. Reaching the target adds a brief burst of colour, never confetti across the screen. With sound on you hear three rising plucks, and a fuller run of notes at the target. With Reduce motion on, the check simply fades in and out. Halfway on the piggy bank still earns the Piggy halfway stamp, and reaching a target is marked once, not every time you open the app.</li>
+<li><strong>Who's put in.</strong> In a household of two or more, a goal lists each person with what they have put toward it, and the bar is split into one colour per person. Each person keeps their colour, and screen readers hear the same split as text.</li>
+<li><strong>Record your partner's money.</strong> When you feed the piggy, or move cash into or out of an envelope with a goal, "Put in by" (or "Whose money?") records it for your partner. It counts for them; the activity still shows who typed it in.</li>
+<li><strong>Still to save, and when you'll get there.</strong> The goal says what is still to save and, after its first week, which month you will reach the target at the pace you are going.</li>
+<li><strong>In the API and command line too.</strong> Set and read goals from an agent or a script, with the same progress numbers and who has put in what.</li>
 </ul>
 
 <h2 id="how-to-use-it">How to use it</h2>
 <ol>
-<li>Open an envelope (or the piggy bank) and tap Edit.</li>
-<li>Under "Savings goal", type what you are saving for, the target amount and, if you like, the date you need it by.</li>
+<li>Tap an envelope on the table and tap Edit. For the piggy bank, tap its card and then Goal.</li>
+<li>Under "Savings goal (optional)", type what you are saving for, the target amount and, if you like, the date you need it by.</li>
 <li>Save. The envelope now shows the bar and, with a date, the monthly amount.</li>
-<li>Put money toward it the ordinary way: Move cash into the envelope, or Cash in with a split to it. The bar follows the envelope's balance.</li>
+<li>Put money toward it the ordinary way: Move cash into the envelope, feed the piggy bank, or Cash in with a split to it. The bar follows the envelope's balance.</li>
 </ol>
 
 <h2 id="good-to-know">Good to know</h2>
@@ -25,11 +28,13 @@
 <li>The goal is a marker, not a lock: you can still spend from the envelope, and that lowers the progress. Undoing a move lowers it too, because the bar is simply the envelope's cash.</li>
 <li>The piggy counts cash only. Money lent out from it is shown next to it, never counted toward the goal.</li>
 <li>Changing the target resets the 25/50/75/100% milestones and restarts the plan line, so agree the target before you start saving.</li>
+<li>Who's put in is counted from your activity since the goal was set (changing the target or date starts it again). Money already in the envelope then shows as "already there". Moves and cash-ins count for whoever recorded them, or the person they were recorded for, less anything that person took out. Spends from the envelope are shown on their own line, never charged to one person, and anything undone never counts.</li>
+<li>On your own, or in your private pocket, there is nothing to split, so you see just the goal.</li>
 </ul>
 
 <h2 id="go-deeper">Go deeper</h2>
 <ul>
 <li><a href="/guides/make-budgeting-fun">How to make budgeting fun</a>: milestones, stamps and the piggy.</li>
-<li><a href="/developers/api">The Dura API</a>: <code>goal</code>, <code>goal_due_on</code> and the progress fields on every envelope.</li>
-<li><a href="/developers/cli">The dura command line</a>: <code>dura envelopes edit school --goal 500 --goal-due 2027-01-15</code>.</li>
+<li><a href="/developers/api">The Dura API</a>: <code>goal</code>, <code>goal_due_on</code>, the progress fields and <code>goal_contributions</code> on every envelope.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura envelopes edit school --goal 500 --goal-due 2027-01-15</code>, and <code>dura move groceries piggy 20 --for rudo</code> to record your partner's contribution.</li>
 </ul>

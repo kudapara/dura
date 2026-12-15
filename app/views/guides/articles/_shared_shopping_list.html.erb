@@ -1,0 +1,42 @@
+<%# Release note. Facts from this PR's code. The FAQ below mirrors config/guides.yml. %>
+<p>Dura now has a shopping list the whole household shares. Plan the shop before you go, see who is getting what, tick things off in the aisles, and turn the trolley into one spend when you are done.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Lists for every kind of shop.</strong> Keep "Groceries" for the week and "Month-end bulk shop" for the big one. Each list is linked to the envelope it is paid from, the Groceries envelope by default.</li>
+<li><strong>Grouped by aisle.</strong> Produce, Dairy, Meat, Pantry, Household, Care and Other. Dura suggests the aisle from the name as you type, and you can always change it.</li>
+<li><strong>"I'll get this".</strong> Tap it on an item and everyone else sees who is buying it, so nothing is bought twice. Only you can unclaim your own item.</li>
+<li><strong>Live on every phone.</strong> When your partner adds, claims or ticks something, your open list changes straight away.</li>
+<li><strong>Estimates, never quotes.</strong> Type a price you expect, or leave it blank and Dura looks for a similar line on your own confirmed receipts. The list shows what is still to buy, how many items have no estimate, and what is left in the envelope, with a gentle heads up when the estimate is more.</li>
+<li><strong>Finish the shop.</strong> The spend sheet opens with the ticked items, their estimates as the amount and the list's envelope picked. Type what you actually paid and save: one normal spend is recorded, the ticked items leave the list, and anything not ticked stays for next time.</li>
+<li><strong>Receipts tick for you.</strong> When you confirm a scanned receipt, items on your lists that it clearly names are ticked.</li>
+<li><strong>Ask the coach.</strong> "Add what I need for spaghetti bolognese for 4" drafts the ingredients as a card; nothing goes on the list until you tap Confirm, and anything already there is left off. The coach can also tell you what is on a list and what is left in its envelope.</li>
+<li><strong>On the API and the CLI too.</strong> <code>GET /households/:id/grocery_lists</code> and <code>dura shopping</code>.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Plan, then "Shopping lists" (or tap the Groceries envelope on the table, then "Start a shopping list"), then "New list".</li>
+<li>Add what you need. Each item can have a quantity like "2 kg" and a price estimate.</li>
+<li>In the shop, tap "I'll get this" on what you are buying and tick items as they go into the trolley.</li>
+<li>At the till, tap "Finish the shop", check the amount against the slip, pick whose cash you handed over and save.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>A list is a plan. Only Finish the shop moves money, as one ordinary spend through the same path as any other, so it can be undone from Activity like any spend.</li>
+<li>Already scanned the receipt? Use "Already recorded? Clear the ticked items" so the shop is not recorded twice.</li>
+<li>Lists in your private pocket stay private: nobody else in the household can see them.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/getting-started-with-dura">Getting started with Dura</a>: envelopes, spends and the table.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura shopping</code> and every other command.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Is the estimate what I will pay?</h3>
+<p>No. An estimate is a guide, either typed by someone in the household or taken from your own confirmed receipts. When you finish the shop you type what you actually paid, and only that is recorded.</p>
+<h3>Does ticking an item take money out of the envelope?</h3>
+<p>No. Adding, claiming and ticking never move money. Only Finish the shop records a spend, once, for everything that is ticked.</p>

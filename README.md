@@ -65,6 +65,16 @@ path.
   - after commit, broadcasts Turbo Streams to every member's open table.
 - **Entries are immutable.** Undo writes a mirror entry and voids the
   original. Editing a spend means reverse plus re-create, in one transaction.
+- **Currencies.** Each envelope holds one currency (`envelopes.currency_code`,
+  the household's own by default), and every posting carries its currency.
+  An entry's postings sum to zero per currency, which the deferred trigger
+  also checks. Money only crosses currencies through `Ledger::Exchange`,
+  which posts both sides against `external:exchange`. Rates are exact integer
+  ratios (`Money::Rate`); nothing is fetched. Totals are shown per currency,
+  with a labelled `≈` home-currency line built from the household's own last
+  rates (`Ledger::HomeTotal`). Plain `*_cents` figures in the snapshot, the
+  recap, the digest and the coach are home currency only, so a household on
+  one currency sees exactly what it did before.
 - **IOUs are derived, never stored.** `Ious::Calculator` computes them in one
   SQL query: borrowed spends minus settles, netted per pair of envelopes.
 - **Nightly check.** `LedgerVerifyJob` recomputes every balance from the
@@ -124,6 +134,12 @@ come from credentials under `ai:` (`provider`, `model`, `<provider>_api_key`).
 Switching away from OpenRouter needs a Legal review of the Privacy Notice
 first.
 
+Every chat goes through `AiGate.chat`, which caps output at
+`AiGate::DEFAULT_MAX_OUTPUT_TOKENS` (8192) unless the caller passes its own
+`max_output_tokens:`. Without a cap OpenRouter prices a request at the
+model's full output ceiling, so a thin credit balance rejects even a cheap
+receipt read with a 402 "maximum cost exceeds your available credits".
+
 Every request to OpenRouter carries `provider: { data_collection: "deny" }`
 plus a pinned `only`/`order` list of US/EU hosts for its model and
 `allow_fallbacks: false` (`OpenRouterPrivacy`, applied to all RubyLLM POSTs in
@@ -140,7 +156,13 @@ Other settings:
 - Receipt reading is v1.1 and stays off unless `RECEIPT_READING=1`.
 
 The coach only sees a compact JSON of the current household: first names, no
-emails. Its tools are read-only and bound to that household.
+emails. Its tools are bound to that household. Its read tools query; its
+`propose_*` tools only draft a card (`CoachProposal`, types in
+`app/models/coach/proposals/`), and nothing is written until the asker taps
+Confirm, which runs the normal services once. In a chat it can also read the
+open shopping lists and draft items for one (`Groceries::AddItems`). Answers
+can carry small UI blocks (`Coach::Ui`) built by the server from its own tool
+results. See PRD §8.7.
 
 ## Guides and release notes
 

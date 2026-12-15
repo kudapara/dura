@@ -66,6 +66,10 @@ module Loans
         envelope = household.envelopes.find(@destination_envelope_id)
         raise Ledger::Error, "Pick an envelope other than the piggy." if envelope.piggy?
         raise Ledger::Error, "#{envelope.name} is archived." if envelope.archived?
+        # R17: a loan is in the piggy's currency, its destination too.
+        if (piggy = household.piggy) && envelope.currency_code != piggy.currency_code
+          raise Ledger::Error, "A piggy loan is in #{piggy.currency.name}. Pick an envelope that holds #{piggy.currency.name}."
+        end
         envelope
       end
   end

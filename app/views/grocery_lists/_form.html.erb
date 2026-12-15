@@ -1,0 +1,17 @@
+<%= sheet(title: @list.new_record? ? "New shopping list" : "Edit #{@list.name}") do %>
+  <p class="hint">Everyone in the household shares it. Finishing the shop records one spend from its envelope.</p>
+  <%= form_with model: @list, data: { turbo_frame: "_top" } do |f| %>
+    <label class="f" for="grocery_list_name">Name</label>
+    <%= f.text_field :name, id: "grocery_list_name", class: "inp", maxlength: GroceryList::NAME_LENGTH, required: true,
+          placeholder: "Groceries, Month-end bulk shop…" %>
+    <label class="f" for="grocery_list_envelope_id">Which envelope pays for this shop?</label>
+    <%= f.select :envelope_id, envelope_options(@envelopes, selected: @list.envelope_id, snapshot: @snapshot),
+          { include_blank: "Pick later" }, id: "grocery_list_envelope_id", class: "inp" %>
+    <%= form_error @list.errors.full_messages.to_sentence.presence %>
+    <button type="submit" class="btn pri full"><%= @list.new_record? ? "Start the list" : "Save" %></button>
+  <% end %>
+  <% if @list.persisted? && !@list.archived? %>
+    <%= button_to "Archive this list", archive_grocery_list_path(@list), method: :post, class: "btn full",
+          form: { data: { turbo_frame: "_top", turbo_confirm: "Archive #{@list.name}? Its history stays." } } %>
+  <% end %>
+<% end %>

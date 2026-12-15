@@ -18,8 +18,8 @@ class AllowancesController < ApplicationController
     )
     recipient = Current.household.users.find(allowance_params[:recipient_id])
     render_ledger_success(entry, effects: [
-      [ "fly", 0, @envelope.id, nil ], [ "sfx", 0, "chaching" ],
-      [ "toast", 400, "Allowance paid to #{recipient.display_name}: #{Current.household.format_money(entry.spend.amount_cents)}" ]
+      [ "fly", 0, @envelope.id, nil, "spend" ],
+      [ "toast", 400, "Allowance paid to #{recipient.display_name}: #{entry.spend.cash_envelope.format_money(entry.spend.amount_cents)}" ]
     ])
   end
 

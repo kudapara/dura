@@ -14,7 +14,7 @@ class Households::DestroyJobTest < ActiveSupport::TestCase
   end
 
   def scan!(household, user = owner_of(household))
-    household.receipt_scans.create!(user: user, source: "camera", status: "ready", image: png)
+    household.receipt_scans.create!(user: user, source: "camera", status: "ready", pages: [ png ])
   end
 
   def stored?(blob) = ActiveStorage::Blob.service.exist?(blob.key)
@@ -22,8 +22,8 @@ class Households::DestroyJobTest < ActiveSupport::TestCase
   test "purges receipt-scan images and entry receipts, rows and files" do
     scan = scan!(@household)
     entry = spend!(@household, @groceries, 120)
-    entry.receipt.attach(png)
-    blobs = [ scan.image.blob, entry.receipt.blob ]
+    entry.receipts.attach(png)
+    blobs = [ scan.pages.first.blob, entry.receipts.first.blob ]
     assert blobs.all? { stored?(it) }
 
     Households::DestroyJob.perform_now(@household.id)
@@ -35,6 +35,23 @@ class Households::DestroyJobTest < ActiveSupport::TestCase
     assert blobs.none? { stored?(it) }, "files are deleted from the bucket"
   end
 
+  test "multi-page scans and multi-file spends: every file goes, shared blobs included" do
+    scan = @household.receipt_scans.create!(user: @user, source: "camera", status: "ready", pages: [ png, png, png ])
+    entry = spend!(@household, @groceries, 120)
+    entry.receipts.attach([ png, png ])
+    # A revised spend shares its files with the undone original.
+    revised = Ledger::ReviseSpend.call(household: @household, user: @user, entry_id: entry.id, amount_cents: 150, note: nil)
+    blobs = scan.pages.blobs.to_a + entry.receipts.blobs.to_a
+    assert_equal 5, blobs.size
+    assert_equal 2, revised.receipts.count
+
+    Households::DestroyJob.perform_now(@household.id)
+
+    assert_equal 0, ActiveStorage::Attachment.count
+    assert_equal 0, ActiveStorage::Blob.where(id: blobs.map(&:id)).count
+    assert blobs.none? { stored?(it) }
+  end
+
   test "another household's files stay" do
     other = create_household(name: "Gogo's")
     theirs = scan!(other)
@@ -42,8 +59,8 @@ class Households::DestroyJobTest < ActiveSupport::TestCase
 
     Households::DestroyJob.perform_now(@household.id)
 
-    assert theirs.reload.image.attached?
-    assert stored?(theirs.image.blob)
+    assert theirs.reload.pages.attached?
+    assert stored?(theirs.pages.first.blob)
     assert_equal 1, ActiveStorage::Attachment.count
     assert_equal 1, ActiveStorage::Blob.count
   end

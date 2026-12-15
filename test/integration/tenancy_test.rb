@@ -77,6 +77,48 @@ class TenancyTest < ActionDispatch::IntegrationTest
     assert_no_match "Their salary", response.body
   end
 
+  test "cannot read, change or finish another household's shopping list" do
+    their_owner = owner_of(@theirs)
+    list = @theirs.grocery_lists.create!(name: "Their groceries", envelope: @their_groceries, created_by: their_owner)
+    item = Groceries::AddItem.call(list: list, user: their_owner, name: "Their bread", estimate: "2")
+    Groceries::Tick.call(item: item, user: their_owner)
+
+    [ grocery_list_path(list), edit_grocery_list_path(list), new_grocery_list_finish_path(list),
+      edit_grocery_list_item_path(list, item) ].each do |path|
+      get path
+      assert_response :not_found, "#{path} leaked"
+    end
+    patch grocery_list_path(list), params: { grocery_list: { name: "Mine now" } }
+    assert_response :not_found
+    [ archive_grocery_list_path(list), clear_grocery_list_path(list), grocery_list_items_path(list),
+      claim_grocery_list_item_path(list, item), tick_grocery_list_item_path(list, item),
+      grocery_list_finish_path(list) ].each do |path|
+      post path, params: { item: { name: "x" }, finish: { amount: "1" } }
+      assert_response :not_found, "POST #{path} leaked"
+    end
+    delete tick_grocery_list_item_path(list, item)
+    assert_response :not_found
+    delete grocery_list_item_path(list, item)
+    assert_response :not_found
+
+    # My own list can't point at their envelope or finish into it.
+    post grocery_lists_path, params: { grocery_list: { name: "Sneaky", envelope_id: @their_groceries.id } }
+    assert_response :not_found
+    mine = @mine.grocery_lists.create!(name: "Mine", envelope: env(@mine, "Groceries"), created_by: @me)
+    Groceries::Tick.call(item: Groceries::AddItem.call(list: mine, user: @me, name: "Milk"), user: @me)
+    post grocery_list_finish_path(mine), params: { finish: { amount: "1", envelope_id: @their_groceries.id } }
+    assert_response :not_found
+
+    get grocery_lists_path
+    assert_no_match "Their groceries", response.body
+    item.reload
+    assert_equal [ "Their bread", false, true ], [ item.name, item.done?, item.ticked? ]
+    assert_equal "Their groceries", list.reload.name
+    assert_not list.archived?
+    assert_equal 1, @theirs.entries.count
+    assert_equal 0, @mine.entries.count
+  end
+
   test "cannot switch into, update or delete a household you don't belong to" do
     post switch_household_path(@theirs)
     assert_response :not_found
@@ -89,7 +131,7 @@ class TenancyTest < ActionDispatch::IntegrationTest
   test "a forged session household id falls back to your own" do
     get root_path
     assert_response :success
-    assert_select ".hh", text: "Mine's table"
+    assert_select ".hh", text: "Mine"
     assert_no_match "Theirs", response.body
   end
 
@@ -98,7 +140,7 @@ class TenancyTest < ActionDispatch::IntegrationTest
 
     get entries_path
     assert_response :success
-    assert_select "#activity_entries li", 1
+    assert_select "#activity_entries li.erow-li", 1
 
     get export_path(format: :json)
     data = JSON.parse(response.body)
@@ -124,5 +166,50 @@ class TenancyTest < ActionDispatch::IntegrationTest
   test "envelope filter in activity cannot probe another household" do
     get entries_path(envelope_id: @their_groceries.id)
     assert_response :not_found
+  end
+
+  test "cannot read, pay, correct, edit, close or reopen another household's debts, nor spend their envelopes" do
+    their_debt = Debts::Add.call(household: @theirs, user: owner_of(@theirs),
+      attributes: { name: "Their card", balance: "500", rate: "20", minimum_payment: "25" })
+    [ debt_path(their_debt), edit_debt_path(their_debt), new_debt_payment_path(their_debt),
+      new_debt_balance_path(their_debt) ].each do |path|
+      get path
+      assert_response :not_found, "#{path} leaked"
+    end
+    post debt_payments_path(their_debt), params: { payment: { amount: "10" } }
+    assert_response :not_found
+    post debt_balance_path(their_debt), params: { correction: { balance: "1" } }
+    assert_response :not_found
+    patch debt_path(their_debt), params: { debt: { name: "Mine now" } }
+    assert_response :not_found
+    post close_debt_path(their_debt, as: "archived")
+    assert_response :not_found
+    post reopen_debt_path(their_debt)
+    assert_response :not_found
+    assert_equal [ "Their card", 50_000, "active" ], their_debt.reload.then { [ it.name, it.balance_cents, it.status ] }
+
+    # My own debt, paid "as a spend" from their envelope: refused, nothing written.
+    mine = Debts::Add.call(household: @mine, user: @me, attributes: { name: "My card", balance: "500" })
+    post debt_payments_path(mine), params: { payment: { amount: "10", record_spend_from: @their_groceries.id } }
+    assert_response :not_found
+    assert_equal 50_000, mine.reload.balance_cents
+    assert_equal 5_000, @their_groceries.reload.balance_cents
+
+    get debt_plan_path
+    assert_response :success
+    assert_no_match "Their card", response.body
+  end
+
+  test "cannot see or answer another household's coach card" do
+    their_owner = owner_of(@theirs)
+    message = CoachMessage.create!(household: @theirs, user: their_owner, role: "assistant", content: "Card")
+    proposal = CoachProposal.create!(household: @theirs, user: their_owner, coach_message: message,
+      lines: [ { "type" => "spend", "budget_envelope_id" => @their_groceries.id, "cash_envelope_id" => @their_groceries.id, "amount_cents" => 100 } ])
+    post confirm_coach_proposal_path(proposal)
+    assert_response :not_found
+    post dismiss_coach_proposal_path(proposal)
+    assert_response :not_found
+    assert proposal.reload.pending?
+    assert_equal 5_000, @their_groceries.reload.balance_cents
   end
 end

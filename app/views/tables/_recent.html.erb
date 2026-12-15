@@ -1,0 +1,24 @@
+<%# The last few entries on the table. Rendered outside a request too
+    (Ledger::Broadcaster), so it takes only locals. %>
+<% entries = household.entries.not_voided.where(reversed_entry_id: nil).includes(:created_by, :postings, :spend, { cash_in: :funding_source }).newest_first.limit(3) %>
+<% envelopes = household.envelopes.index_by(&:id) %>
+<div class="recent" id="recent_entries">
+  <% if entries.any? %>
+    <ul class="recent-list">
+      <% entries.each do |entry| %>
+        <% row = entry_row(entry, household: household, envelopes: envelopes) %>
+        <li>
+          <a href="<%= entry_path(entry) %>" data-turbo-frame="sheet" class="recent-row">
+            <span class="bd">
+              <span class="t"><%= row.title %></span>
+              <span class="d"><%= row.sub %> · <%= entry.created_by.display_name %></span>
+            </span>
+            <span class="amt <%= row.tone %>"><%= row.amount %></span>
+          </a>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="recent-empty">Nothing recorded yet. Cash in to start.</p>
+  <% end %>
+</div>

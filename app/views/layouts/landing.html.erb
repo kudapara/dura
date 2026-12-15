@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="en">
+<html <%= tag.attributes(html_theme_attributes) %>>
   <head>
     <meta charset="utf-8">
-    <% title = content_for(:title).presence || "Dura" %>
-    <% description = content_for(:description).presence || "Dura is a shared cash envelope budget for households." %>
+    <% title = content_for(:title).presence || "Dura: a shared cash envelope budget for your household" %>
+    <% description = content_for(:description).presence || "Dura is a cash envelope budget for the whole household. Share out the cash, record each spend, and everyone sees what is left." %>
     <% canonical = content_for(:canonical).presence || root_url %>
     <% og_type = content_for(:og_type).presence || "website" %>
+    <% og_image = content_for(:og_image).presence || image_url("landing/og.jpg") %>
+    <% og_alt = content_for(:og_image_alt).presence || "Dura: know what's left, together. The Dura home screen with cash on hand and four envelopes." %>
     <title><%= title %></title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="<%= description %>">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-    <meta name="theme-color" content="#EEF0E8" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0F1713" media="(prefers-color-scheme: dark)">
+    <%= theme_color_meta_tags %>
     <meta name="color-scheme" content="light dark">
     <meta name="application-name" content="Dura">
     <meta name="apple-mobile-web-app-title" content="Dura">
@@ -25,26 +26,34 @@
     <meta property="og:title" content="<%= content_for(:og_title).presence || title %>">
     <meta property="og:description" content="<%= description %>">
     <meta property="og:url" content="<%= canonical %>">
-    <meta property="og:image" content="<%= image_url("landing/og.jpg") %>">
+    <meta property="og:image" content="<%= og_image %>">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="A kitchen table at night with a stack of cash envelopes and a piggy bank">
+    <meta property="og:image:alt" content="<%= og_alt %>">
     <%= yield :og_extra %>
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="<%= content_for(:og_title).presence || title %>">
     <meta name="twitter:description" content="<%= description %>">
-    <meta name="twitter:image" content="<%= image_url("landing/og.jpg") %>">
-    <meta name="twitter:image:alt" content="A kitchen table at night with a stack of cash envelopes and a piggy bank">
+    <meta name="twitter:image" content="<%= og_image %>">
+    <meta name="twitter:image:alt" content="<%= og_alt %>">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= render "shared/app_icons" %>
-    <link rel="preload" href="<%= asset_path("bricolage-grotesque-400-800.woff2") %>" as="font" type="font/woff2" crossorigin>
-    <%= stylesheet_link_tag "landing", "data-turbo-track": "reload" %>
-    <%= javascript_importmap_tags %>
+    <%# Public pages load only what they use: no forms or app feature CSS, and
+        none of the app's JavaScript modules. public.css is the chrome, guides,
+        legal and developer pages; a page adds its own sheet with :page_css. %>
+    <link rel="preload" href="<%= asset_path("geist-latin-var.woff2") %>" as="font" type="font/woff2" crossorigin>
+    <%= stylesheet_link_tag "tokens", "base", "components", "public", *content_for(:page_css).to_s.split %>
+    <% if controller_name == "developers" %>
+      <%# The developer pages use Stimulus (copy buttons): the full app bundle. %>
+      <%= javascript_importmap_tags %>
+    <% else %>
+      <%= javascript_include_tag "landing", type: "module" %>
+    <% end %>
     <%= yield :structured_data %>
   </head>
-  <body class="landing">
+  <body class="public">
     <%= yield %>
   </body>
 </html>

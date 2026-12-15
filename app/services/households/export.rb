@@ -8,14 +8,24 @@ module Households
     end
 
     def entries
-      @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, { reversed_entry: :write_off },
-        cash_in: :funding_source).order(:occurred_at, :id).to_a
+      @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, :exchange, { reversed_entry: :write_off },
+        { cash_in: :funding_source }, :receipts_attachments).order(:occurred_at, :id).to_a
+    end
+
+    # AE9: once a household has used a second currency, every CSV row says its
+    # currency. A single-currency household's CSV keeps its exact old shape.
+    def currency_column?
+      @currency_column ||= @household.postings.where.not(currency_code: @household.currency_code).exists? ||
+        @household.envelopes.where.not(currency_code: @household.currency_code).exists?
     end
 
     def to_csv
       names = @household.envelopes.pluck(:id, :name).to_h
       CSV.generate do |csv|
-        csv << %w[entry_id occurred_at kind recorded_by note voided_at reversal_of account amount]
+        header = %w[entry_id occurred_at kind recorded_by note voided_at reversal_of account amount]
+        header << "currency" if currency_column?
+        csv << header
+        envelope_codes = @household.envelopes.pluck(:id, :currency_code).to_h
         entries.each do |e|
           # A write-off has no postings, so it gets its own memo row: the pair it
           # forgave and the amount (negative on the undo).
@@ -23,15 +33,41 @@ module Households
           if w
             account = "forgiven:#{names[w.debtor_envelope_id]} -> #{names[w.creditor_envelope_id]}"
             csv << [ e.id, e.occurred_at.in_time_zone(@household.zone).iso8601, e.kind, e.created_by.display_name, e.note,
-              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", (e.write_off ? w.amount_cents : -w.amount_cents) / 100.0) ]
+              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", (e.write_off ? w.amount_cents : -w.amount_cents) / 100.0),
+              *([ envelope_codes[w.creditor_envelope_id] ] if currency_column?) ]
           end
           e.postings.sort_by(&:id).each do |p|
             account = p.account_type == "Envelope" ? "envelope:#{names[p.account_id.to_i]}" : "external:#{p.account_id}"
             csv << [ e.id, e.occurred_at.in_time_zone(@household.zone).iso8601, e.kind, e.created_by.display_name, e.note,
-              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", p.amount_cents / 100.0) ]
+              e.voided_at&.iso8601, e.reversed_entry_id, account, format("%.2f", p.amount_cents / 100.0),
+              *([ p.currency_code ] if currency_column?) ]
           end
         end
         loans_csv(csv)
+        debts_csv(csv)
+        shopping_csv(csv)
+      end
+    end
+
+    SHOPPING_CSV_HEADER = %w[list_id list_name list_archived_at item_id item_name quantity aisle estimate_cents
+      estimate_source added_by claimed_by ticked_by ticked_at done_at entry_id].freeze
+
+    # Shopping lists after the loans: a plan, not money, but household records
+    # like any other, so a full export carries them. One row per item (a list
+    # with no items gets a row of its own), with people by first name.
+    def shopping_csv(csv)
+      lists = @household.grocery_lists.includes(:items).order(:id).to_a
+      return if lists.empty?
+      csv << []
+      csv << SHOPPING_CSV_HEADER
+      lists.each do |list|
+        rows = list.items.sort_by(&:id).map do |item|
+          [ item.id, item.name, item.quantity, item.aisle, item.estimate_cents, item.estimate_source,
+            item.added_by&.display_name, item.claimed_by&.display_name, item.ticked_by&.display_name,
+            item.ticked_at&.iso8601, item.done_at&.iso8601, item.entry_id ]
+        end
+        rows = [ Array.new(SHOPPING_CSV_HEADER.size - 3) ] if rows.empty?
+        rows.each { |row| csv << [ list.id, list.name, list.archived_at&.iso8601, *row ] }
       end
     end
 
@@ -57,28 +93,74 @@ module Households
     def dollars(cents) = format("%.2f", cents / 100.0)
     def percent(bps) = format("%.2f", bps / 100.0)
 
+    DEBT_CSV_HEADER = %w[debt_id name kind lender status balance rate_percent minimum_payment due_day
+      opened_on closed_on note].freeze
+
+    # Debts owed outside Dura, after the loans: a blank line, then its own
+    # header, one row per debt with its current figures.
+    def debts_csv(csv)
+      debts = @household.debts.order(:id).to_a
+      return if debts.empty?
+      csv << []
+      csv << DEBT_CSV_HEADER
+      debts.each do |debt|
+        csv << [ debt.id, debt.name, debt.kind, debt.lender, debt.status, dollars(debt.balance_cents),
+          percent(debt.rate_bps), dollars(debt.minimum_payment_cents), debt.due_day,
+          debt.created_at.to_date.iso8601, debt.closed_at&.to_date&.iso8601, debt.note ]
+      end
+    end
+
     def to_json(*)
       {
         household: @household.slice(:name, :currency_code, :currency_symbol, :time_zone, :month_start_day),
         exported_at: Time.current.iso8601,
         members: @household.memberships.includes(:user).map { |m| { first_name: m.user.display_name, role: m.role } },
-        envelopes: @household.envelopes.ordered.map { |e| e.slice(:id, :name, :emoji, :color, :kind, :monthly_budget_cents, :goal_cents, :goal_name, :goal_due_on, :goal_set_on, :position, :envelope_group_id, :archived_at, :balance_cents) },
+        envelopes: @household.envelopes.ordered.map { |e| e.slice(:id, :name, :emoji, :color, :kind, :monthly_budget_cents, :goal_cents, :goal_name, :goal_due_on, :goal_set_on, :position, :envelope_group_id, :archived_at, :balance_cents, :currency_code) },
         envelope_groups: @household.envelope_groups.ordered.map { |g| g.slice(:id, :name, :position) },
-        funding_sources: @household.funding_sources.map { |f| f.slice(:id, :name, :archived_at) },
+        funding_sources: @household.funding_sources.map { |f| f.slice(:id, :name, :archived_at, :currency_code) },
         entries: entries.map do |e|
           {
             id: e.id, kind: e.kind, occurred_at: e.occurred_at.iso8601, recorded_by: e.created_by.display_name, note: e.note,
             voided_at: e.voided_at&.iso8601, reversed_entry_id: e.reversed_entry_id,
             spend: e.spend&.slice(:budget_envelope_id, :cash_envelope_id, :amount_cents, :category),
             write_off: e.write_off&.slice(:debtor_envelope_id, :creditor_envelope_id, :amount_cents),
-            cash_in: e.cash_in && { funding_source: e.cash_in.funding_source.name, electronic_cents: e.cash_in.electronic_cents, cash_cents: e.cash_in.cash_cents },
-            postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents) }
+            cash_in: e.cash_in && { funding_source: e.cash_in.funding_source.name, electronic_cents: e.cash_in.electronic_cents, cash_cents: e.cash_in.cash_cents,
+                                    currency_code: e.cash_in.currency_code, electronic_currency_code: e.cash_in.electronic_currency_code },
+            exchange: e.exchange&.slice(:from_envelope_id, :to_envelope_id, :from_cents, :to_cents, :from_currency_code, :to_currency_code, :fee_cents),
+            postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents, :currency_code) },
+            # How many receipt files the entry carries (the files themselves aren't in the export).
+            receipt_files: e.receipts_attachments.size.nonzero?
           }.compact
         end,
         cash_counts: @household.cash_counts.order(:id).map { |c| c.slice(:envelope_id, :counted_cents, :expected_cents, :reason, :entry_id, :created_at) },
         stamps: @household.stamps.pluck(:key),
-        loans: loans
+        loans: loans,
+        debts: debts,
+        debt_plan: @household.debt_plan&.slice(:strategy, :extra_cents),
+        grocery_lists: grocery_lists
       }.to_json
+    end
+
+    # Shopping lists with their items: the plan, who added, claimed or ticked
+    # each thing, and the spend an item became (entry_id) once the shop was
+    # finished. People by first name, like the rest of the export.
+    def grocery_lists
+      @household.grocery_lists.includes(:envelope, items: [ :added_by, :claimed_by, :ticked_by ]).order(:id).map do |list|
+        {
+          id: list.id, name: list.name, envelope_id: list.envelope_id, envelope_name: list.envelope&.name,
+          archived_at: list.archived_at&.iso8601, created_at: list.created_at.iso8601,
+          items: list.items.sort_by(&:id).map do |item|
+            {
+              id: item.id, name: item.name, quantity: item.quantity, aisle: item.aisle,
+              estimate_cents: item.estimate_cents, estimate_source: item.estimate_source,
+              added_by: item.added_by&.display_name, claimed_by: item.claimed_by&.display_name,
+              claimed_at: item.claimed_at&.iso8601, ticked_by: item.ticked_by&.display_name,
+              ticked_at: item.ticked_at&.iso8601, receipt_scan_id: item.receipt_scan_id,
+              done_at: item.done_at&.iso8601, entry_id: item.entry_id, created_at: item.created_at.iso8601
+            }
+          end
+        }
+      end
     end
 
     # L-1 (N6): money lent, amount paid to the borrower and the flat rate,
@@ -97,6 +179,25 @@ module Households
           paid: format("%.2f", loan.paid_cents / 100.0), forgiven: format("%.2f", loan.forgiven_cents / 100.0),
           schedule: loan.schedule.rows.map { |r| { position: r.position, due_on: r.due_on.iso8601, amount: format("%.2f", r.amount_cents / 100.0) } },
           history: loan.events.map { |e| { at: e.created_at.iso8601, kind: e.kind, by: e.actor.display_name, summary: e.summary, note: e.note }.compact }
+        }
+      end
+    end
+
+    # Debts owed outside Dura with their history, and the planner's saved
+    # choices. A record of what was agreed, not money.
+    def debts
+      @household.debts.includes(:created_by, events: :actor).order(:id).map do |debt|
+        {
+          id: debt.id, name: debt.name, kind: debt.kind, lender: debt.lender, status: debt.status,
+          balance_cents: debt.balance_cents, rate_bps: debt.rate_bps,
+          minimum_payment_cents: debt.minimum_payment_cents, due_day: debt.due_day, note: debt.note,
+          created_by: debt.created_by.display_name, created_at: debt.created_at.iso8601,
+          closed_at: debt.closed_at&.iso8601,
+          history: debt.events.map do |event|
+            { at: event.created_at.iso8601, kind: event.kind, by: event.actor.display_name,
+              occurred_on: event.occurred_on.iso8601, amount_cents: event.amount_cents,
+              balance_after_cents: event.balance_after_cents, note: event.note, entry_id: event.entry_id }
+          end
         }
       end
     end

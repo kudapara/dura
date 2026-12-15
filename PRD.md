@@ -307,8 +307,9 @@ Give the model read-only tools:
 - `entries(envelope, from, to)`
 - `affordability(amount, envelope)`, which returns remaining budget and cash and the projected month-end.
 - `piggy_projection()`, which estimates the goal date from the average monthly feed.
+- `shopping_lists(list)`, the open shopping lists as the list page shows them (items, claimed and ticked as yes/no, the still-to-buy estimate, what is left in the linked envelope). Chat only: the weekly insight doesn't get it.
 
-These tools are scoped to `Current.household`. No write tools in v1.
+These tools are scoped to `Current.household`. The model never writes: changes go through drafted proposals (§8.7).
 
 ### 8.4 Weekly insight
 - `Coach::WeeklyInsightJob` runs every Monday at 07:00 in the household's time zone.
@@ -323,6 +324,22 @@ These tools are scoped to `Current.household`. No write tools in v1.
 - Rate limit with `rate_limit` (Rails 8): 30 coach messages per user per day. Make this configurable.
 - Log token usage per household.
 - If AI is unconfigured or errors, the coach card shows a clear message and the rest of the app is unaffected.
+
+### 8.7 Drafted changes and rich answers (coach actions)
+Drafted changes (`CoachProposal`, `Coach::Proposals`):
+- The person says what happened or what they want in their own words. The model calls a `propose_<type>` tool; the server resolves names through the household (exact name, the piggy by nickname, or one unambiguous partial match, else it asks), validates the typed payload and adds it to the reply's draft. Nothing is written.
+- The reply carries one card ("Needs your OK", Confirm / Not now) listing every drafted line, with the balance before and after where cash moves. Several lines are all-or-nothing.
+- A proposal belongs to the household and the asker; only the asker, in that household, can see, confirm or dismiss it (anything else is a 404). Statuses: pending, confirmed, dismissed, expired (24 hours), failed. The payload is encrypted at rest.
+- Confirm locks the row, re-validates every line against the household as it is now, and runs the normal services as the confirming user in one transaction, exactly once. A service's error is shown on the card and nothing is applied.
+- After confirming, the card says what was done, with the usual Undo for ledger entries and an Open link otherwise. The next question's history includes what became of the card.
+- Types (registry in `Coach::Proposals.types`): spend (`Ledger::RecordSpend`), move incl. feed the piggy (`Ledger::MoveCash`), new bill (as the Bills form), savings goal (`Goals::Set`), monthly budget (as the envelope form), the asker's bill reminder timing, items for a shopping list (`Groceries::AddItems`).
+- Shopping list items: "add milk, bread and 2 kg rice" or "what I need for spaghetti bolognese for 4" (the model lists the ingredients). The list is the household's only active list, or the one named (strictly, like envelopes; several lists and no name means the model asks). One card line holds up to 20 items, each shown with its quantity, the suggested aisle (`Groceries::Aisles`) and the list's own estimate (`Groceries::PriceHistory`) when one is found, in the household currency. Anything already open on the list is left off and the card says so. Confirm locks the list, leaves off anything added since, and adds the rest through `Groceries::AddItem` (aisles, estimates, validation) with one broadcast; if everything is already there the card fails. A list is never money.
+- Background work (weekly insight) gets read tools only.
+
+Rich answers (`Coach::Ui`):
+- The model asks for a block with the `show` tool: a component from a fixed set (figure, breakdown, bar_chart, progress, envelope_card, bills_due, shopping_list) plus a ref to an earlier tool result (or an envelope name). The server builds the block from that result, so every amount, date and label shown comes from the server. The model's only free text, an optional title, may not contain digits.
+- Blocks are stored on the reply, checked again at render, and rendered with ERB partials. Unknown or malformed blocks show their plain-text fallback or nothing. At most 4 per reply.
+- Text streams as before; blocks and the card appear when the reply finishes.
 
 ## 9. Realtime between partners
 - Each household has a `turbo_stream_from household, :ledger` stream on the Table, envelope and activity screens.

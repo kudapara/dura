@@ -7,6 +7,9 @@ class InvitationsController < ApplicationController
   before_action :require_owner!, only: :create
   before_action :set_invitation, only: %i[show accept]
   rate_limit to: 10, within: 3.minutes, only: :accept, with: -> { head :too_many_requests }
+  # A link that was used, expired, cancelled or never existed: a page that says
+  # so and what to do next, not an error (audit ERR-2).
+  rescue_from ActiveRecord::RecordNotFound, with: :gone
 
   def create
     invitation = Current.household.invitations.new(email: params[:email], invited_by: Current.user)
@@ -47,6 +50,11 @@ class InvitationsController < ApplicationController
   end
 
   private
+    def gone
+      return head(:not_found) unless action_name.in?(%w[show accept])
+      render :gone, status: :not_found
+    end
+
     def set_invitation
       @invitation = Invitation.find_pending!(params[:token])
     end

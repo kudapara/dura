@@ -1,0 +1,12 @@
+<div class="ui-block ui-bills ui-shopping">
+  <p class="ui-title"><%= block["title"] %></p>
+  <ul>
+    <% block["rows"].each do |row| %>
+      <li class="<%= row["state"] %>">
+        <span><%= row["label"] %><% if row["state"] %><span class="small"> · <%= row["state"] == "ticked" ? "in the trolley" : "someone is getting it" %></span><% end %></span>
+        <% if row["cents"] %><b>~<%= household.format_money(row["cents"], block["currency_code"]) %></b><% end %>
+      </li>
+    <% end %>
+  </ul>
+  <p class="small"><% if block["more"] %>And <%= pluralize(block["more"], "more item") %>. <% end %>Still to buy ~<%= household.format_money(block["total_cents"], block["currency_code"]) %>, estimates only.</p>
+</div>

@@ -21,12 +21,12 @@ class RecapsTest < ActionDispatch::IntegrationTest
     get recap_path
     assert_response :success
     assert_select "h1", /December 2026 recap/
-    assert_select ".kv", text: /Spent\s*\$60/
+    assert_select ".kv", text: /Spent\s*\$60\.00/
 
     get recap_path(year: 2026)
     assert_response :success
     assert_select "h1", /2026 in review/
-    assert_select ".kv", text: /Spent\s*\$60/
+    assert_select ".kv", text: /Spent\s*\$60\.00/
   end
 
   test "the share card data hides amounts and the household name unless asked" do
@@ -39,8 +39,8 @@ class RecapsTest < ActionDispatch::IntegrationTest
 
     get card_recap_path(amounts: 1, name: 1)
     card = response.parsed_body
-    assert_equal "$60", card["spent"]
-    assert_equal "$250", card["cash_in"]
+    assert_equal "$60.00", card["spent"]
+    assert_equal "$250.00", card["cash_in"]
     assert_equal "Moyo family", card["household"]
   end
 
@@ -51,7 +51,7 @@ class RecapsTest < ActionDispatch::IntegrationTest
     get recap_path
     assert_response :success
     assert_no_match "Other family", response.body
-    assert_select ".kv", text: /Came in\s*\$250/
+    assert_select ".kv", text: /Came in\s*\$250\.00/
   end
 
   test "a private pocket's recap stays out of the household's, and has its own" do

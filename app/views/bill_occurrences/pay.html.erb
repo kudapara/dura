@@ -1,14 +1,25 @@
-<%= sheet(title: "Pay #{@occurrence.bill.name}") do %>
-  <p class="hint"><%= money(@occurrence.remaining_cents) %> still due.
-    It comes out of <%= @occurrence.bill.envelope.label %>, which holds
-    <%= money(@occurrence.bill.envelope.balance_cents) %>.</p>
-  <%= form_with url: record_payment_bill_occurrence_path(@bill, @occurrence), method: :post, data: { turbo_frame: "_top" } do %>
+<% envelope = @occurrence.bill.envelope %>
+<%= sheet(title: "Pay #{@occurrence.bill.name}", back: [ @occurrence.bill.name, bill_path(@bill) ]) do %>
+  <p class="hint"><%= @occurrence.bill.format_money(@occurrence.remaining_cents) %> due <%= l(@occurrence.due_on, format: :short) %>, from
+    <span class="env-chip" data-env-color="<%= envelope.color %>"><span class="dot"></span><%= envelope.label %></span>,
+    which holds <b class="num"><%= envelope.format_money %></b>.</p>
+  <%= form_with url: record_payment_bill_occurrence_path(@bill, @occurrence), method: :post, id: "bill-pay-form",
+        data: { turbo_frame: "_top", controller: "overdraw", overdraw_balance_value: envelope.balance_cents, overdraw_envelope_value: envelope.label,
+                overdraw_symbol_value: Current.household.symbol_for(envelope.currency_code) } do %>
     <label class="f" for="bill_amount">How much?</label>
-    <%= money_input "amount", @amount, id: "bill_amount", autofocus: true, required: true %>
-
-    <label class="f" for="bill_note">What for? (optional)</label>
+    <%= money_input "amount", @amount, id: "bill_amount", autofocus: true, required: true, currency: Current.household.symbol_for(envelope.currency_code),
+          aria: { describedby: "overdraw-warning" }, data: { overdraw_target: "amount", action: "input->overdraw#check" } %>
+    <%= hidden_field_tag :overdraw, (@overdraw_warning ? "1" : "0"), data: { overdraw_target: "confirm" } %>
+    <div class="banner warn overdraw" id="overdraw-warning" role="alert" data-overdraw-target="warning" <%= "hidden" unless @overdraw_warning %>>
+      <%= icon "warning" %>
+      <div class="bd">
+        <b data-overdraw-target="message"><%= @overdraw_warning %></b>
+        <p class="small">Paying it all overspends the envelope. You can pay what it holds now and the rest later.</p>
+        <button type="button" class="btn sm" data-action="overdraw#payBalance" data-overdraw-target="partial" <%= "hidden" unless envelope.balance_cents.positive? %>>Pay <%= envelope.format_money %> now</button>
+      </div>
+    </div>
+    <label class="f" for="bill_note">What for? <span class="opt">optional</span></label>
     <%= text_field_tag "note", nil, id: "bill_note", class: "inp", maxlength: 500, placeholder: "Bill: #{@bill.name}" %>
-
-    <button type="submit" class="btn pri full">Pay it</button>
+    <button type="submit" class="btn pri full lg" data-overdraw-target="submit"><%= @overdraw_warning ? "Pay anyway" : "Pay it" %></button>
   <% end %>
 <% end %>

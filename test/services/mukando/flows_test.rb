@@ -18,7 +18,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     at [ 2026, 11 ]
     group, users = mukando_group!
     chipo, tsitsi, rudo, nyasha = users.values_at(*MukandoTestHelper::SISTERS)
-    # $100 round + $60 savings a month: each sister saves $240 over the cycle.
+    # $100.00 round + $60.00 savings a month: each sister saves $240.00 over the cycle.
     cycle = start_cycle!(group, chipo, savings: 6_000, charge_bps: 2_000)
     cash = location!(group, chipo, chipo, "Chipo — cash")
     ecocash = location!(group, chipo, tsitsi, "Tsitsi — EcoCash", kind: "account")
@@ -41,7 +41,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     assert payout.pending?
     confirm!(payout, tsitsi)
 
-    # F4: $400 moves from Chipo's cash to Tsitsi's EcoCash (both confirm),
+    # F4: $400.00 moves from Chipo's cash to Tsitsi's EcoCash (both confirm),
     # then Rudo borrows it from there and confirms.
     handover = Mukando::RecordHandover.call(group: group, user: chipo, from_location_id: cash.id, to_location_id: ecocash.id, amount_cents: 40_000)
     assert_equal [ "confirmed", "pending" ], handover.confirmations.map(&:state), "Chipo, the recorder, holds the cash"
@@ -68,8 +68,8 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     assert_equal [ 64_000, 0, 10_000, 16_000 ],
       [ position.contributed_cents, position.owed_cents, position.loan_owed_cents, position.expected_share_out_cents ]
 
-    # F5 / AE10: $240 saved each, $80 charge earned: $260 each; Rudo still
-    # has $100 of her loan open, so she gets $160.
+    # F5 / AE10: $240.00 saved each, $80.00 charge earned: $260.00 each; Rudo still
+    # has $100.00 of her loan open, so she gets $160.00.
     share_out = group.book.cycle(cycle).share_out
     assert_equal 8_000, share_out.interest_cents
     assert_equal({ "Chipo" => 26_000, "Tsitsi" => 26_000, "Rudo" => 16_000, "Nyasha" => 26_000 },
@@ -123,7 +123,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     assert_equal [ 4_000, 10_000, -6_000, 6_000 ],
       [ tsitsi_line.savings_in_cents, tsitsi_line.round_owed_cents, tsitsi_line.net_cents, tsitsi_line.still_owes_cents ]
     error = assert_raises(Mukando::Error) { Mukando::FinaliseShareOut.call(group: group, user: chipo) }
-    assert_equal "Tsitsi still owes $60. Record what she pays, or a write-off the group agrees to, first.", error.message
+    assert_equal "Tsitsi still owes $60.00. Record what she pays, or a write-off the group agrees to, first.", error.message
     assert cycle.reload.open?
 
     # She pays the month-1 round late; it's recorded against month 1 and
@@ -141,11 +141,11 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     at [ 2026, 11 ]
     group, users = mukando_group!(%w[Chipo Tsitsi Rudo])
     chipo, tsitsi, rudo = users.values_at("Chipo", "Tsitsi", "Rudo")
-    cycle = start_cycle!(group, chipo) # $100 round + $20 savings, 10% charge
+    cycle = start_cycle!(group, chipo) # $100.00 round + $20.00 savings, 10% charge
     cash = location!(group, chipo, chipo, "Chipo — cash")
     pay_month!(group, chipo, 0, cash)
     loan = Mukando::RecordLoan.call(group: group, user: chipo, member_id: mem(group, rudo).id, principal_cents: 6_000, location_id: cash.id)
-    confirm!(loan.disbursement, rudo) # $60 + $6 charge, never repaid
+    confirm!(loan.disbursement, rudo) # $60.00 + $6.00 charge, never repaid
     Mukando::RecordPayout.call(group: group, user: chipo, month_index: 0, location_id: cash.id)
     error = assert_raises(Mukando::Error) { Mukando::RecordWriteOff.call(group: group, user: chipo, member_id: mem(group, rudo).id) }
     assert_equal "A write-off can be recorded from 5 Jan 2027, when the share-out is worked out.", error.message
@@ -159,7 +159,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     cycle_book = group.book.cycle(cycle)
     assert_equal({ "Chipo" => 6_200, "Tsitsi" => 6_200, "Rudo" => -400 }, cycle_book.share_out.lines.to_h { [ it.member.display_name, it.net_cents ] })
     error = assert_raises(Mukando::Error) { Mukando::FinaliseShareOut.call(group: group, user: chipo) }
-    assert_equal "Rudo still owes $4. Record what she pays, or a write-off the group agrees to, first.", error.message
+    assert_equal "Rudo still owes $4.00. Record what she pays, or a write-off the group agrees to, first.", error.message
     assert_raises(Mukando::Error) { Mukando::RecordWriteOff.call(group: group, user: tsitsi, member_id: mem(group, rudo).id) }
     error = assert_raises(Mukando::Error) { Mukando::RecordWriteOff.call(group: group, user: chipo, member_id: mem(group, tsitsi).id) }
     assert_equal "Tsitsi doesn't owe anything at the share-out.", error.message
@@ -246,7 +246,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     error = assert_raises(Mukando::Error) do
       Mukando::RecordShareOut.call(group: group, user: chipo, cycle: cycle, member_id: mem(group, tsitsi).id, location_id: cash.id, amount_cents: 4_001)
     end
-    assert_equal "Tsitsi's share-out has $40 not yet recorded.", error.message
+    assert_equal "Tsitsi's share-out has $40.00 not yet recorded.", error.message
     again = Mukando::RecordShareOut.call(group: group, user: chipo, cycle: cycle, member_id: mem(group, tsitsi).id, location_id: cash.id, amount_cents: 4_000)
     confirm!(again, tsitsi)
     assert_equal 0, group.book.pool_total_cents
@@ -262,7 +262,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
   end
 
   # The S3 QA shots' group (shots 35-38): payout order Tsitsi, Chipo, Rudo;
-  # Tsitsi borrowed $30 (+$3) and repaid $10; Rudo missed Chipo's month-2
+  # Tsitsi borrowed $30.00 (+$3.00) and repaid $10.00; Rudo missed Chipo's month-2
   # round and paid no savings in months 1 and 3.
   def s3_shot_group!
     at [ 2026, 11 ], 10
@@ -306,7 +306,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     assert_equal 12_000, group.book.pool_total_cents
     assert_equal [ 16_128 + 3_829, 12_000, 7_957 ], [ share_out.payable_cents, group.book.pool_total_cents, share_out.owing_cents ]
 
-    # Her own credits ($20 savings + $0.43 charges) go to her only debt, Chipo's month-2 round.
+    # Her own credits ($20.00 savings + $0.43 charges) go to her only debt, Chipo's month-2 round.
     rudo_m = mem(group, rudo)
     assert_equal [ [ mem(group, chipo).id, 1, 10_000 ] ], share_out.debts(rudo_m).map { [ it.creditor.id, it.month_index, it.cents ] }
     assert_equal [ [ mem(group, chipo).id, 7_957 ] ], share_out.unpaid_debts(rudo_m).map { [ it.creditor.id, it.cents ] }
@@ -364,9 +364,9 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     share_out = group.book.cycle(cycle).share_out
     rudo_m = mem(group, rudo)
     assert_equal [ 6_200, 16_200, -10_400 ], share_out.lines.map(&:net_cents)
-    # $62 of credits: all to the pool's $66, so $4 of the loan and Tsitsi's $100 stay unpaid.
+    # $62.00 of credits: all to the pool's $66.00, so $4.00 of the loan and Tsitsi's $100.00 stay unpaid.
     assert_equal [ [ nil, 400 ], [ "Tsitsi", 10_000 ] ], share_out.unpaid_debts(rudo_m).map { [ it.creditor&.display_name, it.cents ] }
-    # $4 by largest remainder over 62 : 162 = $1.11 : $2.89; Tsitsi also bears her own $100.
+    # $4.00 by largest remainder over 62 : 162 = $1.11 : $2.89; Tsitsi also bears her own $100.00.
     assert_equal({ mem(group, chipo).id => 111, mem(group, tsitsi).id => 10_289 }, share_out.write_off_bearers(rudo_m))
     assert_equal [ :pool, :round ], share_out.write_off_rules_for(rudo_m, mem(group, tsitsi)), "Tsitsi's card states both rules"
     assert_equal [ :pool ], share_out.write_off_rules_for(rudo_m, mem(group, chipo))
@@ -404,7 +404,7 @@ class MukandoFlowsTest < ActiveSupport::TestCase
     confirm!(write_off, tsitsi)
     assert group.book.cycle(cycle).share_out.same_bearers?(write_off), "Chipo and Tsitsi bear it and both agreed"
 
-    # Rudo then repays the $4 of her loan the write-off had spread over
+    # Rudo then repays the $4.00 of her loan the write-off had spread over
     # Chipo and Tsitsi: now only Tsitsi (her missed round) would bear it.
     confirm!(Mukando::RecordRepayment.call(group: group, user: chipo, loan_id: loan.id, amount_cents: 400, location_id: cash.id), rudo)
     share_out = group.book.cycle(cycle).share_out

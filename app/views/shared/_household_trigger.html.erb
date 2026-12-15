@@ -1,0 +1,8 @@
+<%# Opens the household menu (shared/_household_switcher). Local: css. %>
+<% household = shell_household %>
+<button type="button" class="hh-trigger <%= local_assigns[:css] %>" popovertarget="household-menu" aria-haspopup="menu"
+  aria-label="Table: <%= household.pocket? ? "Private pocket" : household.name %>. Switch table">
+  <span class="hh-mark" aria-hidden="true"><%= household.pocket? ? icon("lock-simple") : household.name.to_s.first.upcase %></span>
+  <span class="hh-name"><%= household.pocket? ? "Private pocket" : household.name %></span>
+  <%= icon "caret-down", css: "hh-caret" %>
+</button>

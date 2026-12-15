@@ -2,7 +2,7 @@ require "test_helper"
 
 # Loan terms and schedule math (N4, N6, AE1).
 class LoanTest < ActiveSupport::TestCase
-  test "AE1: $2,000 over 12 months at 10% flat is $2,200: 11 x $183.33 and a final $183.37" do
+  test "AE1: $2,000.00 over 12 months at 10% flat is $2,200.00: 11 x $183.33 and a final $183.37" do
     interest = Loan.interest_for(200_000, Loan.parse_rate("10"))
     assert_equal 20_000, interest
     plan = Loans::Schedule.plan(200_000 + interest, 12, Date.new(2026, 11, 1))
@@ -47,13 +47,13 @@ class LoanTest < ActiveSupport::TestCase
   # One payment a month after payout: APR = 12 x interest / principal, exactly.
   test "Legal P1-1: warn above 5.00% a year, compared before rounding" do
     assert_equal 500, Loan::ANNUAL_WARNING_BPS
-    # $120 at 0.42% flat over 1 month: 50c interest, exactly 5.00% a year.
+    # $120.00 at 0.42% flat over 1 month: 50c interest, exactly 5.00% a year.
     assert_equal 50, Loan.interest_for(12_000, 42)
     assert_not Loan.apr_exceeds_warning?(12_000, 42, 1), "exactly 5.00% does not warn"
     # $119.76 at 0.42%: 50c interest, 12 x 50 / 11,976 = 5.01% a year.
     assert_equal 50, Loan.interest_for(11_976, 42)
     assert Loan.apr_exceeds_warning?(11_976, 42, 1), "5.01% warns"
-    # $100 at 0.45%: 45c, 5.4% a year. Shown as "about 5%", and still warns.
+    # $100.00 at 0.45%: 45c, 5.4% a year. Shown as "about 5%", and still warns.
     assert_equal 500, Loan.annual_equivalent_bps(10_000, 45, 1)
     assert_equal "5%", Loan.format_rate(Loan.annual_equivalent_bps(10_000, 45, 1))
     assert Loan.apr_exceeds_warning?(10_000, 45, 1), "5.4% warns though it shows about 5%"

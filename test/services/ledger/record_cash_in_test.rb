@@ -25,7 +25,7 @@ class Ledger::RecordCashInTest < ActiveSupport::TestCase
         funding_source_id: @household.funding_sources.first.id, cash_cents: 10_000,
         splits: { @groceries.id => 6_000 })
     end
-    assert_match "Splits add up to $60 but you have $100", error.message
+    assert_match "Splits add up to $60.00 but you have $100.00", error.message
     assert_equal 0, @household.entries.count
   end
 

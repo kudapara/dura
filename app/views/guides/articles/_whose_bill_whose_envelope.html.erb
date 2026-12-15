@@ -1,0 +1,41 @@
+<%# Release note. Facts from the per-person bills and envelopes PR and the code. FAQ in config/guides.yml. %>
+<p>A household shares a table, but not every bill is everyone's. The phone contract is one person's, the school fees might be split, and rent is shared by everyone. Now Dura knows whose a bill is, shows each person's share, what they have paid and what is still due, and lets you filter bills and envelopes by person.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Who pays a bill.</strong> When you add or edit a bill, pick Everyone (equal shares, the default), Pick people (one person makes it theirs; more than one shares it equally) or Custom shares, which must add up to the amount.</li>
+<li><strong>Each person's month.</strong> The Bills page has chips for All, Mine and each member. Each shows that person's share this month, what they paid and what is still due.</li>
+<li><strong>Who has paid.</strong> A bar at the top of the Bills page shows what each person has paid and what is left to go, and every bill shows small avatars of whoever paid it.</li>
+<li><strong>Your share on the table.</strong> The bills strip on the table shows your share of what is due this week.</li>
+<li><strong>Reminders for your bills.</strong> Bill reminders now go to the people a bill belongs to. A bill shared by everyone still reminds everyone. In Settings you can ask for every bill instead, and limit the calendar feed to your bills.</li>
+<li><strong>Whose envelope.</strong> An envelope can show who keeps it, with their initial on it. The table has the same chips, with that person's cash, budget and spending this month.</li>
+<li><strong>In the API and command line too.</strong> Bills take who pays them and filter by member, envelopes take a keeper, and <code>dura bills --member me</code> shows your month.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Bills and tap a bill, then Edit. Under "Who pays it?", pick Everyone, Pick people or Custom shares, and save.</li>
+<li>On the Bills page, tap Mine or a person's name to see their bills and their figures. Dura remembers your choice for next time.</li>
+<li>To label an envelope, open it, tap Edit and choose "Whose is it?". On the table, tap a name to see only their envelopes.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>Existing bills are shared by everyone, so nothing changes until someone edits them.</li>
+<li>Shares are worked out in whole cents. When an amount doesn't split evenly, the extra cent goes to whoever joined the household first.</li>
+<li>Paying someone else's bill pays it for everyone and counts in your paid figure. Dura doesn't make an IOU for it.</li>
+<li>Whose envelope it is is only a label. Everyone can still see it and spend from it, and private pockets and allowances work as before.</li>
+<li>If someone leaves the household, their bills go back to the others: a custom split becomes equal between whoever is left.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/developers/api">The Dura API</a>: <code>split</code>, <code>shares</code> and <code>?member=me</code> on bills, <code>owner_id</code> on envelopes.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura bills add Phone 60 --due 2026-12-20 --envelope airtime --mine</code>.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>If I pay my partner's bill, does Dura say they owe me?</h3>
+<p>No. The bill is paid for everyone and shows "paid by" you, and your payment counts in your paid figure. Dura doesn't make an IOU for it; envelope IOUs work as they always have.</p>
+<h3>Does putting my name on an envelope stop others spending from it?</h3>
+<p>No. It is a label and a filter on the table. Everyone in the household can still see the envelope and spend from it. Your private pocket stays the place for money only you can see.</p>

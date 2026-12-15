@@ -41,16 +41,26 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     hrefs = css_select("section.shelf-releases a.shelf-item").map { |a| a["href"] }
     assert_equal Guide.releases.map { |g| guide_path(g) }, hrefs
     assert_equal Guide.releases.map(&:published).sort.reverse, Guide.releases.map(&:published)
-    assert_equal guide_path("monthly-and-yearly-recap"), hrefs.first
-    assert_equal guide_path("savings-goals-with-a-date"), hrefs.second
-    assert_equal guide_path("expected-income-and-payday-plan"), hrefs.third
-    assert_equal guide_path("bill-reminders-and-calendar-feed"), hrefs.fourth
-    assert_equal guide_path("bills-with-due-dates"), hrefs.fifth
-    assert_equal guide_path("notes-on-moves-and-long-rows"), hrefs[5]
-    assert_equal guide_path("forgiving-a-debt-between-envelopes"), hrefs[6]
-    assert_equal guide_path("mukando-your-savings-group-on-the-record"), hrefs[7]
-    assert_equal guide_path("household-loans-from-the-piggy"), hrefs[8], "same date as release 10, but newer"
-    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs[9], "same date as release 8, but newer"
+    assert_equal guide_path("dura-has-a-new-look"), hrefs.first
+    assert_equal guide_path("getting-around-dura-the-tab-bar-plan-and-money"), hrefs.second
+    assert_equal guide_path("record-a-spend-cash-in-and-move-in-one-sheet"), hrefs.third
+    assert_equal guide_path("sound-and-motion-in-dura"), hrefs.fourth
+    assert_equal guide_path("zig-rand-and-us-dollars-in-one-household"), hrefs.fifth
+    assert_equal guide_path("whose-bill-whose-envelope"), hrefs[5]
+    assert_equal guide_path("coach-drafts-changes-you-confirm"), hrefs[6]
+    assert_equal guide_path("shared-shopping-list"), hrefs[7]
+    assert_equal guide_path("paying-off-debt"), hrefs[8]
+    assert_equal guide_path("upload-receipts-from-your-phone-or-computer"), hrefs[9]
+    assert_equal guide_path("monthly-and-yearly-recap"), hrefs[10]
+    assert_equal guide_path("savings-goals-with-a-date"), hrefs[11]
+    assert_equal guide_path("expected-income-and-payday-plan"), hrefs[12]
+    assert_equal guide_path("bill-reminders-and-calendar-feed"), hrefs[13]
+    assert_equal guide_path("bills-with-due-dates"), hrefs[14]
+    assert_equal guide_path("notes-on-moves-and-long-rows"), hrefs[15]
+    assert_equal guide_path("forgiving-a-debt-between-envelopes"), hrefs[16]
+    assert_equal guide_path("mukando-your-savings-group-on-the-record"), hrefs[17]
+    assert_equal guide_path("household-loans-from-the-piggy"), hrefs[18], "same date as release 10, but newer"
+    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs[19], "same date as release 8, but newer"
     assert_select "section.shelf-releases .shelf-meta time[datetime=?]", "2026-10-28", text: "28 October 2026"
     assert_equal [ "Money basics", "Using Dura", "Make it fun", "What's new" ], css_select("section.shelf h2").map(&:text)
     ordinary = css_select("section.shelf:not(.shelf-releases) a.shelf-item").map { |a| a["href"] }
@@ -70,9 +80,6 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
       assert_select ".more a.shelf-item", 3
       assert_select ".more .shelf-cat", text: "Releases", count: 0
     end
-  end
-
-  test "the newest and oldest releases link only one way" do
     newest, oldest = Guide.releases.first, Guide.releases.last
     get guide_path(newest)
     assert_select "nav.release-nav a[rel=prev]", text: /#{Regexp.escape(Guide.releases[1].title)}/
@@ -105,9 +112,9 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
 
   test "landing links to the guides and carries app structured data" do
     get root_path
-    # "Start here": the first guide of each learning category. Release notes
-    # stay on /guides#whats-new (a 4th card orphaned on the 3-column grid).
-    assert_select ".read a[href^='/guides/']", Guide::CATEGORIES.size - 1
+    # "Start here" in the footer: the first guide of each learning category.
+    # Release notes stay on /guides#whats-new.
+    assert_select "footer .read a[href^='/guides/']", Guide::CATEGORIES.size - 1
     assert_select ".read a[href=?]", guide_path(Guide.releases.first), count: 0
     assert_select "footer a[href=?]", guides_path
     assert_includes ld_types, "WebApplication"

@@ -41,6 +41,6 @@ class ExpectedIncomeTest < ActiveSupport::TestCase
     income = build
     income.amount = "1,200.50"
     assert_equal 120_050, income.amount_cents
-    assert_equal "1200.5", income.amount
+    assert_equal "1200.50", income.amount
   end
 end

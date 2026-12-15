@@ -24,7 +24,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
 
   test "Private in settings opens (and on first visit creates) the pocket" do
     sign_in_with_household(@kuda, @household)
-    get settings_path
+    get settings_section_path("household")
     assert_select "a#open-pocket[href=?]", pocket_path
 
     get pocket_path
@@ -34,7 +34,8 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     assert_select ".hh.pocket-mark", text: /Private pocket/
     assert_select ".pocket-bar", text: /Only you can see this book/
     assert_select ".pocket-bar button", text: "Back to Kuda & family"
-    assert_select "#household-switch", false, "no switcher inside the pocket"
+    assert_select "#household-menu [role=menuitemradio][aria-checked=true]", text: /Private pocket/
+    assert_select "#household-menu #join-household", false, "no joining from inside the pocket"
 
     get pocket_path
     assert_equal 1, Household.where(pocket_owner: @kuda).count, "opening again reuses it"
@@ -47,18 +48,19 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     get pocket_path
     post switch_household_path(@household)
     follow_redirect!
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
   end
 
   test "settings inside the pocket: no members, joining or sample data, and it can be deleted" do
     sign_in_with_household(@kuda, @household)
     get pocket_path
-    get settings_path
-    assert_select "h2", text: "Private pocket"
+    get settings_section_path("household")
+    assert_select "h1", text: "Private pocket"
     assert_select "a[href=?]", memberships_path, false
     assert_select "a[href=?]", new_join_path, false
     assert_select "a#open-pocket", false
-    assert_select "h2.danger-title", text: "Delete private pocket"
+    get settings_section_path("danger")
+    assert_select "#delete-household h2", text: "Delete your private pocket"
 
     pocket_id = pocket.id
     delete household_path(pocket_id), params: { confirm_name: "Private" }
@@ -67,7 +69,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs
     assert_not Household.exists?(pocket_id)
     follow_redirect!
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
   end
 
   # --- Landing ----------------------------------------------------------------
@@ -76,7 +78,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     Users::Pocket.find_or_create_for(@kuda, like: @household)
     sign_in_as @kuda
     get root_path
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
   end
 
   test "landing prefers a real shared household, then a sample one, and the pocket only when there's nothing else" do
@@ -85,7 +87,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     demo = Households::DemoBuilder.call(user: user)
     sign_in_as user
     get root_path
-    assert_select ".hh", text: "Sample household's table"
+    assert_select ".hh", text: "Sample household"
 
     Membership.where(household: demo).delete_all
     get root_path
@@ -101,7 +103,7 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
 
     travel 13.hours do
       get root_path
-      assert_select ".hh", text: "Kuda & family's table"
+      assert_select ".hh", text: "Kuda & family"
     end
   end
 
@@ -110,9 +112,9 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
     Users::Pocket.find_or_create_for(@kuda, like: @household)
     sign_in_with_household(@kuda, @household)
     get root_path
-    assert_select "#household-switch option", 2
-    assert_select "#household-switch option", text: /Private/, count: 0
-    assert_select "#household-switch option[value=?]", other.id.to_s
+    assert_select "#household-menu [role=menuitemradio]", 2
+    assert_select "#household-menu", text: /Private/, count: 0
+    assert_select "#household-menu form[action=?]", switch_household_path(other)
   end
 
   # --- The partner ------------------------------------------------------------
@@ -137,9 +139,9 @@ class PrivatePocketTest < ActionDispatch::IntegrationTest
 
     # The household side: just the spend.
     get root_path
-    assert_select ".hh", text: "Kuda & family's table"
+    assert_select ".hh", text: "Kuda & family"
     get entries_path
-    assert_select "#activity_entries li", 2
+    assert_select "#activity_entries li.erow-li", 2
     assert_select "#activity_entries", text: /Allowance → Kuda/
     [ "Private", "Spending", "pocket" ].each { |word| assert_no_match word, response.body }
 

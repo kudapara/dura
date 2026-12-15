@@ -1,7 +1,7 @@
 <p>The Dura API is JSON over HTTPS at <code><%= base %>/api/v1</code>. It does what a member does in the app, and every write goes through the same ledger as a tap on the phone.</p>
 
 <h2 id="authentication">Authentication</h2>
-<p>Send a token on every request: <code>Authorization: Bearer dura_...</code>. Make tokens under <strong>Apps and agents</strong> on the account screen, or with <code>POST /tokens</code> (<code>email_address</code>, <code>password</code>, <code>name</code>). A token is shown once, acts as its owner in every household they belong to, and works until it's revoked.</p>
+<p>Send a token on every request: <code>Authorization: Bearer dura_...</code>. Make tokens under <strong>Apps and agents</strong> on the Account page in Settings, or with <code>POST /tokens</code> (<code>email_address</code>, <code>password</code>, <code>name</code>). A token is shown once, acts as its owner in every household they belong to, and works until it's revoked.</p>
 <table>
 <thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
 <tbody>
@@ -17,7 +17,7 @@
 <li><strong>Answers:</strong> <code>{"data": ..., "meta": ...}</code> on success (<code>meta</code> on lists), <code>{"error": {"code", "message", "details"}}</code> on failure. Messages are written for people.</li>
 <li><strong>Households:</strong> everything else is under <code>/households/:household_id</code>. Anything outside your households is a <code>404</code>.</li>
 <li><strong>Private pockets:</strong> each person can keep one solo book only they can see, marked <code>"private": true</code> in <code>GET /households</code>. Anyone else gets a <code>404</code>. Don't pick it as a default household.</li>
-<li><strong>Money out:</strong> every amount comes as a pair, <code>"balance_cents": 5050, "balance": "$50.50"</code>.</li>
+<li><strong>Money out:</strong> every amount comes as a pair, <code>"balance_cents": 5050, "balance": "$50.50"</code>. The display string is what the app shows: always with cents, and a true minus sign (U+2212, not a hyphen) for a negative amount, as in <code>"−$15.00"</code>. Quote it as it is.</li>
 <li><strong>Money in:</strong> amounts are currency units (<code>"amount": "74.99"</code>; <code>12</code> means twelve). Use <code>amount_cents</code> with a whole number to send cents.</li>
 <li><strong>Dates:</strong> <code>occurred_at</code> takes a date (<code>2026-10-09</code>, recorded at noon in the household's time zone) or an ISO 8601 time. The past is fine; the future isn't. Months (<code>2026-10</code>) start on the household's month start day.</li>
 </ul>
@@ -46,9 +46,10 @@
 <table>
 <thead><tr><th>Method and path</th><th>Body</th></tr></thead>
 <tbody>
-<tr><td><code>POST /households/:hid/spends</code></td><td><code>envelope_id</code> (the budget it counts against), <code>amount</code>, <code>note</code>, <code>paid_from_envelope_id</code> (another envelope's cash; makes an IOU), <code>category</code>, <code>occurred_at</code>, <code>receipt</code> (image, multipart).</td></tr>
+<tr><td><code>POST /households/:hid/spends</code></td><td><code>envelope_id</code> (the budget it counts against), <code>amount</code>, <code>note</code>, <code>paid_from_envelope_id</code> (another envelope's cash; makes an IOU), <code>category</code>, <code>occurred_at</code>, <code>receipt</code> or <code>receipts[]</code> (JPEG, PNG, WebP, HEIC or PDF; multipart).</td></tr>
 <tr><td><code>POST /households/:hid/cash_ins</code></td><td><code>cash</code>, <code>electronic</code> (what left the bank; the difference is the exchange cost), <code>funding_source_id</code>, <code>splits</code>, <code>repayments</code>, <code>note</code>, <code>occurred_at</code>. Splits (plus any repayments) must add up to the cash: <code>[{"envelope_id": 1, "amount": "60"}]</code> or <code>{"1": "60"}</code>. <code>repayments: [{"loan_id": 7, "amount": "183.33"}]</code> repays piggy loans from this cash in the same step (see <a href="#loans">loans</a>).</td></tr>
 <tr><td><code>POST /households/:hid/moves</code></td><td><code>from_envelope_id</code>, <code>to_envelope_id</code>, <code>amount</code>, <code>note</code>. Feed the piggy bank by moving to it.</td></tr>
+<tr><td><code>POST /households/:hid/exchanges</code></td><td><code>from_envelope_id</code>, <code>to_envelope_id</code> (another currency), <code>from_amount</code>, <code>to_amount</code> or a <code>rate</code> the person gave, <code>fee</code>, <code>note</code>. Every envelope holds one currency; this is the only way money changes currency.</td></tr>
 <tr><td><code>POST /households/:hid/settlements</code></td><td><code>debtor_envelope_id</code>, <code>creditor_envelope_id</code>, <code>amount</code> (leave it out to settle the whole IOU), <code>note</code>.</td></tr>
 <tr><td><code>POST /households/:hid/cash_counts</code></td><td><code>envelope_id</code>, <code>counted</code>, and a <code>reason</code> when it doesn't match: <code>forgot_spend</code>, <code>change_not_recorded</code>, <code>lost</code>, <code>found_extra</code>, <code>other</code>.</td></tr>
 <tr><td><code>POST /households/:hid/allowances</code></td><td><code>member_id</code>, <code>amount</code>, <code>envelope_id</code>, <code>paid_from_envelope_id</code>, <code>note</code>. Records a spend in the household (<code>Allowance → Kuda</code>) and puts the cash into that member's private pocket in the same step. Undoing the spend undoes both; an allowance can't be edited. Not available from a private pocket or the sample household (<code>404</code>).</td></tr>
@@ -78,13 +79,30 @@
 <p>The total is fixed when the loan is asked for: the amount plus the flat interest (<code>rate</code>% of it, at most 100%). Paying early pays the agreed total; skipping or rescheduling never adds to it. Every loan comes with <code>money_lent</code>, <code>amount_paid_to_borrower</code> and <code>interest_rate_flat</code> together, plus <code>annual_equivalent</code> (the APR of the plan: the monthly rate that discounts the instalments back to the amount paid out, × 12, as a whole percent) and <code>high_annual_rate</code> on a personal loan whose APR, before rounding, is above 5% a year (never on a joint loan): show them together. Dura never suggests a rate and charges nothing. <code>you_can</code> says what the token's person may do with the loan now. Undo a repayment with <code>POST /households/:hid/entries/:id/reverse</code> on the <code>entry_id</code> in its history. Everyone in the household sees a personal loan and its repayments, never the borrower's pocket.</p>
 <p>On payday, the table's <code>loan_repayments_due</code> lists what's due in that book (a shared household's joint loans; in your private pocket, your personal loans), ready for <code>repayments</code> on a cash-in.</p>
 
+<h2 id="debts">Paying off debt</h2>
+<p>Debts the household owes outside Dura, and a plan for paying them off together with the Dura loans the household (joint) or the token's person (their own personal loans) owes. A debt is a record of what was agreed: logging a payment lowers the recorded balance and nothing moves, unless <code>record_spend_from</code> names an envelope, which also records an ordinary spend.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/debts</code></td><td>Active debts; <code>?status=paid_off</code>, <code>archived</code> or <code>all</code>.</td></tr>
+<tr><td><code>POST /households/:hid/debts</code></td><td><code>name</code>, <code>balance</code>, <code>rate</code> (percent a year, default 0), <code>minimum_payment</code>, <code>kind</code>, <code>lender</code>, <code>due_day</code>, <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/debts/:id</code></td><td>The debt and its history.</td></tr>
+<tr><td><code>PATCH /households/:hid/debts/:id</code></td><td>Details, not the balance. <code>DELETE</code> archives.</td></tr>
+<tr><td><code>POST /households/:hid/debts/:id/pay</code></td><td><code>amount</code>, <code>note</code>, <code>record_spend_from</code> (optional envelope id).</td></tr>
+<tr><td><code>POST /households/:hid/debts/:id/correct</code></td><td><code>balance</code> from a statement, <code>note</code>. Also <code>/paid_off</code> and <code>/reopen</code>.</td></tr>
+<tr><td><code>GET /households/:hid/debt_plan</code></td><td>The plan: <code>debt_free_on</code>, <code>months</code>, <code>interest</code>, <code>months_sooner</code> and <code>interest_saved</code> against minimums only, and each debt's <code>payoff_on</code>. <code>?strategy=</code> and <code>?extra=</code> for a what-if.</td></tr>
+<tr><td><code>PATCH /households/:hid/debt_plan</code></td><td><code>strategy</code> (<code>highest_interest</code> or <code>smallest_balance</code>) and <code>extra</code>, saved for the household.</td></tr>
+</tbody>
+</table>
+<p>Interest on outside debts compounds monthly from the yearly rate, rounded to the cent. A Dura loan's interest was fixed when it was agreed, so paying it early brings its date forward but saves nothing. A debt whose minimum doesn't cover its interest comes back with <code>never_pays_off: true</code> and is left out of the date. These are estimates: say so.</p>
+
 <h2 id="bills">Bills</h2>
 <p>What the household has committed to pay, with a due date. A bill is a plan: nothing moves and no balance changes until a due date is paid, and paying records an ordinary spend from the bill's envelope. Part payments are fine, and undoing the spend reopens the due date.</p>
 <table>
 <thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>GET /households/:hid/bills</code></td><td>This month's totals (<code>committed</code>, <code>paid</code>, <code>still_due</code>, <code>carried_over</code>) and every due date grouped <code>overdue</code>, <code>due_soon</code>, <code>later</code>, <code>paid</code>, <code>skipped</code>.</td></tr>
-<tr><td><code>POST /households/:hid/bills</code></td><td><code>name</code>, <code>amount</code>, <code>envelope_id</code> (which envelope pays it), <code>due_on</code>, <code>repeat</code> (<code>none</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/bills</code></td><td>This month's totals (<code>committed</code>, <code>paid</code>, <code>still_due</code>, <code>carried_over</code>), each member's figures (<code>members</code>) and every due date grouped <code>overdue</code>, <code>due_soon</code>, <code>later</code>, <code>paid</code>, <code>skipped</code>. <code>?member=me</code> (or a user id) narrows it to one person.</td></tr>
+<tr><td><code>POST /households/:hid/bills</code></td><td><code>name</code>, <code>amount</code>, <code>envelope_id</code> (which envelope pays it), <code>due_on</code>, <code>repeat</code> (<code>none</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code>), <code>note</code>, and who pays it: <code>split</code> (<code>everyone</code>, <code>equal</code> with <code>member_ids</code>, or <code>custom</code> with <code>shares</code> that add up to the amount).</td></tr>
 <tr><td><code>GET /households/:hid/bills/:id</code></td><td>The bill and its due dates.</td></tr>
 <tr><td><code>PATCH /households/:hid/bills/:id</code></td><td>Any of the above, for the future: unpaid due dates follow. A new due date or repeat regenerates them; paid ones stay.</td></tr>
 <tr><td><code>DELETE /households/:hid/bills/:id</code></td><td>Archive. History stays.</td></tr>
@@ -92,6 +110,22 @@
 <tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/match</code></td><td><code>entry_id</code> (a spend from the bill's envelope), <code>amount</code>. Links an existing spend; nothing moves.</td></tr>
 <tr><td><code>POST /households/:hid/bills/:bid/occurrences/:id/skip</code></td><td>Not this time. <code>DELETE</code> on the same path unskips. Refused if anything is paid.</td></tr>
 <tr><td><code>PATCH /households/:hid/bills/:bid/occurrences/:id</code></td><td><code>amount</code> for this due date only, never below what is paid.</td></tr>
+</tbody>
+</table>
+
+<h2 id="shopping-lists">Shopping lists</h2>
+<p>Shared lists for the shop, each linked to the envelope it is paid from. A list is a plan: adding, claiming and ticking move nothing, and <code>finish</code> records one ordinary spend for the ticked items. Estimates come from what people type or from the household's own confirmed receipts, and are never a quote.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/grocery_lists</code></td><td>The lists with their summary: still to buy, items without an estimate, what's left in the envelope.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists</code></td><td><code>name</code>, <code>envelope_id</code> (default: the groceries envelope).</td></tr>
+<tr><td><code>GET /households/:hid/grocery_lists/:id</code></td><td>One list with its open items.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:lid/items</code></td><td><code>name</code>, <code>quantity</code>, <code>aisle</code> (suggested when left out), <code>estimate</code> (filled from past receipts when left out).</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:lid/items/:id/claim</code></td><td>"I'll get this". <code>DELETE</code> unclaims (only the person who claimed it).</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:lid/items/:id/tick</code></td><td>Into the trolley. <code>DELETE</code> unticks.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:id/finish</code></td><td><code>amount</code>, <code>paid_from_envelope_id</code>, <code>note</code>. Records the spend and answers like any write, plus <code>list</code>.</td></tr>
+<tr><td><code>POST /households/:hid/grocery_lists/:id/clear</code></td><td>Ticked items off the list with no spend.</td></tr>
 </tbody>
 </table>
 
@@ -165,7 +199,7 @@
 <table>
 <thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td><code>POST /households/:hid/receipt_scans</code></td><td>Upload <code>image</code> (photo or PDF, multipart). Starts in <code>reading</code>.</td></tr>
+<tr><td><code>POST /households/:hid/receipt_scans</code></td><td>Upload <code>image</code> or <code>images[]</code> (JPEG, PNG, WebP, HEIC or PDF, multipart; up to 15 MB a file). <code>mode=pages</code> (default) reads several files as pages of one receipt; <code>mode=separate</code> makes one scan per file. Starts in <code>reading</code>.</td></tr>
 <tr><td><code>GET /households/:hid/receipt_scans/:id</code></td><td>Poll until <code>ready</code>: lines with a suggested envelope each. <code>failed</code> means add the lines yourself.</td></tr>
 <tr><td><code>POST /households/:hid/receipt_scans/:id/confirm</code></td><td>Records one spend per envelope. No body accepts the suggestions; or send <code>lines: [{name, amount, envelope_id}]</code> and <code>paid_from_envelope_id</code>.</td></tr>
 <tr><td><code>DELETE /households/:hid/receipt_scans/:id</code></td><td>Discard. <code>GET /households/:hid/receipt_scans</code> lists the ones waiting.</td></tr>
@@ -173,8 +207,9 @@
 </table>
 
 <h2 id="envelopes-and-sources">Envelopes and funding sources</h2>
-<p><code>POST /households/:hid/envelopes</code> takes <code>name</code>, <code>emoji</code>, <code>color</code>, <code>monthly_budget</code> and a savings goal (<code>goal</code>, <code>goal_name</code>, <code>goal_due_on</code>); <code>PATCH</code> changes them (<code>goal_due_on: null</code> clears the date, <code>goal: 0</code> clears the goal); <code>DELETE</code> archives an empty envelope and keeps its history. Every goal answer also carries its progress: <code>goal_percent</code>, <code>goal_remaining</code>, <code>goal_monthly</code> (what to put in a month to land on the date) and <code>goal_state</code> (<code>ahead</code>, <code>behind</code>, <code>reached</code>). Progress is the envelope's own balance: a contribution is an ordinary move into it, and undoing that move drops progress. Funding sources have <code>POST</code> (<code>name</code>), <code>PATCH</code> and <code>DELETE</code> (archive) too.</p>
-<p>The envelope order is the same for everyone in the household. <code>PUT /households/:hid/envelopes/order</code> takes <code>envelope_ids</code>, every active envelope from top to bottom (leave out the piggy bank; it stays at the end), and answers with the envelopes in their new order. If someone added or archived an envelope since you read the list, you get <code>409 arrangement_stale</code> with the current order in <code>details.envelope_ids</code>, and nothing changes. How the table looks (scattered, neat, list or groups) is each person's own setting in the app, not part of the API.</p>
+<p><code>POST /households/:hid/envelopes</code> takes <code>name</code>, <code>color</code>, <code>monthly_budget</code> and a savings goal (<code>goal</code>, <code>goal_name</code>, <code>goal_due_on</code>); <code>PATCH</code> changes them (<code>goal_due_on: null</code> clears the date, <code>goal: 0</code> clears the goal); <code>DELETE</code> archives an empty envelope and keeps its history. Every goal answer also carries its progress: <code>goal_percent</code>, <code>goal_remaining</code>, <code>goal_monthly</code> (what to put in a month to land on the date) and <code>goal_state</code> (<code>ahead</code>, <code>behind</code>, <code>reached</code>). Progress is the envelope's own balance: a contribution is an ordinary move into it, and undoing that move drops progress. Funding sources have <code>POST</code> (<code>name</code>), <code>PATCH</code> and <code>DELETE</code> (archive) too.</p>
+<p><code>color</code> is one of ten keys: <code>amber</code>, <code>clay</code>, <code>rose</code>, <code>plum</code>, <code>blue</code>, <code>teal</code>, <code>green</code>, <code>olive</code>, <code>slate</code>, <code>ink</code>. Envelopes come back with the key, and the app shows it as a small dot beside the name. A hex colour such as <code>#3B82D6</code> is still accepted and becomes the nearest key. <code>emoji</code> is still accepted and returned for older clients, but the app no longer shows it anywhere: don't rely on it to tell envelopes apart.</p>
+<p>The envelope order is the same for everyone in the household. <code>PUT /households/:hid/envelopes/order</code> takes <code>envelope_ids</code>, every active envelope from top to bottom (leave out the piggy bank; it stays at the end), and answers with the envelopes in their new order. If someone added or archived an envelope since you read the list, you get <code>409 arrangement_stale</code> with the current order in <code>details.envelope_ids</code>, and nothing changes. How the table looks (grid, list or groups) is each person's own setting in the app, not part of the API.</p>
 <p>Groups are named sections of the table (Bills, Kids, Fun), the same for everyone in the household. <code>GET /households/:hid/envelope_groups</code> lists them in order with their <code>envelope_ids</code>; <code>POST</code> takes a <code>name</code> (up to 30 characters, unique in the household), <code>PATCH /households/:hid/envelope_groups/:id</code> renames, and <code>DELETE</code> removes the group while its envelopes stay, ungrouped. Put an envelope in a group with <code>group_id</code> on <code>PATCH /households/:hid/envelopes/:id</code> (<code>null</code> takes it out; the piggy bank is never in a group). <code>PUT /households/:hid/envelope_groups/order</code> saves the whole arrangement at once: <code>groups: [{id, envelope_ids}]</code> in order plus <code>ungrouped_envelope_ids</code>, every group and active envelope once. It answers <code>409 arrangement_stale</code> if anything changed since you read it, like the envelope order.</p>
 
 <h2 id="errors">Errors</h2>
@@ -186,8 +221,8 @@
 <tr><td>403</td><td><code>keeper_only</code></td><td>Only a savings group's keeper records, reverses, adds places and finalises.</td></tr>
 <tr><td>404</td><td><code>not_found</code>, <code>route_not_found</code></td><td>Not in your household or savings group, or no such endpoint.</td></tr>
 <tr><td>409</td><td><code>idempotency_key_in_progress</code>, <code>arrangement_stale</code></td><td>The first request with that key is still running, or the envelopes or groups changed since you read their order.</td></tr>
-<tr><td>422</td><td><code>ledger_error</code></td><td>The ledger refused it, for example "Splits add up to $90 but you have $100 in cash." Nothing was written.</td></tr>
-<tr><td>422</td><td><code>mukando_error</code></td><td>A savings group's rules refused it, for example "The pool can lend $60 (savings and repayments only)." Nothing was written.</td></tr>
+<tr><td>422</td><td><code>ledger_error</code></td><td>The ledger refused it, for example "Splits add up to $90.00 but you have $100.00 in cash." Nothing was written.</td></tr>
+<tr><td>422</td><td><code>mukando_error</code></td><td>A savings group's rules refused it, for example "The pool can lend $60.00 (savings and repayments only)." Nothing was written.</td></tr>
 <tr><td>422</td><td><code>invalid</code>, <code>not_editable</code>, <code>idempotency_key_reused</code>, <code>invalid_envelope_ids</code></td><td>A field failed validation (see <code>details</code>), the entry can't be edited, a key was reused, or an envelope order names an envelope that isn't one of this household's.</td></tr>
 <tr><td>429</td><td><code>rate_limited</code>, <code>daily_limit</code></td><td>More than 600 requests in 5 minutes on one token, or too many receipts today.</td></tr>
 </tbody>

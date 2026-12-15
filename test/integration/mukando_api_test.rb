@@ -136,11 +136,11 @@ class MukandoApiTest < ActionDispatch::IntegrationTest
   test "a dispute reaches the keeper with its note; she reverses it (nothing edited in place)" do
     entry = contribute!(@group, @chipo, @tsitsi, 0, @cash)
     cid = api(:get, "/confirmations", as: "Tsitsi").dig("data", "waiting_for_you", 0, "id")
-    api(:post, "/confirmations/#{cid}/dispute", as: "Tsitsi", params: { note: "I paid $100 only" })
+    api(:post, "/confirmations/#{cid}/dispute", as: "Tsitsi", params: { note: "I paid $100.00 only" })
     assert_response :success
 
     flagged = api(:get, "/confirmations")["data"]["disputed_in_groups_you_keep"]
-    assert_equal [ "I paid $100 only" ], flagged.first.dig("entry", "confirmations").filter_map { it["note"] }
+    assert_equal [ "I paid $100.00 only" ], flagged.first.dig("entry", "confirmations").filter_map { it["note"] }
     assert_equal 1, api(:get, g)["data"]["disputed"]
     rudo_view = api(:get, g("/entries/#{entry.id}"), as: "Rudo")["data"]
     assert_nil rudo_view["confirmations"].first["note"], "a dispute note is for the keeper and its writer"
@@ -170,13 +170,13 @@ class MukandoApiTest < ActionDispatch::IntegrationTest
       assert_equal true, check.dig("data", "dry_run")
       assert_equal [ 6_000, 6_000, "10%", 600, 6_600, "2027-01-05", true ],
         loan.values_at("money_lent_cents", "amount_paid_to_borrower_cents", "interest_rate_flat", "charge_cents", "total_cents", "due_on", "high_annual_rate")
-      assert_match(/\AThat's about \d+% a year: \$6 on \$60, repaid by 5 Jan 2027\. Zimbabwe's law limits interest on any loan/, loan["rate_warning"])
+      assert_match(/\AThat's about \d+% a year: \$6\.00 on \$60\.00, repaid by 5 Jan 2027\. Zimbabwe's law limits interest on any loan/, loan["rate_warning"])
       assert loan["rate_warning"].end_with?("The charge is your group's own rule. Dura doesn't set or advise on rates.")
     end
 
     too_much = api(:post, g("/entries"), params: params.merge(amount: "100"))
     assert_response :unprocessable_entity
-    assert_equal "The pool can lend $60 (savings and repayments only).", too_much.dig("error", "message")
+    assert_equal "The pool can lend $60.00 (savings and repayments only).", too_much.dig("error", "message")
 
     body = api(:post, g("/entries"), params: params, key: "loan-rudo")
     assert_response :created
@@ -265,7 +265,7 @@ class MukandoApiTest < ActionDispatch::IntegrationTest
     assert_equal [ -400, 400, 6_600 ], lines["Rudo"].values_at("net_cents", "still_owes_cents", "loans_owed_cents")
     assert_equal 6_200, lines["Chipo"]["net_cents"]
     refused = api(:post, g("/share_out/finalise"), params: {})
-    assert_equal "Rudo still owes $4. Record what she pays, or a write-off the group agrees to, first.", refused.dig("error", "message")
+    assert_equal "Rudo still owes $4.00. Record what she pays, or a write-off the group agrees to, first.", refused.dig("error", "message")
 
     off = api(:post, g("/entries"), params: { kind: "write_off", member_id: mid(@rudo), note: "Agreed at our meeting" })
     assert_response :created

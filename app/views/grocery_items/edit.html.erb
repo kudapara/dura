@@ -1,0 +1,15 @@
+<%= sheet(title: "Edit #{@item.name_was || @item.name}", back: [ @list.name, grocery_list_path(@list) ]) do %>
+  <%= form_with model: @item, url: grocery_list_item_path(@list, @item), scope: :item, method: :patch, data: { turbo_frame: "_top" } do |f| %>
+    <label class="f" for="edit_item_name">Name</label>
+    <%= f.text_field :name, id: "edit_item_name", class: "inp", required: true, maxlength: GroceryItem::NAME_LENGTH %>
+    <label class="f" for="edit_item_quantity">How many?</label>
+    <%= f.text_field :quantity, id: "edit_item_quantity", class: "inp", maxlength: GroceryItem::QUANTITY_LENGTH, placeholder: "2 kg, 2 tins" %>
+    <label class="f" for="edit_item_aisle">Aisle</label>
+    <%= f.select :aisle, Groceries::Aisles::LABELS.map { |key, label| [ label, key ] }, {}, id: "edit_item_aisle", class: "inp" %>
+    <label class="f" for="edit_item_estimate">Price estimate</label>
+    <%= money_input "item[estimate]", @item.estimate, id: "edit_item_estimate" %>
+    <p class="small"><%= @item.from_history? ? "Taken from your past receipts. " : "" %>An estimate, not a quote. Leave it blank if you don't know.</p>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Save</button>
+  <% end %>
+<% end %>

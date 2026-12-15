@@ -13,7 +13,9 @@ class PasswordsController < ApplicationController
       PasswordsMailer.reset(user).deliver_later
     end
 
-    redirect_to new_session_path, notice: "Password reset instructions sent (if user with that email address exists)."
+    # Same answer whether or not the address has an account.
+    flash[:reset_sent] = true
+    redirect_to new_password_path
   end
 
   def edit
@@ -22,9 +24,10 @@ class PasswordsController < ApplicationController
   def update
     if @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
-      redirect_to new_session_path, notice: "Password has been reset."
+      redirect_to new_session_path, notice: "Password changed. Sign in with the new one."
     else
-      redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence.presence || "Passwords did not match."
+      @error = @user.errors.full_messages.to_sentence.presence || "Passwords did not match."
+      render :edit, status: :unprocessable_entity
     end
   end
 

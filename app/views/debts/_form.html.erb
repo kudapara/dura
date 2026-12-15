@@ -1,0 +1,45 @@
+<%= sheet(title: @debt.new_record? ? "Add a debt" : "Edit #{@debt.name}", back: [ "Paying off debt", debt_plan_path ]) do %>
+  <p class="hint">A record of what you owe outside Dura. Nothing leaves an envelope because of it.</p>
+  <%= form_with model: @debt, data: { turbo_frame: "_top" } do |f| %>
+    <label class="f" for="debt_name">What is it?</label>
+    <%= f.text_field :name, id: "debt_name", class: "inp", maxlength: Debt::NAME_LENGTH, required: true,
+          placeholder: "Visa card, Edgars account, Aunt Rudo…" %>
+
+    <div class="row">
+      <div>
+        <label class="f" for="debt_kind">Kind</label>
+        <%= f.select :kind, debt_kind_options, {}, id: "debt_kind", class: "inp" %>
+      </div>
+      <div>
+        <label class="f" for="debt_lender">Owed to <span class="opt">optional</span></label>
+        <%= f.text_field :lender, id: "debt_lender", class: "inp", maxlength: Debt::LENDER_LENGTH, placeholder: "Bank, shop, person" %>
+      </div>
+    </div>
+
+    <% if @debt.new_record? %>
+      <label class="f" for="debt_balance">How much is owed now?</label>
+      <%= money_input "debt[balance]", f.object.balance, id: "debt_balance", required: true %>
+    <% end %>
+
+    <div class="row">
+      <div>
+        <label class="f" for="debt_rate">Interest a year (%)</label>
+        <%= f.text_field :rate, id: "debt_rate", class: "inp", inputmode: "decimal", autocomplete: "off", placeholder: "0" %>
+      </div>
+      <div>
+        <label class="f" for="debt_minimum_payment">Minimum a month</label>
+        <%= money_input "debt[minimum_payment]", f.object.minimum_payment, id: "debt_minimum_payment", size: :md %>
+      </div>
+    </div>
+    <p class="small">The yearly rate (APR) from the statement or agreement; 0 if there's no interest.</p>
+
+    <label class="f" for="debt_due_day">Due on day <span class="opt">optional</span></label>
+    <%= f.number_field :due_day, id: "debt_due_day", class: "inp", min: 1, max: 31, placeholder: "e.g. 25" %>
+
+    <label class="f" for="debt_note">Note <span class="opt">optional</span></label>
+    <%= f.text_area :note, id: "debt_note", class: "inp", rows: 2, maxlength: 1000, placeholder: "Account number, what was agreed…" %>
+
+    <%= form_error @debt.errors.full_messages.to_sentence.presence %>
+    <button type="submit" class="btn pri full"><%= @debt.new_record? ? "Add the debt" : "Save" %></button>
+  <% end %>
+<% end %>

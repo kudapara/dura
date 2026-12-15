@@ -1,25 +1,32 @@
-<%= sheet(title: "Match a spend to #{@bill.name}") do %>
+<%= sheet(title: "Match a spend to #{@bill.name}", back: [ @bill.name, bill_path(@bill) ]) do %>
   <p class="hint">Already recorded it? Pick the spend. Nothing moves: it just pays this bill.</p>
   <% if @candidates.empty? %>
-    <p class="note">No unmatched spends from <%= @bill.envelope.name %> in the last 90 days.</p>
+    <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "magnifying-glass" %></span>
+      <h2>Nothing to match</h2>
+      <p>No unmatched spends from <%= @bill.envelope.name %> in the last 90 days. Pay the bill instead, and Dura records the spend for you.</p>
+      <%= sheet_link "Pay #{@bill.name}", pay_bill_occurrence_path(@bill, @occurrence), class: "btn pri" %>
+    </div>
   <% else %>
     <%= form_with url: link_spend_bill_occurrence_path(@bill, @occurrence), method: :post, data: { turbo_frame: "_top" } do %>
-      <ul class="list">
-        <% @candidates.each do |entry| %>
-          <li>
-            <label class="pick">
-              <%= radio_button_tag "entry_id", entry.id, false, id: "entry_#{entry.id}" %>
+      <fieldset>
+        <legend class="sr-only">Which spend?</legend>
+        <div class="pick-list">
+          <% @candidates.each_with_index do |entry, i| %>
+            <label class="pick-row">
+              <%= radio_button_tag "entry_id", entry.id, i.zero?, id: "entry_#{entry.id}", required: true %>
               <span class="bd">
-                <span class="t"><%= entry.spend ? money(entry.spend.amount_cents) : "" %> <%= entry.note %></span>
+                <span class="t"><%= entry.note.presence || "Spend" %></span>
                 <span class="d"><%= l(entry.occurred_at.in_time_zone(Current.household.zone).to_date, format: :short) %> · <%= entry.created_by.display_name %></span>
               </span>
+              <b class="amt num"><%= entry.spend ? money(entry.spend.amount_cents) : "" %></b>
             </label>
-          </li>
-        <% end %>
-      </ul>
-      <label class="f" for="match_amount">How much of it pays this bill? (optional)</label>
-      <%= money_input "amount", nil, id: "match_amount", placeholder: "All it can" %>
-      <button type="submit" class="btn pri full">Match it</button>
+          <% end %>
+        </div>
+      </fieldset>
+      <label class="f" for="match_amount">Use only part of it <span class="opt">optional</span></label>
+      <%= money_input "amount", nil, id: "match_amount", placeholder: "All of it" %>
+      <button type="submit" class="btn pri full lg">Match it</button>
     <% end %>
   <% end %>
 <% end %>

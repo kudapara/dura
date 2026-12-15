@@ -8,6 +8,6 @@ class IconHelperTest < ActionView::TestCase
   end
 
   test "icon renders an aria-hidden svg" do
-    assert_match(/\A<svg class="ico" aria-hidden="true"/, icon("check-circle"))
+    assert_match(/\A<svg class="ico" width="1em" height="1em" aria-hidden="true"/, icon("check-circle"))
   end
 end

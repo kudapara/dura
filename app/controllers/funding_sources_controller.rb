@@ -16,14 +16,18 @@ class FundingSourcesController < ApplicationController
     source = Current.household.funding_sources.find(params[:id])
     if params[:restore]
       source.update!(archived_at: nil)
-    else
-      source.update!(name: params.dig(:funding_source, :name)) if params.dig(:funding_source, :name).present?
+      notice = "#{source.name} is back."
+    elsif (name = params.dig(:funding_source, :name).to_s.strip).present?
+      was = source.name
+      source.update!(name: name)
+      notice = was == name ? nil : "Renamed to #{name}."
     end
-    redirect_to funding_sources_path
+    redirect_to funding_sources_path, notice: notice, status: :see_other
   end
 
   def destroy
-    Current.household.funding_sources.find(params[:id]).update!(archived_at: Time.current)
-    redirect_to funding_sources_path, status: :see_other
+    source = Current.household.funding_sources.find(params[:id])
+    source.update!(archived_at: Time.current)
+    redirect_to funding_sources_path, notice: "#{source.name} archived. Past cash-ins keep it.", status: :see_other
   end
 end

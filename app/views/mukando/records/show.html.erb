@@ -60,12 +60,10 @@
               id: "record_month_index", class: "inp" %>
         <div class="row">
           <div><label class="f" for="record_round_amount">For the round</label>
-            <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-              <%= money_input "record[round_amount]", @values.fetch(:round_amount, Money.to_input(@cycle.round_cents)), id: "record_round_amount", placeholder: "0" %></div></div>
+            <%= money_input "record[round_amount]", @values.fetch(:round_amount, Money.to_input(@cycle.round_cents)), id: "record_round_amount", currency: sym %></div>
           <% if @cycle.lending? %>
             <div><label class="f" for="record_savings_amount">Into savings</label>
-              <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-                <%= money_input "record[savings_amount]", @values.fetch(:savings_amount, Money.to_input(@cycle.savings_cents)), id: "record_savings_amount", placeholder: "0" %></div></div>
+              <%= money_input "record[savings_amount]", @values.fetch(:savings_amount, Money.to_input(@cycle.savings_cents)), id: "record_savings_amount", currency: sym %></div>
           <% end %>
         </div>
         <p class="small">The rule is <%= gmoney(@cycle.round_cents) %> for the round<%= " and #{gmoney(@cycle.savings_cents)} into savings" if @cycle.lending? %>. Part payments are fine; the rest shows as owed, with no fine.</p>
@@ -82,9 +80,8 @@
         <% who_name = month.recipient&.display_name %>
         <p class="small" id="mk-pot-line">Month <span data-mk-record-target="potMonth"><%= @month_index + 1 %></span>'s pot has <span data-mk-record-target="pot"><%= gmoney([ month.left_cents, 0 ].max) %></span> confirmed and not yet paid out. Only confirmed contributions can be paid out.</p>
         <label class="f" for="record_amount">How much did <span data-mk-record-target="name" data-fallback="the recipient"><%= month.recipient&.display_name %></span> get?</label>
-        <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-          <%= money_input "record[amount]", @values.fetch(:amount, (Money.to_input(month.left_cents) if month.left_cents.positive?)), id: "record_amount", placeholder: "0",
-                data: { mk_record_target: "amount", prefilled: (Money.to_input(month.left_cents) if month.left_cents.positive? && !@values.key?(:amount)) } %></div>
+        <%= money_input "record[amount]", @values.fetch(:amount, (Money.to_input(month.left_cents) if month.left_cents.positive?)), id: "record_amount",
+                data: { mk_record_target: "amount", prefilled: (Money.to_input(month.left_cents) if month.left_cents.positive? && !@values.key?(:amount)) }, currency: sym %>
         <label class="f" for="record_location_id">From where?</label>
         <%= select_tag "record[location_id]", mukando_location_options(@locations, @values[:location_id]), id: "record_location_id", class: "inp", include_blank: "Pick a place", required: true %>
       <% when "loan" %>
@@ -97,8 +94,7 @@
               id: "record_member_id", class: "inp", include_blank: "Pick a member", required: true, data: { mk_record_target: "who", action: "mk-record#pick" } %>
         <% who_name = @participants.find { it.id == @values[:member_id].to_i }&.display_name %>
         <label class="f" for="record_amount">How much?</label>
-        <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-          <%= money_input "record[amount]", @values[:amount], id: "record_amount", placeholder: "0" %></div>
+        <%= money_input "record[amount]", @values[:amount], id: "record_amount", currency: sym %>
         <label class="f" for="record_location_id">From where?</label>
         <%= select_tag "record[location_id]", mukando_location_options(@locations, @values[:location_id]), id: "record_location_id", class: "inp", include_blank: "Pick a place", required: true %>
       <% when "repayment" %>
@@ -108,8 +104,7 @@
               id: "record_loan_id", class: "inp", include_blank: "Pick a loan", required: true, data: { mk_record_target: "who", action: "mk-record#pick" } %>
         <% who_name = @open_loans.find { it.id == @values[:loan_id].to_i }&.borrower_member&.display_name %>
         <label class="f" for="record_amount">How much did she pay back?</label>
-        <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-          <%= money_input "record[amount]", @values[:amount], id: "record_amount", placeholder: "0" %></div>
+        <%= money_input "record[amount]", @values[:amount], id: "record_amount", currency: sym %>
         <p class="small">Part payments are fine, any time before the share-out. Nothing is ever added for paying late.</p>
         <label class="f" for="record_location_id">Where is the money now?</label>
         <%= select_tag "record[location_id]", mukando_location_options(@locations, @values[:location_id]), id: "record_location_id", class: "inp", include_blank: "Pick a place", required: true %>
@@ -120,8 +115,7 @@
         <label class="f" for="record_to_location_id">To</label>
         <%= select_tag "record[to_location_id]", mukando_location_options(@locations, @values[:to_location_id]), id: "record_to_location_id", class: "inp", include_blank: "Pick a place", required: true %>
         <label class="f" for="record_amount">How much?</label>
-        <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-          <%= money_input "record[amount]", @values[:amount], id: "record_amount", placeholder: "0" %></div>
+        <%= money_input "record[amount]", @values[:amount], id: "record_amount", currency: sym %>
       <% when "share_out" %>
         <h3>Record a share-out payment again</h3>
         <% lines = Array(@last_cycle.share_out["lines"]) %>
@@ -131,8 +125,7 @@
               id: "record_member_id", class: "inp", include_blank: "Pick a member", required: true, data: { mk_record_target: "who", action: "mk-record#pick" } %>
         <% who_name = people.find { it.id == @values[:member_id].to_i }&.display_name %>
         <label class="f" for="record_amount">How much did she get?</label>
-        <div class="affix pre"><span aria-hidden="true"><%= sym %></span>
-          <%= money_input "record[amount]", @values[:amount], id: "record_amount", placeholder: "0" %></div>
+        <%= money_input "record[amount]", @values[:amount], id: "record_amount", currency: sym %>
         <label class="f" for="record_location_id">From where?</label>
         <%= select_tag "record[location_id]", mukando_location_options(@locations, @values[:location_id]), id: "record_location_id", class: "inp", include_blank: "Pick a place", required: true %>
         <p class="small">Never more than her finalised share-out line, less what still stands for her.</p>
@@ -164,7 +157,7 @@
         </div>
       <% end %>
       <% if %w[contribution payout loan repayment handover share_out].include?(@kind) %>
-        <label class="f" for="record_note">Note (optional)</label>
+        <label class="f" for="record_note">Note <span class="opt">optional</span></label>
         <%= text_field_tag "record[note]", @values[:note], id: "record_note", class: "inp", maxlength: Mukando::Entry::NOTE_LIMIT %>
         <% if @kind == "handover" %>
           <p class="small" id="mk-explain">Both people who hold these places are asked to confirm it. Until both have, neither place changes.</p>

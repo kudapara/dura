@@ -1,0 +1,277 @@
+<% content_for :title, "Styleguide" %>
+<%# The design system on the live stylesheets. Samples are made up; nothing
+    here reads household data. The preview controls change <html> attributes
+    only (appearance#preview) and save nothing. %>
+<% neutrals = %w[bg bg-sunk surface surface-2 surface-3 text text-2 text-3 line line-strong] %>
+<% statuses = %w[pos neg warn info] %>
+<% accents = User::ACCENTS %>
+<% env_colours = Envelope::COLORS %>
+<% swatch = ->(name, label = name) { tag.li(class: "sg-swatch") { tag.span("", class: "sg-chip", style: "background:var(--#{name})") + tag.span(label, class: "sg-name") + tag.code("--#{name}", class: "sg-code") } } %>
+
+<div class="wrap page sg">
+  <%= back_link %>
+  <h1>Styleguide</h1>
+  <p class="note">Every token and component, on the live stylesheets. Use the controls to see each accent and theme; nothing is saved.</p>
+
+  <section class="card sg-controls" aria-labelledby="sg-preview">
+    <h2 id="sg-preview" class="eyebrow">Preview</h2>
+    <fieldset class="bare">
+      <legend class="setting-label">Accent</legend>
+      <div class="theme-picker">
+        <% accents.each do |key, name| %>
+          <label class="theme-opt" data-swatch="<%= key %>">
+            <input type="radio" name="sg-accent" value="<%= key %>" <%= "checked" if key == (Current.user&.accent || "jacaranda") %> data-action="appearance#preview" data-appearance-attr-param="accent">
+            <span class="theme-sw" aria-hidden="true"></span><span class="theme-name"><%= name %></span><%= icon "check" %>
+          </label>
+        <% end %>
+      </div>
+    </fieldset>
+    <fieldset class="bare">
+      <legend class="setting-label">Theme</legend>
+      <div class="seg full">
+        <% %w[system light dark].each do |key| %>
+          <label><input type="radio" name="sg-theme" value="<%= key %>" <%= "checked" if key == (Current.user&.appearance || "system") %> data-action="appearance#preview" data-appearance-attr-param="theme"><%= key.capitalize %></label>
+        <% end %>
+      </div>
+    </fieldset>
+  </section>
+
+  <h2 class="sg-h">Colour</h2>
+  <section class="card">
+    <h3 class="eyebrow">Neutrals</h3>
+    <ul class="sg-swatches"><% neutrals.each { |n| %><%= swatch.(n) %><% } %></ul>
+    <h3 class="eyebrow mt-sm">Status</h3>
+    <ul class="sg-swatches">
+      <% statuses.each { |n| %><%= swatch.(n) %><%= swatch.("#{n}-soft") %><% } %>
+    </ul>
+    <h3 class="eyebrow mt-sm">Accent (current)</h3>
+    <ul class="sg-swatches">
+      <% %w[accent accent-hover accent-text accent-soft accent-line focus].each { |n| %><%= swatch.(n) %><% } %>
+    </ul>
+    <h3 class="eyebrow mt-sm">Envelope colours</h3>
+    <ul class="sg-swatches">
+      <% env_colours.each { |n| %><%= swatch.("env-#{n}", n.capitalize) %><% } %>
+    </ul>
+  </section>
+
+  <h2 class="sg-h">Type</h2>
+  <section class="card sg-type">
+    <p style="font:var(--t-hero);letter-spacing:var(--tr-hero)" class="tabular">$1,234,567<span style="font-size:.5em;color:var(--text-2)">.89</span></p>
+    <code class="sg-code">--t-hero · tabular numerals</code>
+    <p style="font:var(--t-h1);letter-spacing:var(--tr-h1)">Heading one</p><code class="sg-code">--t-h1</code>
+    <p style="font:var(--t-h2);letter-spacing:var(--tr-h2)">Heading two</p><code class="sg-code">--t-h2</code>
+    <p style="font:var(--t-h3)">Heading three</p><code class="sg-code">--t-h3</code>
+    <p style="font:var(--t-body)">Body. Stuff the envelopes together and both of you see the same numbers.</p><code class="sg-code">--t-body</code>
+    <p style="font:var(--t-sm)">Small. Secondary rows, captions and controls.</p><code class="sg-code">--t-sm</code>
+    <p style="font:var(--t-xs);color:var(--text-2)">Extra small. Metadata and hints.</p><code class="sg-code">--t-xs</code>
+    <p class="eyebrow">Label</p><code class="sg-code">--t-label · uppercase</code>
+    <p style="font:500 14px/1.4 var(--font-mono)">REF-2026-12-0042 · 7F3K-Q9PA</p><code class="sg-code">Geist Mono · codes and references only</code>
+  </section>
+
+  <h2 class="sg-h">Space, radius, elevation</h2>
+  <section class="card">
+    <h3 class="eyebrow">Spacing</h3>
+    <ul class="sg-bars">
+      <% (0..9).each do |i| %><li><span class="sg-bar" style="width:var(--s-<%= i %>)"></span><code class="sg-code">--s-<%= i %></code></li><% end %>
+    </ul>
+    <h3 class="eyebrow mt-sm">Radius</h3>
+    <ul class="sg-tiles">
+      <% %w[xs sm md lg xl full].each do |r| %><li><span class="sg-tile" style="border-radius:var(--r-<%= r %>)"></span><code class="sg-code">--r-<%= r %></code></li><% end %>
+    </ul>
+    <h3 class="eyebrow mt-sm">Elevation</h3>
+    <ul class="sg-tiles">
+      <% %w[e-1 e-2 e-3 e-btn e-inset].each do |e| %><li><span class="sg-tile" style="box-shadow:var(--<%= e %>)"></span><code class="sg-code">--<%= e %></code></li><% end %>
+    </ul>
+    <h3 class="eyebrow mt-sm">Motion</h3>
+    <ul class="sg-motion">
+      <% %w[d-1 d-2 d-3 d-4].each do |d| %><li><span class="sg-dot" style="--dur:var(--<%= d %>)"></span><code class="sg-code">--<%= d %> · --spring</code></li><% end %>
+    </ul>
+  </section>
+
+  <h2 class="sg-h">Buttons</h2>
+  <section class="card sg-row-wrap">
+    <button type="button" class="btn pri">Primary</button>
+    <button type="button" class="btn">Secondary</button>
+    <button type="button" class="btn ghost">Tertiary</button>
+    <button type="button" class="btn danger">Destructive</button>
+    <button type="button" class="btn pri" disabled>Disabled</button>
+    <button type="button" class="btn" disabled>Disabled</button>
+    <button type="button" class="btn pri" aria-busy="true">Saving</button>
+    <button type="button" class="btn sm">Small</button>
+    <button type="button" class="btn pri full"><%= icon "plus" %>Full width with icon</button>
+    <button type="button" class="ibtn" aria-label="Close"><%= icon "x" %></button>
+    <button type="button" class="ibtn" aria-label="More"><%= icon "dots-three" %></button>
+    <a class="linkish" href="#buttons">A link-style action</a>
+  </section>
+  <div class="acts four sg-acts">
+    <a class="pri" href="#acts">Spend</a><a href="#acts">Move cash</a><a href="#acts">Count cash</a><a href="#acts">Edit</a>
+  </div>
+
+  <h2 class="sg-h">Badges and chips</h2>
+  <section class="card sg-row-wrap">
+    <span class="badge">Neutral</span><span class="badge pos">Paid</span><span class="badge neg">Overdue</span><span class="badge warn">Due soon</span><span class="badge info">Open</span><span class="just-you">Just for you</span>
+    <div class="chips"><span class="chip on"><%= icon "check" %>Selected</span><span class="chip">Chip</span><span class="chip">Another chip</span></div>
+  </section>
+
+  <h2 class="sg-h">Forms</h2>
+  <section class="card">
+    <label class="f" for="sg-name">Envelope name</label>
+    <input class="inp" id="sg-name" value="Groceries and household supplies for Mum" maxlength="40">
+    <label class="f" for="sg-amount">Amount</label>
+    <%= money_input "sg_amount", "1234567.89", id: "sg-amount" %>
+    <label class="f" for="sg-err">With an error</label>
+    <%= money_input "sg_err", "-5", id: "sg-err", error: "The amount has to be more than zero." %>
+    <label class="f" for="sg-dis">Disabled</label>
+    <input class="inp" id="sg-dis" value="Read only" disabled>
+    <label class="f" for="sg-sel">Select</label>
+    <select class="inp" id="sg-sel"><option>Groceries</option><option>Transport</option></select>
+    <div class="row mt-sm">
+      <label class="tick"><input type="checkbox" checked> Checkbox, checked</label>
+      <label class="tick"><input type="checkbox"> Checkbox</label>
+    </div>
+    <div class="row">
+      <label class="tick"><input type="radio" name="sg-r" checked> Radio, checked</label>
+      <label class="tick"><input type="radio" name="sg-r"> Radio</label>
+    </div>
+    <label class="switch-row"><span class="bd"><span class="t">Switch, on</span><span class="d">Uses the spring for its knob.</span></span><input type="checkbox" class="switch" role="switch" checked></label>
+    <label class="switch-row"><span class="bd"><span class="t">Switch, off</span></span><input type="checkbox" class="switch" role="switch"></label>
+    <p class="f">Segmented control</p>
+    <div class="seg"><label><input type="radio" name="sg-seg" checked>Month</label><label><input type="radio" name="sg-seg">Year</label></div>
+    <fieldset class="bare">
+      <legend class="f">Envelope colour</legend>
+      <div class="swatches">
+        <% env_colours.each_with_index do |c, i| %>
+          <label data-env-color="<%= c %>" title="<%= c.capitalize %>"><input type="radio" name="sg-colour" value="<%= c %>" <%= "checked" if i.zero? %> aria-label="<%= c.capitalize %>"><span class="sw"></span></label>
+        <% end %>
+      </div>
+    </fieldset>
+  </section>
+
+  <h2 class="sg-h">Money input</h2>
+  <section class="card" aria-label="Money input sizes">
+    <p class="note">One field for every amount: <code>money_input(name, value, size:, error:)</code>. It groups thousands as you type, takes a comma for the point, and clears its error once the amount changes.</p>
+    <p class="f">Hero, for the one figure a sheet is about</p>
+    <div class="spend-hero"><%= money_input "sg_money_hero", nil, size: :hero, id: "sg-money-hero", aria: { label: "Amount" } %></div>
+    <label class="f" for="sg-money-lg">Large</label>
+    <%= money_input "sg_money_lg", 1240.5, size: :lg, id: "sg-money-lg" %>
+    <label class="f" for="sg-money-md">Medium, the default</label>
+    <%= money_input "sg_money_md", 1234567.89, id: "sg-money-md" %>
+    <label class="f" for="sg-money-sm">Small, for rows of splits</label>
+    <div style="width:128px"><%= money_input "sg_money_sm", 25, size: :sm, id: "sg-money-sm" %></div>
+    <label class="f" for="sg-money-err">With an error</label>
+    <%= money_input "sg_money_err", nil, id: "sg-money-err", error: "Enter how much you paid." %>
+  </section>
+
+  <h2 class="sg-h">Envelope cards</h2>
+  <section class="tbl sg-tbl" data-table-style="grid" aria-label="Sample envelopes">
+    <% [
+         [ "Groceries", "amber", "$89.50", "of $120.00 left", 74, nil ],
+         [ "Transport", "clay", "$12.00", "of $80.00 left", 15, "warn" ],
+         [ "Airtime & data", "teal", "−$4.00", "$9.00 over budget", 0, "over" ],
+         [ "School fees and uniforms for the children", "rose", "$1,234,567.89", "of $1,500,000.00 left", 82, nil ],
+         [ "Gas", "olive", "$0.00", "No monthly budget", nil, nil ],
+         [ "Church", "plum", "$40.00", "of $40.00 left", 100, nil ]
+       ].each do |name, colour, bal, cap, pct, state| %>
+      <a class="slot env-card" href="#cards" data-env-color="<%= colour %>"<% if state %> data-state="<%= state %>"<% end %><% unless bal.start_with?("$0", "−") %> data-sealed<% end %>>
+        <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= name %></span></span>
+        <span class="bal<%= " neg" if bal.start_with?("-") %>"><%= bal %></span>
+        <span class="cap"><%= cap %></span>
+        <% if pct %><span class="meter" aria-hidden="true"><i style="width:<%= pct %>%"></i></span><% end %>
+      </a>
+    <% end %>
+  </section>
+  <section class="tbl sg-tbl mt-sm" data-table-style="list" aria-label="Sample envelopes as a list">
+    <% [ [ "Groceries", "amber", "$89.50", "of $120.00 left", 74 ], [ "School fees and uniforms for the children", "rose", "$1,234,567.89", "of $1,500,000.00 left", 82 ] ].each do |name, colour, bal, cap, pct| %>
+      <a class="slot env-card" href="#cards" data-env-color="<%= colour %>">
+        <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= name %></span></span>
+        <span class="bal"><%= bal %></span><span class="cap"><%= cap %></span>
+        <span class="meter" aria-hidden="true"><i style="width:<%= pct %>%"></i></span>
+      </a>
+    <% end %>
+  </section>
+
+  <h2 class="sg-h" id="patterns">Patterns</h2>
+  <p class="note">One pattern per job. When two pages solved the same problem differently, the one here won and the other was removed.</p>
+
+  <h3 class="sec">Page header: index pages</h3>
+  <p class="note">A plain title, no icon (the tab bar, rail and hub rows carry it), one hint line, and at most one primary action on the right (<code>.page-head</code>).</p>
+  <section class="card">
+    <div class="page-head"><h1 class="h-sm">Bills</h1><span class="btn pri"><%= icon "plus" %>Add a bill</span></div>
+    <p class="hint">What the household has committed to pay. Nothing leaves an envelope until you pay one.</p>
+  </section>
+
+  <h3 class="sec">Page header: one thing</h3>
+  <p class="note">A bill, a debt, a loan, a list, a receipt: icon tile, title, one hint line and a single "more" menu for everything else (<code>.detail-head</code>, <code>details.more-menu</code>). Popover menus are only for the account and household switchers.</p>
+  <section class="card">
+    <header class="detail-head">
+      <span class="detail-ic" aria-hidden="true"><%= icon "receipt" %></span>
+      <div class="bd"><h1 class="detail-title h-sm">ZESA prepaid electricity</h1><p class="hint">Monthly · paid from Groceries</p></div>
+      <details class="more-menu">
+        <summary class="iconbtn" aria-label="More for the sample bill"><%= icon "dots-three" %></summary>
+        <div class="more-pop" role="group"><span class="menu-item"><%= icon "pencil-simple" %>Edit bill</span><span class="menu-item danger"><%= icon "tray" %>Archive</span></div>
+      </details>
+    </header>
+  </section>
+
+  <h3 class="sec">Link rows</h3>
+  <p class="note">Anything that goes somewhere else: icon, name, one line of context, the figure that matters, a chevron (<code>.hub-list</code> / <code>.hub-row</code>). Used by the hubs, Settings, shopping lists, an envelope's extra links and the month summary on the table.</p>
+  <ul class="hub-list">
+    <li><a class="hub-row" href="#patterns"><span class="hub-ic" aria-hidden="true"><%= icon "chart-bar" %></span><span class="hub-bd"><span class="hub-t">Month summary</span><span class="hub-d">Came in, spent and left, per envelope</span></span><span class="hub-v num"><%= Money.format(15_950) %></span><%= icon "caret-right", css: "hub-go" %></a></li>
+    <li><a class="hub-row" href="#patterns"><span class="hub-ic" aria-hidden="true"><%= icon "basket" %></span><span class="hub-bd"><span class="hub-t">Saturday shop</span><span class="hub-d">4 items to buy</span></span><span class="hub-v num">~<%= Money.format(1_770) %></span><%= icon "caret-right", css: "hub-go" %></a></li>
+  </ul>
+
+  <h3 class="sec">Notice rows</h3>
+  <p class="note">Things that need a look, stacked in one card on the table (side column on desktop): icon, one or two lines, one text action, optional dismiss (<code>.nrow</code>). Never a card per notice.</p>
+  <div class="notices">
+    <div class="nrow"><%= icon "calendar-blank" %><p class="nrow-t"><b>ZESA prepaid electricity</b> due 17 Dec · <%= Money.format(4_500) %></p><a class="nrow-a" href="#patterns">Bills</a></div>
+    <div class="nrow"><%= icon "receipt" %><p class="nrow-t"><b>OK Mart</b> to check · <%= Money.format(2_340) %></p><a class="nrow-a" href="#patterns">Check</a></div>
+  </div>
+
+  <h3 class="sec">Records and figures</h3>
+  <p class="note">Money in a list is always cents and a true minus (U+2212). Key/value figures never wrap.</p>
+  <section class="card">
+    <ul class="list">
+      <li><span class="ic" aria-hidden="true" data-env-color="amber"><span class="dot"></span></span><span class="bd"><span class="t">Mealie meal 10kg</span><span class="d">12 Dec · Groceries · by Rudo</span></span><span class="amt neg"><%= Money.format(-1_800) %></span></li>
+      <li><span class="ic" aria-hidden="true"><%= icon "bank" %></span><span class="bd"><span class="t">Cashed in from FNB</span><span class="d">10 Dec · exchange cost <%= Money.format(400) %></span></span><span class="amt pos">+<%= Money.format(46_000) %></span></li>
+      <li class="voided"><span class="ic" aria-hidden="true"><%= icon "arrows-left-right" %></span><span class="bd"><span class="t">Groceries to Transport</span><span class="d">Undone</span></span><span class="amt"><%= Money.format(1_400) %></span></li>
+    </ul>
+    <div class="kv"><span>Committed this month</span><b><%= Money.format(129_500) %></b></div>
+    <div class="kv"><span>Paid</span><b><%= Money.format(0) %></b></div>
+    <div class="kv total"><span>Left after commitments (a plan, not a balance)</span><b><%= Money.format(-129_500) %></b></div>
+  </section>
+
+  <h3 class="sec">Empty states</h3>
+  <p class="note">Icon, a short heading that says what is missing, one hint, and the page's own primary button below it. One per page, never inside a card that also says "nothing here".</p>
+  <div class="empty card">
+    <span class="empty-ico" aria-hidden="true"><%= icon "envelope-open" %></span>
+    <h3>The table is clear</h3>
+    <p class="hint">Lay out your envelopes, then cash in and stuff them.</p>
+  </div>
+
+  <h3 class="sec">Messages</h3>
+  <p class="note">A flash for the result of a page form; a toast for the result of a sheet, with at most one action (Undo). Toasts that arrive while a sheet is open show inside it. Confirmations are a dialog, never the browser's <code>confirm()</code>: the question as the title, the cost as the hint, Cancel focused, and a red button for anything that deletes, archives, revokes or forgives.</p>
+  <div class="flash" role="status">Saved. Transport has <%= Money.format(3_500) %>.</div>
+  <div class="flash alert" role="alert">That envelope only has <%= Money.format(1_200) %>.</div>
+  <div class="iou"><%= icon "link-simple" %><span class="txt"><b>Groceries</b> owes <b>Transport</b> <span class="num"><%= Money.format(3_500) %></span></span><a class="btn sm" href="#patterns">Square up</a></div>
+  <div class="toast sg-toast" role="status">Recorded <%= Money.format(1_800) %> from Groceries</div>
+  <section class="card sg-confirm" aria-label="Confirm dialog sample">
+    <h3>Archive ZESA prepaid electricity?</h3>
+    <p class="hint">Its history stays.</p>
+    <div class="confirm-acts"><span class="btn">Cancel</span><span class="btn pri danger">Archive</span></div>
+  </section>
+
+  <h2 class="sg-h">Icons</h2>
+  <section class="card sg-icons">
+    <% %w[house plus-circle chat-circle-text clock-counter-clockwise piggy-bank receipt scan basket calendar-blank bank handshake users-three gear-six sun moon monitor check x caret-right warning info].each do |name| %>
+      <span title="<%= name %>"><%= icon name %></span>
+    <% end %>
+  </section>
+
+  <%= render "styleguides/motion" %>
+
+  <h2 class="sg-h">Logo</h2>
+  <section class="card sg-row-wrap">
+    <%= brand_logo %>
+    <%= brand_logo :mark, css: "sg-mark" %>
+  </section>
+</div>

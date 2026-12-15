@@ -15,6 +15,11 @@ class Tour
 
   STICKER = { name: "Table ready", emoji: "🎟️" }.freeze
 
+  # Bumped when the interface changes enough that people who already know Dura
+  # should be shown around again (2: the December 2026 redesign). New accounts
+  # start on the current version; older ones see the "what moved" tour once.
+  VERSION = 2
+
   def initialize(user)
     @user = user
   end
@@ -31,8 +36,15 @@ class Tour
 
   def next_step = STEPS.find { |s| !done?(s) }
 
-  # Show the welcome spotlight once, on the first visit to the table.
-  def welcome? = user.tour_seen_at.nil?
+  # Show the welcome spotlight once, on the first visit to the table, and only
+  # to someone who has done none of the steps yet: it would cover a table the
+  # person already knows.
+  # The exception is the refresher: after a redesign everyone is shown around
+  # once, whatever they have done before.
+  def welcome? = user.tour_seen_at.nil? && (done_count.zero? || refresher?)
+
+  # Someone who learned an older Dura and has not seen the current one.
+  def refresher? = user.tour_version < VERSION
 
   # The checklist card: until hidden. Also shown (as the sticker moment) after
   # finishing until the person sticks it on the table.
@@ -54,6 +66,11 @@ class Tour
 
   def restart!
     user.update!(tour_seen_at: nil, tour_dismissed_at: nil)
+  end
+
+  # The spotlight was finished or skipped: it never repeats for this version.
+  def seen!
+    user.update!(tour_seen_at: user.tour_seen_at || Time.current, tour_version: VERSION)
   end
 
   private

@@ -33,7 +33,7 @@
   - q: Is it cheaper to swap money once a month?
     a: Often, if your agent or bureau charges a fixed amount per swap or gives better rates on larger amounts. Compare the cost of your last few swaps before you change, and only hold larger amounts of cash if you can keep it safe.
   - q: Can Dura record which account the money came from?
-    a: Yes. Every cash in has a funding source. Payoneer, FNB and Other are set up for you, and you can manage your funding sources in Settings.
+    a: Yes. Every cash in has a funding source. Payoneer, FNB and Other are set up for you, and you can manage the list under Money, then Funding sources.
 - slug: getting-started-with-dura
   title: 'Getting started with Dura: your first evening at the table'
   seo_title: 'Getting started with Dura: first evening | Dura'
@@ -45,11 +45,11 @@
   - q: How long does a partner invite last?
     a: An email invite lasts 7 days. A 6-character join code, which is handy when you are sitting together, lasts 24 hours.
   - q: Can I try Dura without entering real numbers?
-    a: Yes. Choose Play with a sample month to get a separate sample household full of demo data. It never mixes with your real household, and you can delete it in one tap.
+    a: Yes. Choose Try a sample month to get a separate sample household full of demo data. It never mixes with your real household, and you can delete it in one tap.
   - q: How do I see the welcome tour again?
-    a: Go to Settings and choose Show me around again. The spotlight tour runs again from the start.
+    a: Open Settings, then Help, and tap Show me around again. The spotlight tour runs again from the start.
   - q: Can I change my envelopes after setup?
-    a: Yes. In Settings you can rename envelopes, reorder them, give them an emoji and a colour, change their monthly budget, or archive one once it is empty at $0.
+    a: Yes. In Settings, Household, under Envelopes, you can rename an envelope, give it a colour, change its monthly budget, or archive it once it is empty at $0.00. To change the order, tap Arrange beside the Envelopes heading on the table.
 - slug: receipts-iou-and-counting-cash
   title: Receipts, IOUs and counting cash in Dura
   seo_title: Receipts, IOUs and counting cash | Dura
@@ -59,11 +59,11 @@
   published: 2026-10-06
   faq:
   - q: What happens if I pay from the wrong envelope?
-    a: Record the spend from the envelope it belongs to and choose the envelope you actually paid from under Whose cash did you actually hand over. Dura creates an IOU, such as Groceries owes Transport $9, that you can settle later.
+    a: Record the spend from the envelope it belongs to, open More and choose the envelope you actually paid from under Paid with cash from. Dura creates an IOU, such as Groceries owes Transport $9.00, that you can square up later.
   - q: Does scanning a receipt take money out straight away?
-    a: No. Dura suggests an envelope for each line and shows a summary of what will come out of each envelope. Nothing is deducted until you review it and tap Deduct.
+    a: No. Dura suggests an envelope for each line and shows a summary of what will come out of each envelope. Nothing is deducted until you review it and tap Confirm.
   - q: Can I delete a spend I recorded by mistake?
-    a: You can undo any entry from Activity. Undo adds a reversing entry so the history stays complete, and undone entries are hidden unless you tick Show undone.
+    a: You can undo any entry from Activity, under Money. Undo adds a reversing entry so the history stays complete, and undone entries are hidden unless you tick Show undone entries.
   - q: How many receipts can we scan each day?
     a: Each household can scan up to 40 receipts a day.
 - slug: make-budgeting-fun
@@ -77,11 +77,11 @@
   - q: How many stamps can a household earn in Dura?
     a: 'There are ten stamps: Table ready, First stuffing, Receipt keeper (5), Square deal, Piggy halfway, Steady month, All squared up, Counted and correct, Two-person team and Exchange hawk.'
   - q: Does Dura nag us if we break our streak?
-    a: No. The streak counts consecutive days with an entry or a count and is shown on the table header for display only. Dura does not nag.
+    a: No. The streak counts consecutive days with an entry or a count and is shown under the cash total on the table for display only. Dura does not nag.
   - q: What happens to piggy milestones if we change our goal?
     a: The milestones at 25%, 50%, 75% and 100% reset when the goal changes, so agree the target together before you start saving.
   - q: Can I turn off the sounds?
-    a: Yes. Untick Sounds on in the account screen to turn off the cha-ching and the over-budget thud.
+    a: Sound is off unless you turn it on. Turn it on or off in Settings, then Appearance, or with Sound in the menu behind your initials. Reduce motion is on the same Appearance page.
 # Releases: newest first on the site whatever the order here. Kept oldest first in this file.
 - slug: dura-1-0-your-households-cash-table
   title: "Dura 1.0: your household's cash table"
@@ -96,7 +96,7 @@
   seo_title: Receipts, the welcome tour and guides | Dura
   description: 'Scan receipts by photo, coach or email and confirm before anything is deducted. Plus a welcome tour, an installable app, public guides and branded emails.'
   category: Releases
-  summary: 'Receipt scanning and the To check inbox, the welcome tour and Table ready sticker, the installable app, guides and new emails.'
+  summary: 'Receipt scanning and the To check inbox, the welcome tour and Table ready stamp, the installable app, guides and new emails.'
   published: 2026-10-06
   faq: []
 - slug: dura-for-developers-and-ai-agents
@@ -148,9 +148,9 @@
   published: 2026-10-28
   faq:
   - q: Do I have to turn on AI to use Dura?
-    a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, settle IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
+    a: No. AI is optional and stays off until you say yes. Without it you can still cash in, spend, move cash, square up IOUs, count cash and attach receipt photos to spends. The coach and receipt reading need your own yes.
   - q: Why does the weekly check-in run when I said no to AI?
-    a: The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings shows who turned it on. Your own coach chats and receipts you upload still need your own yes.
+    a: The weekly check-in and emailed receipts run for the whole household when any one current member has said yes. Settings, then Privacy and AI, shows who turned it on. Your own coach chats and receipts you upload still need your own yes.
 - slug: dura-news-controls-and-closing-your-account
   title: Dura news controls and closing your account
   seo_title: Dura news controls and closing your account | Dura
@@ -160,7 +160,7 @@
   published: 2026-10-28
   faq:
   - q: Does turning off Dura news stop the weekly email?
-    a: No. They are two separate switches in Settings. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
+    a: No. They are two separate switches in Settings, under Notifications. Dura news is the occasional email about what's new in Dura. The weekly email is your household's Monday summary, and it has its own unsubscribe link.
   - q: What happens to entries I made in a shared household when I close my account?
     a: They stay with that household under your first name, so the other members' books still add up. Your email address goes. To have them removed, ask the household's owner or write to privacy@muchiround.com.
 - slug: household-loans-from-the-piggy
@@ -256,3 +256,126 @@
     a: Not unless you turn it on. The card starts with percentages and counts, such as how much of the month's budget you spent and how many stamps you earned. "Include amounts" adds the dollar figures, and "Include household name" adds your household's name.
   - q: Can my partner see my private pocket in the recap?
     a: No. A household's recap only reads the household's own entries. Your private pocket has a separate recap, and its card is only made when you share from inside the pocket.
+- slug: upload-receipts-from-your-phone-or-computer
+  title: 'Upload receipts from your phone or computer, several at once'
+  seo_title: 'Upload receipt photos and PDFs | Dura'
+  description: Take a photo or upload receipts you already have, from the gallery, screenshots or a PDF. Add a long receipt in parts, or several receipts in one go.
+  category: Releases
+  summary: 'Take a photo or upload: gallery, screenshots, HEIC, PDFs, several files at once, and more than one receipt on a spend.'
+  published: 2026-12-14
+  faq:
+  - q: My receipt is too long for one photo. What do I do?
+    a: Take two or three photos from top to bottom and upload them together. Dura asks whether they are pages of one receipt or separate receipts. Pick "One receipt" and it reads them together as a single receipt, up to 8 pages.
+  - q: Does a receipt in several photos use up more of the daily limit?
+    a: No. A receipt counts once however many pages it has. Separate receipts count one each.
+  - q: Can I upload iPhone HEIC photos?
+    a: Yes. Dura converts them to show and read them. If the server can't open one, it says so and asks you to send a JPEG or a screenshot instead.
+
+- slug: paying-off-debt
+  title: 'Paying off debt: a plan and a date'
+  seo_title: 'Paying off debt: a plan and a date | Dura'
+  description: Record what you owe outside Dura, pick highest interest or smallest balance first, add an extra amount and see the month you could be debt-free.
+  category: Releases
+  summary: 'Outside debts as records, plus your Dura loans, in one payoff plan with a debt-free date.'
+  published: 2026-12-14
+  faq: []
+- slug: shared-shopping-list
+  title: 'A shared shopping list for the household'
+  seo_title: 'Shared shopping list | Dura'
+  description: Plan the shop together. Say who is getting what so nothing is bought twice, see the estimate against the envelope, and turn the trolley into one spend.
+  category: Releases
+  summary: 'Shared shopping lists with aisles, "I''ll get this", live ticks, estimates from your own receipts and Finish the shop.'
+  published: 2026-12-14
+  faq:
+  - q: Is the estimate what I will pay?
+    a: No. An estimate is a guide, either typed by someone in the household or taken from your own confirmed receipts. When you finish the shop you type what you actually paid, and only that is recorded.
+  - q: Does ticking an item take money out of the envelope?
+    a: No. Adding, claiming and ticking never move money. Only Finish the shop records a spend, once, for everything that is ticked.
+- slug: coach-drafts-changes-you-confirm
+  title: 'The coach can now draft changes for you to confirm'
+  seo_title: 'The coach drafts changes you confirm | Dura'
+  description: Tell the coach about a spend, a move, a bill, a goal, a budget or your shopping in your own words. It drafts a card, and nothing changes until you tap Confirm.
+  category: Releases
+  summary: 'Spends, moves, bills, goals, budgets, reminder timing and shopping list items drafted by the coach as a card you confirm, plus small charts and lists in answers.'
+  published: 2026-12-14
+  faq: []
+
+- slug: whose-bill-whose-envelope
+  title: "Whose bill, whose envelope: split bills and filter by person"
+  seo_title: 'Split bills and filter by person | Dura'
+  description: Make a bill one person's, split it between some of you or set custom shares, and filter bills and envelopes by person to see each share.
+  category: Releases
+  summary: 'Bills can be one person''s or split between some of you, with each person''s share, paid and still due, and a member filter on bills and the table.'
+  published: 2026-12-14
+  faq:
+  - q: If I pay my partner's bill, does Dura say they owe me?
+    a: No. The bill is paid for everyone and shows "paid by" you, and your payment counts in your paid figure. Dura doesn't make an IOU for it; envelope IOUs work as they always have.
+  - q: Does putting my name on an envelope stop others spending from it?
+    a: No. It is a label and a filter on the table. Everyone in the household can still see the envelope and spend from it. Your private pocket stays the place for money only you can see.
+
+- slug: zig-rand-and-us-dollars-in-one-household
+  title: 'ZiG, rand and US dollars in one household'
+  seo_title: 'Keep ZiG, rand and US dollars in one budget | Dura'
+  description: Give an envelope its own currency, record changing money at the rate you really got, and see one total per currency. Nothing is ever added across currencies.
+  category: Releases
+  summary: 'Envelopes in ZiG, rand, pula, pounds or euros next to your US dollars, with Change money and per-currency totals.'
+  published: 2026-12-14
+  faq:
+  - q: Does Dura look up exchange rates?
+    a: No. You enter what really changed hands, for example $20 for ZiG600, and the rate follows from that. The last rate you used is remembered for the next change and for the "≈" line on the table, which always says which rate and date it used.
+  - q: I only use US dollars. Does anything change for me?
+    a: No. Until you give an envelope another currency, your table, emails, exports and coach look exactly as they did.
+
+- slug: sound-and-motion-in-dura
+  title: 'Soft sounds and short motion, yours to turn down'
+  seo_title: 'Sound and motion in Dura | Dura'
+  description: Dura plays a soft cue when money moves and animates where it went. Turn sound off or down, or reduce motion, in Settings, Appearance.
+  category: Releases
+  summary: 'One soft cue per money action, a per-device volume, motion that shows where money went, and a Reduce motion switch.'
+  published: 2026-12-15
+  faq:
+  - q: Why am I hearing sounds when I did not turn them on?
+    a: If you used Dura before the new look, your sound setting carried over as it was, which was on. Open Settings, then Appearance, and turn Sound off.
+  - q: Is the sound on for everyone in my household?
+    a: No. It is a setting for you alone. Your partner can have it on while you have it off.
+
+- slug: record-a-spend-cash-in-and-move-in-one-sheet
+  title: 'Record a spend, cash in and move in one sheet'
+  seo_title: 'Record a spend in one sheet | Dura'
+  description: Record a spend with the amount and the envelope, see an overdraw before you save, undo from the message, and place a cash-in with quick fills.
+  category: Releases
+  summary: 'Amount first, envelope as a row of options, Undo on the toast, cash in in two steps, and previews before you save.'
+  published: 2026-12-15
+  faq:
+  - q: What if I tap Undo by mistake?
+    a: Record the spend again. Undo leaves a record, and the spend and its undo both show in Activity, so nothing is lost.
+  - q: Why does the button show an amount?
+    a: So you can check it before you tap. "Record $12.40" is the spend that will be saved.
+
+- slug: getting-around-dura-the-tab-bar-plan-and-money
+  title: 'Getting around: the tab bar, Plan and Money'
+  seo_title: 'Getting around Dura: Table, Plan, Money | Dura'
+  description: Five places instead of a page of buttons. A tab bar on your phone, a rail on a computer, and Plan and Money hubs that put every feature two taps away.
+  category: Releases
+  summary: 'Table, Plan, Spend, Money and You, with hub pages, one back link on every page and keyboard shortcuts.'
+  published: 2026-12-15
+  faq:
+  - q: Where did my feature go?
+    a: Open Plan for bills, expected income, shopping lists, paying off debt and the coach. Open Money for Activity, Month summary, Stamps, the piggy bank, loans, Mukando, funding sources, Count everything and Scan a receipt. Settings is under You.
+  - q: Is Plan the same as Bills?
+    a: Plan is the page that gathers what is coming. Bills is still where you add, pay and skip a bill, one row down.
+
+- slug: dura-has-a-new-look
+  title: 'Dura has a new look'
+  seo_title: 'Dura has a new look: accents, light and dark | Dura'
+  description: A new wordmark, cents on every amount, seven accent colours with light or dark, and envelopes that look like envelopes. Your money and history are untouched.
+  category: Releases
+  summary: 'A new wordmark and typeface, cents on every amount, seven accents with light or dark, envelope cards, the table texture and stamps album.'
+  published: 2026-12-15
+  faq:
+  - q: Did my money or my history change?
+    a: No. Balances, envelopes, bills, loans, receipts and every entry in Activity are exactly as they were. Only the way they are drawn changed.
+  - q: Can I get the old look back?
+    a: No, the old look is retired. You can make the new one yours, though, with seven accents, light or dark, and three table styles.
+  - q: Why do some of my amounts now have cents?
+    a: So that what you see is exactly what Dura records. $12 is now $12.00, and a spend of $12.40 never looks like $12.

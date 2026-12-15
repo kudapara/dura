@@ -5,10 +5,10 @@ class EntriesController < ApplicationController
 
   def index
     @page = [ params[:page].to_i, 1 ].max
-    @filters = params.permit(:envelope_id, :kind, :member, :month, :undone).to_h.compact_blank
+    @filters = params.permit(:envelope_id, :kind, :member, :month, :undone, :q).to_h.compact_blank
     scope = filtered(Current.household.entries)
       .includes(:created_by, :postings, :spend, { reversed_entry: [ :postings, :spend, { cash_in: :funding_source } ] },
-        { cash_in: :funding_source }, receipt_attachment: :blob)
+        { cash_in: :funding_source }, receipts_attachments: :blob)
       .newest_first.offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a
     @more = scope.size > PER_PAGE
     @entries = scope.first(PER_PAGE)
@@ -35,11 +35,11 @@ class EntriesController < ApplicationController
       entry = Ledger::ReviseSpend.call(household: Current.household, user: Current.user, entry_id: @entry.id,
         amount_cents: Money.parse(params.dig(:entry, :amount)), note: params.dig(:entry, :note))
       Ledger::Broadcaster.new(Current.household, actor: Current.user).broadcast
-      render_ledger_success(entry, effects: [ [ "sfx", 0, "paper" ], [ "toast", 0, "Spend updated" ] ])
+      render_ledger_success(entry, effects: [ [ "sfx", 0, "tap" ], [ "toast", 0, "Spend updated" ] ])
     else
       entry = Ledger::EditNote.call(household: Current.household, user: Current.user, entry_id: @entry.id,
         note: params.dig(:entry, :note))
-      render_ledger_success(entry, effects: [ [ "sfx", 0, "paper" ], [ "toast", 0, "Note updated" ] ])
+      render_ledger_success(entry, effects: [ [ "sfx", 0, "tap" ], [ "toast", 0, "Note updated" ] ])
     end
   rescue Ledger::Error => e
     @error = e.message
@@ -52,7 +52,7 @@ class EntriesController < ApplicationController
     respond_to do |format|
       format.turbo_stream do
         @snapshot = Ledger::Snapshot.new(Current.household)
-        @effects = [ [ "sfx", 0, "thud" ], [ "toast", 0, "Undone. Balances updated." ] ]
+        @effects = [ [ "sfx", 0, "close" ], [ "toast", 0, "Undone. Balances updated." ] ]
         @removed = @entry
         render "shared/ledger_success"
       end
@@ -75,6 +75,9 @@ class EntriesController < ApplicationController
     def filtered(scope)
       scope = scope.live unless @filters["undone"] == "1"
       scope = scope.where(kind: @filters["kind"]) if @filters["kind"].in?(Entry::KINDS)
+      if @filters["q"].present?
+        scope = scope.where("entries.note ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(@filters["q"].to_s.strip)}%")
+      end
       if @filters["member"]
         scope = scope.where(created_by_id: Current.household.memberships.where(user_id: @filters["member"]).select(:user_id))
       end

@@ -21,7 +21,7 @@ class Households::OrphanFileSweepTest < ActiveSupport::TestCase
   end
 
   def scan!(household)
-    household.receipt_scans.create!(user: owner_of(household), source: "camera", status: "ready", image: png)
+    household.receipt_scans.create!(user: owner_of(household), source: "camera", status: "ready", pages: [ png ])
   end
 
   def upload!(created_at:)
@@ -45,18 +45,41 @@ class Households::OrphanFileSweepTest < ActiveSupport::TestCase
     assert_not ActiveStorage::Blob.exists?(@orphan.id)
     assert_not ActiveStorage::Blob.exists?(@abandoned.id)
     assert_not stored?(@orphan)
-    assert @kept_scan.reload.image.attached?
-    assert stored?(@kept_scan.image.blob)
+    assert @kept_scan.reload.pages.attached?
+    assert stored?(@kept_scan.pages.first.blob)
     assert ActiveStorage::Blob.exists?(@fresh_upload.id)
   end
 
   test "a blob still attached to a live record is never purged" do
     ActiveStorage::Attachment.insert!({ name: "image", record_type: "ReceiptScan", record_id: @gone_scan.id,
-                                        blob_id: @kept_scan.image.blob.id, created_at: Time.current })
+                                        blob_id: @kept_scan.pages.first.blob.id, created_at: Time.current })
 
-    assert_not_includes Households::OrphanFileSweep.new.orphan_blobs.pluck(:id), @kept_scan.image.blob.id
+    assert_not_includes Households::OrphanFileSweep.new.orphan_blobs.pluck(:id), @kept_scan.pages.first.blob.id
     Households::OrphanFileSweep.new.apply!
-    assert stored?(@kept_scan.reload.image.blob)
+    assert stored?(@kept_scan.reload.pages.first.blob)
+  end
+
+  test "multi-file receipts: every page of a gone scan is swept, a live spend's shared files stay" do
+    extra = create_household(name: "Also deleted")
+    multi = extra.receipt_scans.create!(user: owner_of(extra), source: "camera", status: "ready", pages: [ png, png ])
+    multi_blobs = multi.pages.blobs.map(&:id)
+    Household.where(id: extra.id).delete_all
+
+    groceries = env(@kept, "Groceries")
+    cash_in!(@kept, { groceries => 1_000 })
+    entry = spend!(@kept, groceries, 100)
+    entry.receipts.attach([ png, png ])
+    Ledger::ReviseSpend.call(household: @kept, user: owner_of(@kept), entry_id: entry.id, amount_cents: 200, note: nil)
+    shared = entry.receipts.blobs.map(&:id)
+
+    sweep = Households::OrphanFileSweep.new
+    assert_equal({ "ReceiptScan" => 3 }, sweep.dangling_counts)
+    assert_empty multi_blobs - sweep.orphan_blobs.pluck(:id)
+    assert_empty shared & sweep.orphan_blobs.pluck(:id)
+
+    sweep.apply!
+    assert_equal 0, ActiveStorage::Blob.where(id: multi_blobs).count
+    assert_equal 2, ActiveStorage::Blob.where(id: shared).count
   end
 
   test "rake storage:sweep_orphans is a dry run unless APPLY=1" do

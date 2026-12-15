@@ -125,6 +125,50 @@ class DuraCliTest < ActiveSupport::TestCase
     assert_equal({ envelope_id: 1, amount: "74.99", note: "Peanut butter", paid_from_envelope_id: 2 }, body)
   end
 
+  test "spend with several --receipt files sends them as receipts[]" do
+    @config.save(token: "dura_x", household_id: 9)
+    a, b = %w[front.jpg back.pdf].map { |n| File.join(@dir, n).tap { File.write(it, "x") } }
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "POST /households/9/spends" => { "data" => { "entry" => { "id" => 7, "summary" => "Spent $5 from Groceries" }, "envelopes" => [] } }
+    )
+    code, = run_cli("spend", "groceries", "5", "--receipt", a, "--receipt", b, client: client)
+    assert_equal 0, code
+    assert_equal [ [ "receipts[]", a ], [ "receipts[]", b ] ], client.requests.last.last[:files]
+
+    run_cli("spend", "groceries", "5", "--receipt", a, client: client)
+    assert_equal({ "receipt" => a }, client.requests.last.last[:files], "one file keeps the single-file field")
+  end
+
+  test "scan sends one file as image, several as pages of one receipt, or --separate" do
+    @config.save(token: "dura_x", household_id: 9)
+    a, b = %w[part1.jpg part2.heic].map { |n| File.join(@dir, n).tap { File.write(it, "x") } }
+    scan = { "id" => 4, "status" => "reading", "merchant" => nil, "lines" => [], "entry_ids" => [], "page_count" => 2 }
+    client = FakeClient.new("POST /households/9/receipt_scans" => { "data" => scan })
+
+    code, out, = run_cli("--human", "scan", a, b, client: client)
+    assert_equal 0, code
+    _, _, payload = client.requests.last
+    assert_equal "pages", payload[:mode]
+    assert_equal [ [ "images[]", a ], [ "images[]", b ] ], payload[:files]
+    assert_match "2 pages, read as one receipt", out
+
+    client = FakeClient.new("POST /households/9/receipt_scans" => { "data" => [ scan.merge("page_count" => 1), scan.merge("id" => 5, "page_count" => 1) ] })
+    code, out, = run_cli("--human", "scan", a, b, "--separate", client: client)
+    assert_equal 0, code
+    assert_equal "separate", client.requests.last.last[:mode]
+    assert_match "Receipt #4", out
+    assert_match "Receipt #5", out
+
+    client = FakeClient.new("POST /households/9/receipt_scans" => { "data" => scan.merge("page_count" => 1) })
+    run_cli("scan", a, client: client)
+    assert_equal({ "image" => a }, client.requests.last.last[:files])
+
+    code, _, err = run_cli("scan", a, File.join(@dir, "missing.png"), client: client)
+    assert_not_equal 0, code
+    assert_match "No such file", err
+  end
+
   test "cash-in splits and human output" do
     @config.save(token: "dura_x", household_id: 9)
     client = FakeClient.new(
@@ -155,6 +199,35 @@ class DuraCliTest < ActiveSupport::TestCase
     code, _out, err = run_cli("allowance", "kuda", "25", client: client)
     assert_equal 2, code
     assert_match "--from ENVELOPE", err
+  end
+
+  test "move --for records whose money it is; envelope prints who's put in" do
+    @config.save(token: "dura_x", household_id: 9)
+    piggy = ENVELOPES.last.merge("balance" => "$65", "goal_cents" => 100_000, "goal" => "$1000", "goal_name" => "Holiday",
+      "goal_percent" => 6, "goal_saved" => "$65", "goal_remaining" => "$935", "goal_projected_month" => "2027-09",
+      "goal_contributions" => { "counted_since" => "2026-12-01", "members" => [
+        { "member_id" => 3, "first_name" => "Kuda", "current_member" => true, "amount_cents" => 4_000, "amount" => "$40" },
+        { "member_id" => 4, "first_name" => "Rudo", "current_member" => true, "amount_cents" => -500, "amount" => "-$5" }
+      ], "already_there_cents" => 3_000, "already_there" => "$30", "spent_cents" => 0, "spent" => "$0", "other_cents" => 0, "other" => "$0" },
+      "recent_entries" => [])
+    client = FakeClient.new(
+      "GET /households/9/envelopes" => { "data" => ENVELOPES },
+      "GET /households/9/members" => { "data" => [ { "id" => 3, "first_name" => "Kuda" }, { "id" => 4, "first_name" => "Rudo" } ] },
+      "POST /households/9/moves" => { "data" => { "entry" => { "id" => 12, "summary" => "Moved $20 from Groceries to Piggy bank" }, "envelopes" => [] } },
+      "GET /households/9/envelopes/5" => { "data" => piggy }
+    )
+    code, _out, _err = run_cli("--human", "move", "groceries", "piggy", "20", "--for", "rudo", client: client)
+    assert_equal 0, code
+    assert_equal [ "POST", "/households/9/moves", { from_envelope_id: 1, to_envelope_id: 5, amount: "20", attributed_to_member_id: 4 } ], client.requests.last
+
+    code, out, _err = run_cli("--human", "envelope", "piggy", client: client)
+    assert_equal 0, code
+    assert_includes out, "Holiday: $65 of $1000, $935 still to save (6%)"
+    assert_includes out, "At this pace: 2027-09"
+    assert_includes out, "Who's put in since 2026-12-01:"
+    assert_includes out, "Kuda: $40"
+    assert_includes out, "Rudo: took out $5"
+    assert_includes out, "Already there: $30"
   end
 
   test "envelopes order resolves names and PUTs the whole list" do

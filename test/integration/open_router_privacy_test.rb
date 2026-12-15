@@ -114,7 +114,7 @@ class OpenRouterPrivacyTest < ActiveSupport::TestCase
 
   test "receipt reader (image) is pinned with data_collection deny and no fallbacks" do
     CaptureAdapter.reply = { is_receipt: false, items: [] }.to_json
-    scan = @household.receipt_scans.create!(user: @user, source: "camera", status: "reading", image: receipt_png)
+    scan = @household.receipt_scans.create!(user: @user, source: "camera", status: "reading", pages: [ receipt_png ])
 
     Receipts::Reader.call(scan)
 
@@ -135,7 +135,7 @@ class OpenRouterPrivacyTest < ActiveSupport::TestCase
   test "receipt extract job is pinned with data_collection deny and no fallbacks" do
     CaptureAdapter.reply = { total: 1.2, merchant: "OK Mart", date: "2026-10-01", line_items: [] }.to_json
     entry = spend!(@household, @groceries, 120)
-    entry.receipt.attach(receipt_png)
+    entry.receipts.attach(receipt_png)
     saved, Rails.configuration.x.receipt_reading = Rails.configuration.x.receipt_reading, true
 
     Receipts::ExtractJob.perform_now(entry.id)

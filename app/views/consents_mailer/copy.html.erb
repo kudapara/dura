@@ -4,7 +4,6 @@
 <%= email_p "Hi #{@user.display_name}, this is your copy of what you agreed to on #{agreed_at_label} (version #{@version}).", muted: true %>
 <% [ (:core if @kinds.include?("core")), (:ai if @kinds.include?("ai")) ].compact.each do |kind| %>
   <%= email_divider %>
-  <div style="height:18px;line-height:18px;font-size:1px;">&nbsp;</div>
   <%= email_p { tag.strong(@text[kind][:heading]) } %>
   <% @text[kind][:body].split("\n\n").each do |para| %>
     <%= email_p { safe_join(para.split("\n"), tag.br) } %>

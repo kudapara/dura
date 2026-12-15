@@ -1,0 +1,42 @@
+<% m = current_membership %>
+<%= settings_page_head "Calendar feed", "Bill due dates in your calendar app, as all-day events that update themselves." %>
+<section class="card set-card" id="calendar-feed" aria-labelledby="calendar-feed-title">
+  <% if m.calendar_feed_active? %>
+    <% url = calendar_feed_file_url(token: m.calendar_feed_token_param) %>
+    <div class="card-head">
+      <h2 id="calendar-feed-title">Your private link</h2>
+      <span class="badge pos">On</span>
+    </div>
+    <p class="note">Anyone with this link can read <%= Current.household.name %>'s bills<%= " and the amounts" if m.calendar_show_amounts %>. Keep it to yourself.</p>
+    <div class="cal-add">
+      <a class="btn pri" href="<%= url.sub(/\Ahttps?:/, "webcal:") %>"><%= icon "calendar-plus" %>Add to Apple Calendar</a>
+      <a class="btn" href="https://calendar.google.com/calendar/r?cid=<%= ERB::Util.url_encode(url.sub(/\Ahttps?:/, "webcal:")) %>" target="_blank" rel="noopener"><%= icon "calendar-plus" %>Add to Google Calendar</a>
+    </div>
+    <label class="f" for="calendar-url">Or copy the link into any calendar app</label>
+    <div class="copy-row" data-controller="copy">
+      <input class="inp" id="calendar-url" type="text" readonly value="<%= url %>" data-copy-target="source">
+      <button type="button" class="btn" data-action="copy#copy" data-copy-target="button"><%= icon "copy" %><span>Copy</span></button>
+    </div>
+    <div class="set-divider"></div>
+    <%= settings_switch id: "calendar-amounts", url: calendar_feed_path, param: :show_amounts,
+          checked: m.calendar_show_amounts, label: "Include amounts",
+          hint: "Your calendar app keeps its own copy on its servers, and the amounts go with it." %>
+    <% unless Current.household.pocket? %>
+      <%= settings_switch id: "calendar-scope", url: calendar_feed_path, param: :only_mine,
+            checked: m.calendar_scope == "mine", label: "Only the bills I pay",
+            hint: "Bills shared by everyone stay in. Off: every bill in #{Current.household.name}." %>
+    <% end %>
+    <div class="set-actions">
+      <%= button_to rotate_calendar_feed_path, class: "btn sm", form: { data: { turbo_confirm: "The old link stops working. Calendars using it stop updating. Continue?" } } do %><%= icon "arrow-clockwise" %>Make a new link<% end %>
+      <%= button_to "Stop the feed", revoke_calendar_feed_path, class: "btn sm danger",
+            form: { data: { turbo_confirm: "Every calendar app using this link stops updating. Continue?" } } %>
+    </div>
+  <% else %>
+    <div class="card-head">
+      <h2 id="calendar-feed-title">Your private link</h2>
+      <span class="badge">Off</span>
+    </div>
+    <p class="note">The feed is off and the old link no longer works. Start a new one to see bills in your calendar again.</p>
+    <%= button_to rotate_calendar_feed_path, class: "btn pri mt-sm" do %><%= icon "calendar-plus" %>Start a new feed<% end %>
+  <% end %>
+</section>

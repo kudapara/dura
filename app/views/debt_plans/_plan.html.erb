@@ -1,0 +1,28 @@
+<%# The plan: the headline and chart, the two strategies side by side, the
+    extra each month, and the order. The form wraps it all so the strategy
+    cards (re-rendered with the headline) can sit next to their numbers;
+    changing a control saves it and replaces the headline, the strategies and
+    the order, never the slider. %>
+<% plan = overview.plan %>
+<%= form_with url: debt_plan_path, method: :patch, id: "debt-plan", class: "debt-plan",
+      data: { controller: "debt-plan", debt_plan_target: "form" } do %>
+  <%= render "debt_plans/headline", overview: overview %>
+  <% unless plan.empty? %>
+    <section class="card debt-controls" aria-labelledby="debt-strategy-title">
+      <%= render "debt_plans/strategies", overview: overview %>
+
+      <label class="f" for="debt_extra">Extra each month</label>
+      <div class="extra-row">
+        <input type="range" id="debt_extra_range" min="0" max="<%= overview.slider_max_cents / 100 %>" step="5"
+               value="<%= [ overview.extra_cents / 100, overview.slider_max_cents / 100 ].min %>" aria-label="Extra each month (slider)"
+               data-debt-plan-target="range" data-action="input->debt-plan#slide">
+        <%= money_input "extra", Money.to_input(overview.extra_cents), id: "debt_extra", class: "inp money extra-amount",
+              data: { debt_plan_target: "amount", action: "input->debt-plan#type" } %>
+      </div>
+      <p class="small">On top of the minimums. When a debt is paid off, its payment rolls into the next one.</p>
+      <noscript><button type="submit" class="btn full">Show the plan</button></noscript>
+    </section>
+  <% end %>
+
+  <%= render "debt_plans/order", overview: overview %>
+<% end %>

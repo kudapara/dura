@@ -35,7 +35,7 @@ class ExpectedIncomesApiTest < ActionDispatch::IntegrationTest
     income = body["data"]
     assert_equal "Salary", income["name"]
     assert_equal 120_000, income["amount_cents"]
-    assert_equal "$1200", income["amount"]
+    assert_equal "$1,200.00", income["amount"]
     assert_equal "2026-12-25", income["expected_on"]
 
     replay = add_income!

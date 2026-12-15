@@ -1,0 +1,40 @@
+<%# Release note. Facts from this PR's code. The FAQ below mirrors config/guides.yml. %>
+<p>Snapping a receipt used to mean the camera, and only the camera. Now every place you add a receipt gives you a choice: take a photo now, or upload one you already have, from your gallery, your files, a screenshot or a PDF. And you can add several at once.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Take a photo, or upload.</strong> "Scan a receipt" under Money, and Receipt under More on the spend sheet, each have "Take a photo" and "Upload". Uploads take JPEG, PNG, WebP, HEIC (iPhone photos) and PDF, up to 15 MB a file.</li>
+<li><strong>Several files at once.</strong> Pick a few files and Dura asks: are these pages of one receipt, or separate receipts? A long slip photographed in parts, or the front and back, is read together as one receipt (up to 8 pages). Separate receipts become one scan each.</li>
+<li><strong>Drag, drop and paste on a computer.</strong> On the scan page, drop files onto the box or paste a screenshot.</li>
+<li><strong>More than one receipt on a spend.</strong> A spend shows its receipt files as a small gallery. Anyone in the household can add or remove files while the spend can still be edited; the amount never changes.</li>
+<li><strong>Progress and retry.</strong> Each file shows its upload progress. If one fails, retry it or remove it, and a file that is too big or not a receipt type says so before anything is uploaded.</li>
+<li><strong>On the API and the CLI too.</strong> <code>images[]</code> with <code>mode=pages</code> or <code>mode=separate</code> on receipt scans, <code>receipts[]</code> on spends, and <code>dura scan top.jpg bottom.jpg</code> or <code>dura spend ... --receipt front.jpg --receipt back.jpg</code>.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Money, tap "Scan a receipt", then "Take a photo" or "Upload".</li>
+<li>One photo goes straight on to be read. Several files: choose "One receipt" or "Separate receipts".</li>
+<li>Check the suggested envelopes and confirm, as before. Nothing is deducted until you confirm.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>A receipt counts once against the daily scan limit however many pages it has.</li>
+<li>Dura checks each file's contents, not just its name, and only stores the types above.</li>
+<li>Photos are shown without their location data: the pictures Dura serves are copies with the photo's metadata removed.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/receipts-iou-and-counting-cash">Receipts, IOUs and counting cash</a></li>
+<li><a href="/guides/dura-for-developers-and-ai-agents">Dura for developers and AI agents</a>: the API and the CLI.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>My receipt is too long for one photo. What do I do?</h3>
+<p>Take two or three photos from top to bottom and upload them together. Dura asks whether they are pages of one receipt or separate receipts. Pick "One receipt" and it reads them together as a single receipt, up to 8 pages.</p>
+<h3>Does a receipt in several photos use up more of the daily limit?</h3>
+<p>No. A receipt counts once however many pages it has. Separate receipts count one each.</p>
+<h3>Can I upload iPhone HEIC photos?</h3>
+<p>Yes. Dura converts them to show and read them. If the server can't open one, it says so and asks you to send a JPEG or a screenshot instead.</p>

@@ -16,14 +16,17 @@ module Api
         envelopes = household.envelopes.where(kind: "envelope")
           .where("archived_at IS NULL OR archived_at >= ?", snapshot.range.begin).ordered
         rows = envelopes.map do |e|
-          { id: e.id, name: e.name, emoji: e.emoji.presence, archived: e.archived?,
-            **s.amount(:monthly_budget, e.monthly_budget_cents), **s.amount(:spent, snapshot.spent_cents(e)),
-            **s.amount(:left, e.monthly_budget_cents - snapshot.spent_cents(e)), budget_state: snapshot.budget_state(e) }
+          { id: e.id, name: e.name, emoji: e.emoji.presence, archived: e.archived?, currency_code: e.currency_code,
+            **s.amount(:monthly_budget, e.monthly_budget_cents, e.currency_code), **s.amount(:spent, snapshot.spent_cents(e), e.currency_code),
+            **s.amount(:left, e.monthly_budget_cents - snapshot.spent_cents(e), e.currency_code), budget_state: snapshot.budget_state(e) }
         end
+        # The plain figures are the home currency's, never a sum across
+        # currencies (D8); each row above says its own currency.
+        home_rows = rows.select { |r| r[:currency_code] == snapshot.home }
         render_data({
           month: s.month_range(snapshot.range),
-          **s.amount(:spent, rows.sum { |r| r[:spent_cents] }),
-          **s.amount(:budgeted, rows.sum { |r| r[:monthly_budget_cents] }),
+          **s.amount(:spent, home_rows.sum { |r| r[:spent_cents] }),
+          **s.amount(:budgeted, home_rows.sum { |r| r[:monthly_budget_cents] }),
           **s.amount(:cashed_in_electronic, snapshot.electronic_cents),
           **s.amount(:exchange_cost, snapshot.exchange_cost_cents),
           **s.amount(:saved, snapshot.saved_cents),

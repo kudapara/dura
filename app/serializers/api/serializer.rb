@@ -15,13 +15,16 @@ module Api
       @snapshot ||= Ledger::Snapshot.new(household)
     end
 
-    def money(cents)
-      household.format_money(cents)
+    # code: the currency the amount is in (multi-currency); the household's
+    # home currency when nil, exactly as before.
+    def money(cents, code = nil)
+      household.format_money(cents, code)
     end
 
-    # { balance_cents: 5050, balance: "$50.50" }
-    def amount(name, cents)
-      { "#{name}_cents": cents, name => cents.nil? ? nil : money(cents) }
+    # { balance_cents: 5050, balance: "$50.50" }. Objects that carry money
+    # also carry its currency_code (D10: additive, nothing changes meaning).
+    def amount(name, cents, code = nil)
+      { "#{name}_cents": cents, name => cents.nil? ? nil : money(cents, code) }
     end
 
     def me(user)
@@ -48,19 +51,43 @@ module Api
         totals: {
           **amount(:cash_in_envelopes, snapshot.cash_in_envelopes_cents),
           **amount(:piggy, snapshot.piggy_cents),
-          **amount(:spent_this_month, snapshot.spendable.sum { |e| snapshot.spent_cents(e) }),
+          **amount(:spent_this_month, snapshot.spent_by_currency[snapshot.home].to_i),
           **amount(:exchange_cost_this_month, snapshot.exchange_cost_cents),
           **amount(:saved_this_month, snapshot.saved_cents),
           # N2: what open loans still owe the piggy. Not part of piggy (cash).
           **amount(:lent_out, household.loans? ? snapshot.lent_out_cents : 0)
         },
+        # The totals above are in the home currency. by_currency has one row
+        # per currency held (just the home one for most households), and
+        # approximate_home_total is a display-only "≈" figure (null when
+        # there is one currency or a currency has no rate yet).
+        totals_by_currency: totals_by_currency,
+        approximate_home_total: approximate_home_total(snapshot.cash_by_currency),
         loan_repayments_due: loan_repayments_due(membership.user),
         envelopes: snapshot.envelopes.map { |e| envelope(e) },
+        envelope_totals_by_member: envelope_totals_by_member,
         groups: envelope_groups,
         ious: ious,
         receipts_to_check: household.receipt_scans.to_check.count,
         streak_days: snapshot.streak_days
       )
+    end
+
+    def totals_by_currency
+      cash, spent, cost = snapshot.cash_by_currency, snapshot.spent_by_currency, snapshot.exchange_cost_by_currency
+      (snapshot.currency_codes | cash.keys).map do |code|
+        { currency_code: code, **amount(:cash_in_envelopes, cash[code].to_i, code), **amount(:spent_this_month, spent[code].to_i, code),
+          **amount(:exchange_cost_this_month, cost[code].to_i, code) }
+      end
+    end
+
+    def approximate_home_total(amounts)
+      approx = snapshot.approx_home(amounts) or return nil
+      { currency_code: household.currency_code, **amount(:amount, approx.cents), text: approx.text,
+        missing_rates: approx.missing,
+        rates: approx.rates.map do |code, r|
+          { currency_code: code, per_home_unit: r.rate.inverse.per_major_text, set_on: r.on.iso8601 }
+        end }
     end
 
     def month_range(range)
@@ -70,14 +97,15 @@ module Api
     def envelope(e)
       data = {
         id: e.id, name: e.name, emoji: e.emoji.presence, kind: e.kind, color: e.color, position: e.position,
-        group_id: e.envelope_group_id, archived: e.archived?, **amount(:balance, e.balance_cents)
+        group_id: e.envelope_group_id, owner_id: e.owner_id, owner_name: e.owner&.display_name, archived: e.archived?,
+        currency_code: e.currency_code, **amount(:balance, e.balance_cents, e.currency_code)
       }
       data.merge!(goal(e)) if e.piggy? || e.goal?
       unless e.piggy?
         data.merge!(
-          **amount(:monthly_budget, e.monthly_budget_cents),
-          **amount(:spent_this_month, snapshot.spent_cents(e)),
-          **amount(:needs, snapshot.need_cents(e)),
+          **amount(:monthly_budget, e.monthly_budget_cents, e.currency_code),
+          **amount(:spent_this_month, snapshot.spent_cents(e), e.currency_code),
+          **amount(:needs, snapshot.need_cents(e), e.currency_code),
           budget_state: snapshot.budget_state(e)
         )
       end
@@ -86,16 +114,34 @@ module Api
 
     # A savings goal (one per envelope). goal and goal_name keep their old
     # place; the rest is the progress the app shows: percent, what is left,
-    # the monthly amount to land on the date, and ahead/behind.
+    # the monthly amount to land on the date, and ahead/behind. Then the
+    # finish month at the current pace and who put in what
+    # (Goals::Contributions; null unless more than one person could have).
     def goal(e)
       progress = Goals::Progress.new(e)
+      contributions = Goals::Contributions.new(e)
       {
         goal_name: e.goal_name, goal_due_on: e.goal_due_on&.iso8601,
         goal_percent: progress.percent, goal_state: progress.state&.to_s,
-        **amount(:goal, e.goal_cents),
-        **amount(:goal_saved, progress.saved_cents),
-        **amount(:goal_remaining, progress.remaining_cents),
-        **amount(:goal_monthly, progress.monthly_cents)
+        **amount(:goal, e.goal_cents, e.currency_code),
+        **amount(:goal_saved, progress.saved_cents, e.currency_code),
+        **amount(:goal_remaining, progress.remaining_cents, e.currency_code),
+        **amount(:goal_monthly, progress.monthly_cents, e.currency_code),
+        goal_set_on: e.goal_set_on&.iso8601,
+        goal_projected_month: contributions.projected_month&.strftime("%Y-%m"),
+        goal_contributions: contributions.breakdown? ? goal_contributions(contributions) : nil
+      }
+    end
+
+    def goal_contributions(c)
+      {
+        counted_since: c.counted_since&.iso8601,
+        members: c.members.map do |m|
+          { member_id: m.user_id, first_name: m.name, current_member: m.current, color: m.hex, **amount(:amount, m.cents) }
+        end,
+        **amount(:already_there, c.already_there_cents),
+        **amount(:spent, c.spent_cents),
+        **amount(:other, c.other_cents)
       }
     end
 
@@ -105,11 +151,12 @@ module Api
 
     def iou(i)
       debtor, creditor = snapshot.envelope(i.debtor_id), snapshot.envelope(i.creditor_id)
+      code = creditor&.currency_code
       {
         debtor_envelope_id: i.debtor_id, debtor_envelope_name: debtor&.name,
         creditor_envelope_id: i.creditor_id, creditor_envelope_name: creditor&.name,
-        **amount(:amount, i.amount_cents),
-        summary: "#{debtor&.name} owes #{creditor&.name} #{money(i.amount_cents)}"
+        currency_code: code || household.currency_code, **amount(:amount, i.amount_cents, code),
+        summary: "#{debtor&.name} owes #{creditor&.name} #{money(i.amount_cents, code)}"
       }
     end
 
@@ -117,8 +164,13 @@ module Api
     # envelopes in table order; cash is what they hold between them.
     def envelope_group(g)
       inside = snapshot.spendable.select { |e| e.envelope_group_id == g.id }
-      { id: g.id, name: g.name, position: g.position, envelope_ids: inside.map(&:id), envelope_count: inside.size,
-        **amount(:cash, inside.sum(&:balance_cents)) }
+      home = inside.select { it.currency_code == household.currency_code }
+      data = { id: g.id, name: g.name, position: g.position, envelope_ids: inside.map(&:id), envelope_count: inside.size,
+        **amount(:cash, home.sum(&:balance_cents)) }
+      # cash is the home currency's; other currencies are listed, never added.
+      others = (inside - home).group_by(&:currency_code)
+      data[:cash_by_currency] = others.map { |code, es| { currency_code: code, **amount(:cash, es.sum(&:balance_cents), code) } } if others.any?
+      data
     end
 
     def envelope_groups
@@ -132,11 +184,42 @@ module Api
 
     # --- Bills (the plan, not money) -----------------------------------------
 
+    # --- Per person ----------------------------------------------------------
+    # Only first names and ids of this household's members (never emails).
+
+    def members = snapshot.members
+    def member_ids = snapshot.member_ids
+    def member_name(id) = members.find { it.id == id }&.display_name
+
+    # Cash held, budget and spent this month for the envelopes each member
+    # keeps (Envelope#owner), then everyone's (owner null). A label, not a
+    # privacy line: every member sees every envelope.
+    def envelope_totals_by_member
+      rows = members.map { |m| { user_id: m.id, first_name: m.display_name, **envelope_totals(snapshot.envelope_totals_for(m.id)) } }
+      everyone = snapshot.envelope_totals(snapshot.spendable.select { it.owner_id.nil? })
+      rows << { user_id: nil, first_name: nil, everyone: true, **envelope_totals(everyone) }
+    end
+
+    def envelope_totals(t)
+      { **amount(:cash, t.cash_cents), **amount(:monthly_budget, t.budget_cents), **amount(:spent_this_month, t.spent_cents) }
+    end
+
+    # One member's month on the Bills page (Bills::Month#figures_for): the
+    # plain figures are the home currency's, never a sum across currencies.
+    def bill_figures(month, user_id)
+      f = month.figures_for(user_id)
+      { user_id: user_id, first_name: member_name(user_id), currency_code: month.home, **amount(:committed, f.committed_cents),
+        **amount(:paid, f.paid_cents), **amount(:still_due, f.still_due_cents) }
+    end
+
+    # Who pays a bill: split, and each responsible member's share of its amount.
     def bill(b)
       {
         id: b.id, name: b.name, envelope_id: b.envelope_id, envelope_name: b.envelope&.name,
         repeat: b.repeat, due_on: b.due_on.iso8601, archived: b.archived?, note: b.note,
-        **amount(:amount, b.amount_cents)
+        currency_code: b.currency_code, **amount(:amount, b.amount_cents, b.currency_code),
+        split: b.split,
+        responsible: b.shares_for(b.amount_cents, member_ids).map { |id, cents| { user_id: id, first_name: member_name(id), **amount(:share, cents) } }
       }
     end
 
@@ -144,16 +227,69 @@ module Api
 
     # One due date. paid/remaining come from live payments only, so an undone
     # spend shows as unpaid again.
+    #
+    # shares: each responsible member's part and what they still owe on it
+    # (Bills::Month.person_split). paid_by on a payment is whoever recorded
+    # the spend, whoever's bill it is.
     def bill_occurrence(o)
+      split = Bills::Month.person_split(o, member_ids)
       {
         id: o.id, bill_id: o.bill_id, bill_name: o.bill.name, due_on: o.due_on.iso8601,
-        state: o.state, overdue: o.overdue?, skipped: o.skipped?,
-        **amount(:amount, o.amount_cents), **amount(:paid, o.paid_cents), **amount(:remaining, o.remaining_cents),
-        payments: o.payments.map { |p| { entry_id: p.entry_id, **amount(:amount, p.amount_cents), undone: p.entry.voided? } }
+        state: o.state, overdue: o.overdue?, skipped: o.skipped?, currency_code: code = o.bill.currency_code,
+        **amount(:amount, o.amount_cents, code), **amount(:paid, o.paid_cents, code), **amount(:remaining, o.remaining_cents, code),
+        shares: split.shares.map { |id, cents| { user_id: id, first_name: member_name(id), **amount(:share, cents), **amount(:still_due, split.owed[id].to_i) } },
+        payments: o.payments.map do |p|
+          { entry_id: p.entry_id, **amount(:amount, p.amount_cents, code), undone: p.entry.voided?,
+            paid_by: { id: p.entry.created_by_id, first_name: p.entry.created_by.display_name } }
+        end
       }
     end
 
     def bill_occurrences(list) = list.map { |o| bill_occurrence(o) }
+
+    # --- Debts owed outside Dura (records, not money) ------------------------
+
+    def debt(d, detail: false)
+      data = {
+        id: d.id, name: d.name, kind: d.kind, kind_label: d.kind_label, lender: d.lender, status: d.status,
+        **amount(:balance, d.balance_cents), annual_rate: Loan.format_rate(d.rate_bps), annual_rate_bps: d.rate_bps,
+        **amount(:minimum_payment, d.minimum_payment_cents), due_day: d.due_day, note: d.note,
+        **amount(:monthly_interest, d.monthly_interest_cents),
+        closed_at: d.closed_at&.iso8601, created_at: d.created_at.iso8601
+      }
+      return data unless detail
+      data.merge(history: d.events.includes(:actor, :household).map { |e| debt_event(e) })
+    end
+
+    def debt_event(e)
+      { id: e.id, kind: e.kind, on: e.occurred_on.iso8601, by: person(e.actor), **amount(:amount, e.amount_cents),
+        **amount(:balance_after, e.balance_after_cents), summary: e.summary, note: e.note, entry_id: e.entry_id }
+    end
+
+    # The payoff plan (Debts::Overview + Debts::Plan): estimates, never money.
+    def debt_plan(overview)
+      plan = overview.plan
+      {
+        strategy: overview.strategy, **amount(:extra, overview.extra_cents),
+        **amount(:total_owed, overview.total_owed_cents), **amount(:monthly_budget, plan.monthly_budget_cents),
+        starts_on: plan.start_on.iso8601, months: plan.months, debt_free_on: plan.debt_free_on&.iso8601,
+        capped: plan.capped?, max_months: plan.max_months, **amount(:interest, plan.interest_cents),
+        minimums_only: { months: plan.baseline_months, **amount(:interest, plan.baseline_interest_cents) },
+        months_sooner: plan.months_sooner, **amount(:interest_saved, plan.interest_saved_cents),
+        debts: plan.rows.map { |r| debt_plan_row(r) }
+      }
+    end
+
+    def debt_plan_row(r)
+      item = r.item
+      {
+        source: item.source.to_s, id: item.record&.id, name: item.name, position: r.position,
+        **amount(:balance, item.balance_cents), annual_rate_bps: item.flat? ? nil : item.annual_rate_bps,
+        flat_interest: item.flat?, **amount(:monthly_payment, item.first_payment_cents),
+        payoff_month: r.payoff_month, payoff_on: r.payoff_on&.iso8601, **amount(:interest, r.interest_cents),
+        never_pays_off: r.stuck?, **amount(:monthly_interest, r.first_interest_cents)
+      }
+    end
 
     # --- Expected income (the plan, not money) -------------------------------
 
@@ -161,7 +297,7 @@ module Api
       {
         id: e.id, name: e.name, funding_source_id: e.funding_source_id, funding_source_name: e.funding_source.name,
         repeat: e.repeat, expected_on: e.expected_on.iso8601, archived: e.archived?, note: e.note,
-        **amount(:amount, e.amount_cents)
+        currency_code: e.currency_code, **amount(:amount, e.amount_cents, e.currency_code)
       }
     end
 
@@ -174,7 +310,7 @@ module Api
         id: o.id, expected_income_id: o.expected_income_id, expected_income_name: o.expected_income.name,
         expected_on: o.expected_on.iso8601, received: o.received?, overdue: o.overdue?,
         received_entry_id: o.received? ? o.received_entry_id : nil,
-        **amount(:amount, o.amount_cents)
+        currency_code: o.expected_income.currency_code, **amount(:amount, o.amount_cents, o.expected_income.currency_code)
       }
     end
 
@@ -191,7 +327,13 @@ module Api
         bills: { **amount(:committed, month.bills_committed_cents), **amount(:still_due, month.bills_due_cents) },
         **amount(:left_after_commitments, month.left_after_commitments_cents),
         plan_not_balance: true,
-        warnings: month.warnings
+        warnings: month.warnings,
+        # The figures above are the home currency's; one row per currency.
+        by_currency: month.by_currency.map do |code, t|
+          { currency_code: code, **amount(:expected, t[:expected], code), **amount(:received, t[:received], code),
+            **amount(:still_expected, t[:still_expected], code), **amount(:bills_still_due, t[:bills_due], code),
+            **amount(:left_after_commitments, t[:left_after_commitments], code) }
+        end
       }
     end
 
@@ -207,7 +349,7 @@ module Api
     end
 
     def funding_source(f)
-      { id: f.id, name: f.name, archived: f.archived_at.present? }
+      { id: f.id, name: f.name, archived: f.archived_at.present?, currency_code: f.currency_code }
     end
 
     def member(m)
@@ -220,8 +362,9 @@ module Api
         id: e.id, kind: e.kind, occurred_at: e.occurred_at.in_time_zone(household.zone).iso8601,
         note: e.note, summary: summary(e),
         created_by: { id: e.created_by_id, first_name: e.created_by.display_name },
+        attributed_to: e.attributed_to && person(e.attributed_to),
         undone: e.voided?, reversal_of_entry_id: e.reversed_entry_id,
-        has_receipt: e.receipt.attached?,
+        has_receipt: e.receipts.attached?, receipt_count: e.receipts.size,
         postings: e.postings.sort_by(&:id).map { |p| posting(p) }
       }
       if (spend = source.spend)
@@ -229,32 +372,53 @@ module Api
           budget_envelope_id: spend.budget_envelope_id, budget_envelope_name: envelope_name(spend.budget_envelope_id),
           paid_from_envelope_id: spend.cash_envelope_id, paid_from_envelope_name: envelope_name(spend.cash_envelope_id),
           borrowed: spend.borrowed?, category: spend.category, receipt_scan_id: spend.receipt_scan_id,
-          **amount(:amount, spend.amount_cents)
+          currency_code: e.postings.first&.currency_code || household.currency_code,
+          **amount(:amount, spend.amount_cents, e.postings.first&.currency_code)
         }
       end
       if (ci = source.cash_in)
         data[:cash_in] = {
           funding_source_id: ci.funding_source_id, funding_source_name: ci.funding_source.name,
-          **amount(:electronic, ci.electronic_cents), **amount(:cash, ci.cash_cents),
-          **amount(:exchange_cost, ci.exchange_cost_cents)
+          currency_code: ci.currency_code, electronic_currency_code: ci.electronic_currency_code,
+          **amount(:electronic, ci.electronic_cents, ci.electronic_currency_code), **amount(:cash, ci.cash_cents, ci.currency_code),
+          **amount(:exchange_cost, ci.exchange_cost_cents, ci.currency_code)
         }
+      end
+      if (x = source.exchange)
+        data[:exchange] = exchange(x)
       end
       data
     end
 
     def posting(p)
       if p.account_type == "Envelope"
-        { account: "envelope", envelope_id: p.envelope_id, envelope_name: envelope_name(p.envelope_id), **amount(:amount, p.amount_cents) }
+        { account: "envelope", envelope_id: p.envelope_id, envelope_name: envelope_name(p.envelope_id),
+          currency_code: p.currency_code, **amount(:amount, p.amount_cents, p.currency_code) }
       else
-        { account: "external", external: p.account_id, **amount(:amount, p.amount_cents) }
+        { account: "external", external: p.account_id, currency_code: p.currency_code, **amount(:amount, p.amount_cents, p.currency_code) }
       end
+    end
+
+    # The detail of an exchange entry: both amounts, both currencies, and the
+    # rate they make (derived, exact; shown to four decimals at most).
+    def exchange(x)
+      rate = x.rate
+      {
+        from_envelope_id: x.from_envelope_id, from_envelope_name: envelope_name(x.from_envelope_id),
+        to_envelope_id: x.to_envelope_id, to_envelope_name: envelope_name(x.to_envelope_id),
+        from_currency_code: x.from_currency_code, to_currency_code: x.to_currency_code,
+        **amount(:from_amount, x.from_cents, x.from_currency_code), **amount(:to_amount, x.to_cents, x.to_currency_code),
+        **amount(:fee, x.fee_cents, x.from_currency_code),
+        rate: rate.per_major_text, inverse_rate: rate.inverse.per_major_text, rate_text: rate.describe
+      }
     end
 
     def cash_count(c)
       {
         id: c.id, envelope_id: c.envelope_id, envelope_name: envelope_name(c.envelope_id), matched: c.matched?,
-        **amount(:counted, c.counted_cents), **amount(:expected, c.expected_cents),
-        **amount(:difference, c.difference_cents), reason: c.reason, entry_id: c.entry_id
+        currency_code: c.envelope.currency_code,
+        **amount(:counted, c.counted_cents, c.envelope.currency_code), **amount(:expected, c.expected_cents, c.envelope.currency_code),
+        **amount(:difference, c.difference_cents, c.envelope.currency_code), reason: c.reason, entry_id: c.entry_id
       }
     end
 
@@ -262,7 +426,7 @@ module Api
       {
         id: s.id, status: s.status, source: s.source, merchant: s.merchant, purchased_on: s.purchased_on&.iso8601,
         **amount(:total, s.total_cents), **amount(:lines_total, s.items_total_cents), error: s.error,
-        created_at: s.created_at.iso8601, confirmed_at: s.confirmed_at&.iso8601,
+        created_at: s.created_at.iso8601, confirmed_at: s.confirmed_at&.iso8601, page_count: s.page_count,
         lines: s.items.map do |i|
           { name: i.name, **amount(:amount, i.amount_cents), envelope_id: i.envelope_id, envelope_name: envelope_name(i.envelope_id) }
         end,
@@ -354,26 +518,29 @@ module Api
         name = ->(id) { envelope_name(id.to_i) || "?" }
         text = case source.kind
         when "cash_in"
-          "Cashed in #{money(source.cash_in.cash_cents)} from #{source.cash_in.funding_source.name}"
+          "Cashed in #{money(source.cash_in.cash_cents, source.cash_in.currency_code)} from #{source.cash_in.funding_source.name}"
         when "spend"
           sp = source.spend
-          base = "Spent #{money(sp.amount_cents)} from #{name.(sp.budget_envelope_id)}"
+          base = "Spent #{money(sp.amount_cents, source.postings.first&.currency_code)} from #{name.(sp.budget_envelope_id)}"
           base += " (paid with #{name.(sp.cash_envelope_id)} cash)" if sp.borrowed?
           base += ": #{source.note}" if source.note.present?
           base
         when "adjustment"
           p = source.envelope_postings.first
-          "Count adjustment on #{name.(p&.account_id)}: #{p && p.amount_cents.positive? ? "+" : "-"}#{money(p&.amount_cents.to_i.abs)}"
+          "Count adjustment on #{name.(p&.account_id)}: #{p && p.amount_cents.positive? ? "+" : "-"}#{money(p&.amount_cents.to_i.abs, p&.currency_code)}"
         when "loan"
-          "#{source.note.presence || "Piggy loan"} (#{money(source.envelope_postings.map(&:amount_cents).max_by(&:abs).to_i.abs)})"
+          "#{source.note.presence || "Piggy loan"} (#{money(source.envelope_postings.map(&:amount_cents).max_by(&:abs).to_i.abs, source.envelope_postings.first&.currency_code)})"
         when "write_off"
           w = source.write_off
-          "Forgave #{money(w&.amount_cents.to_i)} of #{name.(w&.debtor_envelope_id)}'s debt to #{name.(w&.creditor_envelope_id)}"
+          "Forgave #{money(w&.amount_cents.to_i, snapshot.envelope(w&.creditor_envelope_id)&.currency_code)} of #{name.(w&.debtor_envelope_id)}'s debt to #{name.(w&.creditor_envelope_id)}"
+        when "exchange"
+          x = source.exchange
+          "#{x.summary(household)} (#{name.(x.from_envelope_id)} to #{name.(x.to_envelope_id)}, #{x.rate.describe})"
         else
           from = source.envelope_postings.find { |p| p.amount_cents.negative? }
           to = source.envelope_postings.find { |p| p.amount_cents.positive? }
           verb = source.kind == "settle" ? "Squared up" : "Moved"
-          "#{verb} #{money(to&.amount_cents.to_i)} from #{name.(from&.account_id)} to #{name.(to&.account_id)}"
+          "#{verb} #{money(to&.amount_cents.to_i, to&.currency_code)} from #{name.(from&.account_id)} to #{name.(to&.account_id)}"
         end
         e.reversal? ? "Undo: #{text}" : text
       end

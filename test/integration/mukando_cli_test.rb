@@ -56,8 +56,8 @@ class MukandoCliTest < ActionDispatch::IntegrationTest
 
   test "the keeper adds a place and records by name; the member sees it waiting and confirms it" do
     out = ok!("Chipo", "mukando")
-    assert_match "Sisters circle (you keep the book): 3 members, pool $0", out
-    assert_match "Cycle 1, month 1 of 3: $120 a month on day 5", out
+    assert_match "Sisters circle (you keep the book): 3 members, pool $0.00", out
+    assert_match "Cycle 1, month 1 of 3: $120.00 a month on day 5", out
 
     code, _, err = dura("Chipo", "mukando", "places", "add", "Rudo", "0772", "123", "456", "--holder", "Rudo", "--kind", "account")
     assert_equal 1, code
@@ -69,9 +69,9 @@ class MukandoCliTest < ActionDispatch::IntegrationTest
     assert_match "Say which month: --month N.", err
 
     out = ok!("Chipo", "mukando", "record", "contribution", "tsitsi", "--month", "1", "--into", "chipo cash", "--date", "2026-11-05")
-    assert_match "✓ Tsitsi paid in for month 1: $120", out
+    assert_match "✓ Tsitsi paid in for month 1: $120.00", out
     assert_match "It counts once Tsitsi confirms.", out
-    assert_match "Chipo cash (cash, Chipo): $0 (+$120 waiting)", out
+    assert_match "Chipo cash (cash, Chipo): $0.00 (+$120.00 waiting)", out
 
     code, _, err = dura("Tsitsi", "mukando", "record", "payout", "--month", "1", "--from", "chipo cash")
     assert_equal 1, code
@@ -88,10 +88,10 @@ class MukandoCliTest < ActionDispatch::IntegrationTest
     assert_match "Nothing is waiting for you.", ok!("Tsitsi", "mukando", "waiting")
 
     out = ok!("Tsitsi", "mukando", "show")
-    assert_match "Sisters circle: keeper Chipo, pool $120", out
-    assert_match "This month (1, 2026-11-05): pot for Tsitsi $100", out
+    assert_match "Sisters circle: keeper Chipo, pool $120.00", out
+    assert_match "This month (1, 2026-11-05): pot for Tsitsi $100.00", out
     assert_match "· Loans from the pool: 10% of the amount borrowed, charged once, repaid by the end of the cycle.", out
-    assert_match "Paid in $120", ok!("Tsitsi", "mukando", "position")
+    assert_match "Paid in $120.00", ok!("Tsitsi", "mukando", "position")
     assert_match "Month 3 (2027-01-05): Rudo", ok!("Rudo", "mukando", "rotation")
     assert_match "[confirmed]", ok!("Rudo", "mukando", "book")
 
@@ -107,15 +107,15 @@ class MukandoCliTest < ActionDispatch::IntegrationTest
     out = nil
     assert_no_difference("Mukando::Loan.count") { out = ok!("Chipo", "mukando", "record", "loan", "rudo", "60", "--from", "chipo cash", "--check") }
     assert_match "Check the loan (nothing recorded yet):", out
-    assert_match "Money lent $60 · Amount paid to borrower $60 · Interest rate (flat) 10%, about", out
+    assert_match "Money lent $60.00 · Amount paid to borrower $60.00 · Interest rate (flat) 10%, about", out
     assert_match "repaid by 5 Jan 2027. Zimbabwe's law limits interest on any loan", out
 
     out = ok!("Chipo", "mukando", "record", "loan", "rudo", "60", "--from", "chipo cash")
-    assert_match "✓ Loan to Rudo: $60", out
+    assert_match "✓ Loan to Rudo: $60.00", out
     confirm!(Mukando::Loan.last.disbursement, @rudo)
     out = ok!("Chipo", "mukando", "record", "repayment", "rudo", "20", "--into", "chipo cash")
-    assert_match "✓ Rudo repaid her loan: $20", out
-    assert_match "open, $66 left to repay by 2027-01-05", ok!("Rudo", "mukando", "loans")
+    assert_match "✓ Rudo repaid her loan: $20.00", out
+    assert_match "open, $66.00 left to repay by 2027-01-05", ok!("Rudo", "mukando", "loans")
   end
 
   test "swap, keeper offer and share-out by CLI; several groups need --group" do

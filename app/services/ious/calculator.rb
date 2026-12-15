@@ -39,7 +39,12 @@ module Ious
              CASE WHEN net > 0 THEN hi ELSE lo END AS creditor_id,
              ABS(net) AS amount_cents
       FROM netted
+      JOIN envelopes lo_env ON lo_env.id = netted.lo
+      JOIN envelopes hi_env ON hi_env.id = netted.hi
       WHERE net <> 0
+        -- R14 / AE6: an IOU exists only between envelopes of one currency.
+        -- A mixed pair (only possible from a bad import) is never an amount.
+        AND lo_env.currency_code = hi_env.currency_code
       ORDER BY amount_cents DESC, debtor_id, creditor_id
     SQL
 

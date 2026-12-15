@@ -1,0 +1,9 @@
+<%# The phone top bar (hidden from 960 px, where the rail takes over). %>
+<% household = shell_household %>
+<header class="topbar">
+  <a class="topbar-brand" href="<%= household ? root_path : mukando_root_path %>" aria-label="Dura, the table"><%= brand_logo(:wordmark, label: nil) %></a>
+  <% if household %><%= render "shared/household_trigger", css: "topbar-hh" %><% end %>
+  <button type="button" class="avatar-btn" popovertarget="app-menu" aria-haspopup="menu" id="app-menu-button" aria-label="Your menu">
+    <span class="avatar" aria-hidden="true"><%= user_initials %></span>
+  </button>
+</header>

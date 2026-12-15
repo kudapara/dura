@@ -1,0 +1,33 @@
+<%# The debts in the order the plan pays them, each with its payoff month. %>
+<% plan = overview.plan %>
+<div id="debt-plan-order">
+  <% if plan.rows.any? %>
+    <section class="debt-section" aria-label="The order">
+      <h2 class="sec">The order</h2>
+      <ol class="debt-list">
+        <% plan.rows.each do |row| %>
+          <li class="debt-row <%= "stuck" if row.stuck? %>" id="plan-<%= row.item.key %>">
+            <span class="pos"><%= row.position || "!" %></span>
+            <div class="bd">
+              <p class="t"><%= link_to row.item.name, debt_row_link(row) %> <span class="small"><%= debt_row_source(row) %></span></p>
+              <p class="d">
+                <%= money(row.item.balance_cents) %> · <%= debt_row_rate(row) %> ·
+                <%= money(row.item.first_payment_cents) %> a month
+              </p>
+              <% if row.stuck? %>
+                <p class="warn-line"><%= debt_stuck_line(row) %></p>
+              <% elsif row.paid_off? %>
+                <p class="when">Paid off <b><%= debt_month(row.payoff_on) %></b><% if row.interest_cents.positive? %> · <%= money(row.interest_cents) %> interest<% end %></p>
+              <% else %>
+                <p class="when">Not paid off within <%= Debts::Plan::MAX_MONTHS / 12 %> years</p>
+              <% end %>
+            </div>
+          </li>
+        <% end %>
+      </ol>
+      <% if plan.rows.any? { it.item.source == :dura_loan } %>
+        <p class="note">Dura loans have their interest fixed when they were agreed. Paying one early brings its date forward but saves no interest, so "highest interest first" puts it after debts that charge interest.</p>
+      <% end %>
+    </section>
+  <% end %>
+</div>

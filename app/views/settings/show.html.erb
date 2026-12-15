@@ -1,199 +1,44 @@
-<% content_for :title, "Settings" %>
-<div class="wrap page">
-  <%= back_link "Back to the table", root_path %>
-  <h1>Settings</h1>
-  <%= render "shared/pocket_bar" %>
-  <%= flash_messages %>
-
-  <% pocket = Current.household.pocket? %>
-  <div class="card">
-    <h2><%= pocket ? "Private pocket" : "Household" %></h2>
-    <% if pocket %><p class="note">Your own book. Nobody else can see it, join it or tell that it exists.</p><% end %>
-    <%= form_with model: Current.household, url: household_path(Current.household), method: :patch do |f| %>
-      <% unless pocket %><%= f.label :name, "Household name", class: "f" %><%= f.text_field :name, class: "inp", disabled: !current_membership.owner? %><% end %>
-      <div class="row">
-        <div><%= f.label :currency_symbol, class: "f" %><%= f.text_field :currency_symbol, class: "inp", maxlength: 4, disabled: !current_membership.owner? %></div>
-        <div><%= f.label :month_start_day, "Month starts on day", class: "f" %><%= f.number_field :month_start_day, class: "inp", min: 1, max: 28, disabled: !current_membership.owner? %></div>
-      </div>
-      <%= f.label :time_zone, class: "f" %>
-      <%= f.select :time_zone, ActiveSupport::TimeZone.all.map { |z| [z.to_s, z.tzinfo.identifier] }.uniq(&:last), {}, class: "inp", disabled: !current_membership.owner? %>
-      <% if current_membership.owner? %><%= f.submit "Save settings", class: "btn pri full" %><% end %>
+<%# Settings. One frame for the index and every page (SettingsController,
+    AccountsController). Phone: /settings is the index, /settings/<page> is the
+    page with a back link. From 1100 px: the index on the left, the page on the
+    right; /settings shows Appearance beside the index. %>
+<% section = @section || "appearance" %>
+<% content_for :title, @section ? "#{settings_title(section)} · Settings" : "Settings" %>
+<div class="wrap page settings-shell <%= @section ? "has-page" : "is-index" %>" data-section="<%= section %>">
+  <nav class="set-index" aria-labelledby="settings-title">
+    <h1 id="settings-title">Settings</h1>
+    <%= render "shared/pocket_bar" %>
+    <%= flash_messages unless @section %>
+    <%= link_to account_path, class: "set-profile", aria: { current: ("page" if @section == "account") } do %>
+      <span class="avatar lg" aria-hidden="true"><%= Current.user.display_name.first %></span>
+      <span class="bd"><b><%= Current.user.display_name %></b><small><%= Current.user.email_address %></small></span>
+      <%= icon "caret-right", css: "chev" %>
     <% end %>
-  </div>
-
-  <div class="card" id="envelopes">
-    <h2>Envelopes</h2>
-    <% @envelopes.each do |e| %>
-      <div class="member">
-        <span class="bd"><%= e.label %><br><span class="role"><%= e.budget? ? "#{money(e.monthly_budget_cents)} a month" : "No budget" %> · <%= money(e.balance_cents) %> inside</span></span>
-        <span class="tools">
-          <%= link_to "Edit", edit_envelope_path(e), class: "del" %>
-        </span>
-      </div>
+    <% settings_groups.each do |title, rows| %>
+      <% if title %><h2 class="set-group-title"><%= title %></h2><% end %>
+      <ul class="set-list" role="list">
+        <% rows.each do |row| %>
+          <% current = row.key == @section %>
+          <li>
+            <%= link_to row.path, class: ["set-row", ("is-current" if current), ("is-default" if @section.nil? && row.key == "appearance"), ("neg" if row.tone == :neg)].compact.join(" "),
+                  id: "settings-row-#{row.key}", aria: { current: ("page" if current) } do %>
+              <span class="set-ic" aria-hidden="true"><%= icon row.icon %></span>
+              <span class="t"><%= row.label %></span>
+              <% if row.value %><span class="v"><%= row.value %></span><% end %>
+              <%= icon "caret-right", css: "chev" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
     <% end %>
-    <% if @archived.any? %>
-      <p class="small">Archived: <%= @archived.map(&:name).to_sentence %></p>
+    <% visa_session = session[:signed_in_with_visa] && Visa.configured? %>
+    <%= button_to visa_session ? visa_sign_out_path : session_path, method: :delete, class: "set-signout", form: { data: { turbo: false } } do %>
+      <%= icon "sign-out" %>Sign out
     <% end %>
-    <%= link_to "+ New envelope", new_envelope_path, class: "btn full" %>
-    <% if @envelopes.size > 1 %><%= link_to safe_join([ icon("arrows-down-up"), "Arrange envelopes and groups" ]), arrangement_path, class: "btn full" %><% end %>
-  </div>
+  </nav>
 
-  <%= render "settings/table_style", user: Current.user %>
-
-  <% if Receipts::Inbox.enabled? %>
-    <div class="card" id="receipts">
-      <h2>Email receipts</h2>
-      <p class="note">Forward e-receipts or photos to your private address. We read them and they wait under "To check" on the table until you confirm. Only you can use this address.</p>
-      <div class="copy-row" data-controller="copy">
-        <input class="inp" type="text" readonly value="<%= current_membership.receipt_email_address %>" aria-label="Your receipts address" data-copy-target="source">
-        <button type="button" class="btn" data-action="copy#copy"><%= icon "copy" %>Copy</button>
-      </div>
-      <%= button_to "Make a new address", receipt_address_path, class: "btn full ghost", form: { data: { turbo_confirm: "The old address will stop working. Continue?" } } %>
-    </div>
-  <% end %>
-
-  <div class="card">
-    <h2>Cash</h2>
-    <%= link_to safe_join([ icon("calculator"), "Count everything" ]), count_everything_path, class: "btn full" %>
-    <%= link_to safe_join([ icon("receipt"), "Scan a receipt" ]), new_receipt_scan_path, class: "btn full" %>
-    <%= link_to "Funding sources", funding_sources_path, class: "btn full" %>
-    <%= link_to "Month summary", month_summary_path, class: "btn full" %>
-  </div>
-
-  <div class="card">
-    <h2><%= pocket ? "You" : "People" %></h2>
-    <% unless pocket %><%= link_to "Members & invitations", memberships_path, class: "btn full" %><% end %>
-    <%= link_to "Your account & devices", account_path, class: "btn full" %>
-    <%# M14: Mukando from Settings too. %>
-    <%= link_to safe_join([ icon("users-three"), "Mukando (savings groups)" ]), mukando_root_path, class: "btn full", id: "settings-mukando" %>
-    <% if Current.user.visa_linked? %>
-      <p class="note" id="visa-status">Linked to Muchiround Visa. You can sign in with it.</p>
-    <% elsif Visa.configured? %>
-      <%= button_to "Link your Visa", visa_link_path, class: "btn full", id: "visa-link", form: { data: { turbo: false } } %>
-    <% end %>
-    <% unless pocket %>
-      <%= link_to "Join another household", new_join_path, class: "btn full" %>
-      <%= button_to "Explore with sample data", demo_households_path, class: "btn full" %>
-      <%= link_to safe_join([ icon("lock-simple"), "Private" ]), pocket_path, class: "btn full ghost", id: "open-pocket" %>
-    <% end %>
-  </div>
-
-  <div class="card" id="weekly-email">
-    <h2>Weekly email</h2>
-    <% subscribed = Current.user.digest_subscribed? %>
-    <p class="note">
-      <%= subscribed ? "On." : "Off." %>
-      A short summary of each household you share, every Monday morning: the coach's check-in, what's left in each envelope and last week's spending. Your private pocket is never included.
-    </p>
-    <%= button_to subscribed ? "Turn off weekly email" : "Turn on weekly email", digest_subscription_path,
-      method: :patch, params: { subscribed: !subscribed }, class: "btn full#{" ghost" if subscribed}", id: "weekly-email-toggle" %>
-  </div>
-
-  <div class="card" id="bill-reminders">
-    <h2>Bill reminders</h2>
-    <% reminders_on = Current.user.bill_reminders_subscribed? %>
-    <p class="note">
-      <%= reminders_on ? "On." : "Off." %>
-      A nudge before a bill is due: <%= Current.user.reminder_offsets.map { |o| o.zero? ? "on the day" : "#{o} day#{o == 1 ? "" : "s"} before" }.to_sentence %>, while it's still unpaid. By email, and on this phone if you allow notifications.
-    </p>
-    <%= form_with url: bill_reminders_path, method: :patch do %>
-      <%# The hidden 0 is what lets the switch turn reminders OFF: an unchecked
-          box sends no param at all, and the controller only changes what it sees. %>
-      <label class="f"><%= hidden_field_tag :enabled, "0" %><%= check_box_tag :enabled, "1", reminders_on %> Remind me about bills</label>
-      <div class="row">
-        <div><%= label_tag :days_before, "How early", class: "f" %><%= number_field_tag :days_before, Current.user.bill_reminder_days_before, min: 1, max: 14, class: "inp" %></div>
-        <div><%= label_tag :at, "Time of day", class: "f" %><%= time_field_tag :at, Current.user.bill_reminder_at, class: "inp" %></div>
-      </div>
-      <p class="small">Times are read in each household's own time zone (<%= Current.household.time_zone %> here).</p>
-      <label class="f"><%= hidden_field_tag :show_amounts, "0" %><%= check_box_tag :show_amounts, "1", Current.user.bill_reminder_show_amounts %> Show amounts in notifications</label>
-      <p class="small">Off by default: a notification shows on your lock screen, where someone near you may see it. It always names the bill and when it is due.</p>
-      <%= submit_tag "Save reminders", class: "btn pri full" %>
-    <% end %>
-    <div data-controller="push" data-push-public-key-value="<%= WebPush.vapid_public_key %>" data-push-subscribe-url-value="<%= push_subscriptions_path %>" data-push-unsubscribe-url-value="<%= push_subscription_path %>">
-      <button type="button" class="btn full" data-action="push#enable" data-push-target="enableButton">Turn on notifications on this device</button>
-      <button type="button" class="btn full ghost" data-action="push#disable" data-push-target="disableButton">Turn off notifications on this device</button>
-      <p class="small" data-push-target="status" hidden></p>
-    </div>
-    <%= button_to "Send me a test", send_test_bill_reminders_path, class: "btn full ghost" %>
-  </div>
-
-  <div class="card" id="calendar-feed">
-    <h2>Calendar feed</h2>
-    <% current_membership.ensure_calendar_feed_token! %>
-    <% if current_membership.calendar_feed_active? %>
-      <p class="note">Bill due dates in Google Calendar, Apple Calendar or any calendar app, as a private link. Anyone with the link can read this household's bills<%= current_membership.calendar_show_amounts ? " and the amounts" : "" %>, so keep it to yourself.</p>
-      <p class="small">Your calendar app (Google, Apple) keeps its own copy on its servers, and the amounts go with it if you turn them on.</p>
-      <div class="copy-row" data-controller="copy">
-        <input class="inp" type="text" readonly value="<%= calendar_feed_file_url(token: current_membership.calendar_feed_token_param) %>" aria-label="Calendar feed URL" data-copy-target="source">
-        <button type="button" class="btn" data-action="copy#copy"><%= icon "copy" %>Copy</button>
-      </div>
-      <%= button_to current_membership.calendar_show_amounts ? "Take amounts out" : "Put amounts in", calendar_feed_path,
-        method: :patch, params: { show_amounts: !current_membership.calendar_show_amounts }, class: "btn full ghost" %>
-      <%= button_to "Make a new link", rotate_calendar_feed_path, class: "btn full ghost" %>
-      <%= button_to "Stop the feed", revoke_calendar_feed_path, class: "btn full ghost danger",
-        form: { data: { turbo_confirm: "Every calendar app using this link stops updating. Continue?" } } %>
-    <% else %>
-      <p class="note">Off. The old link stopped working.</p>
-      <%= button_to "Start a new feed", rotate_calendar_feed_path, class: "btn full" %>
-    <% end %>
-  </div>
-
-  <div class="card" id="dura-news">
-    <h2>Dura news</h2>
-    <% news = Current.user.news_subscribed? %>
-    <p class="note">
-      <%= news ? "On." : "Off." %>
-      Now and then, an email about what's new in Dura. Every one has a link to stop them.
-    </p>
-    <%= button_to news ? "Turn off Dura news" : "Turn on Dura news", news_subscription_path,
-      method: :patch, params: { subscribed: !news }, class: "btn full#{" ghost" if news}", id: "dura-news-toggle" %>
-  </div>
-
-  <div class="card" id="tour-settings">
-    <h2>Getting started</h2>
-    <% tour = Tour.new(Current.user) %>
-    <p class="note">
-      <% if Current.user.tour_completed_at %>
-        You earned the <%= Tour::STICKER[:emoji] %> <%= Tour::STICKER[:name] %> sticker. Take the tour again any time.
-      <% else %>
-        The welcome tour and the "Learn the table" checklist (<%= tour.done_count %> of <%= tour.steps.size %> done).
-      <% end %>
-    </p>
-    <%= button_to "Show me around again", restart_tour_path, class: "btn full" %>
-  </div>
-
-  <%= render "shared/install", mode: "panel" %>
-
-  <div class="card" id="ai-status">
-    <h2>AI and your agreement</h2>
-    <% ai_on = household_ai_on?(Current.household) %>
-    <p class="ai-line <%= ai_on ? "on" : "off" %>" id="household-ai"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
-    <p class="note" id="your-ai">Your AI: <b><%= Current.user.ai_consent? ? "on" : "off" %></b>. <%= Current.user.ai_consent? ? "You can use the coach and read receipts you upload." : "The coach and receipt reading are off for you." %></p>
-    <%= link_to safe_join([ icon("lock-simple"), "Your agreement" ]), agreement_path, class: "btn full", id: "open-agreement" %>
-    <p class="small" id="legal-links"><%= link_to "Terms of Use", terms_path %> · <%= link_to "Privacy Notice", privacy_path %></p>
-  </div>
-
-  <div class="card">
-    <h2>Your data</h2>
-    <div class="row">
-      <%= link_to "Export CSV", export_path(format: :csv), class: "btn", data: { turbo: false } %>
-      <%= link_to "Export JSON", export_path(format: :json), class: "btn", data: { turbo: false } %>
-    </div>
-    <p class="note" id="close-account-lead">You can close your Dura account at any time. You'll be able to take your records first.</p>
-    <%= link_to "Close my account", account_closure_path, class: "btn full ghost danger", id: "open-close-account" %>
-  </div>
-
-  <% if current_membership.owner? %>
-    <div class="card danger-zone">
-      <h2 class="danger-title"><%= pocket ? "Delete private pocket" : "Delete household" %></h2>
-      <p class="note">This permanently deletes every envelope, entry and receipt<%= " in your pocket. Allowances you were paid stay in the households that paid them" if pocket %>. Type <b><%= Current.household.name %></b> to confirm.</p>
-      <%= form_with url: household_path(Current.household), method: :delete, data: { turbo_confirm: "This can't be undone. Delete everything?" } do %>
-        <%= text_field_tag :confirm_name, nil, class: "inp", aria: { label: "Household name" }, autocomplete: "off" %>
-        <button type="submit" class="btn full danger">Delete <%= Current.household.name %></button>
-      <% end %>
-    </div>
-  <% end %>
-
-  <% visa_session = session[:signed_in_with_visa] && Visa.configured? %>
-  <%= button_to "Sign out", visa_session ? visa_sign_out_path : session_path, method: :delete, class: "btn full", form: { data: { turbo: false } } %>
+  <section class="set-pane" aria-labelledby="settings-page-title">
+    <%= flash_messages if @section %>
+    <%= render "settings/sections/#{section}" %>
+  </section>
 </div>

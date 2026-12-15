@@ -4,32 +4,30 @@
 class ReceiptScansController < ApplicationController
   include ActiveStorage::SetCurrent
 
-  ACCEPTED = %r{\A(image/[a-z0-9.+-]+|application/pdf)\z}
-
   before_action :set_scan, only: %i[show update destroy image retry]
 
   def new
   end
 
+  # Files come as direct uploads (`signed_ids[]`, from the scan controller)
+  # or multipart (`images[]` from the no-JS form, `image` from older
+  # clients). `mode` is "pages" (one receipt, the default) or "separate".
   def create
-    file = params[:image]
-    return refuse("Pick a photo or a PDF of the receipt.") unless file.respond_to?(:content_type)
-    return refuse("Receipts must be a photo or a PDF.") unless file.content_type.to_s.match?(ACCEPTED)
-    return refuse("That's #{ReceiptScan::DAILY_LIMIT} receipts today. Try again tomorrow.") if ReceiptScan.limit_reached?(Current.household)
-
-    @scan = Current.household.receipt_scans.new(user: Current.user, source: coach? ? "coach" : "camera")
-    @scan.image.attach(file)
-    return refuse(@scan.errors.full_messages.to_sentence) unless @scan.save
-
-    Receipts::ReadJob.perform_later(@scan.id)
-    Receipts::Notifier.new(@scan).inbox
+    scans = Receipts::Intake.call(household: Current.household, user: Current.user, files: files_param,
+      source: coach? ? "coach" : "camera", mode: coach? ? "pages" : params[:mode])
+    @scan = scans.first
     if coach?
       coach_reply
     elsif request.format.json?
-      render json: { url: receipt_scan_path(@scan) }, status: :created
-    else
+      url = scans.one? ? receipt_scan_path(@scan) : root_path
+      render json: { url: url, count: scans.size, scans: scans.map { |s| receipt_scan_path(s) } }, status: :created
+    elsif scans.one?
       redirect_to receipt_scan_path(@scan), status: :see_other
+    else
+      redirect_to root_path, notice: "Reading #{scans.size} receipts. They wait under \"To check\".", status: :see_other
     end
+  rescue Receipts::Media::Invalid, Receipts::Intake::LimitReached => e
+    refuse(e.message)
   end
 
   def show
@@ -58,7 +56,7 @@ class ReceiptScansController < ApplicationController
   end
 
   def retry
-    if @scan.failed? && (@scan.image.attached? || @scan.email_text.present?)
+    if @scan.failed? && @scan.readable?
       @scan.update!(status: "reading", error: nil)
       Receipts::ReadJob.perform_later(@scan.id)
     end
@@ -66,9 +64,13 @@ class ReceiptScansController < ApplicationController
   end
 
   # Tenancy-checked, then a 5-minute signed URL (same rule as entry receipts).
+  # `page` is the attachment id of one page (default the first). Photos are
+  # served as stripped WebP variants, PDFs as they are.
   def image
-    raise ActiveRecord::RecordNotFound unless @scan.image.attached?
-    file = @scan.photo? && @scan.image.variable? ? @scan.image.variant(:full).processed : @scan.image
+    pages = @scan.pages_attachments.includes(:blob).order(:id)
+    page = params[:page].present? ? pages.find(params[:page]) : pages.first
+    raise ActiveRecord::RecordNotFound unless page
+    file = Receipts::Media.image?(page.blob.content_type) && page.variable? ? page.variant(:full).processed : page
     response.headers["Cache-Control"] = "private, no-store"
     redirect_to file.url(expires_in: 5.minutes, disposition: :inline), allow_other_host: true
   end
@@ -79,6 +81,12 @@ class ReceiptScansController < ApplicationController
     end
 
     def coach? = params[:source] == "coach"
+
+    def files_param
+      signed = Array(params[:signed_ids]).select { |v| v.is_a?(String) }
+      uploads = (Array(params[:images]) + Array(params[:image])).select { |f| f.respond_to?(:read) }
+      signed + uploads
+    end
 
     def lines_param
       raw = params.dig(:receipt, :lines)
@@ -108,6 +116,6 @@ class ReceiptScansController < ApplicationController
     def effects_for(entries)
       fmt = ->(c) { Current.household.format_money(c) }
       parts = entries.map { |e| "#{e.spend.budget_envelope.name} #{fmt.(e.spend.amount_cents)}" }
-      [ [ "sfx", 0, "chaching" ], [ "toast", 300, "Receipt recorded: #{parts.to_sentence}" ] ]
+      [ [ "sfx", 0, "spend" ], [ "toast", 300, "Receipt recorded: #{parts.to_sentence}" ] ]
     end
 end

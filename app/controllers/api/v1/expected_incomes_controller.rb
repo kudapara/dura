@@ -61,7 +61,8 @@ module Api
             amount_cents: require_cents!(:amount),
             expected_on: date_param!(:expected_on),
             repeat: params[:repeat].presence || "none",
-            note: params[:note]
+            note: params[:note],
+            currency_code: params[:currency_code].presence&.upcase
           }
         end
 
@@ -73,6 +74,7 @@ module Api
           changes[:expected_on] = date_param!(:expected_on) if params[:expected_on].present?
           changes[:repeat] = params[:repeat] if params.key?(:repeat)
           changes[:note] = params[:note] if params.key?(:note)
+          changes[:currency_code] = params[:currency_code].presence&.upcase if params.key?(:currency_code)
           changes
         end
 

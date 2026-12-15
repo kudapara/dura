@@ -15,6 +15,8 @@ module Coaches
       elsif Coach.configured?
         @reply = CoachMessage.create!(household: Current.household, user: Current.user, role: "assistant", status: "pending")
         Coach::ReplyJob.perform_later(@reply.id)
+        # An inline queue (tests, a dev box) has already answered: show that.
+        @reply.reload
       else
         @reply = CoachMessage.create!(household: Current.household, user: Current.user, role: "assistant",
           status: "unconfigured", content: Coach::UNCONFIGURED_MESSAGE)

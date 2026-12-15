@@ -9,7 +9,7 @@ module Api
       def index
         Bills::Occurrences.ensure_for(household, from: @bill.due_on,
           to: [ household.today + 7, household.month_range.end.to_date ].max)
-        render_data(serializer.bill_occurrences(@bill.occurrences.includes(:household, :bill, payments: { entry: :spend }).ordered))
+        render_data(serializer.bill_occurrences(@bill.occurrences.includes(:household, bill: :shares, payments: { entry: %i[spend created_by] }).ordered))
       end
 
       # "This one": only this due date's amount changes.

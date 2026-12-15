@@ -6,7 +6,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     with_visa(configured: false) do
       get new_session_path
       assert_select "form.visa-sign-in", 0
-      assert_select "input[type=submit][value='Sign in']"
+      assert_select "form[action='#{session_path}'] button[type=submit].btn.pri", text: "Sign in"
       get new_registration_path
       assert_select "form.visa-sign-in", 0
 
@@ -15,7 +15,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       assert_equal "Visa sign-in isn't switched on yet.", flash[:alert]
 
       sign_in_as owner_of(create_household)
-      get settings_path
+      get account_path
       assert_select "#visa-link", 0
     end
   end
@@ -24,8 +24,10 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     with_visa do
       get new_session_path
       assert_select "form.visa-sign-in[action='#{visa_sign_in_path}'] button.btn.pri", text: /Continue with Muchiround Visa/
-      assert_select "form[action='#{session_path}'] input[type=submit].btn.pri", 0
-      assert_select "form[action='#{session_path}'] input[type=submit][value='Sign in with email']"
+      assert_select "form[action='#{session_path}'] button[type=submit].btn.pri", 0
+      assert_select "form[action='#{session_path}'] button[type=submit]", text: "Sign in with email"
+      assert_select "a#use-magic-link"
+      get new_session_path(via: "link")
       assert_select "form[action='#{magic_link_path}']"
       get new_registration_path
       assert_select "form.visa-sign-in"
@@ -61,7 +63,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
       follow_redirect!
       assert_response :success
-      assert_select "h1", text: "Sign in to Dura with your Muchiround Visa"
+      assert_select "h1", text: "Link your Visa to this Dura account"
       assert_select ".visa-notice li", text: /household budgets and entries\) stays in Dura/
       assert_select "#visa-operators", text: /Dura is run by #{Visa::DURA_OPERATOR}\. Muchiround Visa is run by #{Visa::VISA_OPERATOR}\./
       assert_select "form[action='#{visa_confirm_path}'] button", text: "Link my account"
@@ -301,7 +303,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
 
     post session_path, params: { email_address: "off@example.test", password: "password123" }
-    assert_redirected_to new_session_path
+    assert_response :unprocessable_entity
 
     get "/api/v1/me", headers: { "Authorization" => "Bearer #{token}" }
     assert_response :unauthorized
@@ -365,7 +367,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     sign_in_as user
 
     with_visa do
-      get settings_path
+      get account_path
       assert_select "#visa-link"
 
       assert_no_enqueued_emails do
@@ -382,7 +384,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
         assert_enqueued_email_with VisaMailer, :linked, args: [ user ] do
           post visa_confirm_path
         end
-        assert_redirected_to settings_path
+        assert_redirected_to account_path
         user.reload
         assert_equal "sub-from-settings", user.visa_sub
         assert_equal Time.current, user.visa_linked_at
@@ -404,7 +406,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       visa_round_trip({ sub: "sub-from-settings" }, start: visa_link_path)
       assert_redirected_to visa_confirm_path
       delete visa_confirm_path
-      assert_redirected_to settings_path
+      assert_redirected_to account_path
       assert_nil user.reload.visa_sub
       assert_equal user, signed_in_user
     end
@@ -451,7 +453,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
     with_visa do
       visa_round_trip({ sub: "sub-taken" }, start: visa_link_path)
-      assert_redirected_to settings_path
+      assert_redirected_to account_path
       assert_equal "That Visa is already linked to another Dura account.", flash[:alert]
       assert_nil user.reload.visa_sub
     end
@@ -508,7 +510,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
       visa_round_trip({ sub: "sub-moving" }, start: visa_link_path)
       assert_redirected_to visa_confirm_path
       post visa_confirm_path
-      assert_redirected_to settings_path
+      assert_redirected_to account_path
       assert_equal "sub-moving", other.reload.visa_sub
     end
   end

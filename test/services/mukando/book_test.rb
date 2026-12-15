@@ -7,7 +7,7 @@ class MukandoBookTest < ActiveSupport::TestCase
     travel_to Time.zone.local(2026, 11, 5, 9) # month 1's contribution day
     @group, @users = mukando_group!
     @chipo, @tsitsi, @rudo, @nyasha = @users.values_at(*MukandoTestHelper::SISTERS)
-    @cycle = start_cycle!(@group, @chipo) # $100 round + $20 savings, 10% charge; order Chipo, Tsitsi, Rudo, Nyasha
+    @cycle = start_cycle!(@group, @chipo) # $100.00 round + $20.00 savings, 10% charge; order Chipo, Tsitsi, Rudo, Nyasha
     @cash = location!(@group, @chipo, @chipo, "Chipo — cash")
     @ecocash = location!(@group, @chipo, @tsitsi, "Tsitsi — EcoCash", kind: "account")
     @rudo_cash = location!(@group, @chipo, @rudo, "Rudo — cash")
@@ -102,8 +102,8 @@ class MukandoBookTest < ActiveSupport::TestCase
     late = contribute!(@group, @chipo, @nyasha, 0, @cash, round_cents: 10_000, savings_cents: 0)
     confirm!(late, @nyasha)
     error = assert_raises(Mukando::Error) { contribute!(@group, @chipo, @nyasha, 0, @cash, round_cents: 1, savings_cents: 0) }
-    assert_match(/more than Nyasha still owes for month 1 \(\$0 round, \$20 savings\)/, error.message)
-    contribute!(@group, @chipo, @nyasha, 0, @cash) # the rest: $20 savings
+    assert_match(/more than Nyasha still owes for month 1 \(\$0\.00 round, \$20\.00 savings\)/, error.message)
+    contribute!(@group, @chipo, @nyasha, 0, @cash) # the rest: $20.00 savings
     assert_raises(Mukando::Error) { contribute!(@group, @chipo, @nyasha, 0, @cash) }
     assert_raises(Mukando::Error) { contribute!(@group, @chipo, @nyasha, 4, @cash) }
 
@@ -122,10 +122,10 @@ class MukandoBookTest < ActiveSupport::TestCase
     assert_equal "Chipo", month.recipient.display_name
     assert_equal %w[Chipo Tsitsi], month.paid_rows.map { it.member.display_name }
     assert_equal %w[Rudo Nyasha], month.missing_rows.map { it.member.display_name }
-    assert_equal 20_000, month.pot_cents, "Rudo's unconfirmed $100 isn't in the pot yet"
+    assert_equal 20_000, month.pot_cents, "Rudo's unconfirmed $100.00 isn't in the pot yet"
 
     error = assert_raises(Mukando::Error) { Mukando::RecordPayout.call(group: @group, user: @chipo, month_index: 0, location_id: @cash.id, amount_cents: 30_000) }
-    assert_equal "Month 1's pot has $200 confirmed and not yet paid out.", error.message
+    assert_equal "Month 1's pot has $200.00 confirmed and not yet paid out.", error.message
     payout = Mukando::RecordPayout.call(group: @group, user: @chipo, month_index: 0, location_id: @cash.id)
     assert_equal [ 20_000, "confirmed", "Chipo" ], [ payout.amount_cents, payout.status, payout.member.display_name ]
     assert_equal 0, cycle_book.month(0).left_cents
@@ -144,14 +144,14 @@ class MukandoBookTest < ActiveSupport::TestCase
     assert_equal [ 24_000, 0 ], [ book.balance_cents(@rudo_cash), book.balance_cents(@ecocash) ]
     confirm!(handover, @rudo)
     assert_equal [ 24_000, 0 ], [ book.balance_cents(@rudo_cash), book.balance_cents(@ecocash) ], "Tsitsi hasn't confirmed"
-    assert_equal 4_000, book.available_cents(@rudo_cash), "but the $200 can't leave Rudo's cash twice"
+    assert_equal 4_000, book.available_cents(@rudo_cash), "but the $200.00 can't leave Rudo's cash twice"
     confirm!(handover, @tsitsi)
     assert_equal [ 4_000, 20_000 ], [ book.balance_cents(@rudo_cash), book.balance_cents(@ecocash) ]
     assert_equal 24_000, book.pool_total_cents, "a handover leaves the pool unchanged"
     error = assert_raises(Mukando::Error) do
       Mukando::RecordHandover.call(group: @group, user: @chipo, from_location_id: @rudo_cash.id, to_location_id: @cash.id, amount_cents: 5_000)
     end
-    assert_equal "Rudo — cash holds $40 that can leave it.", error.message
+    assert_equal "Rudo — cash holds $40.00 that can leave it.", error.message
     assert_pool_adds_up(@group)
   end
 
@@ -161,15 +161,15 @@ class MukandoBookTest < ActiveSupport::TestCase
     confirm_everything!(@group)
     assert_equal 8_000, cycle_book.lendable_cents
     error = assert_raises(Mukando::Error) { Mukando::RecordLoan.call(group: @group, user: @chipo, member_id: mem(@group, @rudo).id, principal_cents: 8_001, location_id: @cash.id) }
-    assert_equal "The pool can lend $80 (savings and repayments only).", error.message
+    assert_equal "The pool can lend $80.00 (savings and repayments only).", error.message
 
     loan = Mukando::RecordLoan.call(group: @group, user: @chipo, member_id: mem(@group, @rudo).id, principal_cents: 5_000,
       location_id: @cash.id, note: "School fees")
     assert_equal [ 5_000, 1_000, 500, 5_500, @cycle.ends_on, "pending" ],
       [ loan.principal_cents, loan.charge_bps, loan.charge_cents, loan.total_cents, loan.due_on, loan.state ]
     assert_equal 3_000, cycle_book.lendable_cents, "a pending loan already holds its money"
-    assert_equal [ "Money lent", "$50" ], loan.disclosure_lines.first
-    assert_equal [ "Amount paid to borrower", "$50" ], loan.disclosure_lines.second
+    assert_equal [ "Money lent", "$50.00" ], loan.disclosure_lines.first
+    assert_equal [ "Amount paid to borrower", "$50.00" ], loan.disclosure_lines.second
     assert_equal [ "Interest rate (flat)", "10%, about 39% a year (APR)" ], loan.disclosure_lines.third
     assert loan.high_annual_rate?, "C-1: 39% a year is above 5%"
 
@@ -180,7 +180,7 @@ class MukandoBookTest < ActiveSupport::TestCase
     repayment = Mukando::RecordRepayment.call(group: @group, user: @chipo, loan_id: loan.id, amount_cents: 2_000, location_id: @rudo_cash.id)
     assert_equal 5_500, loan.reload.remaining_cents, "unconfirmed repayments don't count"
     error = assert_raises(Mukando::Error) { Mukando::RecordRepayment.call(group: @group, user: @chipo, loan_id: loan.id, amount_cents: 3_501, location_id: @cash.id) }
-    assert_equal "Rudo has $35 left to repay.", error.message
+    assert_equal "Rudo has $35.00 left to repay.", error.message
     confirm!(repayment, @rudo)
     assert_equal 3_500, loan.reload.remaining_cents
     assert_equal 5_000, cycle_book.lendable_cents, "repayments (charge included) can be lent again"

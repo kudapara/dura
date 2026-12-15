@@ -12,7 +12,11 @@ class SessionsController < ApplicationController
       start_new_session_for user
       redirect_to after_authentication_url
     else
-      redirect_to new_session_path, alert: "Try another email address or password."
+      # Rendered, not redirected: the email stays in the field (and out of the
+      # URL and logs), and the message sits under the password.
+      @email = params[:email_address].to_s.strip
+      @error = "That email and password don't match. Try again, or use a sign-in link."
+      render :new, status: :unprocessable_entity
     end
   end
 

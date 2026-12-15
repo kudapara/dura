@@ -1,0 +1,59 @@
+<%# Change money (multi-currency R6-R10): notes of one currency out of this
+    envelope, another currency into a second one, at the rate the two amounts
+    make. exchange_controller.js suggests "You got" from the remembered rate
+    and shows the effective rate both ways before saving. %>
+<% from_symbol = Current.household.symbol_for(@envelope.currency_code) %>
+<%= sheet title: "Change money" do %>
+  <% if @targets.empty? %>
+    <div class="empty sheet-empty">
+      <span class="empty-ico"><%= icon "arrows-clockwise" %></span>
+      <h3>No envelope in another currency</h3>
+      <p>Every envelope holds <%= @envelope.currency.name %>. Give an envelope another currency first (edit it, then Currency).</p>
+      <%= sheet_link "New envelope", new_envelope_path, class: "btn pri" %>
+    </div>
+  <% else %>
+    <%= form_with url: envelope_exchanges_path(@envelope), scope: :exchange, class: "xchg-sheet", data: { controller: "exchange" } do %>
+      <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
+      <p class="hint">Notes of one currency out, another in. Enter what really changed hands; the rate follows from it.</p>
+      <div class="count-expect">
+        <span class="spend-lbl">In <%= @envelope.name %></span>
+        <span class="count-fig num"><%= @envelope.format_money %></span>
+      </div>
+      <label class="f" for="exchange_from_amount">You handed over</label>
+      <%= money_input "exchange[from_amount]", @from_amount, id: "exchange_from_amount", autofocus: true, required: true, currency: from_symbol,
+            data: { exchange_target: "from", action: "input->exchange#fromChanged" } %>
+      <label class="f" for="exchange_to_id">Into</label>
+      <select class="inp" id="exchange_to_id" name="exchange[to_id]" data-exchange-target="to" data-action="exchange#prefill exchange#symbol">
+        <% @targets.each do |e| %>
+          <% remembered = @remembered[e.currency_code] %>
+          <%= tag.option "#{e.label} (#{e.format_money})", value: e.id, selected: e.id.to_s == @to_id.to_s,
+                data: { from_symbol: from_symbol, to_symbol: Current.household.symbol_for(e.currency_code),
+                        num: remembered&.rate&.ratio&.numerator, den: remembered&.rate&.ratio&.denominator,
+                        last: remembered && "Last used #{remembered.rate.describe}, #{l(remembered.on, format: :short)}" } %>
+        <% end %>
+      </select>
+      <% to = @targets.find { it.id.to_s == @to_id.to_s } || @targets.first %>
+      <label class="f" for="exchange_to_amount">You got</label>
+      <%= money_input "exchange[to_amount]", @to_amount, id: "exchange_to_amount", required: true, currency: Current.household.symbol_for(to.currency_code),
+            data: { exchange_target: "toAmount", action: "input->exchange#toChanged" } %>
+      <div class="xchg-rate" aria-live="polite">
+        <p data-exchange-target="rate"></p>
+        <p data-exchange-target="last"></p>
+      </div>
+      <details class="spend-more" <%= "open" if @fee.present? || @note.present? %>>
+        <summary><span>More</span><small>Fee, note</small><%= icon "caret-down" %></summary>
+        <div class="spend-more-bd">
+          <label class="f" for="exchange_fee">The changer kept a fee <span class="opt">optional</span></label>
+          <%= money_input "exchange[fee]", @fee, id: "exchange_fee", size: :sm, currency: from_symbol %>
+          <p class="help">On top of what you handed over, in <%= @envelope.currency.name %>.</p>
+          <label class="f" for="exchange_note">Note <span class="opt">optional</span></label>
+          <%= text_field_tag "exchange[note]", @note, id: "exchange_note", class: "inp", maxlength: 500, placeholder: "Street rate at Mbare" %>
+        </div>
+      </details>
+      <%= form_error @error %>
+      <div class="sheet-foot">
+        <button type="submit" class="btn pri full">Record the change</button>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

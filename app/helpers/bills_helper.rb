@@ -16,6 +16,21 @@ module BillsHelper
     tag.span(label, class: "lpill #{css}")
   end
 
+  # "Everyone, equal shares" / "Sam" / "Alex and Sam, equal shares" /
+  # "Alex $40.00 · Sam $60.00".
+  def bill_whose_line(bill, members)
+    ids = members.map(&:id)
+    responsible = bill.responsible_user_ids(ids)
+    names = responsible.map { |id| members.find { it.id == id }&.display_name }.compact
+    return "Everyone, equal shares" if bill.everyone? || responsible == ids && bill.split != "custom"
+    return names.first if names.size == 1
+    if bill.split == "custom"
+      bill.shares_for(bill.amount_cents, ids).map { |id, cents| "#{members.find { it.id == id }&.display_name} #{money(cents, currency: bill.currency_code)}" }.join(" · ")
+    else
+      "#{names.to_sentence}, equal shares"
+    end
+  end
+
   def bill_plan_line(bill)
     parts = [ bill_repeat_label(bill.repeat) ]
     parts << "from #{bill.envelope.label}" if bill.envelope

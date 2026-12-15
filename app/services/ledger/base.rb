@@ -59,6 +59,14 @@ module Ledger
         envelope
       end
 
+      # Notes of one currency never become another's except by an exchange
+      # (D3). The message names both and points at the way through.
+      def same_currency!(a, b)
+        return if a.currency_code == b.currency_code
+        raise Ledger::Error, "#{a.name} holds #{a.currency.name} and #{b.name} holds #{b.currency.name}. " \
+          "Change the money first (Change money), then try again."
+      end
+
       def positive_amount!(cents, label = "Amount")
         raise Ledger::Error, "#{label} must be more than zero." unless cents.is_a?(Integer) && cents.positive?
         cents
@@ -69,9 +77,12 @@ module Ledger
           occurred_at: occurred_at || Time.current, reversed_entry: reversed_entry)
       end
 
-      def add_posting(entry, account_type, account_id, cents)
+      # Every posting names its currency (R2): an envelope's own, or for an
+      # external account the currency of the envelope leg it balances.
+      def add_posting(entry, account_type, account_id, cents, currency:)
         return if cents.zero?
-        entry.postings.build(household: household, account_type: account_type, account_id: account_id.to_s, amount_cents: cents)
+        entry.postings.build(household: household, account_type: account_type, account_id: account_id.to_s,
+          amount_cents: cents, currency_code: currency)
       end
 
       # Saves the entry (model validates zero-sum; the deferred DB trigger

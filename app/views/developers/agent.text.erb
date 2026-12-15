@@ -9,7 +9,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 
 ## Setup (once)
 
-1. The person creates a token in Dura: Settings, Your account, Apps and agents, Create a token. They give it to you through a secret store or an environment variable, never in a chat message you repeat back.
+1. The person creates a token in Dura: Settings, their name at the top (Account), Apps and agents, then Create. They give it to you through a secret store or an environment variable, never in a chat message you repeat back.
 2. If you can run shell commands, install the CLI (Ruby 3.2+, no gems):
 
        mkdir -p ~/.local/bin && curl -fsSL <%= base %>/cli/dura -o ~/.local/bin/dura && chmod +x ~/.local/bin/dura
@@ -34,6 +34,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | A spend on an earlier day | `--date 2026-10-08` | `occurred_at` |
 | Money swapped to cash and shared out | `dura cash-in 200 --electronic 210 --source payoneer --split groceries=120 --split piggy=80` | `POST /households/:id/cash_ins {cash, electronic, funding_source_id, splits}` |
 | Move notes between envelopes | `dura move groceries school 10` | `POST /households/:id/moves` |
+| Change one currency for another | `dura exchange groceries "zig transport" 1 30` | `POST /households/:id/exchanges {from_envelope_id, to_envelope_id, from_amount, to_amount}` |
 | Square up an IOU | `dura settle airtime transport --note "October share"` | `POST /households/:id/settlements {debtor_envelope_id, creditor_envelope_id, amount, note}` |
 | Count the real cash | `dura count gas 10 --reason lost` | `POST /households/:id/cash_counts` |
 | Fix a spend's amount or note | `dura edit 18 --amount 70.50` | `PATCH /households/:id/entries/18` (the id changes) |
@@ -52,6 +53,8 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | A receipt photo or PDF | `dura scan slip.jpg --wait`, check, then `dura confirm 12` | `POST /households/:id/receipt_scans`, then `POST .../confirm` |
 | A bill (what you've committed to pay, with a due date) | `dura bills add Rent 800 --due 2026-12-01 --envelope rent --repeat monthly` | `POST /households/:id/bills {name, amount, envelope_id, due_on, repeat}` |
 | Pay a bill's due date (records a normal spend) | `dura bills pay rent`, part: `dura bills pay rent 200` | `POST /households/:id/bills/:bid/occurrences/:oid/pay {amount}` |
+| A debt owed outside Dura (a record, not money) | `dura debts add Visa 1200 --rate 24.5 --minimum 60` | `POST /households/:id/debts {name, balance, rate, minimum_payment}` |
+| Log a payment on a debt (add `--from` to also record a spend) | `dura debts pay visa 60`, `dura debts pay visa 60 --from groceries` | `POST /households/:id/debts/:did/pay {amount, record_spend_from}` |
 | Expected income (money you know is coming) | `dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly` | `POST /households/:id/expected_incomes {name, amount, funding_source_id, expected_on, repeat}` |
 | Mark a pay date received by a cash-in | `dura income received 12 --entry 41` | `POST /households/:id/expected_incomes/:iid/occurrences/:oid/receive {entry_id}` |
 | The month plan, or a suggested payday split | `dura income plan`, `dura income payday 200` | `GET /households/:id/plan`, `GET /households/:id/payday_plan?cash=200` |
@@ -67,7 +70,8 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 5. **Errors** come back as `{"error": {"code", "message"}}` (CLI: exit code 1, JSON on stdout). The message is written for people; pass it on. `ledger_error` means Dura refused the change, so nothing was written.
 6. **Loans:** never approve, forgive or set an interest rate on your own initiative; those are the person's decisions. Don't suggest a rate. When you describe a loan, give `money_lent`, `amount_paid_to_borrower` and `interest_rate_flat` together, with `annual_equivalent`.
 7. **Savings groups (mukando) are people's decisions.** Never confirm or dispute an entry, accept or decline a turn swap, accept the keeper's book, record a write-off or finalise a share-out on your own initiative. Show the person what is waiting (`dura --json mukando waiting`) and act only on her answer for that one entry. See "Savings groups" below.
-8. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
+8. **Never add currencies or invent a rate.** Each envelope holds one currency, and every amount comes back with its `currency_code`. Show each currency on its own; a `≈` total is for display. Record a change of currency only as an exchange with the two amounts (or the rate) the person gives you.
+9. **Keep the token secret.** Never print it, log it, commit it or paste it into a chat. If it leaks, the person revokes it from the same Apps and agents list.
 
 ## Reading
 
@@ -76,6 +80,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 - `dura --json ious` shows which envelope owes which.
 - `dura --json loans` lists loans from the piggy (`GET /households/:id/loans`); `dura --json loan phone` has the plan and history.
 - `dura --json bills` gives this month's committed, paid and still due, and every due date grouped (`GET /households/:id/bills`). A bill is a plan: paying a due date records a spend, and nothing moves otherwise.
+- `dura --json debts` is the payoff plan (`GET /households/:id/debt_plan`): the debt-free month, the order and each debt's payoff month, against minimums only. It is an estimate from the figures entered, never a balance: say so, and say plainly when a debt has `never_pays_off`.
 - `dura --json income` lists expected incomes and open pay dates; `dura --json income plan` gives this month's expected income, bills still due and what is left after commitments (`GET /households/:id/plan`). That figure is a plan, not a balance: say so. A payday split (`GET /households/:id/payday_plan?cash=...`) is only a suggestion.
 - `dura --json reminders` gives the person's reminder settings (`GET /reminder_settings`); the calendar feed URL is `dura --json calendar` (`GET /households/:id/calendar_feed`). That URL is a credential: only show it when the person asks for it, and never paste it into a shared place.
 

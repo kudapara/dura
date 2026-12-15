@@ -88,4 +88,22 @@ class AiGateTest < ActiveSupport::TestCase
   ensure
     RubyLLM.define_singleton_method(:chat, original)
   end
+
+  test "every chat is capped so OpenRouter doesn't price it at the model's output ceiling" do
+    give_ai_consent!(@owner)
+    fake = Class.new do
+      attr_reader :cap
+      def with_max_output_tokens(value) = (@cap = value; self)
+    end.new
+    original = RubyLLM.method(:chat)
+    RubyLLM.define_singleton_method(:chat) { |**| fake }
+
+    AiGate.chat(household: @household, user: @owner, model: "x")
+    assert_equal AiGate::DEFAULT_MAX_OUTPUT_TOKENS, fake.cap, "no max_tokens makes the request's maximum cost the full output ceiling"
+
+    AiGate.chat(household: @household, user: @owner, model: "x", max_output_tokens: 100)
+    assert_equal 100, fake.cap, "a caller's own cap wins"
+  ensure
+    RubyLLM.define_singleton_method(:chat, original)
+  end
 end

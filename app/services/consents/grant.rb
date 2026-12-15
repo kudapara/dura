@@ -27,7 +27,12 @@ module Consents
         end
 
         kinds.sort_by { |kind| Consent::KINDS.index(kind) }.map do |kind|
-          @user.update_columns(terms_version: Consent::TERMS_VERSION, terms_accepted_at: @now) if kind == "core"
+          # The core checkbox names the current Privacy Notice, so whoever
+          # ticks it has nothing new to be told about it (PrivacyNotice).
+          if kind == "core"
+            @user.update_columns(terms_version: Consent::TERMS_VERSION, terms_accepted_at: @now,
+              privacy_notice_seen_version: Consent::PRIVACY_VERSION)
+          end
           @user.consents.create!(kind: kind, version: Consent::VERSION, granted_at: @now,
             ip_address: @ip, user_agent: @user_agent, copy_via: copy_via)
         end

@@ -1,6 +1,6 @@
 <% content_for :title, "Bill reminder" %>
 <div class="wrap auth">
-  <p class="brand">Dura</p>
+  <p class="brand"><%= brand_logo %></p>
   <% if @snoozed %>
     <h1 class="h-sm">Snoozed</h1>
     <p class="hint">We'll nudge you about <%= @bill.name %> again tomorrow.</p>

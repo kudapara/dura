@@ -28,8 +28,8 @@ Authorization: Bearer dura_3fV9...
 
 Get a token one of two ways:
 
-1. **Account screen** (Settings → Your account → Apps and agents → Create a
-   token). The best way to hand a token to an agent: no password changes hands.
+1. **Account page** (Settings → your name at the top → Apps and agents →
+   Create). The best way to hand a token to an agent: no password changes hands.
    Name it after what will use it ("Hermes assistant").
 2. **Email and password**:
 
@@ -40,7 +40,7 @@ Get a token one of two ways:
    ```
 
 The token is shown once. Dura stores only its SHA-256. Tokens don't expire;
-revoke them from the account screen (they're listed under "Apps and agents")
+revoke them from the Account page in Settings (they're listed under "Apps and agents")
 or with `DELETE /tokens/current` / `DELETE /tokens/:id`. A token acts as its
 user, in every household that user belongs to.
 
@@ -63,11 +63,36 @@ Clients should not pick a private pocket as a default household.
 ## Money
 
 - Every amount comes back as a pair: integer cents and a display string in the
-  household's currency: `"balance_cents": 5050, "balance": "$50.50"`.
+  household's currency: `"balance_cents": 5050, "balance": "$50.50"`. The
+  display string is what the app shows: always with cents, and a true minus
+  sign (U+2212, not a hyphen) for a negative amount, as in `"−$15.00"`.
 - Amounts you send are **currency units**: `"amount": "74.99"`, `74.99` and
   `"R74.99"` are all seventy-four and change. **`12` means twelve, not twelve
   cents.** To send cents, use the `_cents` field instead: `"amount_cents": 7499`
   (must be an integer).
+
+### Currencies
+
+A household has a **home currency** (`currency_code`, `currency_symbol`); most
+households only ever use that one, and for them nothing below changes.
+
+- Each **envelope holds one currency** (`currency_code`, default the home
+  currency; `USD`, `ZWG` (ZiG), `ZAR`, `BWP`, `GBP`, `EUR`). It is fixed once
+  the envelope has been used. The piggy holds the home currency.
+- Every object that carries money carries its `currency_code`, and its display
+  strings use that currency's symbol (`"ZiG300"`, `"R74.99"`). Amounts you send
+  are in the currency of the envelope they touch.
+- Money never moves between currencies except by an **exchange**
+  (`POST .../exchanges`). A spend's budget and cash envelopes must share a
+  currency, a move or a settle too: change the money first, then pay.
+- Plain totals (`totals.cash_in_envelopes`, ...) are the **home currency's
+  only**, never a sum across currencies. `totals_by_currency` has one row per
+  currency, and `approximate_home_total` is a display-only `≈` figure at the
+  household's last exchange rate for each currency, with the rates and the
+  dates they were set (`null` with one currency; `amount_cents: null` and
+  `missing_rates` when a currency has never been exchanged).
+- Rates are never stored or fetched: an exchange's rate is the exact ratio of
+  its two amounts.
 
 ## Dates
 
@@ -108,8 +133,8 @@ it on its own retries.
 | 404 | `not_found`, `route_not_found` | Not in your household (or savings group), or no such endpoint |
 | 409 | `idempotency_key_in_progress` | See above |
 | 409 | `arrangement_stale` | Envelope or group order: the envelopes (or groups) changed since you read them |
-| 422 | `ledger_error` | The ledger refused it ("Splits add up to $90 but you have $100 in cash.") |
-| 422 | `mukando_error` | A savings group's rules refused it ("The pool can lend $60 (savings and repayments only).") |
+| 422 | `ledger_error` | The ledger refused it ("Splits add up to $90.00 but you have $100.00 in cash.") |
+| 422 | `mukando_error` | A savings group's rules refused it ("The pool can lend $60.00 (savings and repayments only).") |
 | 422 | `invalid` | Validation failed (`details` per field) |
 | 422 | `idempotency_key_reused`, `not_editable` | See above / the entry can't be edited |
 | 422 | `invalid_envelope_ids` | Envelope or group order: an id that isn't one of this household's active envelopes or groups |
@@ -132,7 +157,7 @@ it on its own retries.
 | Method | Path | |
 |---|---|---|
 | GET | `/households` | Households you belong to, with your role and `private` (your private pocket) |
-| GET | `/households/:id` | **The table**: totals (incl. `lent_out`: what open loans still owe the piggy, not counted in `piggy`), every envelope (balance, budget, spent, needs), IOUs, receipts to check, streak, `loan_repayments_due` |
+| GET | `/households/:id` | **The table**: totals (incl. `lent_out`: what open loans still owe the piggy, not counted in `piggy`), every envelope (balance, budget, spent, needs), `envelope_totals_by_member` (see below), IOUs, receipts to check, streak, `loan_repayments_due` |
 | GET | `/households/:hid/members` | People in the household (first name, role) |
 | GET | `/households/:hid/month_summary?month=YYYY-MM` | Budget vs spent per envelope, exchange cost, saved |
 | GET | `/households/:hid/recap?month=YYYY-MM` (or `?year=YYYY`) | The month or year in review: cash in, spent, saved, exchange cost, top envelopes, stamps earned, best streak, piggy progress |
@@ -142,10 +167,10 @@ it on its own retries.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/households/:hid/envelopes?include_archived=true` | |
+| GET | `/households/:hid/envelopes?include_archived=true&owner=me` | `owner`: `me`, a member's user id, or `everyone` (nobody keeps it) |
 | GET | `/households/:hid/envelopes/:id` | Envelope + its 10 most recent entries |
-| POST | `/households/:hid/envelopes` | `name`, `emoji`, `color` (`#RRGGBB`), `monthly_budget`, `group_id` |
-| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group) |
+| POST | `/households/:hid/envelopes` | `name`, `color` (one of the ten keys below; a `#RRGGBB` becomes the nearest), `monthly_budget`, `group_id`, `owner_id`, `currency_code` (default: the home currency); `emoji` is still accepted for older clients |
+| PATCH | `/households/:hid/envelopes/:id` | same fields (`group_id: null` takes it out of its group, `owner_id: null` makes it everyone's); any envelope also `goal`, `goal_name`, `goal_due_on` (the piggy never takes a group or a keeper) |
 | DELETE | `/households/:hid/envelopes/:id` | Archive. Only at a zero balance (move its cash first); history stays |
 | PUT | `/households/:hid/envelopes/order` | `envelope_ids`: every active envelope, top to bottom. See below |
 
@@ -157,8 +182,24 @@ everyone's open table refreshes. If an envelope was added or archived since
 you read the list, it's `409 arrangement_stale` and nothing is written;
 `details.envelope_ids` has the current order to start again from. Ids from
 another household, the piggy, repeats or non-ids are `422 invalid_envelope_ids`.
-How the table looks (scattered, neat, list, groups) is a per-person setting in
-the web app and isn't part of the API.
+How the table looks (grid, list or groups) is a per-person setting in the web
+app and isn't part of the API.
+
+**Envelope colour** is one of ten keys: `amber`, `clay`, `rose`, `plum`,
+`blue`, `teal`, `green`, `olive`, `slate`, `ink`. The app shows it as a small
+dot beside the name and in the progress bar. Envelopes come back with the key;
+a hex colour you send is mapped to the nearest key. `emoji` is still stored
+and returned for older clients, but the app no longer shows it: don't rely on
+it to tell envelopes apart.
+
+**Whose envelope.** `owner_id` is the member who keeps an envelope (a user id
+from `/members`, or `"me"`); `null` is everyone's, the default. It is a label
+and a filter only: every member still sees every envelope and may spend from
+it, and it doesn't change pockets or allowances. A user id from another
+household is `404`. The table's `envelope_totals_by_member` is one row per
+member (`user_id, first_name, cash(_cents), monthly_budget(_cents),
+spent_this_month(_cents)` over the envelopes they keep), then an `everyone:
+true` row for the envelopes nobody keeps.
 
 ### Envelope groups
 
@@ -199,9 +240,10 @@ or non-ids are `422 invalid_envelope_ids`. Another household's group in
 
 | Method | Path | Body |
 |---|---|---|
-| POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (image, multipart) |
-| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits`, `repayments` (see Loans), `note`, `occurred_at` |
-| POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`. Feed the piggy by moving to it |
+| POST | `/households/:hid/spends` | `envelope_id` (budget it counts against), `amount`, `note`, `paid_from_envelope_id` (whose cash paid; a different envelope creates an IOU), `category`, `occurred_at`, `receipt` (one file) and/or `receipts[]` (several; multipart). See [Receipt files](#receipt-files) |
+| POST | `/households/:hid/cash_ins` | `cash`, `electronic` (what left the bank; defaults to `cash`; the difference is exchange cost), `funding_source_id` (defaults to the first), `splits` (all in one currency), `repayments` (see Loans), `note`, `occurred_at`, `electronic_currency_code` (when the money arrived in another currency than the cash: then send both `electronic` and `cash`) |
+| POST | `/households/:hid/moves` | `from_envelope_id`, `to_envelope_id`, `amount`, `note`, `occurred_at`, `attributed_to_member_id` (optional: whose money it is, for goal contributions; a member id from `/members`, default you). Feed the piggy by moving to it |
+| POST | `/households/:hid/exchanges` | `from_envelope_id`, `to_envelope_id` (another currency), `from_amount` (what was handed over), `to_amount` (what came back) **or** `rate` (a rate the person gave: `"30"` = 30 of the to-currency per 1 of the from-currency; `to_amount` is then rounded half up), `fee` (kept by the changer, on top of `from_amount`), `note`, `occurred_at`. Undo with `POST .../entries/:id/reverse` |
 | POST | `/households/:hid/settlements` | `debtor_envelope_id`, `creditor_envelope_id`, `amount` (omit to settle the whole IOU), `note` |
 | POST | `/households/:hid/cash_counts` | `envelope_id`, `counted`, `reason` (needed if it doesn't match: `forgot_spend`, `change_not_recorded`, `lost`, `found_extra`, `other`) |
 | POST | `/households/:hid/allowances` | `member_id` (who gets it; must be in the household), `amount`, `envelope_id` (budget it counts against), `paid_from_envelope_id` (whose cash; defaults to `envelope_id`), `note`, `occurred_at` |
@@ -254,7 +296,7 @@ sample household. Every write takes an `Idempotency-Key`.
 
 Loan actions other than `repay` answer `200` with the loan (with `schedule`
 and `history`). Refusals are `422 ledger_error` with a message for people
-("The piggy has $500 in cash. You can borrow up to $500.").
+("The piggy has $500.00 in cash. You can borrow up to $500.00.").
 
 - **Fixed total.** `total = amount + round(amount × rate%)`, fixed when asked.
   Instalments are `floor(total ÷ months)`; the last takes the remainder. Paying
@@ -281,6 +323,51 @@ and `history`). Refusals are `422 ledger_error` with a message for people
   repayments. Nothing from the borrower's private pocket (balance, envelopes,
   entries) is ever in a loan or a household answer.
 
+### Paying off debt
+
+Debts the household owes **outside** Dura (a credit card, a store account, a
+bank loan, family or a friend) and a plan for paying everything off. A debt is
+a record of what was agreed, never a bank balance: logging a payment lowers the
+recorded balance and nothing else, unless you send `record_spend_from`, which
+also records an ordinary spend from that envelope. Every write takes an
+`Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/debts` | `?status=active` (default), `paid_off`, `archived` or `all`; `meta.count` |
+| POST | `/households/:hid/debts` | `name` (1-60), `balance` (what's owed now, 0 or more), `rate` (percent a year, 0-1000, default 0; or `rate_bps`), `minimum_payment` (a month, default 0), `kind` (`credit_card`, `store_account`, `bank_loan`, `family`, `other` default), `lender`, `due_day` (1-31), `note`. `201` with the debt |
+| GET | `/households/:hid/debts/:id` | The debt plus `history` |
+| PATCH | `/households/:hid/debts/:id` | Any detail above except `balance` (that is `correct`, so the history keeps it) |
+| DELETE | `/households/:hid/debts/:id` | Archive: it leaves the plan; history stays |
+| POST | `/households/:hid/debts/:id/pay` | `amount` (up to what's owed), `note`, `record_spend_from` (an envelope id: also records a spend). `200` with the debt; with `record_spend_from`, `201` like any write plus `debt`. Paying it all marks it `paid_off` |
+| POST | `/households/:hid/debts/:id/correct` | `balance`, `note`. A new figure from a statement; `0` marks it paid off |
+| POST | `/households/:hid/debts/:id/paid_off` | Balance to 0 (kept in the history) and `paid_off` |
+| POST | `/households/:hid/debts/:id/reopen` | Back in the plan with its last balance |
+| GET | `/households/:hid/debt_plan` | The plan with the household's saved `strategy` and `extra`; pass `?strategy=` and `?extra=` for a what-if (nothing is saved) |
+| PATCH | `/households/:hid/debt_plan` | `strategy` (`highest_interest` or `smallest_balance`), `extra` (a month, on top of the minimums). Saved for the household |
+
+- **The plan** lists outside debts plus the Dura loans the household owes
+  (open joint loans) and the token's person owes (their own open personal
+  loans; another member's personal loan is theirs). Mukando loans are not
+  included. Each month: interest on outside debts (APR ÷ 12 on the balance,
+  rounded half up to the cent), then every minimum (a Dura loan pays its next
+  agreed instalment), then the rest of the monthly budget (the minimums plus
+  `extra`) to the first debt in order. A paid-off debt's payment rolls into the
+  next one. Month 1 is next month.
+- **Order.** `highest_interest`: highest APR first; a Dura loan counts as 0%
+  because its flat interest was fixed when agreed, so paying it early saves no
+  interest (only time). `smallest_balance`: smallest balance first.
+- **Answers.** `months`, `debt_free_on` (first of the month), `interest`,
+  `monthly_budget`, `minimums_only {months, interest}`, `months_sooner`,
+  `interest_saved`, and `debts [{source ("external" | "dura_loan"), id, name,
+  position, balance, monthly_payment, annual_rate_bps, flat_interest,
+  payoff_month, payoff_on, interest, never_pays_off, monthly_interest}]`.
+  `never_pays_off` means the minimum doesn't cover the first month's interest:
+  that debt has no position and is left out of the date. Nothing is simulated
+  past `max_months` (600); `capped: true` and a null date say so.
+- These are estimates from the figures entered. Say so, and never present
+  them as balances. Nothing in the plan moves money.
+
 ### Bills
 
 What the household has committed to pay (rent, school fees, DStv, a lay-by)
@@ -291,8 +378,8 @@ spend reopens the due date. Every write takes an `Idempotency-Key`.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/households/:hid/bills` | This month's `totals` and the due dates grouped `overdue`, `due_soon`, `later`, `paid`, `skipped` |
-| POST | `/households/:hid/bills` | `name` (1-60), `amount`, `envelope_id` (which envelope pays it), `due_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note` |
+| GET | `/households/:hid/bills?member=me` | This month's `totals`, each member's figures (`members`) and the due dates grouped `overdue`, `due_soon`, `later`, `paid`, `skipped`. `member` (`me` or a user id) narrows it to one person (see below) |
+| POST | `/households/:hid/bills` | `name` (1-60), `amount`, `envelope_id` (which envelope pays it), `due_on` (`YYYY-MM-DD`), `repeat` (`none` default, `weekly`, `monthly`, `yearly`), `note`, and who pays it: `split`, `member_ids`, `shares` (see below) |
 | GET | `/households/:hid/bills/:id` | The bill and its due dates |
 | PATCH | `/households/:hid/bills/:id` | Any of the above, "all future": future unpaid due dates follow. A new `due_on` or `repeat` regenerates them from the new anchor (paid ones stay as history) |
 | DELETE | `/households/:hid/bills/:id` | Archive. Past due dates and their payments stay |
@@ -309,6 +396,67 @@ month's `totals` are `committed`, `paid`, `still_due` and `carried_over`
 (unpaid from before this month). Months follow the household's
 `month_start_day`; monthly and yearly due dates keep the day you picked (the
 31st becomes the 28th in February and the 31st again in March).
+
+### Shopping lists
+
+A household's shared lists ("Groceries", "Month-end bulk shop"), each linked
+to the envelope the shop is paid from (the groceries envelope by default). A
+list is a **plan**: adding, claiming and ticking never move money. `finish`
+records one ordinary spend for the ticked items, through the same path as
+`POST /spends`, and takes them off the list; unticked items stay. Every change
+shows up live on the other members' open lists. Every write takes an
+`Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/grocery_lists` | The active lists with their `summary` (`?include_archived=true` adds archived ones) |
+| POST | `/households/:hid/grocery_lists` | `name` (1-60), `envelope_id` (default: the groceries envelope; `null` for none yet) |
+| GET | `/households/:hid/grocery_lists/:id` | The list, its `summary` and its open `items` |
+| PATCH | `/households/:hid/grocery_lists/:id` | `name`, `envelope_id` |
+| DELETE | `/households/:hid/grocery_lists/:id` | Archive. Bought items keep their spends |
+| POST | `/households/:hid/grocery_lists/:id/finish` | `amount` (what you paid; default: the ticked estimates, only when every ticked item has one), `envelope_id` (counts against; default: the list's), `paid_from_envelope_id` (whose cash; an IOU when it differs), `note` (default: the item names), `occurred_at`. Answers like any write, plus `list` |
+| POST | `/households/:hid/grocery_lists/:id/clear` | The ticked items off the list with **no** spend (the shop is already recorded, say by a receipt). `meta.cleared` is the count |
+| GET | `/households/:hid/grocery_lists/:lid/items` | Open items (`?include_done=true` adds bought ones with their `entry_id`) |
+| POST | `/households/:hid/grocery_lists/:lid/items` | `name` (1-80), `quantity` (free text, "2 kg"), `aisle`, `estimate` |
+| PATCH | `/households/:hid/grocery_lists/:lid/items/:id` | Any of `name`, `quantity`, `aisle`, `estimate` (`null` clears it) |
+| DELETE | `/households/:hid/grocery_lists/:lid/items/:id` | Remove an item that isn't bought yet |
+| POST | `/households/:hid/grocery_lists/:lid/items/:id/claim` | "I'll get this". Refused while someone else has it |
+| DELETE | `/households/:hid/grocery_lists/:lid/items/:id/claim` | Unclaim. Only the person who claimed it |
+| POST | `/households/:hid/grocery_lists/:lid/items/:id/tick` | Into the trolley, with who and when. `DELETE` on the same path unticks |
+
+`aisle` is `produce`, `dairy`, `meat`, `pantry`, `household`, `care` or
+`other`. Leave it out and it is suggested from the name by a small keyword
+map (no AI). Leave `estimate` out and it is filled from the household's own
+confirmed receipt scans when a similar line is found (`estimate_source:
+"history"`; typed ones are `"member"`). Estimates are never a quote: show them
+as estimates. When a receipt scan is confirmed, open items its lines clearly
+name are ticked (`ticked_from_receipt_scan_id`); nothing is finished for you.
+**Who pays a bill.** `split` is `everyone` (the default, and what every
+older bill is: every member, equal shares), `equal` with `member_ids` (those
+members, equal shares; one id makes it theirs alone; `"me"` is you) or
+`custom` with `shares: [{user_id, amount | amount_cents}]`, which must add up
+to the amount (`422` otherwise, and nothing is written). Leave `split` out
+of a PATCH to keep who pays it; changing a custom bill's `amount` needs new
+`shares` too. Shares are whole cents: an equal split gives the odd cent to
+the member with the lowest user id (10.01 between two is 5.01 and 5.00), and
+a due date changed on its own is split in the bill's proportions the same
+way. A user id from another household is `404`. Someone who leaves the
+household stops being anyone's share (a custom bill becomes equal between who
+is left; a bill with nobody left is everyone's again).
+
+A bill adds `split` and `responsible [{user_id, first_name, share(_cents)}]`.
+A due date adds `shares [{user_id, first_name, share(_cents), still_due(_cents)}]`,
+and each payment `paid_by {id, first_name}`: whoever recorded the spend.
+
+**Per person.** `members` on `GET .../bills` is each member's month:
+`committed` (their shares), `paid` (live payments **they** recorded, on anyone's
+bill) and `still_due` (their part of what is left). A payment by A on B's bill
+pays the bill and counts as paid by A; B owes nothing more and no IOU is made
+(envelope IOUs stay the only IOUs). Everyone's `committed` and `still_due` add
+up to the household's; `paid_by_others(_cents)` is what people who have left
+paid. With `?member=`, `member_id` is set, `totals` are that member's, the
+due dates are the ones they are responsible for or paid towards, and `bills`
+the ones they are responsible for.
 
 ### Expected income and the month plan
 
@@ -345,12 +493,14 @@ A nudge before a bill is due, by email and (for the installed app) web push:
 "how early" days before, the day before, and on the day while it is unpaid.
 These are **your** settings, not the household's: one switch covers every
 household you belong to, and the time of day is read in each household's own
-time zone. Every email carries a one-click unsubscribe link.
+time zone. Every email carries a one-click unsubscribe link. Which bills is
+per household (`scope`): `mine` (the default) nudges you for the bills you are
+responsible for, and everyone's; `all` for every bill in that household.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `show_amounts`, `push_devices` |
-| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at`, `show_amounts` |
+| GET | `/reminder_settings` | `enabled`, `days_before`, `at` (`HH:MM`), `show_amounts`, `push_devices`, `scopes [{household_id, scope}]` |
+| PATCH | `/reminder_settings` | `enabled`, `days_before` (1-14), `at`, `show_amounts`; `scope` (`mine` / `all`) with `household_id` |
 | POST | `/reminder_settings/test` | `household_id` (optional). Sends one email and one push now, nothing is claimed |
 | POST | `/push_subscriptions` | `endpoint`, `keys: { p256dh, auth }` from the browser's `PushSubscription` |
 | DELETE | `/push_subscriptions` | `endpoint`. Forgets that device (a sign-out does the same for that device) |
@@ -366,8 +516,8 @@ body, which by default carries only the bill name and when it is due.
 
 | Method | Path | Body |
 |---|---|---|
-| GET | `/households/:hid/calendar_feed` | `active`, `show_amounts`, `url` |
-| PATCH | `/households/:hid/calendar_feed` | `show_amounts` (`true` / `false`) |
+| GET | `/households/:hid/calendar_feed` | `active`, `show_amounts`, `scope`, `url` |
+| PATCH | `/households/:hid/calendar_feed` | `show_amounts` (`true` / `false`), `scope` (`all`, the default, or `mine`: only the bills you pay, and everyone's) |
 | POST | `/households/:hid/calendar_feed/rotate` | A new URL; the old one stops working |
 | POST | `/households/:hid/calendar_feed/revoke` | Stop the feed. Every old URL is dead |
 
@@ -387,18 +537,30 @@ line, you check and confirm. Nothing is deducted until you confirm.
 
 | Method | Path | |
 |---|---|---|
-| POST | `/households/:hid/receipt_scans` | multipart `image` (photo or PDF). `status` starts at `reading` |
+| POST | `/households/:hid/receipt_scans` | multipart `image` (one file) and/or `images[]` (several). `mode`: `pages` (default: the files are pages of one receipt, read together, one scan) or `separate` (one scan per file; `data` is then a list). `status` starts at `reading` |
 | GET | `/households/:hid/receipt_scans?status=...` | Default: the ones waiting to be checked (`reading`, `ready`, `failed`) |
 | GET | `/households/:hid/receipt_scans/:id` | Lines with suggested envelopes. Poll until `status` is `ready` (or `failed`: add the lines yourself) |
 | POST | `/households/:hid/receipt_scans/:id/confirm` | Records one spend per envelope. Omit `lines` to accept the suggestions; or send `lines: [{ name, amount, envelope_id }]` (a line without `envelope_id` is skipped). `paid_from_envelope_id`: one envelope's cash paid for everything |
 | DELETE | `/households/:hid/receipt_scans/:id` | Discard |
+
+#### Receipt files
+
+- Types: JPEG, PNG, WebP, HEIC/HEIF and PDF. The type is read from the file's
+  bytes; the `Content-Type` and file name you send are ignored. Anything else
+  is refused with `422 invalid_file`.
+- Up to 15 MB a file, and up to 8 files for one receipt (a long slip in
+  parts, front and back) or on one spend.
+- A server that can't open HEIC refuses it with a message (`422 invalid_file`);
+  send a JPEG instead.
+- The daily cap (40 scans per household per day, `429 daily_limit`) counts
+  scans: a receipt in several pages counts once; `mode=separate` counts each.
 
 ### Funding sources
 
 | Method | Path | |
 |---|---|---|
 | GET | `/households/:hid/funding_sources?include_archived=true` | |
-| POST | `/households/:hid/funding_sources` | `name` |
+| POST | `/households/:hid/funding_sources` | `name`, `currency_code` (default: the home currency; "FNB Rand" is `ZAR`) |
 | PATCH | `/households/:hid/funding_sources/:id` | `name`; `archived: false` restores |
 | DELETE | `/households/:hid/funding_sources/:id` | Archive |
 
@@ -484,8 +646,9 @@ Entry kinds for `POST /mukando/groups/:gid/entries`:
 
 ## Objects
 
-**Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, archived,
-balance(_cents)`; envelopes add `monthly_budget(_cents), spent_this_month(_cents),
+**Envelope**: `id, name, emoji, kind ("envelope" | "piggy"), color, position, group_id, owner_id,
+owner_name, archived, currency_code, balance(_cents)` (`color` is one of the ten keys; `emoji` is for older clients
+and may be null, the app doesn't show it); envelopes add `monthly_budget(_cents), spent_this_month(_cents),
 needs(_cents), budget_state (null | "warn" | "over")`; a savings goal adds
 `goal(_cents), goal_name, goal_due_on, goal_percent, goal_remaining(_cents),
 goal_monthly(_cents), goal_state ("ahead" | "behind" | "reached" | null)`. The
@@ -494,12 +657,45 @@ One goal per envelope, and progress is the envelope's own balance: putting money
 in is an ordinary move, and undoing the move drops progress. `goal_monthly` is
 what to put in a month to land on `goal_due_on`; `goal_state` compares the
 balance with a straight line from the day the goal was set to that date.
+Goals also carry `goal_set_on`, `goal_projected_month` (`"2027-03"`: when the
+pace since `goal_set_on` reaches the target; null when reached, under 7 days
+in, or not growing) and `goal_contributions`, null unless more than one person
+could have put money in (never in a private pocket or a one-member household):
 
-**Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name}, undone,
-reversal_of_entry_id, has_receipt, postings [{account: "envelope" | "external",
-envelope_id | external, amount(_cents)}]`, plus `spend {budget_envelope_id,
-paid_from_envelope_id, borrowed, category, receipt_scan_id, amount(_cents)}` or
-`cash_in {funding_source_id, funding_source_name, electronic, cash, exchange_cost}`.
+```json
+"goal_contributions": {
+  "counted_since": "2026-11-01",
+  "members": [{ "member_id": 3, "first_name": "Rudo", "current_member": true, "color": "#2F7F86",
+                "amount_cents": 25000, "amount": "$250.00" }],
+  "already_there_cents": 4000, "already_there": "$40.00",
+  "spent_cents": -1500, "spent": "−$15.00",
+  "other_cents": 0, "other": "$0.00"
+}
+```
+
+Derived from the ledger, never stored. Counted from the start of
+`goal_set_on` (changing a goal's target or date restarts it). Undone entries
+and their undos never count. Moves and cash-ins into or out of the envelope
+count for the member they are attributed to (`attributed_to_member_id` on the
+move), else the member who recorded them, so each member's figure is net of
+what they took out (it can be negative). Spends paid from the envelope and
+settles are `spent`, never charged to one person. Cash-count corrections,
+loans and write-offs are `other`. What the envelope held before
+`counted_since` is `already_there`. `already_there + members + spent + other`
+equals `balance`. Every current member is listed (in join order, each with a
+fixed `color`); someone who has left is listed only while their figure is not
+zero.
+
+**Entry**: `id, kind, occurred_at, note, summary, created_by {id, first_name},
+attributed_to {id, first_name} (null unless someone recorded another member's money), undone,
+reversal_of_entry_id, has_receipt, receipt_count, postings [{account: "envelope" | "external",
+envelope_id | external, currency_code, amount(_cents)}]`, plus `spend {budget_envelope_id,
+paid_from_envelope_id, borrowed, category, receipt_scan_id, currency_code, amount(_cents)}`,
+`cash_in {funding_source_id, funding_source_name, currency_code, electronic_currency_code,
+electronic, cash, exchange_cost}` or `exchange {from_envelope_id/name, to_envelope_id/name,
+from_currency_code, to_currency_code, from_amount(_cents), to_amount(_cents), fee(_cents),
+rate, inverse_rate, rate_text}` (`kind: "exchange"`; `rate` is to-units per from-unit,
+to four decimals at most). Postings net to zero in each currency.
 `summary` is one plain-English line, ready for a chat message.
 
 **Envelope group**: `id, name, position, envelope_ids, envelope_count, cash(_cents)`
@@ -526,24 +722,42 @@ amount_paid_to_borrower(_cents), interest_rate_flat(_bps), annual_equivalent(_bp
 rate_warning, charge(_cents), total(_cents), repaid(_cents), repayments_waiting(_cents),
 settled_from_share_out(_cents), left_to_repay(_cents), lent_on, due_on, past_due_date`.
 
-**IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, amount(_cents), summary`.
+**IOU**: `debtor_envelope_id/name, creditor_envelope_id/name, currency_code, amount(_cents), summary`.
 
-**Bill**: `id, name, amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived`;
+**Bill**: `id, name, currency_code (its envelope's), amount(_cents), due_on, repeat, note, envelope_id, envelope_name, archived,
+split ("everyone" | "equal" | "custom"), responsible [{user_id, first_name, share(_cents)}]`;
 one bill adds `occurrences [{id, bill_id, bill_name, due_on, amount(_cents), paid(_cents),
-remaining(_cents), state, skipped, overdue}]`. `GET /households/:hid/bills` adds
-`month {starts_on, ends_on}`, `totals {committed(_cents), paid(_cents), still_due(_cents),
-carried_over(_cents)}` and `occurrences {overdue, due_soon, later, paid, skipped}`.
+remaining(_cents), state, skipped, overdue, shares [{user_id, first_name, share(_cents),
+still_due(_cents)}], payments [{entry_id, amount(_cents), undone, paid_by {id, first_name}}]}]`.
+`GET /households/:hid/bills` adds `month {starts_on, ends_on}`, `member_id`, `totals
+{committed(_cents), paid(_cents), still_due(_cents), carried_over(_cents)}` (home currency),
+`members [{user_id, first_name, committed(_cents), paid(_cents), still_due(_cents)}]`,
+`paid_by_others(_cents)`, `totals_by_currency [{currency_code, committed, paid, still_due}]` and
+`occurrences {overdue, due_soon, later, paid, skipped}`.
 
-**Expected income**: `id, name, amount(_cents), funding_source_id, funding_source_name,
+**Debt**: `id, name, kind, kind_label, lender, status ("active" | "paid_off" | "archived"),
+balance(_cents), annual_rate(_bps), minimum_payment(_cents), monthly_interest(_cents), due_day, note,
+closed_at, created_at`; one debt adds `history [{id, kind ("added" | "payment" | "corrected" |
+"paid_off" | "archived" | "reopened"), on, by, amount(_cents), balance_after(_cents), summary, note,
+entry_id}]`.
+**Shopping list**: `id, name, envelope_id, envelope_name, archived, summary {items_to_buy,
+items_ticked, items_without_estimate, still_to_buy(_cents), ticked_estimate(_cents),
+envelope_cash_left(_cents), envelope_budget_left(_cents), over_envelope_cash, over_envelope_budget,
+estimates_are_not_quotes}`; one list adds `items`. **Shopping item**: `id, list_id, name, quantity,
+aisle, aisle_name, estimate(_cents), estimate_source, added_by, claimed_by, claimed_at, ticked,
+ticked_by, ticked_at, ticked_from_receipt_scan_id, done, done_at, entry_id` (people are `{id, first_name}`).
+
+**Expected income**: `id, name, currency_code (default: its funding source's), amount(_cents), funding_source_id, funding_source_name,
 expected_on, repeat, note, archived`; one income adds `occurrences [{id, expected_income_id,
 expected_income_name, expected_on, amount(_cents), received, overdue, received_entry_id}]`.
 A plan adds `month {starts_on, ends_on}, expected_income {expected(_cents), received(_cents),
 still_expected(_cents)}, bills {committed(_cents), still_due(_cents)}, left_after_commitments(_cents),
-plan_not_balance, warnings [{code, message}]`. A payday plan adds `payday_on, allocated(_cents),
+plan_not_balance, warnings [{code, message}]` (home currency) and `by_currency [{currency_code,
+expected, received, still_expected, bills_still_due, left_after_commitments}]`. A payday plan adds `payday_on, allocated(_cents),
 unallocated(_cents), lines [{envelope_id, envelope_name, reason, amount(_cents)}]`.
 
 **Receipt scan**: `id, status, merchant, purchased_on, total(_cents), lines_total(_cents),
-lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_ids, error`.
+lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_ids, error, page_count`.
 
 ## Rules for clients and agents
 
@@ -552,6 +766,9 @@ lines [{name, amount(_cents), envelope_id, envelope_name}], allocation, entry_id
 - Send an `Idempotency-Key` on every write you might retry.
 - Show the `summary` and the new balances back to the person; don't recompute
   balances yourself.
+- Never add amounts of different currencies, and never invent an exchange
+  rate: record an exchange with the two amounts the person gives you, or a
+  rate they gave. A `≈` figure is for display, never for a decision.
 - Mukando: confirm, dispute, swap and keeper answers, write-offs and the
   share-out are people's decisions. Show the person what is waiting; act
   only on her answer for that one entry.

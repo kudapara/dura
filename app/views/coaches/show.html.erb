@@ -1,14 +1,20 @@
 <% content_for :title, "Money coach" %>
 <%= turbo_stream_from Current.household, Current.user, :coach %>
 <div class="wrap page" data-controller="coach">
-  <%= back_link "Back to the table", root_path %>
-  <h1><%= icon "sparkle" %>Money coach</h1>
-  <p class="hint">Reads only this household's envelopes and activity. Tap the paperclip to send a receipt.</p>
-  <p class="ai-line <%= household_ai_on?(Current.household) ? "on" : "off" %>" id="coach-ai-status"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
-  <% unless @configured %>
-    <p class="note warn"><%= Coach::UNCONFIGURED_MESSAGE %></p>
+  <%= back_link %>
+  <h1>Money coach</h1>
+  <p class="hint">Reads only this household's envelopes, activity and shopping lists. It can draft a spend, a move, a bill, a goal, a budget or things for the shopping list, and nothing changes until you confirm. Tap the paperclip to send a receipt.</p>
+  <% ready = @configured && @ai_allowed %>
+  <% if @configured %>
+    <p class="ai-line <%= household_ai_on?(Current.household) ? "on" : "off" %>" id="coach-ai-status"><%= icon "sparkle" %><span><%= household_ai_status(Current.household) %></span></p>
   <% end %>
-  <% unless @ai_allowed %>
+  <% if !@configured %>
+    <%# One state, not "AI is on" above "the coach is off" (audit F26). %>
+    <div class="ai-off" id="coach-off" role="status">
+      <p><b>The coach is off</b></p>
+      <p class="note">No AI service is connected to Dura here yet, so there is nothing to ask. <%= Coach::UNCONFIGURED_MESSAGE.delete_prefix("The coach isn't switched on yet. ") %></p>
+    </div>
+  <% elsif !@ai_allowed %>
     <%# Legal 5.4 / K-5: interactive AI needs the asker's own yes. %>
     <div class="ai-off" id="coach-ai-off">
       <p><b><%= AiGate::OFF_MESSAGE %></b></p>
@@ -16,7 +22,7 @@
       <%= link_to "Turn on AI in Your agreement", agreement_path, class: "btn pri full" %>
     </div>
   <% end %>
-  <% if @ai_allowed %>
+  <% if ready %>
   <div class="chips">
     <% Coach::QUICK_PROMPTS.each do |prompt| %>
       <button type="button" class="chip" data-action="coach#ask" data-coach-prompt-param="<%= prompt %>"><%= prompt %></button>
@@ -24,17 +30,17 @@
   </div>
   <% end %>
   <div class="coach-thread" id="coach_thread" data-coach-target="thread">
-    <% if @messages.empty? && @ai_allowed %>
+    <% if @messages.empty? && ready %>
       <div class="coach-msg assistant" id="coach_intro">Pick a question or ask your own.</div>
     <% end %>
     <%= render partial: "coaches/message", collection: @messages, as: :message %>
   </div>
-  <% if @ai_allowed %>
+  <% if ready %>
   <div class="coach-form">
     <%= form_with url: coach_messages_path, scope: :message, class: "row", data: { coach_target: "form", action: "turbo:submit-end->coach#submitted" } do %>
-      <span class="scan-pick" data-controller="scan" data-scan-url-value="<%= receipt_scans_path %>" data-scan-source-value="coach" data-action="scan:sent->coach#submitted">
+      <span class="scan-pick" data-controller="scan" data-scan-url-value="<%= receipt_scans_path %>" data-scan-direct-url-value="<%= direct_uploads_path %>" data-scan-source-value="coach" data-action="scan:sent->coach#submitted">
         <button type="button" class="btn attach" data-action="scan#pick" aria-label="Send a receipt to the coach"><%= icon "paperclip" %></button>
-        <input type="file" accept="image/*,application/pdf" hidden data-scan-target="file" data-action="change->scan#upload" aria-label="Receipt photo or PDF">
+        <input type="file" accept="<%= Receipts::Media::ACCEPT %>" multiple hidden data-scan-target="file" data-action="change->scan#upload" aria-label="Receipt photos or PDF">
       </span>
       <%= text_field_tag "message[content]", nil, class: "inp", placeholder: "Ask anything about your money", maxlength: 500,
             aria: { label: "Ask the coach" }, data: { coach_target: "input" }, autocomplete: "off" %>
@@ -43,4 +49,3 @@
   </div>
   <% end %>
 </div>
-<%= render "tables/dock" %>

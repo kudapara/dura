@@ -1,23 +1,29 @@
+<%# The savings pot, as a quiet card. Same HTML for every member. %>
 <% piggy = snapshot.piggy %>
 <% if piggy %>
-  <a class="pigslot" id="piggy_card" href="/piggy" data-turbo-frame="sheet" data-env="<%= piggy.id %>" aria-label="Open the piggy bank">
-    <span class="tape" aria-hidden="true"></span>
-    <%= render "tables/pig_svg", pct: snapshot.piggy_pct %>
-    <div class="pigtext">
-      <h3><%= piggy.name %></h3>
-      <p><%= household.format_money(piggy.balance_cents) %><% if household.loans? && snapshot.lent_out_cents.positive? %> in cash<% end %><% if piggy.goal? %> of <%= household.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% else %> saved<% end %></p>
+  <% goal = piggy.goal? ? Goals::Progress.new(piggy) : nil %>
+  <% lent = household.loans? ? snapshot.lent_out_cents : 0 %>
+  <a class="pigslot" id="piggy_card" href="/piggy" data-turbo-frame="sheet" data-env="<%= piggy.id %>" data-env-color="<%= piggy.color %>">
+    <span class="pig-ico" aria-hidden="true"><%= icon "piggy-bank" %></span>
+    <span class="pigtext">
+      <span class="pig-top"><h3><%= piggy.name %></h3><span class="pig-bal num"><%= piggy.format_money %></span></span>
+      <span class="pig-sub">
+        <% if goal %>
+          <% if lent.positive? %><%= piggy.format_money %> in cash of<% else %><%= goal.percent %>% of<% end %> <%= piggy.format_money(piggy.goal_cents) %> for <%= piggy.goal_name.presence || "the goal" %><% if goal.due_on && !goal.reached? %> · <%= piggy.format_money(goal.monthly_cents) %> a month by <%= goal.due_on.strftime("%-d %b") %><% end %>
+        <% else %>
+          Savings<% if lent.positive? %> in cash<% end %>
+        <% end %>
+      </span>
       <%# R13 / N2: lent out is shown next to the cash, never added to it. %>
-      <% lent = household.loans? ? snapshot.lent_out_cents : 0 %>
-      <% if lent.positive? %><p class="lent">Lent out <%= household.format_money(lent) %>, coming back</p><% end %>
-      <% if piggy.goal? %>
-        <% goal = Goals::Progress.new(piggy) %>
+      <% if lent.positive? %><span class="lent">Lent out <%= piggy.format_money(lent) %>, coming back</span><% end %>
+      <% if goal %>
         <span class="meter piggybar <%= goal.state %>" aria-hidden="true"><i style="width:<%= goal.percent %>%"></i></span>
-        <% if goal.due_on && !goal.reached? %>
-          <p class="goalhint <%= goal.state %>"><%= household.format_money(goal.monthly_cents) %> a month by <%= goal.due_on.strftime("%-d %b") %><% if goal.state %> · <%= goal.state == :ahead ? "ahead" : "behind" %><% end %></p>
+        <% if goal.state && goal.due_on && !goal.reached? %>
+          <span class="goalhint <%= goal.state %>"><%= goal.state == :ahead ? "Ahead of plan" : "Behind plan" %></span>
         <% end %>
       <% end %>
-      <p>Tap to feed the pig</p>
-    </div>
+    </span>
+    <%= icon "caret-right", css: "pig-go" %>
   </a>
 <% else %>
   <span id="piggy_card"></span>

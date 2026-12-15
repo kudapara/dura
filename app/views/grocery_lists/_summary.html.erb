@@ -1,0 +1,35 @@
+<%# The running total against the envelope. Locals only (also broadcast to
+    every member's open list). %>
+<% envelope = summary.envelope
+   fmt = ->(c) { household.format_money(c) }
+   cash = summary.cash_left_cents
+   over = summary.over_cash? || summary.over_budget?
+   # Estimates are in the household's currency: the meter compares them with
+   # the envelope only when it holds that currency (Summary#comparable?).
+   pct = summary.comparable? && cash.to_i.positive? ? [ summary.still_to_buy_cents * 100.0 / cash, 100 ].min.round(1) : (summary.still_to_buy_cents.positive? ? 100 : 0) %>
+<section class="card shop-summary<%= " is-over" if over %>" id="<%= dom_id(list, :summary) %>" aria-label="Running total">
+  <div class="stat-strip">
+    <div class="stat to-buy"><span class="eyebrow">Still to buy</span><b class="num">~<%= fmt.(summary.still_to_buy_cents) %></b></div>
+    <% if envelope %>
+      <div class="stat left"><span class="eyebrow">Left in <%= envelope.label %></span><b class="num<%= " neg-text" if cash.negative? %>"><%= envelope.format_money(cash) %></b></div>
+      <% unless summary.budget_left_cents.nil? %>
+        <div class="stat budget"><span class="eyebrow">Budget left</span><b class="num"><%= envelope.format_money(summary.budget_left_cents) %></b></div>
+      <% end %>
+      <% if summary.comparable? %><div class="stat-meter">
+        <div class="meter<%= " over" if over %><%= " cash" if summary.over_cash? %>" role="img" aria-label="<%= "The estimate is #{pct.round}% of what's left in #{envelope.name}" %>"><i style="width:<%= pct %>%"></i></div>
+      </div><% end %>
+    <% end %>
+  </div>
+  <% if summary.unestimated_count.positive? %>
+    <p class="small no-estimate"><%= pluralize(summary.unestimated_count, "item") %> <%= summary.unestimated_count == 1 ? "has" : "have" %> no estimate</p>
+  <% end %>
+  <% if envelope %>
+    <% if summary.over_cash? %>
+      <p class="note warn" role="status">Heads up: the estimate is more than the <%= envelope.format_money(cash) %> in <%= envelope.name %>. Top it up, or leave something for next time.</p>
+    <% elsif summary.over_budget? %>
+      <p class="note warn" role="status">Heads up: the estimate is more than what's left of the <%= envelope.name %> budget this month.</p>
+    <% end %>
+  <% else %>
+    <p class="small">No envelope linked yet. Edit the list to pick the one this shop comes from.</p>
+  <% end %>
+</section>
