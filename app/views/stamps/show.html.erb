@@ -22,20 +22,23 @@
   <div class="stamp-meter" role="progressbar" aria-label="Stamps collected" aria-valuemin="0" aria-valuemax="<%= @stamps.size %>" aria-valuenow="<%= @earned.size %>">
     <i style="width:<%= (@earned.size * 100.0 / @stamps.size).round(1) %>%"></i>
   </div>
+  <%# The album: each stamp is a perforated tile, set down a little askew.
+      Earned ones are inked and postmarked with the date; the rest wait in
+      pencil with how to earn them. %>
   <ul class="stamp-list">
-    <% @stamps.sort_by { |s| @earned.key?(s.key) ? 0 : 1 }.each do |stamp| %>
+    <% @stamps.sort_by { |s| @earned.key?(s.key) ? 0 : 1 }.each_with_index do |stamp, i| %>
       <% at = @earned[stamp.key] %>
-      <li class="stamp-row <%= "got" if at %>">
-        <span class="stamp-ico" aria-hidden="true"><%= icon stamp.icon %></span>
-        <span class="bd">
+      <li class="stamp-row <%= "got" if at %>" style="--tilt:<%= [ -1.6, 1.1, -0.7, 1.8, -1.2, 0.6 ][i % 6] %>deg;--i:<%= i %>">
+        <span class="stamp-in">
+          <span class="stamp-ico" aria-hidden="true"><%= stamp.emoji %></span>
           <span class="t"><%= stamp.name %></span>
           <span class="d"><%= how.fetch(stamp.key, "Keep using the table.") %></span>
+          <% if at %>
+            <span class="stamp-when"><span class="sr-only">Earned </span><%= l(at.in_time_zone(Current.household.zone).to_date, format: :short) %></span>
+          <% else %>
+            <span class="stamp-when todo">Not yet</span>
+          <% end %>
         </span>
-        <% if at %>
-          <span class="stamp-when"><%= icon "check" %><span class="sr-only">Earned </span><%= l(at.in_time_zone(Current.household.zone).to_date, format: :short) %></span>
-        <% else %>
-          <span class="stamp-when todo">Not yet</span>
-        <% end %>
       </li>
     <% end %>
   </ul>

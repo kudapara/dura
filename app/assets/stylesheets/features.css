@@ -786,11 +786,12 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
    bar, who pays a bill, and the keeper on an envelope. ---------- */
 .avatar.member{background:var(--m,var(--surface-3));color:var(--on-status);box-shadow:none}
 .avatar.sm{width:18px;height:18px;font-size:10px;letter-spacing:0}
-.member-filter{margin:0 0 var(--s-3)}
+.member-filter{margin:0 0 var(--s-4)}
 .member-chips{margin:var(--s-2) 0 var(--s-3)}
-.member-filter .member-chips{margin:0 0 var(--s-2)}
-.member-chips .chip .avatar{margin-left:-4px}
-.member-totals{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin:0;font:var(--t-xs);color:var(--text-2)}
+.member-filter .member-chips{margin:0 0 var(--s-3)}
+.member-chips .chip{gap:6px}
+.member-chips .chip .avatar{width:20px;height:20px;font-size:10px;letter-spacing:0;margin-left:-4px}
+.member-totals{display:flex;flex-wrap:wrap;gap:var(--s-1) var(--s-4);margin:0;font:var(--t-xs);line-height:1.6;color:var(--text-2)}
 .member-totals b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 .member-totals .cur-note{color:var(--text-3)}
 .member-bar{display:flex;gap:2px;height:6px;border-radius:var(--r-full);overflow:hidden;background:var(--env-track)}

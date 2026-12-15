@@ -23,9 +23,13 @@ over personality:
 5. **Fast hands.** Recording a spend is the daily act. Nothing slows it down.
 6. **Motion explains, sound confirms.** Short, precise, never decorative.
 
-What is retired: the wooden table, kraft paper, tape, wax seals, postage-stamp
-perforations, tilted cards, the Kalam handwriting font, Bricolage Grotesque,
-emoji as icons, dashed borders as decoration.
+What is retired: the wooden table, kraft paper, tape, tilted envelope cards,
+the Kalam handwriting font, Bricolage Grotesque, emoji as interface icons.
+
+What came back (15 Dec 2026, the owner using the redesign: "the playful nature
+is gone, it feels sterile"). Three pieces of the kitchen table return, drawn in
+the new system's tokens so they follow the accent theme and light and dark.
+See "Texture and play" below.
 
 ## Logo
 
@@ -121,8 +125,10 @@ hair (under 3% lightness) so every pair passes: 172 pairs, 0 failures.
 
 ### Envelope colours
 
-An envelope's colour is identification, not decoration: a 7 px dot beside the
-name, the 3 px progress bar, a chart series. Never a card background. Ten
+An envelope's colour is identification: a 7 px dot beside the name (lists,
+tables, pickers), the progress bar, a chart series, and on the table's grid
+the envelope itself: paper, flap and seal mixed from the colour (see "Texture
+and play"). Text on that paper stays `--text` and `--text-2`. Ten
 hues, each with a light and a dark value chosen to read on `--surface`:
 `amber #C7880A`, `clay #CC6A3D`, `rose #C2557A`, `plum #8B62C9`, `blue #3B82D6`,
 `teal #2FA58E`, `green #4A9E57`, `olive #8A963A`, `slate #7A8799`,
@@ -134,12 +140,37 @@ white; the ten keys live in `tokens.css` as `--env-<key>`. Stored envelope colou
 existing value to the nearest of these ten with a data migration, and make the
 picker offer only these.
 
+## Texture and play
+
+The interface stays restrained; these three things carry the warmth. Each is
+built only from tokens, so it changes with the accent and the appearance.
+
+- **The tablecloth.** `<body>` wears a gingham check: two half-covered
+  gradient layers in `--cloth-ink` (the accent at 4.5% in light, 6.5% in dark)
+  on a `--cloth-size` (22 px) grid. Cards, sheets and bars are opaque and sit
+  on it. Never put it on a surface that carries text columns.
+- **Envelopes look like envelopes.** On the table grid (and in groups) a card
+  is the back of an envelope: `--env-paper` (the colour at 8%, 14% in dark),
+  a pointed flap in `--env-flap` with an `--env-edge` fold line, and a wax
+  seal in the full colour on the flap's tip while there is cash inside
+  (`data-sealed`). An empty envelope is plain paper with an open ring. The
+  list style keeps the dot and bar.
+- **Stamps are stamps.** `/stamps` is an album of perforated tiles (a CSS
+  mask bites the holes, so the cloth shows through), each set down a little
+  askew, with its emoji, how to earn it, and a postmark date in
+  `--stamp-seal` once earned. Unearned stamps are grey with a dashed frame.
+  The table shows a strip of small ones. Emoji appear here and nowhere else
+  in the interface.
+
 ## Type
 
 One family for the interface: **Geist** (Vercel, SIL OFL), variable, self-hosted
-as WOFF2 (latin subset). It carries headings, body and numbers. Turn on
-tabular numerals (`"tnum"`) for every amount. **Geist Mono** (same licence,
-loaded only where used) is for codes, tokens and reference numbers. No other
+as WOFF2 (latin subset). It carries headings and body. **Geist Mono** (same
+licence, preloaded) sets every figure: amounts, balances, totals, money
+inputs, plus codes, tokens and reference numbers. The token is `--font-num`;
+the rule lives in the utilities layer of `base.css` (`.num`, `.amt`, `.bal`
+and the other figure classes), tracked at -0.035em. Wrap an amount inside a
+sentence in `.num` when it should stand out; captions may stay in Geist. No other
 typeface in the interface. The wordmark is outlines drawn from Inter and is
 the one place Inter appears.
 

@@ -172,7 +172,7 @@
          [ "Gas", "olive", "$0.00", "No monthly budget", nil, nil ],
          [ "Church", "plum", "$40.00", "of $40.00 left", 100, nil ]
        ].each do |name, colour, bal, cap, pct, state| %>
-      <a class="slot env-card" href="#cards" data-env-color="<%= colour %>"<% if state %> data-state="<%= state %>"<% end %>>
+      <a class="slot env-card" href="#cards" data-env-color="<%= colour %>"<% if state %> data-state="<%= state %>"<% end %><% unless bal.start_with?("$0", "−") %> data-sealed<% end %>>
         <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= name %></span></span>
         <span class="bal<%= " neg" if bal.start_with?("-") %>"><%= bal %></span>
         <span class="cap"><%= cap %></span>

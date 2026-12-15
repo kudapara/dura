@@ -54,12 +54,35 @@ class HomeStatesTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#ious .nrow a[aria-label=?]", "Square up the $9.00 Groceries owes Transport"
     assert_select "#ious .nrow a[aria-label=?]", "Forgive the $9.00 Groceries owes Transport"
+    # the figure has a line of its own: long envelope names wrap, the amount is never cut
+    assert_select "#ious .nrow .iou-who", "Groceries owes Transport"
+    assert_select "#ious .nrow .iou-amt", "$9.00"
+  end
+
+  test "an envelope is sealed only while there is cash inside" do
+    cash_in!(@household, { @groceries => 5_000 })
+    get root_path
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@groceries, :card)}[data-sealed]"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@transport, :card)}[data-sealed]", 0
+  end
+
+  test "the weekly insight opens to its whole text" do
+    text = "Groceries sits at 58% of its budget with sixteen days to go. " * 4
+    insight = @household.insights.create!(period_start: Date.current, content: text, generated_at: Time.current)
+    get root_path
+    assert_select "##{ActionView::RecordIdentifier.dom_id(insight)} details.insight-fold summary .nrow-t", text.strip
+  end
+
+  test "a member's avatar is not laid out as a members-list row" do
+    css = Rails.root.join("app/assets/stylesheets/components.css").read
+    assert_no_match(/[,}]\.member\{/, css, ".member row rules must exclude .avatar.member (it stretched avatars into ovals)")
   end
 
   test "stamps live on their own page" do
     get stamps_path
     assert_response :success
     assert_select ".stamp-row", Gamification::Stamps::ALL.size
+    assert_select ".stamp-row .stamp-ico", text: Gamification::Stamps::ALL.first.emoji
     assert_select ".stamp-when.todo", Gamification::Stamps::ALL.size
   end
 

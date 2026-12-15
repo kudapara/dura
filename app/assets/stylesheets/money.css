@@ -240,7 +240,11 @@ turbo-frame > .elist{margin-top:0;border-top:1px solid var(--line);border-radius
 .month-figs .pct{font:500 13px/1 var(--font);color:var(--text-2)}
 .month-page .sec{margin:var(--s-6) 0 var(--s-2)}
 .month-table th[scope=row]{font:var(--t-sm);font-weight:500;color:var(--text);min-width:0;max-width:0;width:46%}
-.month-table .nm{display:flex;align-items:center;gap:var(--s-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.month-table .nm{display:flex;align-items:center;gap:var(--s-2);min-width:0}
+.month-table .nm .truncate{flex:1}
+.month-table td{font-size:12.5px;white-space:nowrap}
+.month-table th[scope=row]{width:36%}
+@media (max-width:400px){.month-table td{font-size:11px;padding-left:var(--s-1);padding-right:var(--s-1)}.month-table th[scope=row]{width:30%}}
 .month-table .nm .dot{flex:none}
 .month-table .meter{margin-top:6px;margin-left:calc(8px + var(--s-2))}
 .month-table tbody tr:last-child > *{border-bottom:0}
