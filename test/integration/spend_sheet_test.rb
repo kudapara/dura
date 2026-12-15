@@ -25,6 +25,11 @@ class SpendSheetTest < ActionDispatch::IntegrationTest
     assert_select "button[type=submit]", "Record spend"
   end
 
+  test "offers to scan a receipt instead, from the sheet" do
+    get new_spend_path, headers: { "Turbo-Frame" => "sheet" }
+    assert_select ".spend-scan [data-controller=scan] a[href=?][data-turbo-frame=_top]", new_receipt_scan_path, text: /Scan a receipt instead/
+  end
+
   test "opened from an envelope, that envelope comes first and is selected" do
     spend!(@household, @transport, 100)
     get new_envelope_spend_path(@groceries), headers: { "Turbo-Frame" => "sheet" }

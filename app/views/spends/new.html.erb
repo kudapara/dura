@@ -23,6 +23,12 @@
         <p class="spend-after" data-spend-target="after" aria-live="polite"></p>
       </div>
 
+      <%# Rather scan the slip than type it: Dura reads it and suggests the envelopes. %>
+      <div class="spend-scan">
+        <%= render "receipt_scans/picker", trigger_class: "btn ghost sm", trigger_html: safe_join([ icon("scan"), "Scan a receipt instead" ]),
+              aria_label: "Scan a receipt instead of typing the spend", frame: "_top" %>
+      </div>
+
       <fieldset class="env-pick">
         <legend class="spend-lbl">From</legend>
         <div class="env-opts" data-spend-target="chips">
