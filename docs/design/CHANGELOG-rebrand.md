@@ -130,3 +130,18 @@ developer tool outside the app.
   a visual one.
 - **Guide screenshots** in the Arrange guide are from October and show the
   old look.
+
+## 15 Dec 2026: play and polish after the first day of use
+
+The owner's notes from using the redesign, and what changed (branch `fix/redesign-polish`):
+
+- **Stamps felt sterile.** `/stamps` is an album of perforated, tilted stamps again (emoji, how to earn, postmark date); the table shows a strip of small ones.
+- **IOU rows cut off the amount.** The figure has its own line; names wrap. The same rows on Money now sit in a card.
+- **Avatars were ovals.** `.avatar.member` picked up the members-list row rule `.member` (56 px min-height, padding). The row rule now excludes avatars.
+- **Figures in Geist Mono.** `--font-num`, applied in the utilities layer.
+- **Envelopes look like envelopes.** Paper, flap and seal from the envelope's colour on the grid; sealed while there is cash inside.
+- **Squashed spacing.** Wider grid gap, more air around the hero, member filter and totals; the month table no longer clips names or overflows at 360 px.
+- **Insights could not be read.** The row opens to the whole text; the privacy and AI notices are no longer clamped.
+- **The table texture is back**: the original grain, plank seams and wood lines, with inks mixed from the accent so it follows theme and appearance. (A gingham check was tried first; the owner asked for the original pattern.)
+
+BRAND.md "Texture and play" records the rules. Measured: `--text-2`, `--warn` and `--neg` on every envelope paper stay at or above 4.5:1 in light and dark.

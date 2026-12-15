@@ -68,7 +68,7 @@
             <% over = e.budget? && spent > e.monthly_budget_cents %>
             <tr>
               <th scope="row">
-                <span class="nm"><span class="dot" data-env-color="<%= e.color %>" aria-hidden="true"></span><%= e.label %></span>
+                <span class="nm"><span class="dot" data-env-color="<%= e.color %>" aria-hidden="true"></span><span class="truncate" title="<%= e.label %>"><%= e.label %></span></span>
                 <% if e.budget? %>
                   <% pct = [ (spent * 100.0 / [ e.monthly_budget_cents, 1 ].max).round, 100 ].min %>
                   <span class="meter <%= @snapshot.budget_state(e) %>" aria-hidden="true"><i style="width:<%= pct %>%"></i></span>

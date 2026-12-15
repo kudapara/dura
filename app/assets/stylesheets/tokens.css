@@ -26,8 +26,8 @@
   font-weight:100 900;font-style:normal;font-display:swap;
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
-/* Codes, tokens and reference numbers only. Not preloaded: the browser fetches
-   it the first time a .mono element renders. */
+/* Figures (every amount, --font-num), codes, tokens and reference numbers.
+   Preloaded with Geist: amounts are above the fold on the table. */
 @font-face{
   font-family:"Geist Mono";
   src:url("geist-mono-latin-var.woff2") format("woff2-variations"),url("geist-mono-latin-var.woff2") format("woff2");
@@ -104,10 +104,33 @@
     --env-slate: light-dark(#7A8799, #7D8A9C);
     --env-ink:   light-dark(#33415A, #5E6E89);
     --env-track: var(--bg-sunk);
+    /* ---------- the table: the original kitchen-table texture (the first
+       Dura's body background, layer for layer): a 5 px grain of dots, plank
+       seams every 120 px, a fine near-horizontal wood line every 10 px, and a
+       soft shade falling from the top. The inks are mixed from the accent, so
+       it follows the theme and the appearance. Only <body> wears it. ---------- */
+    --table-grain: light-dark(color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 10%, transparent), color-mix(in oklab, color-mix(in oklab, var(--accent) 40%, var(--text)) 7%, transparent));
+    --table-wood:  light-dark(color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 7%, transparent), color-mix(in oklab, color-mix(in oklab, var(--accent) 40%, var(--text)) 5%, transparent));
+    --table-shade: color-mix(in oklab, var(--accent) 5%, var(--bg-sunk));
+    --cloth:
+      radial-gradient(var(--table-grain) 1px, transparent 1.4px),
+      repeating-linear-gradient(90deg, transparent 0 118px, var(--table-wood) 118px 120px),
+      repeating-linear-gradient(2deg, transparent 0 9px, var(--table-wood) 9px 10px),
+      radial-gradient(ellipse at 50% -10%, var(--table-shade), transparent 70%);
+    --cloth-size: 5px 5px, auto, auto, 100% 100%;
+    --cloth-attach: scroll, fixed, fixed, scroll;
+
+    /* ---------- stamps: gummed paper, an ink for the frame, a gold seal ---------- */
+    --stamp-paper: light-dark(#FFFDF8, #1B2536);
+    --stamp-paper-off: light-dark(#F1F3F6, #131B28);
+    --stamp-ink: color-mix(in oklab, var(--accent-text) 70%, var(--text));
+    --stamp-seal: light-dark(#B07A12, #E2B04A);
+    --on-stamp-seal: light-dark(#FFFFFF, #1A1405);
 
     /* ---------- type ---------- */
     --font: "Geist","Geist Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     --font-mono: "Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --font-num: var(--font-mono);                  /* every amount of money and every count that lines up */
     /* font shorthands: use as  font: var(--t-body) */
     --t-hero:   600 clamp(44px, 12vw, 56px)/1.05 var(--font);
     --t-h1:     600 clamp(24px, 6.4vw, 28px)/1.2 var(--font);
@@ -207,6 +230,9 @@
       --text:#0B1B2B; --text-2:#55657A; --text-3:#617083; --line:#E3E8EF; --line-strong:#878F9A; --line-soft:#EDF1F5;
       --scrim:rgb(11 27 43 / .36); --pos:#06794F; --neg:#C0362C; --warn:#9A5B00; --info:#1F5FBF; --on-status:#FFFFFF;
       --accent:#5B4FE9; --accent-text:#5B4FE9;
+      --table-grain:color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 10%, transparent);
+      --table-wood:color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 7%, transparent);
+      --stamp-paper:#FFFDF8; --stamp-paper-off:#F1F3F6; --stamp-seal:#B07A12; --on-stamp-seal:#FFFFFF;
       --env-amber:#C7880A; --env-clay:#CC6A3D; --env-rose:#C2557A; --env-plum:#8B62C9; --env-blue:#3B82D6;
       --env-teal:#2FA58E; --env-green:#4A9E57; --env-olive:#8A963A; --env-slate:#7A8799; --env-ink:#33415A;
       --sh-ring-1:rgb(14 30 55 / .07); --sh-ring-2:rgb(14 30 55 / .06); --sh-ring-3:rgb(14 30 55 / .05);
@@ -223,4 +249,18 @@
   [data-env-color="blue"]{--c:var(--env-blue)}   [data-env-color="teal"]{--c:var(--env-teal)}
   [data-env-color="green"]{--c:var(--env-green)} [data-env-color="olive"]{--c:var(--env-olive)}
   [data-env-color="slate"]{--c:var(--env-slate)} [data-env-color="ink"]{--c:var(--env-ink)}
+  /* The envelope card's paper, flap, fold and bar track, mixed from that colour.
+     Declared where --c is set: a custom property resolves on the element that declares it. */
+  [data-env-color]{
+    --env-paper: light-dark(color-mix(in oklab, var(--c) 8%, var(--surface)), color-mix(in oklab, var(--c) 14%, var(--surface)));
+    --env-flap:  light-dark(color-mix(in oklab, var(--c) 19%, var(--surface)), color-mix(in oklab, var(--c) 26%, var(--surface)));
+    --env-edge:  light-dark(color-mix(in oklab, var(--c) 36%, var(--surface)), color-mix(in oklab, var(--c) 44%, var(--surface)));
+    --env-bar:   light-dark(color-mix(in oklab, var(--c) 17%, var(--surface)), color-mix(in oklab, var(--c) 28%, var(--surface)));
+  }
+  @supports not (color:light-dark(#000,#fff)){
+    [data-env-color]{
+      --env-paper:color-mix(in oklab, var(--c) 8%, var(--surface)); --env-flap:color-mix(in oklab, var(--c) 19%, var(--surface));
+      --env-edge:color-mix(in oklab, var(--c) 36%, var(--surface)); --env-bar:color-mix(in oklab, var(--c) 17%, var(--surface));
+    }
+  }
 }

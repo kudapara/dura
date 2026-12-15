@@ -60,7 +60,7 @@ class KitchenTableTest < ApplicationSystemTestCase
       assert_text "Transport lends Groceries $35.00"
       click_on "Record $35.00"
     end
-    assert_selector "#ious", text: "Groceries owes Transport $35.00"
+    assert_selector "#ious .iou", text: /Groceries owes Transport\s+\$35\.00/
     assert_envelope "Transport", "$25.00"
 
     within("#ious") { click_on "Square up" }
@@ -73,7 +73,7 @@ class KitchenTableTest < ApplicationSystemTestCase
     accept_confirm_dialog { within("#sheet") { click_on "Undo" } }
     assert_text "Undone. Balances updated."
     visit root_path
-    assert_selector "#ious", text: "Groceries owes Transport $35.00"
+    assert_selector "#ious .iou", text: /Groceries owes Transport\s+\$35\.00/
   end
 
   test "a partner's spend appears live on the other phone" do

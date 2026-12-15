@@ -1,11 +1,14 @@
-<%# Stamps on the table: one quiet line with the count and the next to earn;
-    the stamps themselves live on /stamps. Same HTML for every member. %>
+<%# Stamps on the table: a strip of little perforated stamps (earned ones inked
+    in), the count and the next to earn; the album lives on /stamps. Same HTML
+    for every member. %>
 <% earned = household.stamps.pluck(:key) %>
 <% all = Gamification::Stamps::ALL %>
 <% next_stamp = all.find { |s| !earned.include?(s.key) } %>
 <a class="stamps-hint" id="stamps" href="<%= stamps_path %>">
-  <span class="stamps-dots" aria-hidden="true"><% all.each do |s| %><i class="<%= "on" if earned.include?(s.key) %>"></i><% end %></span>
-  <span class="t">Stamps <span class="num"><%= earned.size %> of <%= all.size %></span></span>
-  <% if next_stamp %><span class="d">Next: <%= next_stamp.name %></span><% end %>
+  <span class="bd">
+    <span class="t">Stamps <span class="num"><%= earned.size %> of <%= all.size %></span></span>
+    <% if next_stamp %><span class="d">Next: <%= next_stamp.name %></span><% else %><span class="d">The whole sheet. Well kept.</span><% end %>
+  </span>
+  <span class="stamps-dots" aria-hidden="true"><% all.each do |s| %><i class="<%= "on" if earned.include?(s.key) %>"><%= s.emoji %></i><% end %></span>
   <%= icon "caret-right" %>
 </a>

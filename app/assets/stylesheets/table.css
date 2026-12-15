@@ -5,7 +5,7 @@
 @layer features{
 
 /* ---------- hero ---------- */
-.hero{margin:var(--s-1) 0 var(--s-4)}
+.hero{margin:var(--s-2) 0 var(--s-5)}
 .hero-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .35em;font:var(--t-sm);font-weight:500;color:var(--text-2)}
 .hero-head .hh{font:inherit;letter-spacing:0;color:inherit;min-width:0;overflow-wrap:anywhere}
 .hero-head .hh.pocket-mark{display:inline-flex;align-items:center;gap:var(--s-1)}
@@ -15,11 +15,13 @@
 .onhand:hover .whole{color:color-mix(in oklab, var(--text) 82%, var(--accent))}
 .onhand-fig{display:block;font:var(--t-hero);letter-spacing:var(--tr-hero);font-variant-numeric:tabular-nums;white-space:nowrap;
   font-size:clamp(30px, calc(13vw - var(--len-shrink, 0px)), 56px);transition:color var(--d-1) ease}
-.onhand .cents{font-size:.5em;font-weight:500;letter-spacing:-.01em;color:var(--text-2);margin-left:.04em}
+.onhand .cents{font-size:.5em;font-weight:500;letter-spacing:-.06em;color:var(--text-2);margin-left:-.08em}
 .hero .sub{font:var(--t-sm);color:var(--text-2);font-variant-numeric:tabular-nums}
 .hero .sub b{font-weight:600;color:var(--text)}
-.streak{display:inline-flex;align-items:center;gap:3px;color:var(--warn);font-weight:500}
-.streak .ico{font-size:14px}
+.hero .sub{line-height:1.6}
+.hero .sub > span{white-space:nowrap}
+.streak{color:var(--warn);font-weight:500;white-space:nowrap}
+.streak .ico{font-size:14px;margin-right:3px;vertical-align:-.16em}
 
 /* ---------- daily actions ---------- */
 .home-actions{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:var(--s-2)}
@@ -34,6 +36,8 @@
 .notices > * + *:not([hidden]){border-top:1px solid var(--line)}
 .notices > div:not(.nrow):not(.insight):not(:has(*)){display:none}
 .ious > .nrow + .nrow,.scan-inbox > .nrow + .nrow{border-top:1px solid var(--line)}
+/* the same rows on their own (Money): they get the card the notices stack would have given them */
+:not(.notices) > .ious:has(.nrow){background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1);overflow:hidden}
 .nrow{display:flex;align-items:center;gap:var(--s-3);min-height:52px;padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);margin:0;
   background:transparent;color:var(--text);font:var(--t-sm);box-shadow:none;border-radius:0}
 .nrow > .ico{flex:none;font-size:16px;color:var(--text-2)}
@@ -57,7 +61,31 @@
 .nrow.loan-notice .nrow-t p + p{margin-top:var(--s-2)}
 .nrow .ai-by{display:none}
 .notices .insight,.notices .install-card{margin:0;border-radius:0;box-shadow:none}
-@media (max-width:360px){.nrow.iou{flex-wrap:wrap}.nrow.iou .nrow-acts{margin-left:auto}}
+/* An IOU: who owes whom may wrap, the figure has a line of its own so it is
+   never the part that gets cut. */
+.nrow.iou{align-items:center;padding-top:var(--s-3);padding-bottom:var(--s-3)}
+.nrow.iou .nrow-t{display:block;-webkit-line-clamp:unset;overflow:visible}
+.iou-who{display:block;overflow-wrap:anywhere}
+.iou-amt{display:block;margin-top:2px;font-size:15px;font-weight:600;color:var(--text)}
+@media (max-width:380px){.nrow.iou{flex-wrap:wrap;row-gap:0}.nrow.iou .nrow-t{flex:1 1 calc(100% - 44px)}.nrow.iou .nrow-acts{margin-left:auto}}
+
+/* The coach's insight: two lines closed, tap to read all of it. */
+.nrow.insight-row{align-items:flex-start;padding-top:var(--s-1);padding-bottom:var(--s-1)}
+.nrow.insight-row > .ico{margin-top:14px;color:var(--accent-text)}
+.insight-fold{flex:1;min-width:0}
+.insight-fold > summary{display:flex;align-items:flex-start;gap:var(--s-2);min-height:var(--tap);padding:var(--s-2) 0;border-radius:var(--r-sm);cursor:pointer}
+.insight-fold > summary .nrow-t{color:var(--text)}
+.insight-fold[open] > summary{flex-direction:column;gap:var(--s-1)}
+.insight-fold[open] > summary .nrow-t{display:block;-webkit-line-clamp:unset;overflow:visible}
+/* short notices that must be read whole are never clamped */
+#privacy-notice .nrow-t,#ai-notice .nrow-t{display:block;-webkit-line-clamp:unset;overflow:visible}
+#privacy-notice,#ai-notice{padding-top:var(--s-3);padding-bottom:var(--s-3)}
+.insight-more{flex:none;display:inline-flex;align-items:center;gap:2px;margin-top:1px;color:var(--accent-text);font:600 12px/1.6 var(--font);white-space:nowrap}
+.insight-more .ico{font-size:12px;transition:transform var(--d-2) var(--ease-out)}
+.insight-fold[open] .insight-more .ico{transform:rotate(180deg)}
+.insight-fold .less,.insight-fold[open] .more{display:none}
+.insight-fold[open] .less{display:inline}
+.insight-fold .ai-by{display:block;margin:0 0 var(--s-2);font:var(--t-xs);font-weight:400;color:var(--text-2)}
 
 /* section headings on the table */
 .home .sec{margin:var(--s-6) 0 var(--s-3);align-items:center}
@@ -68,7 +96,7 @@
 .sec-link:hover{text-decoration:underline}
 
 /* ---------- envelope cards ---------- */
-.tbl,.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-2);align-items:stretch}
+.tbl,.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);align-items:stretch}
 @media (min-width:600px){.tbl,.tgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .env-card{
   position:relative;display:flex;flex-direction:column;min-width:0;padding:var(--s-3) var(--s-3) var(--s-3);
@@ -97,7 +125,36 @@
 .env-card .promised{display:block;margin-top:var(--s-2);font:var(--t-xs);font-weight:400;color:var(--text-2)}
 .env-card .goalhint{white-space:nowrap}
 
-/* Scattered and Neat are the same grid now (the tilt retired with the paper). */
+/* The envelope (grid and groups): the card is the envelope seen from the back.
+   Paper in the envelope's own colour, a pointed flap folded down over the top
+   and a wax seal on its tip while there is cash inside. An empty envelope has
+   no seal and plain paper. The flap is two background triangles with a
+   hairline fold, so the card needs no extra markup and Ledger::Broadcaster's
+   HTML stays the same for every viewer. */
+.tbl:not([data-table-style="list"]) .env-card{
+  --flap:38px;--fold:var(--env-edge);
+  padding:calc(var(--flap) + var(--s-4)) var(--s-3) var(--s-3);overflow:hidden;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--fold) calc(50% - 1px) calc(50% + .5px), var(--env-flap) calc(50% + .5px)) 0 0 / 50.2% var(--flap) no-repeat,
+    linear-gradient(to top left,  transparent calc(50% - 1px), var(--fold) calc(50% - 1px) calc(50% + .5px), var(--env-flap) calc(50% + .5px)) 100% 0 / 50.2% var(--flap) no-repeat,
+    linear-gradient(to bottom, color-mix(in oklab, var(--env-edge) 30%, transparent), transparent 1px) 0 0 / 100% 2px no-repeat,
+    var(--env-paper);
+  box-shadow:0 0 0 1px color-mix(in oklab, var(--env-edge) 55%, var(--line)),0 2px 5px var(--sh-soft),0 1px 1.5px var(--sh-black)}
+.tbl:not([data-table-style="list"]) .env-card:hover{
+  box-shadow:0 0 0 1px var(--env-edge),0 7px 14px -4px var(--sh-blue),0 3px 6px -3px var(--sh-black-2);transform:translateY(calc(-2px * var(--move)))}
+.tbl:not([data-table-style="list"]) .env-card:active{transform:scale(var(--press-scale))}
+/* the seal: on the flap's tip, in the envelope's colour */
+.tbl:not([data-table-style="list"]) .env-card::after{content:"";position:absolute;left:50%;top:calc(var(--flap) - 9px);width:18px;height:18px;margin-left:-9px;border-radius:50%;
+  background:radial-gradient(circle at 38% 32%, color-mix(in oklab, var(--c, var(--text-3)) 78%, var(--white)), var(--c, var(--text-3)) 62%);
+  box-shadow:0 0 0 2.5px var(--env-paper),0 1px 2px 2px var(--sh-black-2);
+  transition:transform var(--d-3) var(--spring)}
+.tbl:not([data-table-style="list"]) .env-card:hover::after{transform:scale(calc(1 + .12 * var(--move)))}
+.tbl:not([data-table-style="list"]) .env-card:not([data-sealed]){--env-paper:var(--surface);--env-flap:var(--surface-2);--fold:var(--line-strong)}
+.tbl:not([data-table-style="list"]) .env-card:not([data-sealed])::after{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line-strong),0 0 0 2.5px var(--surface)}
+.tbl:not([data-table-style="list"]) .env-card .dot{display:none}
+.tbl:not([data-table-style="list"]) .env-card .env-name{font-weight:600;color:var(--text)}
+.tbl:not([data-table-style="list"]) .env-card .meter{background:var(--env-bar);height:4px}
+.tbl:not([data-table-style="list"]) .env-card:not([data-sealed]) .meter{background:var(--env-track)}
 
 /* List: one row per envelope */
 .tbl[data-table-style="list"]{grid-template-columns:minmax(0,1fr);gap:0;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1);overflow:hidden}
@@ -158,32 +215,69 @@
 .pigslot .meter{margin-top:var(--s-3)}
 .pig-go{flex:none;align-self:center;font-size:16px;color:var(--text-3)}
 
-/* ---------- stamps: one line on the table ---------- */
-.stamps-hint{display:flex;align-items:center;gap:var(--s-3);min-height:52px;margin-top:var(--s-3);padding:0 var(--s-3) 0 var(--s-4);
-  border-radius:var(--r-lg);box-shadow:0 0 0 1px var(--line);color:var(--text);text-decoration:none;font:var(--t-sm)}
-.stamps-hint:hover{background:var(--surface);text-decoration:none}
-.stamps-hint .t{font-weight:500;white-space:nowrap}
-.stamps-hint .t .num{color:var(--text-2);font-weight:400;margin-left:2px}
-.stamps-hint .d{flex:1;min-width:0;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stamps-hint .ico{flex:none;margin-left:auto;color:var(--text-3)}
-.stamps-dots{display:flex;gap:3px;flex:none}
-.stamps-dots i{width:6px;height:6px;border-radius:var(--r-full);box-shadow:inset 0 0 0 1px var(--line-strong)}
-.stamps-dots i.on{background:var(--accent);box-shadow:none}
+/* ---------- stamps on the table: a strip of little stamps ---------- */
+.stamps-hint{display:flex;align-items:center;gap:var(--s-3);min-height:64px;margin-top:var(--s-5);padding:var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1);color:var(--text);text-decoration:none;font:var(--t-sm);
+  transition:box-shadow var(--d-2) ease,transform var(--d-1) ease}
+.stamps-hint:hover{box-shadow:var(--e-2);text-decoration:none}
+.stamps-hint .bd{flex:none;display:flex;flex-direction:column;gap:1px;min-width:0}
+.stamps-hint .t{font-weight:600;white-space:nowrap}
+.stamps-hint .t .num{color:var(--text-2);font-weight:500;margin-left:2px;word-spacing:-.35em}
+.stamps-hint .d{font:var(--t-xs);font-weight:400;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stamps-hint > .ico{flex:none;color:var(--text-3)}
+.stamps-dots{flex:1;min-width:0;display:flex;justify-content:flex-end;padding:3px 0;overflow:hidden}
+.stamps-dots i{flex:none;display:grid;place-items:center;width:24px;height:30px;margin-left:-4px;border-radius:2px;
+  background:var(--stamp-paper-off);box-shadow:0 0 0 1px var(--line),inset 0 0 0 2.5px var(--stamp-paper-off),inset 0 0 0 3.5px var(--line);
+  font-style:normal;font-size:13px;line-height:1;rotate:var(--r, -4deg);filter:grayscale(1);color:transparent;text-shadow:0 0 0 var(--line-strong)}
+.stamps-dots i:nth-child(3n+2){--r:3deg}.stamps-dots i:nth-child(3n){--r:-1deg}
+.stamps-dots i.on{background:var(--stamp-paper);filter:none;color:inherit;text-shadow:none;
+  box-shadow:0 0 0 1px var(--line),0 1px 2px var(--sh-black-2),inset 0 0 0 2.5px var(--stamp-paper),inset 0 0 0 3.5px color-mix(in oklab, var(--stamp-ink) 55%, transparent)}
+@media (max-width:440px){.stamps-dots i:nth-child(n+8){display:none}}
+@media (max-width:350px){.stamps-dots i:nth-child(n+5){display:none}}
 
-/* ---------- the stamps page ---------- */
-.stamp-meter{height:3px;margin:0 0 var(--s-4);border-radius:var(--r-full);background:var(--env-track);overflow:hidden}
+/* ---------- the stamps page: an album of perforated stamps ---------- */
+.stamp-meter{height:4px;margin:0 0 var(--s-6);border-radius:var(--r-full);background:var(--env-track);overflow:hidden}
 .stamp-meter i{display:block;height:100%;background:var(--accent);border-radius:inherit}
-.stamp-list{list-style:none;margin:0;padding:0 var(--s-4);background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--e-1)}
-.stamp-row{display:flex;align-items:center;gap:var(--s-3);min-height:60px;padding:var(--s-3) 0;border-bottom:1px solid var(--line)}
-.stamp-row:last-child{border-bottom:0}
-.stamp-row .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.stamp-row .t{font:var(--t-sm);font-weight:500;color:var(--text)}
-.stamp-row .d{font:var(--t-xs);font-weight:400;color:var(--text-2)}
-.stamp-ico{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--text-2);font-size:16px}
-.stamp-row.got .stamp-ico{background:var(--accent-soft);box-shadow:none;color:var(--accent-text)}
-.stamp-when{flex:none;display:inline-flex;align-items:center;gap:4px;font:var(--t-xs);color:var(--text);font-variant-numeric:tabular-nums}
-.stamp-when .ico{color:var(--pos);font-size:13px}
-.stamp-when.todo{color:var(--text-3)}
+.stamp-list{list-style:none;margin:0;padding:var(--s-1);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5) var(--s-4)}
+@media (min-width:520px){.stamp-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* The tile is the stamp's paper; the perforations are bitten out of its edge
+   with a mask, so whatever is behind (the cloth) shows through the holes. */
+.stamp-row{--hole:3.2px;--pitch:11px;--paper:var(--stamp-paper-off);position:relative;isolation:isolate;display:flex;padding:9px;rotate:var(--tilt,0deg);
+  filter:drop-shadow(0 1px 1px var(--sh-black-2)) drop-shadow(0 4px 8px var(--sh-blue));
+  transition:rotate var(--d-3) var(--spring),scale var(--d-3) var(--spring)}
+.stamp-row::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--paper);
+  -webkit-mask:
+    radial-gradient(circle at 50% 0, transparent var(--hole), #000 calc(var(--hole) + .6px)) 50% 0 / var(--pitch) 100% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent var(--hole), #000 calc(var(--hole) + .6px)) 50% 0 / var(--pitch) 100% repeat-x,
+    radial-gradient(circle at 0 50%, transparent var(--hole), #000 calc(var(--hole) + .6px)) 0 50% / 100% var(--pitch) repeat-y,
+    radial-gradient(circle at 100% 50%, transparent var(--hole), #000 calc(var(--hole) + .6px)) 0 50% / 100% var(--pitch) repeat-y;
+  -webkit-mask-composite:source-in;
+  mask:
+    radial-gradient(circle at 50% 0, transparent var(--hole), #000 calc(var(--hole) + .6px)) 50% 0 / var(--pitch) 100% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent var(--hole), #000 calc(var(--hole) + .6px)) 50% 0 / var(--pitch) 100% repeat-x,
+    radial-gradient(circle at 0 50%, transparent var(--hole), #000 calc(var(--hole) + .6px)) 0 50% / 100% var(--pitch) repeat-y,
+    radial-gradient(circle at 100% 50%, transparent var(--hole), #000 calc(var(--hole) + .6px)) 0 50% / 100% var(--pitch) repeat-y;
+  mask-composite:intersect}
+.stamp-row.got{--paper:var(--stamp-paper)}
+@media (hover:hover){.stamp-row:hover{rotate:0deg;scale:calc(1 + .04 * var(--move))}}
+.stamp-in{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:148px;padding:var(--s-3) var(--s-2) var(--s-2);text-align:center;
+  border:1.5px dashed var(--line-strong);border-radius:2px}
+.stamp-row.got .stamp-in{border:1.5px solid var(--stamp-ink);box-shadow:inset 0 0 0 2.5px var(--stamp-paper),inset 0 0 0 3.5px color-mix(in oklab, var(--stamp-ink) 35%, transparent)}
+.stamp-ico{display:block;margin-bottom:var(--s-1);font-size:34px;line-height:1.15;filter:grayscale(1);opacity:.4}
+.stamp-row.got .stamp-ico{filter:none;opacity:1}
+.stamp-row .t{font:600 14px/1.25 var(--font);letter-spacing:-.01em;color:var(--text);text-wrap:balance}
+.stamp-row .d{font:var(--t-xs);font-weight:400;color:var(--text-2);text-wrap:pretty}
+.stamp-row:not(.got) .t{color:var(--text-2)}
+/* the postmark: the date it was earned, struck on a slant in the stamp's ink */
+.stamp-when{margin-top:auto;padding-top:var(--s-2);font:600 10.5px/1 var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
+.stamp-row.got .stamp-when{align-self:center;margin-top:auto;padding:4px 8px 3px;border:1.5px solid var(--stamp-seal);border-radius:var(--r-full);color:var(--stamp-seal);rotate:-4deg;
+  transform:translateY(-2px)}
+.stamp-row.got .stamp-in{padding-bottom:var(--s-3)}
+/* arriving on the page, the stamps are set down one after another */
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-motion="reduced"]) .stamp-row{animation:stamp-down var(--d-4) var(--spring) both;animation-delay:calc(var(--i, 0) * 45ms)}
+}
+@keyframes stamp-down{from{opacity:0;scale:1.18;rotate:calc(var(--tilt, 0deg) * 4)}}
 
 /* ---------- "Learn the table": a progress row that opens to the steps ---------- */
 .tour-mini > summary{list-style:none;cursor:pointer}

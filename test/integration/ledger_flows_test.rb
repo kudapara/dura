@@ -55,7 +55,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post envelope_spends_path(@groceries), headers: FRAME,
       params: { spend: { amount: "35", note: "Bread", cash_envelope_id: @transport.id } }
     assert_response :success
-    assert_includes response.body, %(Groceries</b> owes <b>Transport</b> <span class="num">$35.00</span>)
+    assert_includes response.body, %(Groceries</b> owes <b>Transport</b></span> <span class="num iou-amt">$35.00</span>)
 
     post settlements_path, headers: FRAME,
       params: { settlement: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "35", note: "Share of the taxi" } }
@@ -79,7 +79,7 @@ class LedgerFlowsTest < ActionDispatch::IntegrationTest
     post write_offs_path, headers: FRAME,
       params: { write_off: { debtor_id: @groceries.id, creditor_id: @transport.id, amount: "20", note: "Moving on" } }
     assert_response :success
-    assert_includes response.body, %(owes <b>Transport</b> <span class="num">$15.00</span>)
+    assert_includes response.body, %(owes <b>Transport</b></span> <span class="num iou-amt">$15.00</span>)
     assert_equal 1_500, Ious::Calculator.new(@household).owed(@groceries.id, @transport.id)
 
     entry = @household.entries.find_by!(kind: "write_off")

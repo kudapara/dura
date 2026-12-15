@@ -9,7 +9,7 @@
   }
   body{
     margin:0;min-height:100dvh;
-    font:var(--t-body);color:var(--text);background:var(--bg);
+    font:var(--t-body);color:var(--text);background:var(--cloth), var(--bg);background-size:var(--cloth-size), auto;background-attachment:var(--cloth-attach), scroll;
     font-feature-settings:"calt" 1;font-optical-sizing:auto;
     -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;
     -webkit-tap-highlight-color:transparent;
@@ -68,6 +68,11 @@
 @layer utilities{
   .sr-only,.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .tabular{font-variant-numeric:tabular-nums}
+  /* Figures are set in Geist Mono (BRAND.md, Type). In utilities so the many
+     `font:` shorthands in earlier layers cannot switch a figure back. */
+  .num,.amt,.bal,.onhand-fig,.big,.pig-bal,.pick-bal,.lbal,.tsec-meta,.diff,.inp.money,.money-field input,
+  .hero-cur,.approx,.kv > b:last-child,.summary td:not(:first-child),.data td:not(:first-child),.stamp-row.got .stamp-when{
+    font-family:var(--font-num);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
   .center{text-align:center}
   .muted{color:var(--text-2)}
   .bad-text,.danger-title{color:var(--neg)}

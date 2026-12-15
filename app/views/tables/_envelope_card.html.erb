@@ -1,7 +1,8 @@
 <%# One envelope on the table. Style-agnostic: Ledger::Broadcaster renders it
     once for every member, so it never looks at the viewer. section.tbl
     [data-table-style] lays the same markup out as a grid or as rows (table.css).
-    Colour is identification only: the dot and the bar, never the card. %>
+    In the grid the card is drawn as an envelope in its own colour, sealed
+    (data-sealed) while there is cash inside; in the list, colour is the dot and the bar. %>
 <% state = snapshot.budget_state(envelope) %>
 <% goal = envelope.goal? ? Goals::Progress.new(envelope) : nil %>
 <% budget = envelope.monthly_budget_cents %>
@@ -24,7 +25,7 @@
     data-owner lets the table filter by member. %>
 <% keeper = envelope.owner %>
 <a class="slot env-card" id="<%= dom_id(envelope, :card) %>" href="/envelopes/<%= envelope.id %>" data-turbo-frame="sheet"
-   data-env="<%= envelope.id %>" data-env-color="<%= envelope.color %>" data-owner="<%= envelope.owner_id %>"<% if state %> data-state="<%= state %>"<% end %>
+   data-env="<%= envelope.id %>" data-env-color="<%= envelope.color %>" data-owner="<%= envelope.owner_id %>"<% if state %> data-state="<%= state %>"<% end %><% if balance.positive? %> data-sealed<% end %>
    aria-label="<%= [ envelope.name, "#{envelope.format_money(balance)} inside", (envelope.budget? ? "#{envelope.format_money(snapshot.spent_cents(envelope))} of #{envelope.format_money(budget)} spent" : nil), (over ? "over budget" : nil), (balance.negative? ? "short" : nil), (keeper ? "kept by #{keeper.display_name}" : nil) ].compact.join(", ") %>">
   <span class="env-name"><span class="dot" aria-hidden="true"></span><span class="label"><%= envelope.name %></span><% if keeper %><span class="keeper"><%= member_avatar(keeper, snapshot.members, css: "sm") %></span><% end %></span>
   <% shown = envelope.format_money(balance) %>
