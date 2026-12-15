@@ -9,7 +9,7 @@
   }
   body{
     margin:0;min-height:100dvh;
-    font:var(--t-body);color:var(--text);background:var(--cloth), var(--bg);background-size:var(--cloth-size) var(--cloth-size);
+    font:var(--t-body);color:var(--text);background:var(--cloth), var(--bg);background-size:var(--cloth-size), auto;background-attachment:var(--cloth-attach), scroll;
     font-feature-settings:"calt" 1;font-optical-sizing:auto;
     -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;
     -webkit-tap-highlight-color:transparent;

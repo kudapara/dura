@@ -145,10 +145,12 @@ picker offer only these.
 The interface stays restrained; these three things carry the warmth. Each is
 built only from tokens, so it changes with the accent and the appearance.
 
-- **The tablecloth.** `<body>` wears a gingham check: two half-covered
-  gradient layers in `--cloth-ink` (the accent at 4.5% in light, 6.5% in dark)
-  on a `--cloth-size` (22 px) grid. Cards, sheets and bars are opaque and sit
-  on it. Never put it on a surface that carries text columns.
+- **The table.** `<body>` wears the first Dura's kitchen-table texture, layer
+  for layer: a 5 px grain of dots (`--table-grain`), plank seams every 120 px
+  and a fine near-horizontal wood line every 10 px (`--table-wood`), and a
+  soft shade from the top (`--table-shade`). The inks are the accent mixed
+  with `--text` at 5 to 10%, so the texture follows the theme and the
+  appearance. Cards, sheets and bars are opaque and sit on it.
 - **Envelopes look like envelopes.** On the table grid (and in groups) a card
   is the back of an envelope: `--env-paper` (the colour at 8%, 14% in dark),
   a pointed flap in `--env-flap` with an `--env-edge` fold line, and a wax

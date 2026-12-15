@@ -104,14 +104,21 @@
     --env-slate: light-dark(#7A8799, #7D8A9C);
     --env-ink:   light-dark(#33415A, #5E6E89);
     --env-track: var(--bg-sunk);
-    /* ---------- the tablecloth: a gingham check woven from the accent, so it
-       follows the theme and the appearance. Two half-covered layers: where
-       they cross the check is deeper. Only <body> wears it. ---------- */
-    --cloth-ink: light-dark(color-mix(in oklab, var(--accent) 4.5%, transparent), color-mix(in oklab, var(--accent) 6.5%, transparent));
-    --cloth-size: 22px;
+    /* ---------- the table: the original kitchen-table texture (the first
+       Dura's body background, layer for layer): a 5 px grain of dots, plank
+       seams every 120 px, a fine near-horizontal wood line every 10 px, and a
+       soft shade falling from the top. The inks are mixed from the accent, so
+       it follows the theme and the appearance. Only <body> wears it. ---------- */
+    --table-grain: light-dark(color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 10%, transparent), color-mix(in oklab, color-mix(in oklab, var(--accent) 40%, var(--text)) 7%, transparent));
+    --table-wood:  light-dark(color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 7%, transparent), color-mix(in oklab, color-mix(in oklab, var(--accent) 40%, var(--text)) 5%, transparent));
+    --table-shade: color-mix(in oklab, var(--accent) 5%, var(--bg-sunk));
     --cloth:
-      linear-gradient(90deg, var(--cloth-ink) 50%, transparent 50%),
-      linear-gradient(var(--cloth-ink) 50%, transparent 50%);
+      radial-gradient(var(--table-grain) 1px, transparent 1.4px),
+      repeating-linear-gradient(90deg, transparent 0 118px, var(--table-wood) 118px 120px),
+      repeating-linear-gradient(2deg, transparent 0 9px, var(--table-wood) 9px 10px),
+      radial-gradient(ellipse at 50% -10%, var(--table-shade), transparent 70%);
+    --cloth-size: 5px 5px, auto, auto, 100% 100%;
+    --cloth-attach: scroll, fixed, fixed, scroll;
 
     /* ---------- stamps: gummed paper, an ink for the frame, a gold seal ---------- */
     --stamp-paper: light-dark(#FFFDF8, #1B2536);
@@ -223,7 +230,8 @@
       --text:#0B1B2B; --text-2:#55657A; --text-3:#617083; --line:#E3E8EF; --line-strong:#878F9A; --line-soft:#EDF1F5;
       --scrim:rgb(11 27 43 / .36); --pos:#06794F; --neg:#C0362C; --warn:#9A5B00; --info:#1F5FBF; --on-status:#FFFFFF;
       --accent:#5B4FE9; --accent-text:#5B4FE9;
-      --cloth-ink:color-mix(in oklab, var(--accent) 4.5%, transparent);
+      --table-grain:color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 10%, transparent);
+      --table-wood:color-mix(in oklab, color-mix(in oklab, var(--accent) 55%, var(--text)) 7%, transparent);
       --stamp-paper:#FFFDF8; --stamp-paper-off:#F1F3F6; --stamp-seal:#B07A12; --on-stamp-seal:#FFFFFF;
       --env-amber:#C7880A; --env-clay:#CC6A3D; --env-rose:#C2557A; --env-plum:#8B62C9; --env-blue:#3B82D6;
       --env-teal:#2FA58E; --env-green:#4A9E57; --env-olive:#8A963A; --env-slate:#7A8799; --env-ink:#33415A;

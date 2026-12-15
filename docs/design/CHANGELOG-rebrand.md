@@ -142,6 +142,6 @@ The owner's notes from using the redesign, and what changed (branch `fix/redesig
 - **Envelopes look like envelopes.** Paper, flap and seal from the envelope's colour on the grid; sealed while there is cash inside.
 - **Squashed spacing.** Wider grid gap, more air around the hero, member filter and totals; the month table no longer clips names or overflows at 360 px.
 - **Insights could not be read.** The row opens to the whole text; the privacy and AI notices are no longer clamped.
-- **The checked tablecloth is back**, woven from the accent so it follows theme and appearance.
+- **The table texture is back**: the original grain, plank seams and wood lines, with inks mixed from the accent so it follows theme and appearance. (A gingham check was tried first; the owner asked for the original pattern.)
 
 BRAND.md "Texture and play" records the rules. Measured: `--text-2`, `--warn` and `--neg` on every envelope paper stay at or above 4.5:1 in light and dark.
