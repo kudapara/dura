@@ -11,7 +11,7 @@ class ShellTest < ApplicationSystemTestCase
     cash_in!(@household, { @groceries => 50_000 })
   end
 
-  def desktop! = page.driver.resize(1280, 900)
+  def desktop! = page.current_window.resize_to(1280, 900)
 
   def press(key) = find("body").send_keys(key)
 
