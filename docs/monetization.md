@@ -41,9 +41,9 @@ The ledger itself (envelopes, partner sync, stamps) costs almost nothing per hou
 - **Offer:** a relative pays **about $4.99/month** to cover Plus for the family, and gets a consent-based view of the family's table and receipts.
 - **Guardrail:** it must stay opt-in by the household, with limited visibility. Otherwise it damages trust.
 
-### 3. Link into Muchiround commerce: fits the company strategy
+### 3. Link into Kudapara commerce: fits the company strategy
 
-- Receipt data shows where a household's grocery money goes. Let a relative abroad top up the Groceries envelope by buying groceries through zim-platform, delivered by Muchiround logistics.
+- Receipt data shows where a household's grocery money goes. Let a relative abroad top up the Groceries envelope by buying groceries through zim-platform, delivered by Kudapara logistics.
 - Revenue is the commerce margin, and Dura becomes a source of demand for the platform.
 
 ### 4. Remittance referrals

@@ -17,7 +17,7 @@ module Calendars
   class Feed
     WINDOW_BACK = 2.months
     WINDOW_AHEAD = 12.months
-    PRODID = "-//Muchiround//Dura bills//EN".freeze
+    PRODID = "-//Kudapara//Dura bills//EN".freeze
 
     def initialize(membership, now: Time.current)
       @membership = membership
