@@ -63,6 +63,10 @@
 .spend-hero{display:flex;flex-direction:column;align-items:center;gap:var(--s-1);padding:0 0 var(--s-5);text-align:center}
 .spend-hero .money-field{max-width:100%}
 .spend-hero .field-err{justify-content:center}
+/* "Scan a receipt instead": a quiet link under the amount; its menu opens in the flow, not over the page. */
+.spend-scan{display:flex;flex-direction:column;align-items:center;margin:calc(-1 * var(--s-3)) 0 var(--s-4)}
+.spend-scan .btn{gap:var(--s-2)}
+.spend-scan .scan-menu{position:static;width:100%;max-width:none;margin:var(--s-2) 0 0;box-shadow:0 0 0 1px var(--line)}
 .spend-after{min-height:1.45em;margin:0;font:var(--t-sm);color:var(--text-2);font-variant-numeric:tabular-nums;text-wrap:balance}
 .spend-after[data-tone="warn"]{color:var(--warn)}
 .spend-after[data-tone="neg"]{color:var(--neg);font-weight:500}
