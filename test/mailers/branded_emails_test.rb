@@ -80,7 +80,7 @@ class BrandedEmailsTest < ActionMailer::TestCase
       html = html_of(mail)
       assert_includes html, "http://example.com/email/lockup.png", "brand wordmark"
       assert_includes html, "#5B4FE9", "brand accent"
-      assert_includes html, "A Muchiround product."
+      assert_match(%r{A <a href="https://kudapara\.com"[^>]*>Kudapara</a> product\.}, html)
       assert_includes html, "prefers-color-scheme:dark"
       assert_no_match(/[\u2013\u2014]/, html + mail.text_part.decoded)
       assert_includes mail.text_part.decoded, "Dura, a shared cash envelope budget"

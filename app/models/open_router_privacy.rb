@@ -1,4 +1,4 @@
-# OpenRouter data policy (Terms/Privacy gate E-4, same as Muchiround's
+# OpenRouter data policy (Terms/Privacy gate E-4, same as Kudapara's
 # MuchiAi::OpenRouterPrivacy, Legal E7) and the host allowlist for the
 # CDPA s28/29 transfer letter.
 #

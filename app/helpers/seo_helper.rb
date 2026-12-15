@@ -1,6 +1,7 @@
 # Structured data (schema.org JSON-LD) and shared bits for the public pages.
 module SeoHelper
-  ORG_NAME = "Muchiround".freeze
+  ORG_NAME = "Kudapara Pty Ltd".freeze
+  ORG_URL = "https://kudapara.com".freeze
 
   # <script type="application/ld+json"> with the CSP nonce. json_escape keeps
   # "</script>" and friends inside strings from closing the tag.
@@ -9,7 +10,7 @@ module SeoHelper
   end
 
   def organization_ld
-    { "@type" => "Organization", "@id" => "#{root_url}#org", "name" => ORG_NAME, "url" => root_url,
+    { "@type" => "Organization", "@id" => "#{root_url}#org", "name" => ORG_NAME, "url" => root_url, "sameAs" => [ ORG_URL ],
       "logo" => { "@type" => "ImageObject", "url" => "#{root_url}icon-512.png", "width" => 512, "height" => 512 } }
   end
 
