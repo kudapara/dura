@@ -6,8 +6,25 @@ talks to the [API](api.md) and is made for people and AI agents alike.
 ## Install
 
 ```sh
-install -m 755 cli/dura ~/.local/bin/dura     # or anywhere on your PATH
+curl -fsSL https://dura.muchiround.com/cli/dura -o ~/.local/bin/dura
+chmod +x ~/.local/bin/dura                    # or anywhere on your PATH
 ```
+
+The server serves the same file it runs, so installing from it (rather than
+from a checkout) is what keeps the client in step with the API. From a
+checkout, `install -m 755 cli/dura ~/.local/bin/dura`.
+
+## Update
+
+```sh
+dura update --check    # say whether the server has a newer CLI
+dura update            # replace this instalment with the served one
+```
+
+`dura update` fetches `/cli/dura` from the configured server (no token
+needed), refuses to go backwards, and writes the new file beside the old one
+before renaming it into place. Re-run it on each machine or agent after a
+release; `dura version` prints what you have.
 
 ## Log in
 

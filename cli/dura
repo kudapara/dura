@@ -27,7 +27,7 @@ require "time"
 require "socket"
 
 module Dura
-  VERSION = "1.3.0"
+  VERSION = "1.4.0"
   CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
   DEFAULT_URL = "https://dura.muchiround.com"
 
@@ -65,6 +65,56 @@ module Dura
     end
 
     def path = @path
+  end
+
+  # The CLI is served by the app at GET /cli/dura, so a client can refresh
+  # itself instead of drifting behind the server. `dura update [--check]`.
+  module SelfUpdate
+    PATH = "/cli/dura"
+
+    # Fetch the served CLI (no token needed). Returns the file's text.
+    def self.fetch(url)
+      uri = URI("#{url}#{PATH}")
+      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+                                 open_timeout: 10, read_timeout: 30) do |http|
+        http.get(uri.request_uri, { "Accept" => "text/plain", "User-Agent" => "dura-cli/#{VERSION}" })
+      end
+      unless response.code.start_with?("2") && response.body.to_s.include?("module Dura")
+        raise ApiError.new(response.code.to_i,
+                           { "error" => { "code" => "bad_cli", "message" => "The server did not serve the dura CLI at #{PATH}" } })
+      end
+      response.body.to_s
+    end
+
+    # The VERSION line in a served (or installed) CLI file, or nil.
+    def self.version_of(text) = text[/^\s*VERSION = "([^"]+)"/, 1]
+
+    # True when remote is a later version than local (no downgrades).
+    def self.newer?(remote, local)
+      (remote.split(".").map(&:to_i) <=> local.split(".").map(&:to_i)) == 1
+    end
+
+    # Where this process was loaded from, resolved through PATH when needed.
+    def self.target
+      path = $PROGRAM_NAME
+      return File.expand_path(path) if File.file?(path)
+      found = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
+                  .map { |dir| File.join(dir, File.basename(path)) }
+                  .find { |file| File.file?(file) }
+      raise UsageError, "Can't find the dura file to update (ran as #{path})" unless found
+      File.expand_path(found)
+    end
+
+    # Write the new CLI beside the old one and rename over it, so a reader
+    # (or a half-finished write) never sees a broken script.
+    def self.install(text, target)
+      tmp = File.join(File.dirname(target), ".#{File.basename(target)}.new.#{Process.pid}")
+      File.write(tmp, text)
+      File.chmod(File.stat(target).mode & 0o777, tmp)
+      File.rename(tmp, target)
+    ensure
+      File.unlink(tmp) if tmp && File.exist?(tmp)
+    end
   end
 
   class Client
@@ -200,6 +250,7 @@ module Dura
       "tokens" => "tokens | tokens revoke ID",
       "api" => "api METHOD PATH [JSON]  Raw request, e.g. dura api GET /households",
       "version" => "Print the version",
+      "update" => "update [--check]  Refresh this CLI from the server",
       "help" => "help [COMMAND]"
     }.freeze
 
@@ -490,6 +541,27 @@ module Dura
       end
 
       def cmd_version = say("dura #{VERSION}")
+
+      def cmd_update
+        check = @argv.delete("--check")
+        served = SelfUpdate.fetch(url)
+        remote = SelfUpdate.version_of(served)
+        raise ApiError.new(200, { "error" => { "code" => "bad_cli", "message" => "The server served a dura CLI without a VERSION" } }) if remote.nil?
+        if remote == VERSION
+          say "dura #{VERSION} is up to date."
+        elsif !SelfUpdate.newer?(remote, VERSION)
+          say "The server has dura #{remote}, older than your #{VERSION}. Keeping yours."
+        elsif check
+          say "dura #{remote} is available (you have #{VERSION}). Run `dura update`."
+        else
+          target = SelfUpdate.target
+          unless File.writable?(target)
+            raise UsageError, "Can't write #{target}. Update it yourself: curl -fsSL #{url}/cli/dura -o #{target}"
+          end
+          SelfUpdate.install(served, target)
+          say "Updated dura #{VERSION} → #{remote} (#{target})."
+        end
+      end
 
       def cmd_login
         opts = {}

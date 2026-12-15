@@ -1,5 +1,6 @@
 require "test_helper"
 require "stringio"
+require "socket"
 load Rails.root.join("cli/dura").to_s unless defined?(Dura::CLI)
 
 # The CLI's own rules (no server needed): name matching that won't guess with
@@ -384,7 +385,89 @@ class DuraCliTest < ActiveSupport::TestCase
     assert_equal "https://dura.example", Dura::Config.new(@config.path)[:url]
   end
 
+  SERVED_CLI = <<~RUBY
+    #!/usr/bin/env ruby
+    module Dura
+      VERSION = "9.9.9"
+    end
+  RUBY
+
+  test "update --check says when the server serves a newer CLI" do
+    with_served_cli(SERVED_CLI) do |url|
+      code, out, = run_cli("--url", url, "update", "--check")
+      assert_equal 0, code
+      assert_includes out, "dura 9.9.9 is available (you have #{Dura::VERSION})"
+    end
+  end
+
+  test "update --check says when this CLI is current" do
+    with_served_cli("module Dura\n  VERSION = \"#{Dura::VERSION}\"\nend\n") do |url|
+      code, out, = run_cli("--url", url, "update", "--check")
+      assert_equal 0, code
+      assert_includes out, "up to date"
+    end
+  end
+
+  test "update never downgrades to an older served CLI" do
+    with_served_cli("module Dura\n  VERSION = \"0.0.1\"\nend\n") do |url|
+      code, out, = run_cli("--url", url, "update")
+      assert_equal 0, code
+      assert_includes out, "older than your #{Dura::VERSION}"
+    end
+  end
+
+  test "update replaces this CLI with the served one and keeps it executable" do
+    dir = Dir.mktmpdir
+    target = File.join(dir, "dura")
+    File.write(target, "#!/usr/bin/env ruby\nmodule Dura\n  VERSION = \"0.0.1\"\nend\n")
+    File.chmod(0o755, target)
+    with_served_cli(SERVED_CLI) do |url|
+      old_program = $PROGRAM_NAME
+      begin
+        $PROGRAM_NAME = target
+        code, out, = run_cli("--url", url, "update")
+        assert_equal 0, code
+        assert_includes out, "Updated dura"
+        assert_equal SERVED_CLI, File.read(target)
+        assert_equal "755", format("%o", File.stat(target).mode & 0o777)
+      ensure
+        $PROGRAM_NAME = old_program
+      end
+    end
+  ensure
+    FileUtils.remove_entry(dir) if dir
+  end
+
+  test "update reports a server that does not serve the CLI" do
+    with_served_cli("not the cli\n") do |url|
+      code, _out, err = run_cli("--url", url, "--human", "update", "--check")
+      assert_equal 1, code
+      assert_includes err, "did not serve the dura CLI"
+    end
+  end
+
   private
+    # A one-shot HTTP server serving `text` at /cli/dura, yielding its URL.
+    def with_served_cli(text)
+      server = TCPServer.new("127.0.0.1", 0)
+      thread = Thread.new do
+        loop do
+          socket = server.accept
+          socket.gets
+          while (line = socket.gets) && line != "\r\n"; end
+          socket.write "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n" \
+                       "Content-Length: #{text.bytesize}\r\nConnection: close\r\n\r\n#{text}"
+          socket.close
+        end
+      rescue IOError, Errno::EBADF
+      end
+      yield "http://127.0.0.1:#{server.addr[1]}"
+    ensure
+      server.close
+      thread.kill
+      thread.join
+    end
+
     def with_env(vars)
       old = vars.keys.to_h { |k| [ k, ENV[k] ] }
       vars.each { |k, v| ENV[k] = v }
