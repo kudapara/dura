@@ -1,0 +1,40 @@
+<%# Release note. Facts from the reminders and calendar PR, Privacy Notice 1.3 and the code. No FAQ (faq: [] in config/guides.yml). %>
+<p>A bill's due date is only useful if it reaches you before the day. Dura can nudge you by email and on your phone, and put your bills in the calendar app you already use, with a private link.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Reminders before a bill is due.</strong> A nudge at your "how early" setting (3 days by default), the day before, and on the day, while the due date is still unpaid.</li>
+<li><strong>Email and phone notifications.</strong> By email, and as a notification on this phone if you allow it in the installed app.</li>
+<li><strong>Your own settings.</strong> Turn reminders on or off, choose 1 to 14 days before, and pick the time of day. Times are read in each household's own time zone.</li>
+<li><strong>Paid and Snooze.</strong> The notification has Paid (opens the pay sheet) and Snooze (reminds you again tomorrow).</li>
+<li><strong>Amounts stay off notifications by default.</strong> A notification shows the bill's name and when it is due, not the money, because it appears on your lock screen where someone near you may see it. Tick Show amounts in notifications if you want the amount.</li>
+<li><strong>Off on this device.</strong> Turn notifications off on the phone you are using, and signing out on a shared phone drops that phone's notifications for you.</li>
+<li><strong>One click to stop.</strong> Every reminder email has an unsubscribe link that works without signing in.</li>
+<li><strong>A private calendar feed.</strong> Copy a link into Google Calendar, Apple Calendar or any calendar app, and your bill due dates appear as all-day events.</li>
+<li><strong>Yours to rotate or stop.</strong> Make a new link or stop the feed at any time. Amounts are left out unless you turn them on.</li>
+<li><strong>API and CLI.</strong> Reminder settings and the calendar link are in the API, and in <code>dura reminders</code> and <code>dura calendar</code>.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Settings and find Bill reminders.</li>
+<li>Tick Remind me about bills, set how early and the time, and save. Tick Show amounts in notifications too if you want the money in the notification.</li>
+<li>To get them on your phone, tap Turn on notifications on this device and allow notifications. Turn off notifications on this device stops them again.</li>
+<li>For the calendar, find Calendar feed, copy the link, and add it to your calendar app as a subscribed calendar.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>Paid and skipped due dates get no reminder, and archived bills get none either.</li>
+<li>The calendar link is a private key. Anyone with it can read this household's bills, so keep it to yourself, and make a new link if it leaks. The old one stops working.</li>
+<li>The feed carries bill names and due dates. Amounts only appear if you turn them on, because calendar apps sync the feed widely. Your calendar app keeps its own copy on its servers, and the amounts go with it if you turn them on.</li>
+<li>Your reminders cover every household you belong to, and each household's own time zone decides when they arrive.</li>
+<li>The Privacy Notice is now version 1.3, which covers bills, reminders, notifications and the calendar link. Nobody is asked to agree again: a notice on the table says what changed, and you can dismiss it. If you withdraw your agreement, the calendar feed stops and this device's notifications are dropped.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/weekly-email-and-weekly-check-in">The weekly email and weekly check-in</a>: the other email Dura sends.</li>
+<li><a href="/guides/your-privacy-consent-ai-controls-terms-and-privacy">Your privacy</a>: what Dura keeps and what it does not.</li>
+<li><a href="/developers/api">The Dura API</a>: reminder settings and the calendar feed.</li>
+</ul>

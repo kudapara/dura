@@ -1,0 +1,43 @@
+<%# Release note. Facts from the rebrand PR (#91): spends/new, cash_ins/new, SpendsController toast, the confirm dialog and docs/design/CHANGELOG-rebrand.md. FAQ in config/guides.yml. %>
+<p>Recording a spend is the thing you do every day, so it is now as short as it can be: the amount, the envelope, done. The same care went into cash in, move and count, and into the questions Dura asks before it does something you cannot easily take back.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>One sheet to spend.</strong> Type the amount, tap the envelope you are spending from, and the button names what it will do: "Record $12.40". Note, date, who paid with what and a receipt wait under More.</li>
+<li><strong>Each envelope shows its balance.</strong> The envelope options show what is left in each one, so you can pick the right one without opening it.</li>
+<li><strong>A warning before an overdraw.</strong> The sheet shows what the envelope will have left and how much of its budget is left. If the spend is more than the budget, it says so as you type. If the envelope does not hold enough cash, Dura tells you before you save.</li>
+<li><strong>Undo on the toast.</strong> After a spend, a small "Recorded" message appears with an Undo action. Tap it to take the spend back. A message that arrives while a sheet is open shows inside the sheet, where you can tap it.</li>
+<li><strong>Cash in, in two steps.</strong> First say where the money came from and how much. Then place it. A running "Left to place" tells you what is still unplaced. Quick fills help: Fill to budget, Payday plan and Rest to piggy.</li>
+<li><strong>See the result before you save.</strong> Move and Count show the balances after the change as you type. Square up and forgive show both envelopes before and after.</li>
+<li><strong>Dura's own confirmation.</strong> Questions such as "Archive this bill?" or "Undo this spend?" use one dialog with Cancel selected first and a red button for anything that cannot be undone.</li>
+<li><strong>A form that says why.</strong> If a form is refused, the field shakes once and the reason appears right under it.</li>
+<li><strong>One cue per action.</strong> Money actions play a single soft sound, if you have sound on. See <a href="/guides/sound-and-motion-in-dura">Sound and motion</a>.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Tap Spend in the bar (or press <kbd>S</kbd> on a keyboard). Type the amount.</li>
+<li>Tap the envelope under "From". Open More if you want a note, a different date or a receipt.</li>
+<li>Tap the button, which reads "Record" and the amount. To change your mind, tap Undo on the message that follows.</li>
+<li>To cash in, tap Cash in on the table (or press <kbd>C</kbd>), enter what came in, then place it across your envelopes with the quick fills or by hand, watching "Left to place".</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>Undo takes the spend back with a record of the undo, so Activity stays honest. It does not erase anything.</li>
+<li>Payday plan fills the split from your expected income and bills. You can change any figure before you save.</li>
+<li>With more than one currency in the household, Cash in lets you pick the currency of the notes first, and a spend uses the currency of the envelope you choose.</li>
+<li>A household with no envelopes yet is told so in the sheet, with a button to make the first one.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/getting-around-dura-the-tab-bar-plan-and-money">Getting around: the tab bar, Plan and Money</a>.</li>
+<li><a href="/guides/expected-income-and-payday-plan">Expected income, and a plan for payday</a>.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>What if I tap Undo by mistake?</h3>
+<p>Record the spend again. Undo leaves a record, and the spend and its undo both show in Activity, so nothing is lost.</p>
+<h3>Why does the button show an amount?</h3>
+<p>So you can check it before you tap. "Record $12.40" is the spend that will be saved.</p>

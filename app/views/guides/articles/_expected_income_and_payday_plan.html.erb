@@ -1,0 +1,36 @@
+<%# Release note. Facts from the expected income and payday PR and the code. No FAQ (faq: [] in config/guides.yml). %>
+<p>Bills tell you what is going out. Expected income tells you what is coming in, so Dura can answer the question that matters before payday: what is left after what we have promised? It also makes cash-in day quicker, with a suggested split.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Expected income.</strong> Add a funding source, an amount, the date you expect it and whether it repeats weekly, monthly, yearly or not at all.</li>
+<li><strong>Match it when it arrives.</strong> When you record a cash-in, Dura matches it to an expected date by funding source and nearby date. If exactly one date fits, it links itself; otherwise you pick it.</li>
+<li><strong>Undo reopens it.</strong> Undoing the cash-in puts the expected date back as not received, with no extra bookkeeping.</li>
+<li><strong>The month plan.</strong> Expected income this month minus bills still due, on the month summary and the expected income page, always labelled a plan and not a balance.</li>
+<li><strong>Warnings.</strong> Dura points out a month that is over-committed, or a bill due before the next expected income.</li>
+<li><strong>Payday plan.</strong> On the cash-in sheet, Payday plan suggests a split: bills due before the next payday first, then what each envelope needs to reach its budget, and the rest to the piggy. It only fills the form. You edit and confirm.</li>
+<li><strong>API and CLI.</strong> Expected income, its dates and the plan are in the API, and in <code>dura income</code>.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Bills and tap Income you're expecting, or use Add the income you expect on the month summary.</li>
+<li>Tap Add expected income, and fill in where it comes from, how much, when and whether it repeats.</li>
+<li>When the money arrives, record the cash-in as usual. Check that Dura matched it to the right date; if it did not, pick the date yourself.</li>
+<li>On the cash-in sheet, tap Payday plan to see a suggested split, then change anything you like before you save.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>Expected income is a plan. Nothing moves until you record the cash-in.</li>
+<li>A cash-in from a different funding source is never matched automatically, even if the date is close. The picker is there for that.</li>
+<li>The payday split counts money already set aside in an envelope for a bill, so it does not ask for the same dollar twice.</li>
+<li>The plan is plain arithmetic to the cent. The coach can explain it, but no AI decides your split.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/getting-started-with-dura">Getting started with Dura</a>: cash in and envelopes.</li>
+<li><a href="/guides/household-loans-from-the-piggy">Household loans from the piggy</a>: another way money moves between envelopes.</li>
+<li><a href="/developers/api">The Dura API</a>: expected income, its dates and the payday plan.</li>
+</ul>

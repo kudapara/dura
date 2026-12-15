@@ -200,6 +200,41 @@
   published: 2026-12-03
   faq: []
 
+- slug: notes-on-moves-and-long-rows
+  title: 'Notes on moves, and long rows you can open'
+  seo_title: Notes on moves and long rows | Dura
+  description: Add a What for? note to moves, square-ups and write-offs, fix a note later without moving money, and tap a long row to read it in full.
+  category: Releases
+  summary: 'A What for? note on moves, square-ups and write-offs, a note-only edit with a history, and long rows that open on a tap.'
+  published: 2026-12-11
+  faq: []
+
+- slug: bills-with-due-dates
+  title: 'Bills with due dates: committed, paid and still due'
+  seo_title: Bills with due dates | Dura
+  description: 'Track what the household has committed to pay: a due date, the envelope that pays it, and this month''s committed, paid and still due.'
+  category: Releases
+  summary: 'Bills as a plan with due dates: pay, match, skip, and the month''s committed, paid and still due.'
+  published: 2026-12-11
+  faq: []
+
+- slug: bill-reminders-and-calendar-feed
+  title: Bill reminders, and your bills in your calendar
+  seo_title: Bill reminders and calendar feed | Dura
+  description: Get a nudge by email or on your phone before a bill is due, and put bill due dates in Google or Apple Calendar with a private link.
+  category: Releases
+  summary: 'Reminders by email and push before a bill is due, with your own settings, plus a private calendar feed you can rotate or stop.'
+  published: 2026-12-11
+  faq: []
+
+- slug: expected-income-and-payday-plan
+  title: Expected income, and a plan for payday
+  seo_title: Expected income and payday plan | Dura
+  description: See what is left after the bills before the money arrives, and let the payday plan suggest how to split a cash-in across envelopes.
+  category: Releases
+  summary: 'Expected income matched to your cash-ins, what is left after commitments, and a suggested split on cash-in day.'
+  published: 2026-12-11
+  faq: []
 - slug: savings-goals-with-a-date
   title: Savings goals with a target and a date
   seo_title: 'Savings goals with a target and a date | Dura'
@@ -290,3 +325,57 @@
     a: No. You enter what really changed hands, for example $20 for ZiG600, and the rate follows from that. The last rate you used is remembered for the next change and for the "≈" line on the table, which always says which rate and date it used.
   - q: I only use US dollars. Does anything change for me?
     a: No. Until you give an envelope another currency, your table, emails, exports and coach look exactly as they did.
+
+- slug: sound-and-motion-in-dura
+  title: 'Soft sounds and short motion, yours to turn down'
+  seo_title: 'Sound and motion in Dura | Dura'
+  description: Dura plays a soft cue when money moves and animates where it went. Turn sound off or down, or reduce motion, in Settings, Appearance.
+  category: Releases
+  summary: 'One soft cue per money action, a per-device volume, motion that shows where money went, and a Reduce motion switch.'
+  published: 2026-12-15
+  faq:
+  - q: Why am I hearing sounds when I did not turn them on?
+    a: If you used Dura before the new look, your sound setting carried over as it was, which was on. Open Settings, then Appearance, and turn Sound off.
+  - q: Is the sound on for everyone in my household?
+    a: No. It is a setting for you alone. Your partner can have it on while you have it off.
+
+- slug: record-a-spend-cash-in-and-move-in-one-sheet
+  title: 'Record a spend, cash in and move in one sheet'
+  seo_title: 'Record a spend in one sheet | Dura'
+  description: Record a spend with the amount and the envelope, see an overdraw before you save, undo from the message, and place a cash-in with quick fills.
+  category: Releases
+  summary: 'Amount first, envelope as a row of options, Undo on the toast, cash in in two steps, and previews before you save.'
+  published: 2026-12-15
+  faq:
+  - q: What if I tap Undo by mistake?
+    a: Record the spend again. Undo leaves a record, and the spend and its undo both show in Activity, so nothing is lost.
+  - q: Why does the button show an amount?
+    a: So you can check it before you tap. "Record $12.40" is the spend that will be saved.
+
+- slug: getting-around-dura-the-tab-bar-plan-and-money
+  title: 'Getting around: the tab bar, Plan and Money'
+  seo_title: 'Getting around Dura: Table, Plan, Money | Dura'
+  description: Five places instead of a page of buttons. A tab bar on your phone, a rail on a computer, and Plan and Money hubs that put every feature two taps away.
+  category: Releases
+  summary: 'Table, Plan, Spend, Money and You, with hub pages, one back link on every page and keyboard shortcuts.'
+  published: 2026-12-15
+  faq:
+  - q: Where did my feature go?
+    a: Open Plan for bills, expected income, shopping lists, paying off debt and the coach. Open Money for Activity, Month summary, Stamps, the piggy bank, loans, Mukando, funding sources, Count everything and Scan a receipt. Settings is under You.
+  - q: Is Plan the same as Bills?
+    a: Plan is the page that gathers what is coming. Bills is still where you add, pay and skip a bill, one row down.
+
+- slug: dura-has-a-new-look
+  title: 'Dura has a new look'
+  seo_title: 'Dura has a new look: accents, light and dark | Dura'
+  description: A new wordmark, cents on every amount, seven accent colours with light or dark, and envelopes that look like envelopes. Your money and history are untouched.
+  category: Releases
+  summary: 'A new wordmark and typeface, cents on every amount, seven accents with light or dark, envelope cards, the table texture and stamps album.'
+  published: 2026-12-15
+  faq:
+  - q: Did my money or my history change?
+    a: No. Balances, envelopes, bills, loans, receipts and every entry in Activity are exactly as they were. Only the way they are drawn changed.
+  - q: Can I get the old look back?
+    a: No, the old look is retired. You can make the new one yours, though, with seven accents, light or dark, and three table styles.
+  - q: Why do some of my amounts now have cents?
+    a: So that what you see is exactly what Dura records. $12 is now $12.00, and a spend of $12.40 never looks like $12.
