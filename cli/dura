@@ -27,7 +27,7 @@ require "time"
 require "socket"
 
 module Dura
-  VERSION = "1.4.0"
+  VERSION = "1.5.0"
   CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
   DEFAULT_URL = "https://dura.muchiround.com"
 
@@ -220,6 +220,9 @@ module Dura
       "income" => "income | income add NAME AMOUNT --on D [--source S] [--repeat R] [--note N] | income edit REF [...] | income archive REF | income received OCCURRENCE [--entry ENTRY] | income plan [--month YYYY-MM] | income payday AMOUNT  Money you expect to come in; plan is what's left after bills, payday suggests a split",
       "debts" => "debts | debts plan [--strategy highest-interest|smallest-balance] [--extra N] [--save] | debts add NAME BALANCE [--rate PERCENT --minimum N --kind K --lender L --due-day D --note N] | debts pay REF AMOUNT [--from ENVELOPE] [--note N] | debts correct REF BALANCE [--note N] | debts edit REF [--name --rate --minimum --kind --lender --due-day --note] | debts paid-off REF | debts archive REF | debts reopen REF  Debts owed outside Dura and the payoff plan; a record, nothing moves unless --from records a spend",
       "debt" => "debt REF  One debt owed outside Dura, with its history",
+      "investments" => "investments [--all] | investments add NAME [--price N --monthly N --by DATE --payee P --from ENVELOPE --paid-before N --note N] | investments pay REF [AMOUNT] --from ENVELOPE [--cost 'TYPE=AMOUNT' ...] [--date D] [--note N] | investments edit REF [--name --price --monthly --by --payee --from --paid-before --note] | investments archive REF | investments reopen REF  Things you pay into and keep (a stand, a car, shares); a payment leaves an envelope, and its costs (bank charge, fee, tax) are kept apart",
+      "investment" => "investment REF  One investment: paid, left, costs by type, what it will have cost in all, and its payments",
+      "costs" => "costs [--all] | costs add NAME [--kind fee|tax|interest|other] | costs rename REF NAME | costs archive REF  The household's list of extra costs for investment payments",
 
       "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders bills mine|all | reminders test  Bill nudges by email and push, before a bill is due",
       "calendar" => "calendar | calendar amounts on|off | calendar bills mine|all | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
@@ -1370,6 +1373,162 @@ module Dura
 
       def find_debt(ref, status: "active")
         match(client.get(hh("/debts"), status: status)["data"], ref, "debt")
+      end
+
+      # Investments: things the household pays into and keeps. `investments
+      # pay` is the only one that moves money: AMOUNT goes toward it, each
+      # --cost is an extra on top, and the total leaves the --from envelope.
+      # An investment is its id or a unique part of its name.
+      def cmd_investments
+        case @argv.first
+        when "add", "create" then @argv.shift; investment_add
+        when "edit", "update" then @argv.shift; investment_edit
+        when "pay" then @argv.shift; investment_pay
+        when "archive" then @argv.shift; investment_archive
+        when "reopen" then @argv.shift; investment_reopen
+        else investments_list
+        end
+      end
+
+      def cmd_investment
+        investment = find_investment(arg!("investment"), status: "all")
+        emit(client.get(hh("/investments/#{investment["id"]}"))) { |i| print_investment(i, detail: true) }
+      end
+
+      def investments_list
+        all = false
+        options { |o| o.on("--all", "Include archived ones") { all = true } }
+        emit(client.get(hh("/investments"), status: all ? "all" : "active")) do |list|
+          if list.empty?
+            say "No investments yet. Add one: dura investments add \"Stand 7001\" --price 16618 --monthly 265"
+            next
+          end
+          list.each { |i| print_investment(i) }
+          say "Paid out is money that has left your envelopes. It is not cash on the table."
+        end
+      end
+
+      def print_investment(i, detail: false)
+        state = i["status"] == "archived" ? " — archived" : i["paid_up"] ? " — paid in full" : ""
+        say "#{i["name"]}#{i["payee"] ? " (#{i["payee"]})" : ""}#{state}  ##{i["id"]}"
+        if i["priced"]
+          say "  #{i["paid"]} paid of #{i["price"]} (#{i["percent"]}%), #{i["remaining"]} left"
+        else
+          say "  #{i["paid"]} put in"
+        end
+        say "  Extra costs #{i["charges"]} · paid out so far #{i["paid_out"]}#{i["priced"] ? " · will have cost #{i["full_cost"]} in all" : ""}"
+        return unless detail
+        if i["monthly_payment_cents"].to_i.positive? && i["projected_on"]
+          say "  #{i["monthly_payment"]} a month: paid off #{Date.iso8601(i["projected_on"]).strftime("%B %Y")} (this month #{i["this_month"]})"
+        end
+        if i["target_on"] && i["monthly_needed"]
+          say "  To finish by #{i["target_on"]}: #{i["monthly_needed"]} a month#{i["on_track"] == false ? " — the plan falls short" : ""}"
+        end
+        say "  Note: #{i["note"]}" if i["note"]
+        i["charges_by_type"].each { |c| say format("  %-22s %12s  (%s)", c["name"], c["amount"], c["category"]) }
+        i["by_member"].each { |m| say "  #{m["first_name"]} has paid #{m["amount"]}" } if i["by_member"].size > 1
+        i["payments"].each do |p|
+          costs = p["charge_lines"].map { |c| "#{c["name"]} #{c["amount"]}" }.join(", ")
+          say "  #{p["on"]}  #{p["total"]} from #{p["paid_from_envelope_name"]}: #{p["amount"]} toward it#{costs.empty? ? "" : ", #{costs}"}#{p["note"] ? " — #{p["note"]}" : ""} (entry ##{p["entry_id"]})"
+        end
+      end
+
+      def investment_options(o, body)
+        o.on("--price AMOUNT", "The full price, before fees and taxes") { |v| body[:price] = v }
+        o.on("--monthly AMOUNT", "What you plan to pay a month") { |v| body[:monthly_payment] = v }
+        o.on("--by DATE", "Finish by, YYYY-MM-DD") { |v| body[:target_on] = v }
+        o.on("--payee NAME", "Who you pay") { |v| body[:payee] = v }
+        o.on("--from ENVELOPE", "The envelope payments usually come from") { |v| body[:envelope_id] = envelope_id(v) }
+        o.on("--paid-before AMOUNT", "Already paid before it was added here") { |v| body[:paid_before] = v }
+        o.on("--note NOTE") { |v| body[:note] = v }
+      end
+
+      def investment_add
+        body = {}
+        options { |o| investment_options(o, body) }
+        body[:name] = arg!("name")
+        emit(client.post(hh("/investments"), body)) do |i|
+          say "✓ Added #{i["name"]} (##{i["id"]})#{i["priced"] ? ": #{i["remaining"]} to pay" : ""}. Nothing moved; record a payment with `dura investments pay`."
+        end
+      end
+
+      def investment_edit
+        body = {}
+        options do |o|
+          o.on("--name NAME") { |v| body[:name] = v }
+          investment_options(o, body)
+        end
+        raise UsageError, "Nothing to change. Try --name, --price, --monthly, --by, --payee, --from, --paid-before or --note." if body.empty?
+        investment = find_investment(arg!("investment"), status: "all")
+        emit(client.patch(hh("/investments/#{investment["id"]}"), body)) { |i| say "✓ Saved."; print_investment(i) }
+      end
+
+      def investment_pay
+        body = { charges: [] }
+        options do |o|
+          o.on("--from ENVELOPE", "The envelope the money leaves") { |v| body[:envelope_id] = envelope_id(v) }
+          o.on("--cost TYPE=AMOUNT", "An extra cost on top, e.g. 'Bank charge=8.75' (repeat; a new name joins the list)") do |v|
+            name, amount = v.split("=", 2)
+            raise UsageError, "--cost takes TYPE=AMOUNT, like 'Bank charge=8.75'." if name.to_s.strip.empty? || amount.to_s.strip.empty?
+            body[:charges] << { name: name.strip, amount: amount.strip }
+          end
+          o.on("--date DATE", "YYYY-MM-DD or ISO 8601") { |v| body[:occurred_at] = v }
+          o.on("--note NOTE") { |v| body[:note] = v }
+        end
+        investment = find_investment(arg!("investment"))
+        body[:amount] = @argv.shift if @argv.any?
+        body[:envelope_id] ||= investment["envelope_id"]
+        raise UsageError, "Which envelope did it come from? Add --from ENVELOPE." unless body[:envelope_id]
+        raise UsageError, "Give an AMOUNT toward it, a --cost, or both." if body[:amount].nil? && body[:charges].empty?
+        emit(client.post(hh("/investments/#{investment["id"]}/pay"), body)) do |d|
+          print_write(d)
+          i = d["investment"]
+          say "✓ #{i["name"]}: #{i["paid"]} paid#{i["priced"] ? ", #{i["remaining"]} left" : ""} · costs so far #{i["charges"]}."
+        end
+      end
+
+      def investment_archive
+        investment = find_investment(arg!("investment"))
+        emit(client.delete(hh("/investments/#{investment["id"]}"))) { |i| say "✓ Archived #{i["name"]}. Its payments stay in the history." }
+      end
+
+      def investment_reopen
+        investment = find_investment(arg!("investment"), status: "archived")
+        emit(client.post(hh("/investments/#{investment["id"]}/reopen"), {})) { |i| say "✓ #{i["name"]} is open again." }
+      end
+
+      def find_investment(ref, status: "active")
+        match(client.get(hh("/investments"), status: status)["data"], ref, "investment")
+      end
+
+      # The household's list of extra costs (bank charge, platform fee, VAT).
+      def cmd_costs
+        case @argv.first
+        when "add", "create"
+          @argv.shift
+          kind = "fee"
+          options { |o| o.on("--kind K", "fee, tax, interest or other (default fee)") { |v| kind = v } }
+          emit(client.post(hh("/charge_types"), { name: arg!("name"), category: kind })) { |t| say "✓ Added #{t["name"]} (#{t["category"]})." }
+        when "rename"
+          @argv.shift
+          type = find_cost(arg!("cost"))
+          emit(client.patch(hh("/charge_types/#{type["charge_type_id"]}"), { name: arg!("name") })) { |t| say "✓ Now #{t["name"]}." }
+        when "archive"
+          @argv.shift
+          type = find_cost(arg!("cost"))
+          emit(client.delete(hh("/charge_types/#{type["charge_type_id"]}"))) { |t| say "✓ Archived #{t["name"]}. Payments that used it keep it." }
+        else
+          all = false
+          options { |o| o.on("--all", "Include archived ones") { all = true } }
+          emit(client.get(hh("/charge_types"), all ? { all: 1 } : {})) do |list|
+            list.each { |t| say format("  %-24s %s%s", t["name"], t["category"], t["archived"] ? "  (archived)" : "") }
+          end
+        end
+      end
+
+      def find_cost(ref)
+        types = client.get(hh("/charge_types"))["data"].map { |t| t.merge("id" => t["charge_type_id"]) }
+        match(types, ref, "cost")
       end
 
       def cmd_envelope

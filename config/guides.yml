@@ -361,7 +361,7 @@
   published: 2026-12-15
   faq:
   - q: Where did my feature go?
-    a: Open Plan for bills, expected income, shopping lists, paying off debt and the coach. Open Money for Activity, Month summary, Stamps, the piggy bank, loans, Mukando, funding sources, Count everything and Scan a receipt. Settings is under You.
+    a: Open Plan for bills, expected income, shopping lists, paying off debt and the coach. Open Money for Activity, Month summary, Stamps, the piggy bank, loans, investments, Mukando, funding sources, Count everything and Scan a receipt. Settings is under You.
   - q: Is Plan the same as Bills?
     a: Plan is the page that gathers what is coming. Bills is still where you add, pay and skip a bill, one row down.
 
@@ -379,3 +379,20 @@
     a: No, the old look is retired. You can make the new one yours, though, with seven accents, light or dark, and three table styles.
   - q: Why do some of my amounts now have cents?
     a: So that what you see is exactly what Dura records. $12 is now $12.00, and a spend of $12.40 never looks like $12.
+
+- slug: investments-a-stand-a-car-shares
+  title: 'Investments: what you have paid, and what it really cost'
+  seo_title: 'Track stand, car and share payments with fees | Dura'
+  description: Paying off a stand or a car? Record each payment with its bank charges, fees and taxes, and see what is paid, what is left and the full cost.
+  category: Releases
+  summary: 'Investments keep a running total of every payment, with bank charges, fees and taxes kept apart and added up.'
+  published: 2026-12-18
+  faq:
+  - q: Is the money in an investment still my cash?
+    a: No. It left the envelope when you paid, so it is not in your cash total or a cash count. The investment is the record of where it went.
+  - q: I made an envelope with a goal for this. What now?
+    a: Add the investment, then record one payment from that envelope for what you have already paid, with its fees. The envelope goes back to holding only cash you still have.
+  - q: How do I fix a payment I got wrong?
+    a: Open the payment and tap Undo. The cash goes back to the envelope and the investment forgets it. Then record it again.
+  - q: What if the tax or fee I pay is not on the list?
+    a: Open "Another cost" on the payment sheet and type its name. It joins your household's list for next time. You can also manage the list under "Costs you track".

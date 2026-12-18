@@ -1,6 +1,6 @@
 <% content_for :title, "Activity" %>
 <%= turbo_stream_from Current.household, :ledger %>
-<% kinds = { "" => "All", "spend" => "Spends", "cash_in" => "Cash in", "move" => "Moves", "settle" => "Squared up", "adjustment" => "Counts", "write_off" => "Forgiven" } %>
+<% kinds = { "" => "All", "spend" => "Spends", "cash_in" => "Cash in", "move" => "Moves", "settle" => "Squared up", "adjustment" => "Counts", "write_off" => "Forgiven", "investment" => "Investments" } %>
 <% today = Current.household.today %>
 <div class="wrap page activity">
   <%= back_link %>

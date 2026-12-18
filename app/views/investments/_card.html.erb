@@ -1,0 +1,20 @@
+<%# One investment in a list: name, what has gone toward it, progress.
+    Locals: investment, summary (Investments::Summary). %>
+<%= link_to investment_path(investment), class: "card loan-card inv-card", id: dom_id(investment) do %>
+  <div class="loan-head">
+    <span class="lt"><%= investment.name %></span>
+    <% if investment.archived? %><span class="lpill off">Archived</span>
+    <% elsif summary.paid_up? %><span class="lpill closed">Paid in full</span><% end %>
+  </div>
+  <p class="small">
+    <% if summary.priced? %>
+      <%= investment.format_money(summary.paid_cents) %> paid of <%= investment.format_money(summary.price_cents) %><% unless summary.paid_up? %> · <%= investment.format_money(summary.remaining_cents) %> left<% end %>
+    <% else %>
+      <%= investment.format_money(summary.paid_cents) %> put in
+    <% end %>
+    <% if summary.charges_cents.positive? %> · <%= investment.format_money(summary.charges_cents) %> in costs<% end %>
+  </p>
+  <% if summary.priced? %>
+    <div class="meter" role="img" aria-label="<%= summary.percent %>% paid"><i style="width:<%= summary.percent %>%"></i></div>
+  <% end %>
+<% end %>

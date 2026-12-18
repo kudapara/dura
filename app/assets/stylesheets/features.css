@@ -332,6 +332,45 @@ a.loan-card:hover{box-shadow:var(--e-2)}
 .add-interest label.f{margin-top:0}
 .add-interest .btn.ghost{margin-top:var(--s-3)}
 
+/* ---------- Investments ---------- */
+.investments .sec{margin:var(--s-7) 0 var(--s-2)}
+.investments .card + .card,.investments section + .btn{margin-top:var(--s-3)}
+.inv-card .small{margin:var(--s-1) 0 var(--s-3)}
+.inv-card .meter{margin-bottom:var(--s-1)}
+.inv-total{margin-bottom:var(--s-3)}
+.inv-total .small{margin:var(--s-2) 0 0}
+.inv-plan{margin-top:var(--s-3)}
+.inv-behind{margin:var(--s-2) 0 0;color:var(--warn)}
+.inv-cost .small{margin:var(--s-2) 0 0}
+.inv-cost .sec-note{margin-left:var(--s-1)}
+.inv-foot{margin-top:var(--s-6)}
+.investments details.inv-archived summary{display:flex;align-items:center;min-height:var(--tap);cursor:pointer;font:var(--t-sm);font-weight:500;color:var(--text-2)}
+.investments .debt-history .what > span{display:block}
+.investments .debt-history + .small{margin-top:var(--s-2)}
+.inv-costs{margin:var(--s-4) 0 0;padding:0;border:0;min-width:0}
+.inv-costs legend{padding:0}
+.inv-cost-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);padding:var(--s-1) 0}
+.inv-cost-row label{flex:1;min-width:0;font:var(--t-sm)}
+.inv-cost-row .money-field{flex:none;width:9.5rem}
+.inv-leaves{min-height:1.4em;margin:var(--s-4) 0 var(--s-2);font:var(--t-sm);font-weight:500;font-variant-numeric:tabular-nums}
+.cost-list{list-style:none;margin:0;padding:0 var(--s-4)}
+.cost-list li{border-bottom:1px solid var(--line)}
+.cost-list li:last-child{border-bottom:0}
+.cost-list > li:not(:has(details)){display:flex;align-items:center;gap:var(--s-2);padding:var(--s-2) 0}
+.cost-item summary{display:flex;align-items:baseline;gap:var(--s-2);min-height:var(--tap);padding:var(--s-3) 0;cursor:pointer;list-style:none;font:var(--t-sm)}
+.cost-item summary::-webkit-details-marker{display:none}
+.cost-item .cost-name{font-weight:500;color:var(--text)}
+.cost-item .cost-change{margin-left:auto;color:var(--accent-text,var(--accent));font-weight:500}
+.cost-item[open] .cost-change{visibility:hidden}
+.cost-item[open]{padding-bottom:var(--s-4)}
+.cost-edit label.f:first-child{margin-top:0}
+.cost-edit .btn{margin-top:var(--s-3)}
+.cost-item .btn.ghost{margin-top:var(--s-2)}
+.cost-name{flex:1;min-width:0;font:var(--t-sm)}
+.cost-item .cost-name{flex:none}
+.invslot{margin-top:var(--s-3)}
+.invslot:last-child{margin-bottom:var(--s-4)}
+
 /* ---------- Debt payoff ---------- */
 .debt-headline .big{margin:0 0 var(--s-1);font:var(--t-h2);font-variant-numeric:tabular-nums}
 .debt-headline .cmp{margin:0 0 var(--s-2);font:var(--t-sm);font-weight:500;color:var(--pos)}

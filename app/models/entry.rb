@@ -1,5 +1,5 @@
 class Entry < ApplicationRecord
-  KINDS = %w[cash_in spend move settle adjustment loan write_off exchange].freeze
+  KINDS = %w[cash_in spend move settle adjustment loan write_off exchange investment].freeze
   # Kinds whose memo can be corrected in place: they have no amount to revise,
   # so unlike a spend they are never reversed just to fix a note.
   NOTE_EDITABLE_KINDS = %w[move settle write_off].freeze
@@ -7,7 +7,10 @@ class Entry < ApplicationRecord
   # and a pocket (tmp/BRIEF-ledger.md). Neither income nor a spend.
   # "exchange": the changer on the other side of a currency exchange; it
   # nets to zero in each currency of the entry (multi-currency design D3).
-  EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment loans exchange].freeze
+  # "investments": what a payment put toward an investment (a stand, a car).
+  # It has left the envelopes but bought something, so it is not an expense;
+  # the payment's extra costs are (Investments::Pay).
+  EXTERNAL_ACCOUNTS = %w[income expense exchange_cost adjustment loans exchange investments].freeze
 
   belongs_to :household
   belongs_to :created_by, class_name: "User"
@@ -23,6 +26,7 @@ class Entry < ApplicationRecord
   has_one :spend, dependent: :delete
   has_one :write_off, dependent: :delete
   has_one :exchange, dependent: :delete
+  has_one :investment_payment, dependent: :destroy, inverse_of: :entry
   has_one :cash_count
   has_many :note_edits, class_name: "EntryNoteEdit", dependent: :delete_all
 

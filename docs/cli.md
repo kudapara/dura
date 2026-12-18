@@ -219,6 +219,28 @@ dura income payday 200                                # suggested split: bills f
 dura income archive salary                            # its history stays
 ```
 
+Investments: things you pay into over time and keep (a stand, a car, shares).
+A payment leaves an envelope; the amount toward it and the extra costs are kept
+apart, and Dura adds up what it has cost. An investment is its id or a unique
+part of its name; a cost is its name on the household's list (`dura costs`),
+and a new name joins the list:
+
+```sh
+dura investments                                      # each one: paid, left, costs, what it will have cost
+dura investments add "Stand 7001" --price 16618 --monthly 265 --by 2032-12-31 --payee "Rawson Properties" --from "business income"
+dura investments add "Unit trust"                     # no price: just counts what goes in
+dura investments pay stand 500 --cost "Platform fee=16.80" --cost "Bank charge=8.75"   # $525.55 leaves the usual envelope
+dura investments pay stand 265 --from savings --date 2026-12-01 --note "December"
+dura investments pay stand --cost "VAT=300"           # a tax or fee on its own
+dura investment stand                                 # costs by type, the plan, every payment
+dura investments edit stand --price 17000             # or --monthly, --by, --payee, --from, --paid-before, --note, --name
+dura investments archive stand                        # and: dura investments reopen stand; dura investments --all
+dura costs                                            # the list; dura costs --all includes archived
+dura costs add "Transfer duty" --kind tax             # fee (default), tax, interest or other
+dura costs rename transfer "Stamp duty"               # and: dura costs archive stamp
+dura undo 31                                          # a wrong payment: undo its entry, then pay again
+```
+
 Paying off debt: debts you owe outside Dura and a plan to clear them (with
 the Dura loans you're paying back). A debt is a record: `pay` only lowers the
 recorded balance, unless `--from` names an envelope, which also records a

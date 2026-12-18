@@ -1,0 +1,25 @@
+<%# The household's investments on the table: money already paid away, shown
+    apart from the cash. Nothing when there are none. Same HTML for every member. %>
+<% investments = household.investments.active.ordered.to_a %>
+<div id="table-investments">
+  <% if investments.any? %>
+    <div class="sec">
+      <h2 id="investments-title">Investments</h2>
+      <%= link_to "All", investments_path, class: "sec-link", aria: { label: "All investments" } %>
+    </div>
+    <% investments.each do |investment| %>
+      <% s = investment.summary %>
+      <a class="pigslot invslot" id="table_<%= dom_id(investment) %>" href="<%= investment_path(investment) %>">
+        <span class="pig-ico" aria-hidden="true"><%= icon "key" %></span>
+        <span class="pigtext">
+          <span class="pig-top"><h3><%= investment.name %></h3><span class="pig-bal num"><%= investment.format_money(s.paid_cents) %></span></span>
+          <span class="pig-sub">
+            <% if s.paid_up? %>Paid in full<% elsif s.priced? %>paid of <%= investment.format_money(s.price_cents) %> · <%= investment.format_money(s.remaining_cents) %> left<% else %>put in so far<% end %><% if s.charges_cents.positive? %> · <%= investment.format_money(s.charges_cents) %> in costs<% end %>
+          </span>
+          <% if s.priced? %><span class="meter piggybar" aria-hidden="true"><i style="width:<%= s.percent %>%"></i></span><% end %>
+        </span>
+        <%= icon "caret-right", css: "pig-go" %>
+      </a>
+    <% end %>
+  <% end %>
+</div>

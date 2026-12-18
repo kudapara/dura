@@ -2,7 +2,7 @@
     receipt, then Edit and Undo, named. %>
 <% household = Current.household %>
 <% row = entry_row(@entry, household: household, envelopes: @envelopes) %>
-<% kind_name = { "spend" => "spend", "cash_in" => "cash in", "move" => "move", "settle" => "square-up", "adjustment" => "count adjustment", "loan" => "piggy loan", "write_off" => "forgiven debt" }.fetch(@entry.kind, "entry") %>
+<% kind_name = { "spend" => "spend", "cash_in" => "cash in", "move" => "move", "settle" => "square-up", "adjustment" => "count adjustment", "loan" => "piggy loan", "write_off" => "forgiven debt", "investment" => "investment payment" }.fetch(@entry.kind, "entry") %>
 <% at = @entry.occurred_at.in_time_zone(household.zone) %>
 <%= sheet title: kind_name.capitalize, back: [ "Activity", entries_path ] do %>
   <div class="entry-head">
@@ -22,6 +22,13 @@
       <% to = @entry.envelope_postings.find { it.amount_cents.positive? } %>
       <div class="kv"><dt>From</dt><dd><%= @envelopes[from&.account_id.to_i]&.name %></dd></div>
       <div class="kv"><dt>To</dt><dd><%= @envelopes[to&.account_id.to_i]&.name %></dd></div>
+    <% elsif (pay = @entry.investment_payment) %>
+      <div class="kv"><dt>Investment</dt><dd><%= link_to pay.investment.name, investment_path(pay.investment), data: { turbo_frame: "_top" } %></dd></div>
+      <div class="kv"><dt>From</dt><dd><%= pay.envelope.name %></dd></div>
+      <div class="kv"><dt>Toward it</dt><dd class="num"><%= money(pay.principal_cents, currency: pay.currency_code) %></dd></div>
+      <% pay.charges.includes(:charge_type).each do |charge| %>
+        <div class="kv"><dt><%= charge.charge_type.name %></dt><dd class="num"><%= money(charge.amount_cents, currency: pay.currency_code) %></dd></div>
+      <% end %>
     <% elsif @entry.kind == "cash_in" %>
       <% @entry.envelope_postings.sort_by { -it.amount_cents }.each do |p| %>
         <div class="kv"><dt><%= @envelopes[p.account_id.to_i]&.name %></dt><dd class="num">+<%= money(p.amount_cents, currency: p.currency_code) %></dd></div>

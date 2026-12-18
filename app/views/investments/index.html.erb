@@ -1,0 +1,40 @@
+<% content_for :title, "Investments" %>
+<%= turbo_stream_from Current.household, :ledger %>
+<div class="wrap page investments">
+  <%= back_link %>
+  <h1>Investments</h1>
+  <p class="hint">Things you pay into over time and keep: a stand, a car, shares. Each payment leaves an envelope, and Dura keeps the running total with every fee and tax along the way.</p>
+  <%= flash_messages %>
+
+  <% if @active.any? %>
+    <% paid_out = @active.group_by(&:currency_code).transform_values { |list| list.sum { @summaries[it].paid_out_cents } } %>
+    <div class="card inv-total">
+      <div class="kv"><span>Paid out so far, costs included</span><b><%= currency_amounts(paid_out) %></b></div>
+      <p class="small">This money has left your envelopes. It is not counted as cash on the table.</p>
+    </div>
+    <section aria-label="Investments">
+      <% @active.each do |investment| %>
+        <%= render "investments/card", investment: investment, summary: @summaries[investment] %>
+      <% end %>
+    </section>
+  <% else %>
+    <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "key" %></span>
+      <h2>Nothing here yet</h2>
+      <p class="hint">Paying off a stand or a car, or putting money into shares? Add it, then record each payment. You'll see what has gone in, what is left, and what it has really cost.</p>
+    </div>
+  <% end %>
+
+  <%= sheet_link safe_join([ icon("plus"), "Add an investment" ], " "), new_investment_path, class: "btn pri full", id: "add-investment" %>
+
+  <% if @archived.any? %>
+    <details class="inv-archived">
+      <summary class="sec">Archived (<%= @archived.size %>)</summary>
+      <% @archived.each do |investment| %>
+        <%= render "investments/card", investment: investment, summary: @summaries[investment] %>
+      <% end %>
+    </details>
+  <% end %>
+
+  <p class="small inv-foot"><%= link_to "Costs you track", charge_types_path, id: "manage-costs" %> · bank charges, fees and taxes, and any others you add.</p>
+</div>

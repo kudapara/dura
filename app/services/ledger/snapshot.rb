@@ -106,6 +106,22 @@ module Ledger
         .sum(:amount_cents).to_i
     end
 
+    # Paid into investments this month, per currency: what went toward them
+    # and the extra costs on top. Not spending against any envelope's budget,
+    # so the month summary shows it on its own line.
+    InvestedTotals = Struct.new(:principal_cents, :charges_cents) do
+      def total_cents = principal_cents + charges_cents
+    end
+
+    def invested_by_currency
+      @invested_by_currency ||= begin
+        rows = household.investment_payments.joins(:entry).where(entries: { voided_at: nil, occurred_at: range })
+          .group(:currency_code).pluck(:currency_code, Arel.sql("SUM(principal_cents)"), Arel.sql("SUM(charges_cents)"))
+          .to_h { |code, principal, charges| [ code, InvestedTotals.new(principal.to_i, charges.to_i) ] }
+        ordered_codes(rows.keys).index_with { rows[it] }
+      end
+    end
+
     def exchange_cost_for(r)
       household.cash_ins.joins(:entry).where(entries: { voided_at: nil, occurred_at: r })
         .where(currency_code: home, electronic_currency_code: home)

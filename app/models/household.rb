@@ -31,6 +31,9 @@ class Household < ApplicationRecord
   has_many :debts
   has_many :debt_events
   has_one :debt_plan
+  has_many :investments
+  has_many :investment_payments
+  has_many :charge_types
   has_many :grocery_lists
   has_many :grocery_items
 

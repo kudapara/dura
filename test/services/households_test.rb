@@ -65,6 +65,33 @@ class HouseholdsServicesTest < ActiveSupport::TestCase
       rows[header + 1].values_at(1, 2, 5, 6, 7, 4)
   end
 
+  test "export carries investments, each payment's lines and the cost list" do
+    household = create_household
+    user = owner_of(household)
+    groceries = env(household, "Groceries")
+    cash_in!(household, { groceries => 100_000 })
+    stand = household.investments.create!(name: "Stand 7001", payee: "Rawson", price: "16618", created_by: user)
+    bank = ChargeType.for(household).find_by!(name: "Bank charge")
+    entry = Investments::Pay.call(investment: stand, user: user, envelope_id: groceries.id, principal_cents: 50_000,
+      charges: [ { charge_type_id: bank.id, amount_cents: 875 } ])
+
+    data = JSON.parse(Households::Export.new(household).to_json)
+    assert_equal [ "Stand 7001", 1_661_800, 50_000, 875, 50_875 ],
+      data["investments"].sole.values_at("name", "price_cents", "paid_cents", "charges_cents", "paid_out_cents")
+    assert_equal 8, data["charge_types"].size
+    json = data["entries"].find { it["id"] == entry.id }["investment"]
+    assert_equal [ stand.id, 50_000, 875, [ { "name" => "Bank charge", "category" => "fee", "amount_cents" => 875 } ] ],
+      json.values_at("investment_id", "principal_cents", "charges_cents", "charges")
+
+    rows = CSV.parse(Households::Export.new(household).to_csv)
+    header = rows.index(Households::Export::INVESTMENT_CSV_HEADER)
+    assert_equal [ "Stand 7001", "16618.00", "500.00", "8.75", "508.75" ], rows[header + 1].values_at(1, 5, 7, 8, 9)
+    lines = rows.index(Households::Export::INVESTMENT_PAYMENT_CSV_HEADER)
+    assert_equal [ [ "toward it", "principal", "500.00" ], [ "Bank charge", "fee", "8.75" ] ], rows[lines + 1, 2].map { it.values_at(4, 5, 6) }
+    assert_includes rows, [ entry.id.to_s, entry.occurred_at.in_time_zone(household.zone).iso8601, "investment",
+      user.display_name, nil, nil, nil, "external:investments", "500.00" ]
+  end
+
   test "export carries a forgiveness, and its undo" do
     household = create_household
     groceries, transport = env(household, "Groceries"), env(household, "Transport")

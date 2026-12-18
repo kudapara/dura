@@ -368,6 +368,45 @@ also records an ordinary spend from that envelope. Every write takes an
 - These are estimates from the figures entered. Say so, and never present
   them as balances. Nothing in the plan moves money.
 
+### Investments
+
+Things the household pays into over time and keeps: a stand, a car, shares.
+An investment is a record, never an envelope, so its money is in no cash
+total. Only `pay` moves money: one entry of kind `investment` takes
+`amount` plus every charge out of the paying envelope. `amount` goes toward
+the investment; the charges (bank charge, platform fee, tax) are kept apart.
+Totals are worked out from the payments that have not been undone, so
+`POST /entries/:id/reverse` is how a payment is corrected. Every write takes
+an `Idempotency-Key`.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/investments` | `?status=active` (default), `archived` or `all`; `meta.count` |
+| POST | `/households/:hid/investments` | `name` (1-60). Optional: `payee`, `price` (the full price before fees and taxes; leave out for something open-ended like shares), `monthly_payment`, `target_on` (finish by), `paid_before` (paid before it was added here; counts toward the price, moves nothing), `envelope_id` (where payments usually come from), `currency_code` (defaults to that envelope's, else the household's), `note`. `201` with the investment |
+| GET | `/households/:hid/investments/:id` | The investment plus `charges_by_type`, `charges_by_category`, `by_member` and `payments` |
+| PATCH | `/households/:hid/investments/:id` | Any detail above. `envelope_id: null` clears it |
+| DELETE | `/households/:hid/investments/:id` | Archive: it leaves the list; its payments stay |
+| POST | `/households/:hid/investments/:id/reopen` | Back on the list |
+| POST | `/households/:hid/investments/:id/pay` | `envelope_id` (required), `amount` (toward it; may be left out), `charges` (a list of `{charge_type_id` or `name`, `amount}`; a new `name` joins the household's list, with `category` if given), `note`, `occurred_at`. `amount` and `charges` can't both be empty. `201` like any write (`entry`, `envelopes`) plus `investment` |
+| GET | `/households/:hid/charge_types` | The household's cost types; `?all=1` includes archived ones |
+| POST | `/households/:hid/charge_types` | `name` (1-40, unique whatever the capitals), `category` (`fee` default, `tax`, `interest`, `other`) |
+| PATCH | `/households/:hid/charge_types/:id` | `name`, `category`, `archived: false` to bring it back |
+| DELETE | `/households/:hid/charge_types/:id` | Archive: no longer offered; payments that used it keep it |
+
+- **The figures.** `paid` is what has gone toward it (`paid_before` plus
+  payments). `charges` is the extra costs. `paid_out` is both: everything that
+  has left the household for it. With a price (`priced: true`): `remaining`,
+  `percent`, `paid_up`, and `full_cost`, the price plus the costs so far (what
+  it will have cost in all, at least). Without one, `price`, `remaining` and
+  `percent` are null.
+- **The plan.** With `monthly_payment`: `this_month` (toward it this month),
+  `payments_to_go` and `projected_on` (the month the price is met at that
+  rate). With `target_on`: `monthly_needed`, and `on_track` when both are set.
+- **Currency.** The paying envelope must hold the investment's currency;
+  otherwise `422`: exchange first.
+- A payment is not a spend: it counts against no envelope's budget. Like a
+  spend, it may take the envelope below zero.
+
 ### Bills
 
 What the household has committed to pay (rent, school fees, DStv, a lay-by)

@@ -1,0 +1,47 @@
+<%# Release note. Facts from docs/brainstorms/2026-12-18-investments-requirements.md and the code. FAQ in config/guides.yml. %>
+<p>An envelope holds cash you have. But some money you pay away buys something you keep: a stand on monthly payments, a car, shares. Dura now keeps a running total for those, so you can see what you have paid, what is left, and what the whole thing has really cost once the bank charges, fees and taxes are added in.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Investments.</strong> Add anything you pay into over time and keep. Only a name is needed. A full price, a monthly payment and a finish-by date are optional.</li>
+<li><strong>A payment leaves an envelope.</strong> Record a payment and the cash comes out of the envelope you choose, like any money going out. The investment remembers it.</li>
+<li><strong>Costs kept apart.</strong> On each payment, say how much went toward the investment and add any extra costs: a bank charge, a platform fee, a tax. Dura adds them up and shows what leaves the envelope before you save.</li>
+<li><strong>What it really costs.</strong> Each investment shows what is paid, what is left, the extra costs by type, everything paid out so far, and what it will have cost in all: the price plus the costs so far.</li>
+<li><strong>Your own list of costs.</strong> Dura starts you with eight, from bank charge to capital gains tax. Add your own, and say whether each is a fee, a tax, interest or something else.</li>
+<li><strong>A plan, if you want one.</strong> With a monthly payment, Dura says the month you will finish. With a finish-by date, it says what each month needs.</li>
+<li><strong>Not counted as cash.</strong> Investments have their own section on the table. They are never part of your cash total or a cash count.</li>
+<li><strong>In the API and command line too.</strong> Add investments and record payments from an agent or a script.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Money and tap "Investments", then "Add an investment".</li>
+<li>Give it a name. If it has a price, such as a stand or a car, enter it. If you already paid some before today, enter that too.</li>
+<li>Each time you pay, open it and tap "Record a payment". Enter what went toward it, then any bank charge or fee, and choose the envelope it came from.</li>
+<li>When you pay a tax or a fee on its own, leave the first amount empty and fill in the cost.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>A payment is not a spend. It does not count against an envelope's budget. The month summary shows what you paid into investments on its own line.</li>
+<li>Next time you pay, the costs you used last time are offered first.</li>
+<li>To correct a payment, open it and tap Undo, then record it again.</li>
+<li>"What it will have cost in all" grows with each fee or tax you record. It cannot know the ones still to come.</li>
+<li>This first version does not track what an investment is worth now, or money coming back from one.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/developers/api">The Dura API</a>: <code>/households/:hid/investments</code> and <code>/households/:hid/charge_types</code>.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura investments pay stand 500 --cost "Bank charge=8.75"</code>.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Is the money in an investment still my cash?</h3>
+<p>No. It left the envelope when you paid, so it is not in your cash total or a cash count. The investment is the record of where it went.</p>
+<h3>I made an envelope with a goal for this. What now?</h3>
+<p>Add the investment, then record one payment from that envelope for what you have already paid, with its fees. The envelope goes back to holding only cash you still have.</p>
+<h3>How do I fix a payment I got wrong?</h3>
+<p>Open the payment and tap Undo. The cash goes back to the envelope and the investment forgets it. Then record it again.</p>
+<h3>What if the tax or fee I pay is not on the list?</h3>
+<p>Open "Another cost" on the payment sheet and type its name. It joins your household's list for next time. You can also manage the list under "Costs you track".</p>

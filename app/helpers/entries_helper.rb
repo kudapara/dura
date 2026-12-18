@@ -49,6 +49,16 @@ module EntriesHelper
       w = source.write_off
       EntryRow.new("ph:handshake", "#{name.(w&.debtor_envelope_id)} forgiven",
         "#{date}, debt to #{name.(w&.creditor_envelope_id)} let go", fmt.(w&.amount_cents.to_i, envelopes[w&.creditor_envelope_id]&.currency_code), "", source.note)
+    when "investment"
+      # What left the envelope, with the costs apart: "$500.00 toward it,
+      # $25.55 costs". The investment's name is the title.
+      pay = source.investment_payment
+      code = pay.currency_code
+      parts = []
+      parts << "#{fmt.(pay.principal_cents, code)} toward it" if pay.principal_cents.positive?
+      parts << "#{fmt.(pay.charges_cents, code)} costs" if pay.charges_cents.positive?
+      EntryRow.new("ph:key", "Paid into #{pay.investment.name}", "#{date}, from #{name.(pay.envelope_id)}, #{parts.join(", ")}",
+        "#{Money::MINUS}#{fmt.(pay.total_cents, code)}", "neg", source.note)
     when "exchange"
       # Two currencies: the row says both amounts and the rate (AE3); in an
       # envelope's history the amount is that envelope's side.
