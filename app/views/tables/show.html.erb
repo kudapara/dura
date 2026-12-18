@@ -71,6 +71,7 @@
   <%= render "tables/recent", household: Current.household %>
 
   <%= render "tables/piggy", household: Current.household, snapshot: @snapshot %>
+  <%= render "tables/investments", household: Current.household %>
   <ul class="hub-list foot-link">
     <li><%= link_to month_summary_path, class: "hub-row" do %>
       <span class="hub-ic" aria-hidden="true"><%= icon "chart-bar" %></span>

@@ -25,6 +25,9 @@
       <dd class="num"><%= money(@snapshot.exchange_cost_cents) %><% if @snapshot.electronic_cents.positive? %> <span class="pct"><%= number_to_percentage(@snapshot.exchange_cost_cents * 100.0 / @snapshot.electronic_cents, precision: 1) %></span><% end %></dd>
     </div>
   </dl>
+  <% @snapshot.invested_by_currency.each do |code, invested| %>
+    <p class="hint" id="month-invested-<%= code %>"><%= money(invested.total_cents, currency: code) %> paid into <%= link_to "investments", investments_path %><% if invested.charges_cents.positive? %>, <%= money(invested.charges_cents, currency: code) %> of it fees and taxes<% end %>. Not counted as spending.</p>
+  <% end %>
   <% if @snapshot.forgiven_cents.positive? %>
     <p class="hint"><%= money(@snapshot.forgiven_cents) %> forgiven between envelopes.</p>
   <% end %>

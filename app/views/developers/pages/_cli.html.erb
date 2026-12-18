@@ -68,6 +68,16 @@ dura bills --member me                              # your share, what you paid,
 <p>Whose a bill is: everyone's (the default, equal shares; the odd cent goes to whoever joined first), <code>--mine</code>, <code>--for sam,alex</code> (equal shares) or <code>--share MEMBER=AMOUNT</code> (adding up to the amount). A payment counts for whoever paid it and pays the bill for everyone. <code>envelopes edit fun --owner sam</code> labels who keeps an envelope (everyone can still spend from it) and <code>envelopes --owner me</code> filters by it.</p>
 <p>A bill is a plan, not money: nothing leaves an envelope until you pay it, and paying records an ordinary spend from the bill's envelope (undo the spend and the due date reopens). A bill is its id or a unique part of its name; a due date can be picked by its own id as <code>dura bills</code> lists it.</p>
 
+<h2 id="investments">Investments</h2>
+<pre><code>dura investments                                    # each one: paid, left, costs, what it will have cost
+dura investments add "Stand 7001" --price 16618 --monthly 265 --from "business income"
+dura investments pay stand 500 --cost "Platform fee=16.80" --cost "Bank charge=8.75"
+dura investments pay stand --cost "VAT=300"         # a tax or fee on its own
+dura investment stand                               # costs by type, the plan, every payment
+dura costs                                          # the household's list of extra costs
+dura costs add "Transfer duty" --kind tax</code></pre>
+<p>The amount goes toward the investment; each <code>--cost</code> is an extra on top. The total leaves the envelope. To correct a payment, undo its entry and pay again.</p>
+
 <h2 id="debts">Paying off debt</h2>
 <pre><code>dura debts                                          # the plan: debt-free date and the order
 dura debts add Visa 1200 --rate 24.5 --minimum 60 --kind credit_card

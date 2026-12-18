@@ -1,0 +1,114 @@
+<% content_for :title, @investment.name %>
+<% s = @summary
+   fmt = ->(cents) { @investment.format_money(cents) } %>
+<%= turbo_stream_from Current.household, :ledger %>
+<div class="wrap page investments">
+  <%= back_link "Investments", investments_path %>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "key" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= @investment.name %>
+        <% if @investment.archived? %><span class="lpill off">Archived</span><% elsif s.paid_up? %><span class="lpill closed">Paid in full</span><% end %></h1>
+      <% facts = [ ("Paid to #{@investment.payee}" if @investment.payee.present?),
+                   ("#{fmt.(@investment.monthly_payment_cents)} a month" if s.planned?),
+                   ("finish by #{s.due_on.strftime("%-d %B %Y")}" if s.due_on) ].compact %>
+      <% if facts.any? %><p class="hint"><%= facts.join(" · ") %></p><% end %>
+    </div>
+    <details class="more-menu" id="investment-more">
+      <summary class="iconbtn" aria-label="More for <%= @investment.name %>"><%= icon "dots-three" %></summary>
+      <div class="more-pop" role="group">
+        <%= sheet_link safe_join([ icon("pencil-simple"), "Edit details" ]), edit_investment_path(@investment), class: "menu-item" %>
+        <% if @investment.active? %>
+          <%= button_to archive_investment_path(@investment), method: :post, class: "menu-item danger",
+                form: { data: { turbo_confirm: "Archive #{@investment.name}? It leaves the list; its payments stay in the history." } } do %><%= icon "tray" %>Archive<% end %>
+        <% end %>
+      </div>
+    </details>
+  </header>
+  <%= flash_messages %>
+
+  <section class="card summary-card" aria-label="Summary">
+    <div class="stat-strip">
+      <div class="stat"><span class="eyebrow"><%= s.priced? ? "Paid so far" : "Put in so far" %></span><b class="num" id="inv-paid"><%= fmt.(s.paid_cents) %></b></div>
+      <% if s.priced? %>
+        <div class="stat"><span class="eyebrow">Left to pay</span><b class="num" id="inv-left"><%= fmt.(s.remaining_cents) %></b></div>
+      <% end %>
+      <div class="stat"><span class="eyebrow">Extra costs</span><b class="num" id="inv-costs"><%= fmt.(s.charges_cents) %></b></div>
+      <% if s.priced? %>
+        <div class="stat-meter">
+          <div class="meter" role="img" aria-label="<%= s.percent %>% paid"><i style="width:<%= s.percent %>%"></i></div>
+        </div>
+        <p class="stat-foot small"><%= s.percent %>% of the <%= fmt.(s.price_cents) %> price<%= " · #{fmt.(@investment.paid_before_cents)} of it paid before Dura" if @investment.paid_before_cents.positive? %></p>
+      <% end %>
+    </div>
+    <% if @investment.note.present? %><p class="note"><%= @investment.note %></p><% end %>
+    <% if @investment.active? %>
+      <%= sheet_link safe_join([ icon("money"), "Record a payment" ], " "), new_investment_payment_path(@investment), class: "btn pri full lg", id: "record-payment" %>
+    <% else %>
+      <%= button_to "Reopen", reopen_investment_path(@investment), method: :post, class: "btn full lg" %>
+    <% end %>
+  </section>
+
+  <% if @investment.active? && s.remaining_cents.positive? && (s.planned? || s.due_on) %>
+    <section class="card inv-plan" aria-label="The plan">
+      <% if s.planned? %>
+        <div class="kv"><span>This month</span><b><%= fmt.(s.this_month_cents) %> of <%= fmt.(@investment.monthly_payment_cents) %></b></div>
+        <div class="kv"><span>At <%= fmt.(@investment.monthly_payment_cents) %> a month</span><b>Paid off <%= l(s.projected_on, format: "%B %Y") %></b></div>
+      <% end %>
+      <% if s.due_on %>
+        <div class="kv"><span>To finish by <%= s.due_on.strftime("%-d %B %Y") %></span><b><%= fmt.(s.monthly_needed_cents) %> a month</b></div>
+        <% if s.planned? && !s.on_track? %>
+          <p class="small inv-behind">The planned <%= fmt.(@investment.monthly_payment_cents) %> a month won't get there by then.</p>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <h2 class="sec">What it costs</h2>
+  <section class="card inv-cost" aria-label="What it costs">
+    <div class="kv"><span><%= s.priced? ? "Paid toward the price" : "Put in" %></span><b><%= fmt.(s.paid_cents) %></b></div>
+    <% s.charges_by_type.each do |line| %>
+      <div class="kv"><span><%= line.charge_type.name %> <span class="sec-note"><%= line.charge_type.category_label.downcase %></span></span><b><%= fmt.(line.amount_cents) %></b></div>
+    <% end %>
+    <% if s.charges_by_type.empty? %>
+      <div class="kv"><span>Extra costs (fees, taxes)</span><b><%= fmt.(0) %></b></div>
+    <% end %>
+    <div class="kv total"><span>Paid out so far</span><b id="inv-paid-out"><%= fmt.(s.paid_out_cents) %></b></div>
+    <% if s.priced? %>
+      <div class="kv"><span>What it will have cost in all</span><b id="inv-full-cost"><%= fmt.(s.full_cost_cents) %></b></div>
+      <p class="small">The <%= fmt.([ s.price_cents, s.paid_cents ].max) %> price plus the <%= fmt.(s.charges_cents) %> in costs so far. Each new fee or tax adds to it.</p>
+    <% end %>
+  </section>
+
+  <% if s.by_member.size > 1 %>
+    <h2 class="sec">Who has paid</h2>
+    <section class="card" aria-label="Who has paid">
+      <% s.by_member.each do |line| %>
+        <div class="kv"><span><%= line.user.display_name %></span><b><%= fmt.(line.amount_cents) %></b></div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <h2 class="sec">Payments</h2>
+  <% if s.payments.empty? %>
+    <div class="empty"><span class="empty-ico" aria-hidden="true"><%= icon "clock-counter-clockwise" %></span><h2>No payments yet</h2><p>Record one each time you pay. It comes out of the envelope you choose.</p></div>
+  <% else %>
+    <ul class="debt-history card" id="inv-payments">
+      <% s.payments.each do |payment| %>
+        <li>
+          <span class="when"><%= entry_date(payment.entry) %></span>
+          <span class="what">
+            <%= link_to(payment.principal_cents.positive? ? "#{fmt.(payment.principal_cents)} toward it" : "Costs only", entry_path(payment.entry), data: { turbo_frame: "sheet" }) %>
+            <span class="small">from <%= payment.envelope.name %>, <%= (payment.entry.attributed_to || payment.entry.created_by).display_name %></span>
+            <% if payment.charges.any? %>
+              <span class="small inv-charges"><%= payment.charges.map { "#{it.charge_type.name} #{fmt.(it.amount_cents)}" }.join(" · ") %></span>
+            <% end %>
+            <% if payment.entry.note.present? %><span class="small">— <%= payment.entry.note %></span><% end %>
+          </span>
+          <b class="num bal"><%= fmt.(payment.total_cents) %></b>
+        </li>
+      <% end %>
+    </ul>
+    <p class="small">To correct a payment, open it and undo it, then record it again.</p>
+  <% end %>
+</div>

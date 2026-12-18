@@ -1,0 +1,51 @@
+<% content_for :title, "Costs you track" %>
+<div class="wrap page investments costs">
+  <%= back_link "Investments", investments_path %>
+  <h1>Costs you track</h1>
+  <p class="hint">The extra costs you can add to a payment. The kind decides where a cost is totalled: fees, taxes, interest or other.</p>
+  <%= flash_messages %>
+
+  <% active, archived = @charge_types.partition { !it.archived? } %>
+  <ul class="cost-list card" id="cost-types">
+    <% active.each do |type| %>
+      <li id="<%= dom_id(type) %>">
+        <details class="cost-item">
+          <summary><span class="cost-name"><%= type.name %></span><span class="sec-note"><%= type.category_label %></span><span class="cost-change">Change</span></summary>
+          <%= form_with model: type, class: "cost-edit" do |f| %>
+            <label class="f" for="charge_type_name_<%= type.id %>">Name</label>
+            <%= f.text_field :name, class: "inp", maxlength: ChargeType::NAME_LENGTH, required: true, id: "charge_type_name_#{type.id}" %>
+            <label class="f" for="charge_type_category_<%= type.id %>">Kind</label>
+            <%= f.select :category, ChargeType::CATEGORY_LABELS.invert, {}, class: "inp", id: "charge_type_category_#{type.id}" %>
+            <button type="submit" class="btn full">Save</button>
+          <% end %>
+          <%= button_to "Archive", charge_type_path(type), method: :delete, class: "btn ghost full danger", aria: { label: "Archive #{type.name}" },
+                form: { data: { turbo_confirm: "Archive #{type.name}? It won't be offered any more; payments that used it keep it." } } %>
+        </details>
+      </li>
+    <% end %>
+  </ul>
+
+  <h2 class="sec">Add a cost</h2>
+  <%= form_with model: @charge_type, class: "card cost-new" do |f| %>
+    <label class="f" for="charge_type_name">What is it called?</label>
+    <%= f.text_field :name, id: "charge_type_name", class: "inp", maxlength: ChargeType::NAME_LENGTH, required: true, placeholder: "Transfer duty, IMTT, valuation fee…" %>
+    <label class="f" for="charge_type_category">Kind</label>
+    <%= f.select :category, ChargeType::CATEGORY_LABELS.invert, {}, id: "charge_type_category", class: "inp" %>
+    <%= form_error @charge_type.errors.full_messages.to_sentence.presence %>
+    <button type="submit" class="btn pri full">Add it</button>
+  <% end %>
+
+  <% if archived.any? %>
+    <details class="inv-archived">
+      <summary class="sec">Archived (<%= archived.size %>)</summary>
+      <ul class="cost-list card">
+        <% archived.each do |type| %>
+          <li id="<%= dom_id(type) %>">
+            <span class="cost-name"><%= type.name %> <span class="sec-note"><%= type.category_label.downcase %></span></span>
+            <%= button_to "Bring back", charge_type_path(type, restore: 1), method: :patch, class: "btn sm" %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</div>

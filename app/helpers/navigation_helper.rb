@@ -5,7 +5,7 @@
 #   Table   the envelopes (home), the savings pot, IOUs, arranging
 #   Plan    what is coming: bills, expected income, shopping, debt, the coach
 #   Spend   the daily act, in the middle of the tab bar (#nav-spend)
-#   Money   what happened: activity, the month, loans, the pot, funding, mukando
+#   Money   what happened: activity, the month, loans, the pot, investments, funding, mukando
 #   You     Settings and everything about the person and their households
 #
 # A section's items name the controllers that belong to them, so a page deep
@@ -151,6 +151,8 @@ module NavigationHelper
           money << NavItem.new(key: :loans, label: "Loans", icon: "handshake", path: loans_path,
             controllers: %w[loans loans/*])
         end
+        money << NavItem.new(key: :investments, label: "Investments", icon: "key", path: investments_path,
+          controllers: %w[investments investments/* charge_types])
         money << NavItem.new(key: :funding, label: "Funding sources", icon: "coins", path: funding_sources_path,
           controllers: %w[funding_sources])
         money << NavItem.new(key: :count, label: "Count everything", icon: "calculator", path: count_everything_path,

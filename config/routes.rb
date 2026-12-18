@@ -180,6 +180,19 @@ Rails.application.routes.draw do
       resource :balance, only: %i[new create]
     end
   end
+  # Investments: things the household pays into and keeps (a stand, a car,
+  # shares). A payment is a ledger entry out of an envelope; the investment
+  # adds them up. charge_types is the household's list of extra costs.
+  resources :investments, only: %i[index show new create edit update] do
+    member do
+      post :archive
+      post :reopen
+    end
+    scope module: :investments do
+      resources :payments, only: %i[new create]
+    end
+  end
+  resources :charge_types, path: "costs", only: %i[index create update destroy]
   resources :settlements, only: %i[new create]
   resources :write_offs, only: %i[new create]
   # Bills: what the household has committed to pay, with due dates. A plan,
@@ -393,6 +406,15 @@ Rails.application.routes.draw do
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
         end
+        # Investments: what the household pays into and keeps. A payment is a
+        # ledger entry; charge_types is the household's list of extra costs.
+        resources :investments, only: %i[index show create update destroy] do
+          member do
+            post :pay
+            post :reopen
+          end
+        end
+        resources :charge_types, only: %i[index create update destroy]
         # Debts owed outside Dura (records, not money) and the payoff plan.
         resource :debt_plan, only: %i[show update], controller: "debt_plans"
         resources :debts, only: %i[index show create update destroy] do

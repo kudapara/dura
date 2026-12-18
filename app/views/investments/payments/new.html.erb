@@ -1,0 +1,71 @@
+<% symbol = Current.household.symbol_for(@investment.currency_code)
+   charges = (@values[:charges] || {}).to_h %>
+<%= sheet(title: "Record a payment", back: [ @investment.name, investment_path(@investment) ]) do %>
+  <p class="hint"><%= @investment.name %><% if @summary.priced? %>: <%= @investment.format_money(@summary.remaining_cents) %> left to pay<% end %>. The payment and its costs come out of the envelope you choose.</p>
+  <%= form_with url: investment_payments_path(@investment), scope: :payment,
+        data: { turbo_frame: "_top", controller: "investment-payment", investment_payment_symbol_value: symbol } do %>
+    <label class="f" for="payment_amount">How much went toward it?</label>
+    <%= money_input "payment[amount]", @values[:amount].presence || (@investment.monthly_payment if @investment.monthly_payment_cents.positive?),
+          id: "payment_amount", autofocus: true, currency: symbol,
+          data: { investment_payment_target: "amount", action: "input->investment-payment#update" } %>
+    <p class="small">The part that counts toward <%= @summary.priced? ? "the price" : "what you own" %>. Leave it empty if you are only paying a fee or a tax.</p>
+
+    <fieldset class="inv-costs">
+      <legend class="f">Any extra costs? <span class="opt">optional</span></legend>
+      <% @usual.each do |type| %>
+        <div class="inv-cost-row">
+          <label for="payment_charge_<%= type.id %>"><%= type.name %></label>
+          <%= money_input "payment[charges][#{type.id}]", charges[type.id.to_s], id: "payment_charge_#{type.id}", size: :sm, currency: symbol,
+                data: { investment_payment_target: "amount", action: "input->investment-payment#update" } %>
+        </div>
+      <% end %>
+      <details class="add-interest inv-more-costs"<%= " open" if @values[:new_charge_name].present? || @values[:new_charge_amount].present? %>>
+        <summary>Another cost: tax, legal fees…</summary>
+        <% @others.each do |type| %>
+          <div class="inv-cost-row">
+            <label for="payment_charge_<%= type.id %>"><%= type.name %></label>
+            <%= money_input "payment[charges][#{type.id}]", charges[type.id.to_s], id: "payment_charge_#{type.id}", size: :sm, currency: symbol,
+                  data: { investment_payment_target: "amount", action: "input->investment-payment#update" } %>
+          </div>
+        <% end %>
+        <label class="f" for="payment_new_charge_name">Something not on the list</label>
+        <div class="row">
+          <%= text_field_tag "payment[new_charge_name]", @values[:new_charge_name], id: "payment_new_charge_name", class: "inp",
+                maxlength: ChargeType::NAME_LENGTH, placeholder: "What was it for?" %>
+          <%= select_tag "payment[new_charge_category]", options_for_select(ChargeType::CATEGORY_LABELS.invert, @values[:new_charge_category] || "fee"),
+                class: "inp", aria: { label: "Kind of cost" } %>
+        </div>
+        <div class="inv-cost-row">
+          <label for="payment_new_charge_amount">Amount</label>
+          <%= money_input "payment[new_charge_amount]", @values[:new_charge_amount], id: "payment_new_charge_amount", size: :sm, currency: symbol,
+                data: { investment_payment_target: "amount", action: "input->investment-payment#update" } %>
+        </div>
+        <p class="small">It is added to your list for next time.</p>
+      </details>
+    </fieldset>
+
+    <label class="f" for="payment_envelope_id">Paid from</label>
+    <% if @envelopes.empty? %>
+      <p class="err" role="alert">No envelope holds <%= Current.household.currency_for(@investment.currency_code).name %>. Change money into one first.</p>
+    <% end %>
+    <%= select_tag "payment[envelope_id]", envelope_options(@envelopes, selected: @selected_envelope_id, snapshot: @snapshot),
+          id: "payment_envelope_id", class: "inp", required: true, include_blank: @selected_envelope_id.blank? ? "Choose an envelope" : false,
+          data: { investment_payment_target: "envelope", action: "change->investment-payment#update" } %>
+
+    <div class="row">
+      <div>
+        <label class="f" for="payment_date">Paid on</label>
+        <%= date_field_tag "payment[date]", @values[:date].presence || Current.household.today.iso8601, id: "payment_date", class: "inp",
+              max: Current.household.today.iso8601 %>
+      </div>
+      <div>
+        <label class="f" for="payment_note">Note <span class="opt">optional</span></label>
+        <%= text_field_tag "payment[note]", @values[:note], id: "payment_note", class: "inp", maxlength: 500, placeholder: "December instalment" %>
+      </div>
+    </div>
+
+    <p class="inv-leaves" aria-live="polite" data-investment-payment-target="total"></p>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full" data-investment-payment-target="submit">Record the payment</button>
+  <% end %>
+<% end %>

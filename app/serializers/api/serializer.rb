@@ -266,6 +266,52 @@ module Api
         **amount(:balance_after, e.balance_after_cents), summary: e.summary, note: e.note, entry_id: e.entry_id }
     end
 
+    # --- Investments (records fed by ledger entries) --------------------------
+
+    # Every figure comes from the payments not yet undone (Investments::Summary).
+    # paid: toward it. charges: the extra costs. paid_out: both. full_cost:
+    # the price plus the costs so far (what it will have cost in all).
+    def investment(i, detail: false)
+      s = i.summary
+      code = i.currency_code
+      data = {
+        id: i.id, name: i.name, payee: i.payee, status: i.status, currency_code: code, note: i.note,
+        envelope_id: i.envelope_id, envelope_name: envelope_name(i.envelope_id),
+        priced: s.priced?, paid_up: s.paid_up?, percent: s.priced? ? s.percent : nil,
+        **amount(:price, (i.price_cents if s.priced?), code), **amount(:monthly_payment, i.monthly_payment_cents, code),
+        **amount(:paid_before, i.paid_before_cents, code), target_on: i.target_on&.iso8601,
+        **amount(:paid, s.paid_cents, code), **amount(:remaining, (s.remaining_cents if s.priced?), code),
+        **amount(:charges, s.charges_cents, code), **amount(:paid_out, s.paid_out_cents, code),
+        **amount(:full_cost, s.full_cost_cents, code), **amount(:this_month, s.this_month_cents, code),
+        **amount(:monthly_needed, s.monthly_needed_cents, code), payments_to_go: s.payments_to_go,
+        projected_on: s.projected_on&.iso8601, on_track: s.on_track?,
+        closed_at: i.closed_at&.iso8601, created_at: i.created_at.iso8601
+      }
+      return data unless detail
+      data.merge(
+        charges_by_type: s.charges_by_type.map { { **charge_type(it.charge_type), **amount(:amount, it.amount_cents, code) } },
+        charges_by_category: s.charges_by_category.map { |category, cents| { category: category, **amount(:amount, cents, code) } },
+        by_member: s.by_member.map { { **person(it.user), **amount(:amount, it.amount_cents, code) } },
+        payments: s.payments.map { investment_payment(it).merge(entry_id: it.entry_id, on: it.entry.occurred_at.in_time_zone(household.zone).to_date.iso8601,
+          by: person(it.entry.attributed_to || it.entry.created_by), note: it.entry.note) }
+      )
+    end
+
+    # The detail of an "investment" entry.
+    def investment_payment(pay)
+      code = pay.currency_code
+      {
+        investment_id: pay.investment_id, investment_name: pay.investment.name,
+        paid_from_envelope_id: pay.envelope_id, paid_from_envelope_name: envelope_name(pay.envelope_id), currency_code: code,
+        **amount(:amount, pay.principal_cents, code), **amount(:charges, pay.charges_cents, code), **amount(:total, pay.total_cents, code),
+        charge_lines: pay.charges.map { { **charge_type(it.charge_type), **amount(:amount, it.amount_cents, code) } }
+      }
+    end
+
+    def charge_type(t)
+      { charge_type_id: t.id, name: t.name, category: t.category, archived: t.archived? }
+    end
+
     # The payoff plan (Debts::Overview + Debts::Plan): estimates, never money.
     def debt_plan(overview)
       plan = overview.plan
@@ -386,6 +432,9 @@ module Api
       end
       if (x = source.exchange)
         data[:exchange] = exchange(x)
+      end
+      if (pay = source.investment_payment)
+        data[:investment] = investment_payment(pay)
       end
       data
     end
@@ -533,6 +582,11 @@ module Api
         when "write_off"
           w = source.write_off
           "Forgave #{money(w&.amount_cents.to_i, snapshot.envelope(w&.creditor_envelope_id)&.currency_code)} of #{name.(w&.debtor_envelope_id)}'s debt to #{name.(w&.creditor_envelope_id)}"
+        when "investment"
+          pay = source.investment_payment
+          base = "Paid #{money(pay.total_cents, pay.currency_code)} into #{pay.investment.name} from #{name.(pay.envelope_id)}"
+          base += " (#{money(pay.principal_cents, pay.currency_code)} toward it, #{money(pay.charges_cents, pay.currency_code)} costs)" if pay.charges_cents.positive?
+          base
         when "exchange"
           x = source.exchange
           "#{x.summary(household)} (#{name.(x.from_envelope_id)} to #{name.(x.to_envelope_id)}, #{x.rate.describe})"

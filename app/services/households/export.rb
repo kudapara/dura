@@ -8,7 +8,7 @@ module Households
     end
 
     def entries
-      @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, :exchange, { reversed_entry: :write_off },
+      @entries ||= @household.entries.includes(:postings, :created_by, :spend, :write_off, :exchange, { reversed_entry: :write_off }, { investment_payment: { charges: :charge_type } },
         { cash_in: :funding_source }, :receipts_attachments).order(:occurred_at, :id).to_a
     end
 
@@ -46,6 +46,7 @@ module Households
         loans_csv(csv)
         debts_csv(csv)
         shopping_csv(csv)
+        investments_csv(csv)
       end
     end
 
@@ -110,6 +111,45 @@ module Households
       end
     end
 
+    INVESTMENT_CSV_HEADER = %w[investment_id name payee status currency price paid_before paid costs paid_out
+      monthly_payment finish_by opened_on closed_on note].freeze
+    INVESTMENT_PAYMENT_CSV_HEADER = %w[entry_id investment occurred_at paid_from line kind amount voided_at].freeze
+
+    # Investments, last: one row per investment with its totals, then one row
+    # per line of every payment (what went toward it, and each cost with its
+    # kind). Undone payments are listed with voided_at and are in no total.
+    def investments_csv(csv)
+      investments = @household.investments.order(:id).to_a
+      return if investments.empty?
+      csv << []
+      csv << INVESTMENT_CSV_HEADER
+      investments.each do |i|
+        s = i.summary
+        csv << [ i.id, i.name, i.payee, i.status, i.currency_code, (dollars(i.price_cents) if i.priced?), dollars(i.paid_before_cents),
+          dollars(s.paid_cents), dollars(s.charges_cents), dollars(s.paid_out_cents), dollars(i.monthly_payment_cents),
+          i.target_on&.iso8601, i.created_at.to_date.iso8601, i.closed_at&.to_date&.iso8601, i.note ]
+      end
+      payments = @household.investment_payments.includes(:investment, :envelope, :entry, charges: :charge_type).order(:entry_id).to_a
+      return if payments.empty?
+      csv << []
+      csv << INVESTMENT_PAYMENT_CSV_HEADER
+      payments.each do |pay|
+        base = [ pay.entry_id, pay.investment.name, pay.entry.occurred_at.in_time_zone(@household.zone).iso8601, pay.envelope.name ]
+        voided = pay.entry.voided_at&.iso8601
+        csv << [ *base, "toward it", "principal", dollars(pay.principal_cents), voided ] if pay.principal_cents.positive?
+        pay.charges.sort_by(&:id).each { csv << [ *base, it.charge_type.name, it.charge_type.category, dollars(it.amount_cents), voided ] }
+      end
+    end
+
+    def investments
+      @household.investments.order(:id).map do |i|
+        s = i.summary
+        i.slice(:id, :name, :payee, :status, :currency_code, :price_cents, :monthly_payment_cents, :paid_before_cents, :target_on,
+          :envelope_id, :note, :closed_at, :created_at).merge(created_by: i.created_by.display_name,
+          paid_cents: s.paid_cents, charges_cents: s.charges_cents, paid_out_cents: s.paid_out_cents)
+      end
+    end
+
     def to_json(*)
       {
         household: @household.slice(:name, :currency_code, :currency_symbol, :time_zone, :month_start_day),
@@ -127,6 +167,8 @@ module Households
             cash_in: e.cash_in && { funding_source: e.cash_in.funding_source.name, electronic_cents: e.cash_in.electronic_cents, cash_cents: e.cash_in.cash_cents,
                                     currency_code: e.cash_in.currency_code, electronic_currency_code: e.cash_in.electronic_currency_code },
             exchange: e.exchange&.slice(:from_envelope_id, :to_envelope_id, :from_cents, :to_cents, :from_currency_code, :to_currency_code, :fee_cents),
+            investment: e.investment_payment && e.investment_payment.slice(:investment_id, :envelope_id, :principal_cents, :charges_cents, :currency_code)
+              .merge(charges: e.investment_payment.charges.map { { name: it.charge_type.name, category: it.charge_type.category, amount_cents: it.amount_cents } }),
             postings: e.postings.map { |p| p.slice(:account_type, :account_id, :amount_cents, :currency_code) },
             # How many receipt files the entry carries (the files themselves aren't in the export).
             receipt_files: e.receipts_attachments.size.nonzero?
@@ -137,6 +179,8 @@ module Households
         loans: loans,
         debts: debts,
         debt_plan: @household.debt_plan&.slice(:strategy, :extra_cents),
+        investments: investments,
+        charge_types: @household.charge_types.ordered.map { it.slice(:id, :name, :category, :archived_at) },
         grocery_lists: grocery_lists
       }.to_json
     end

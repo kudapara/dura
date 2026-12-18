@@ -16,6 +16,9 @@ class HubsController < ApplicationController
     @last_entry = Current.household.entries.not_voided.where(reversed_entry_id: nil).newest_first.first
     @loans = Current.household.loans? ? Current.household.loans.where(status: %w[open pending]).to_a : []
     @sources = Current.household.funding_sources.active.to_a
+    @investments = Current.household.investments.active.ordered.to_a
+    # Paid toward each, never a sum across currencies.
+    @invested = @investments.group_by(&:currency_code).transform_values { |list| list.sum { it.summary.paid_cents } }
     @mukando_groups = Mukando::Member.active.where(user_id: Current.user.id).count
     @mukando_waiting = Mukando::Notices.count_for(Current.user)
   end

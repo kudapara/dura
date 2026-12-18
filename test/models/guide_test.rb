@@ -1,8 +1,8 @@
 require "test_helper"
 
 class GuideTest < ActiveSupport::TestCase
-  test "thirty-three guides, unique slugs, each with a body partial" do
-    assert_equal 33, Guide.all.size
+  test "thirty-four guides, unique slugs, each with a body partial" do
+    assert_equal 34, Guide.all.size
     assert_equal Guide.all.map(&:slug).uniq, Guide.all.map(&:slug)
     Guide.all.each { |guide| assert guide.source.present?, guide.slug }
   end
@@ -53,15 +53,16 @@ class GuideTest < ActiveSupport::TestCase
   test "releases: newest first after the reading-order guides, with previous and next" do
     releases = Guide.releases
     slugs = releases.map(&:slug)
-    assert_equal 28, releases.size
+    assert_equal 29, releases.size
     assert_equal releases.map(&:published).sort.reverse, releases.map(&:published)
-    assert_equal "dura-has-a-new-look", slugs.first
-    assert_equal "getting-around-dura-the-tab-bar-plan-and-money", slugs.second
-    assert_equal "record-a-spend-cash-in-and-move-in-one-sheet", slugs.third
-    assert_equal "sound-and-motion-in-dura", slugs.fourth
-    assert_equal "zig-rand-and-us-dollars-in-one-household", slugs.fifth
-    assert_equal "upload-receipts-from-your-phone-or-computer", slugs[9]
-    assert_equal %w[monthly-and-yearly-recap savings-goals-with-a-date expected-income-and-payday-plan bill-reminders-and-calendar-feed bills-with-due-dates notes-on-moves-and-long-rows], slugs[10, 6]
+    assert_equal "investments-a-stand-a-car-shares", slugs.first
+    assert_equal "dura-has-a-new-look", slugs.second
+    assert_equal "getting-around-dura-the-tab-bar-plan-and-money", slugs.third
+    assert_equal "record-a-spend-cash-in-and-move-in-one-sheet", slugs.fourth
+    assert_equal "sound-and-motion-in-dura", slugs.fifth
+    assert_equal "zig-rand-and-us-dollars-in-one-household", slugs[5]
+    assert_equal "upload-receipts-from-your-phone-or-computer", slugs[10]
+    assert_equal %w[monthly-and-yearly-recap savings-goals-with-a-date expected-income-and-payday-plan bill-reminders-and-calendar-feed bills-with-due-dates notes-on-moves-and-long-rows], slugs[11, 6]
     assert_equal "dura-1-0-your-households-cash-table", slugs.last
     assert_equal Guide.all.reject(&:release?).map(&:slug) + slugs, Guide.all.map(&:slug), "guides keep reading order, releases go last"
     assert_equal [ "Money basics", "Money basics", "Using Dura", "Using Dura", "Make it fun" ], Guide.all.reject(&:release?).map(&:category)
@@ -77,13 +78,13 @@ class GuideTest < ActiveSupport::TestCase
 
   test "releases on the same date: the one further down guides.yml is the newer, so links stay stable" do
     slugs = Guide.releases.map(&:slug)
-    assert_equal %w[dura-has-a-new-look getting-around-dura-the-tab-bar-plan-and-money record-a-spend-cash-in-and-move-in-one-sheet sound-and-motion-in-dura], slugs[0, 4], "same date: the one further down guides.yml is newer"
-    assert_equal %w[mukando-your-savings-group-on-the-record household-loans-from-the-piggy], slugs[17, 2]
-    assert_equal Guide.find(slugs[17]).published, Guide.find(slugs[18]).published
-    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs[19, 2]
-    nine, eight = Guide.find(slugs[19]), Guide.find(slugs[20])
+    assert_equal %w[dura-has-a-new-look getting-around-dura-the-tab-bar-plan-and-money record-a-spend-cash-in-and-move-in-one-sheet sound-and-motion-in-dura], slugs[1, 4], "same date: the one further down guides.yml is newer"
+    assert_equal %w[mukando-your-savings-group-on-the-record household-loans-from-the-piggy], slugs[18, 2]
+    assert_equal Guide.find(slugs[18]).published, Guide.find(slugs[19]).published
+    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs[20, 2]
+    nine, eight = Guide.find(slugs[20]), Guide.find(slugs[21])
     assert_equal nine.published, eight.published
-    assert_equal slugs[18], nine.next_release.slug
+    assert_equal slugs[19], nine.next_release.slug
     assert_equal eight.slug, nine.previous_release.slug
     assert_equal nine.slug, eight.next_release.slug
     assert_equal "arrange-your-table-styles-order-and-groups", eight.previous_release.slug

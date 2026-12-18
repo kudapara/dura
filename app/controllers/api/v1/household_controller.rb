@@ -33,7 +33,7 @@ module Api
 
         def entry_scope
           household.entries.includes(:created_by, :attributed_to, :postings, :spend, :exchange, { reversed_entry: [ :postings, :spend, :exchange, { cash_in: :funding_source } ] },
-            { cash_in: :funding_source }, receipts_attachments: :blob)
+            { cash_in: :funding_source }, { investment_payment: [ :investment, { charges: :charge_type } ] }, receipts_attachments: :blob)
         end
 
         # The written entry plus the envelopes it touched, with fresh balances.

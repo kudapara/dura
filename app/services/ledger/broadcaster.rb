@@ -37,6 +37,8 @@ module Ledger
         replace(stream, dom_id(envelope, :card), "tables/envelope_card", locals.merge(envelope: envelope))
       end
       group_totals(stream, snapshot)
+      # An investment payment (or its undo) changes that section of the table.
+      replace(stream, "table-investments", "tables/investments", { household: @household }) if @entry&.kind == "investment"
       replace(stream, "stamps", "tables/stamps", locals)
       replace(stream, "recent_entries", "tables/recent", locals)
 
@@ -99,7 +101,7 @@ module Ledger
         { "cash_in" => "cashed in and stuffed the envelopes", "spend" => "added a spend",
           "move" => "moved cash", "settle" => "squared up an IOU", "adjustment" => "counted the cash",
           "loan" => "recorded a piggy loan", "write_off" => "forgave a debt",
-          "exchange" => "changed money" }.fetch(@entry.kind, "made a change")
+          "exchange" => "changed money", "investment" => "paid into an investment" }.fetch(@entry.kind, "made a change")
       end
   end
 end

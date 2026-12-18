@@ -50,6 +50,9 @@
         meta: @loans.any? ? "#{pluralize(@loans.count { |l| l.status == "open" }, "open loan")}#{", #{@loans.count { |l| l.status == "pending" }} waiting" if @loans.any? { |l| l.status == "pending" }}" : "Borrow from the piggy bank and pay it back",
         badge: (@loans.count { |l| l.status == "pending" }.then { |n| "#{n} to approve" if n.positive? }) %>
     <% end %>
+    <%= render "hubs/row", item: items[:investments],
+      meta: @investments.any? ? @investments.map(&:name).first(3).to_sentence : "A stand, a car, shares: what you've paid and what it has cost",
+      value: (currency_amounts(@invested) if @investments.any?) %>
     <%= render "hubs/row", item: items[:mukando],
       meta: @mukando_groups.positive? ? pluralize(@mukando_groups, "savings group") : "Save together with other households",
       badge: ("#{@mukando_waiting} waiting" if @mukando_waiting.positive?) %>

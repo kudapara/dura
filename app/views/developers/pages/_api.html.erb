@@ -79,6 +79,21 @@
 <p>The total is fixed when the loan is asked for: the amount plus the flat interest (<code>rate</code>% of it, at most 100%). Paying early pays the agreed total; skipping or rescheduling never adds to it. Every loan comes with <code>money_lent</code>, <code>amount_paid_to_borrower</code> and <code>interest_rate_flat</code> together, plus <code>annual_equivalent</code> (the APR of the plan: the monthly rate that discounts the instalments back to the amount paid out, × 12, as a whole percent) and <code>high_annual_rate</code> on a personal loan whose APR, before rounding, is above 5% a year (never on a joint loan): show them together. Dura never suggests a rate and charges nothing. <code>you_can</code> says what the token's person may do with the loan now. Undo a repayment with <code>POST /households/:hid/entries/:id/reverse</code> on the <code>entry_id</code> in its history. Everyone in the household sees a personal loan and its repayments, never the borrower's pocket.</p>
 <p>On payday, the table's <code>loan_repayments_due</code> lists what's due in that book (a shared household's joint loans; in your private pocket, your personal loans), ready for <code>repayments</code> on a cash-in.</p>
 
+<h2 id="investments">Investments</h2>
+<p>Things the household pays into over time and keeps: a stand, a car, shares. An investment is a record, not an envelope, so its money is in no cash total. Only <code>pay</code> moves money: one entry of kind <code>investment</code> takes the amount and every charge out of the paying envelope, and keeps the two apart. Totals come from the payments that have not been undone, so reversing the entry is how a payment is corrected.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /households/:hid/investments</code></td><td>Active investments with their totals; <code>?status=archived</code> or <code>all</code>.</td></tr>
+<tr><td><code>POST /households/:hid/investments</code></td><td><code>name</code>, and optionally <code>payee</code>, <code>price</code>, <code>monthly_payment</code>, <code>target_on</code>, <code>paid_before</code>, <code>envelope_id</code>, <code>note</code>.</td></tr>
+<tr><td><code>GET /households/:hid/investments/:id</code></td><td>One investment with costs by type, who has paid, and every payment.</td></tr>
+<tr><td><code>PATCH /households/:hid/investments/:id</code></td><td>Details. <code>DELETE</code> archives; <code>POST …/reopen</code> brings it back.</td></tr>
+<tr><td><code>POST /households/:hid/investments/:id/pay</code></td><td><code>envelope_id</code>, <code>amount</code> (toward it), <code>charges</code> (a list of <code>charge_type_id</code> or <code>name</code>, with <code>amount</code>), <code>note</code>, <code>occurred_at</code>.</td></tr>
+<tr><td><code>GET /households/:hid/charge_types</code></td><td>The household's list of extra costs. <code>POST</code> adds one (<code>name</code>, <code>category</code>: fee, tax, interest or other); <code>PATCH</code> renames; <code>DELETE</code> archives.</td></tr>
+</tbody>
+</table>
+<p>Each investment carries <code>paid</code> (toward it), <code>charges</code> (the extra costs), <code>paid_out</code> (both) and, with a price, <code>remaining</code>, <code>percent</code> and <code>full_cost</code>: the price plus the costs so far.</p>
+
 <h2 id="debts">Paying off debt</h2>
 <p>Debts the household owes outside Dura, and a plan for paying them off together with the Dura loans the household (joint) or the token's person (their own personal loans) owes. A debt is a record of what was agreed: logging a payment lowers the recorded balance and nothing moves, unless <code>record_spend_from</code> names an envelope, which also records an ordinary spend.</p>
 <table>

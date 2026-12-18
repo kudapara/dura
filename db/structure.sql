@@ -620,6 +620,43 @@ ALTER SEQUENCE public.cash_ins_id_seq OWNED BY public.cash_ins.id;
 
 
 --
+-- Name: charge_types; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.charge_types (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    name character varying NOT NULL,
+    category character varying DEFAULT 'fee'::character varying NOT NULL,
+    "position" integer DEFAULT 0 NOT NULL,
+    archived_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT charge_types_category CHECK (((category)::text = ANY ((ARRAY['fee'::character varying, 'tax'::character varying, 'interest'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT charge_types_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 40)))
+);
+
+
+--
+-- Name: charge_types_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.charge_types_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: charge_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.charge_types_id_seq OWNED BY public.charge_types.id;
+
+
+--
 -- Name: coach_messages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -879,7 +916,7 @@ CREATE TABLE public.entries (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     attributed_to_id bigint,
-    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying, 'exchange'::character varying])::text[])))
+    CONSTRAINT entries_kind CHECK (((kind)::text = ANY ((ARRAY['cash_in'::character varying, 'spend'::character varying, 'move'::character varying, 'settle'::character varying, 'adjustment'::character varying, 'loan'::character varying, 'write_off'::character varying, 'exchange'::character varying, 'investment'::character varying])::text[])))
 );
 
 
@@ -1370,6 +1407,125 @@ CREATE SEQUENCE public.insights_id_seq
 --
 
 ALTER SEQUENCE public.insights_id_seq OWNED BY public.insights.id;
+
+
+--
+-- Name: investment_charges; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.investment_charges (
+    id bigint NOT NULL,
+    investment_payment_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    charge_type_id bigint NOT NULL,
+    amount_cents bigint NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT investment_charges_amount CHECK ((amount_cents > 0))
+);
+
+
+--
+-- Name: investment_charges_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.investment_charges_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: investment_charges_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.investment_charges_id_seq OWNED BY public.investment_charges.id;
+
+
+--
+-- Name: investment_payments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.investment_payments (
+    id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    investment_id bigint NOT NULL,
+    envelope_id bigint NOT NULL,
+    principal_cents bigint DEFAULT 0 NOT NULL,
+    charges_cents bigint DEFAULT 0 NOT NULL,
+    currency_code character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT investment_payments_amounts CHECK (((principal_cents >= 0) AND (charges_cents >= 0) AND ((principal_cents + charges_cents) > 0)))
+);
+
+
+--
+-- Name: investment_payments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.investment_payments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: investment_payments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.investment_payments_id_seq OWNED BY public.investment_payments.id;
+
+
+--
+-- Name: investments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.investments (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    created_by_id bigint NOT NULL,
+    envelope_id bigint,
+    name character varying NOT NULL,
+    payee character varying,
+    currency_code character varying NOT NULL,
+    price_cents bigint DEFAULT 0 NOT NULL,
+    monthly_payment_cents bigint DEFAULT 0 NOT NULL,
+    paid_before_cents bigint DEFAULT 0 NOT NULL,
+    target_on date,
+    note text,
+    status character varying DEFAULT 'active'::character varying NOT NULL,
+    closed_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT investments_amounts CHECK (((price_cents >= 0) AND (monthly_payment_cents >= 0) AND (paid_before_cents >= 0))),
+    CONSTRAINT investments_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
+    CONSTRAINT investments_status CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'archived'::character varying])::text[])))
+);
+
+
+--
+-- Name: investments_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.investments_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: investments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.investments_id_seq OWNED BY public.investments.id;
 
 
 --
@@ -2042,7 +2198,7 @@ CREATE TABLE public.postings (
     updated_at timestamp(6) without time zone NOT NULL,
     currency_code character varying NOT NULL,
     CONSTRAINT postings_account_type CHECK (((account_type)::text = ANY ((ARRAY['Envelope'::character varying, 'External'::character varying])::text[]))),
-    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying, 'exchange'::character varying])::text[]))))
+    CONSTRAINT postings_external_accounts CHECK ((((account_type)::text <> 'External'::text) OR ((account_id)::text = ANY ((ARRAY['income'::character varying, 'expense'::character varying, 'exchange_cost'::character varying, 'adjustment'::character varying, 'loans'::character varying, 'exchange'::character varying, 'investments'::character varying])::text[]))))
 );
 
 
@@ -2515,6 +2671,13 @@ ALTER TABLE ONLY public.cash_ins ALTER COLUMN id SET DEFAULT nextval('public.cas
 
 
 --
+-- Name: charge_types id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.charge_types ALTER COLUMN id SET DEFAULT nextval('public.charge_types_id_seq'::regclass);
+
+
+--
 -- Name: coach_messages id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2645,6 +2808,27 @@ ALTER TABLE ONLY public.idempotency_keys ALTER COLUMN id SET DEFAULT nextval('pu
 --
 
 ALTER TABLE ONLY public.insights ALTER COLUMN id SET DEFAULT nextval('public.insights_id_seq'::regclass);
+
+
+--
+-- Name: investment_charges id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_charges ALTER COLUMN id SET DEFAULT nextval('public.investment_charges_id_seq'::regclass);
+
+
+--
+-- Name: investment_payments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_payments ALTER COLUMN id SET DEFAULT nextval('public.investment_payments_id_seq'::regclass);
+
+
+--
+-- Name: investments id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investments ALTER COLUMN id SET DEFAULT nextval('public.investments_id_seq'::regclass);
 
 
 --
@@ -2934,6 +3118,14 @@ ALTER TABLE ONLY public.cash_ins
 
 
 --
+-- Name: charge_types charge_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.charge_types
+    ADD CONSTRAINT charge_types_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: coach_messages coach_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3083,6 +3275,30 @@ ALTER TABLE ONLY public.idempotency_keys
 
 ALTER TABLE ONLY public.insights
     ADD CONSTRAINT insights_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: investment_charges investment_charges_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_charges
+    ADD CONSTRAINT investment_charges_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: investment_payments investment_payments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_payments
+    ADD CONSTRAINT investment_payments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: investments investments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investments
+    ADD CONSTRAINT investments_pkey PRIMARY KEY (id);
 
 
 --
@@ -3597,6 +3813,20 @@ CREATE INDEX index_cash_ins_on_household_id ON public.cash_ins USING btree (hous
 
 
 --
+-- Name: index_charge_types_on_household_and_name; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_charge_types_on_household_and_name ON public.charge_types USING btree (household_id, lower((name)::text));
+
+
+--
+-- Name: index_charge_types_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_charge_types_on_household_id ON public.charge_types USING btree (household_id);
+
+
+--
 -- Name: index_coach_messages_on_household_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4056,6 +4286,83 @@ CREATE UNIQUE INDEX index_idempotency_keys_on_user_id_and_key ON public.idempote
 --
 
 CREATE UNIQUE INDEX index_insights_on_household_id_and_period_start ON public.insights USING btree (household_id, period_start);
+
+
+--
+-- Name: index_investment_charges_on_charge_type_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investment_charges_on_charge_type_id ON public.investment_charges USING btree (charge_type_id);
+
+
+--
+-- Name: index_investment_charges_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investment_charges_on_household_id ON public.investment_charges USING btree (household_id);
+
+
+--
+-- Name: index_investment_charges_on_investment_payment_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investment_charges_on_investment_payment_id ON public.investment_charges USING btree (investment_payment_id);
+
+
+--
+-- Name: index_investment_payments_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_investment_payments_on_entry_id ON public.investment_payments USING btree (entry_id);
+
+
+--
+-- Name: index_investment_payments_on_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investment_payments_on_envelope_id ON public.investment_payments USING btree (envelope_id);
+
+
+--
+-- Name: index_investment_payments_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investment_payments_on_household_id ON public.investment_payments USING btree (household_id);
+
+
+--
+-- Name: index_investment_payments_on_investment_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investment_payments_on_investment_id ON public.investment_payments USING btree (investment_id);
+
+
+--
+-- Name: index_investments_on_created_by_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investments_on_created_by_id ON public.investments USING btree (created_by_id);
+
+
+--
+-- Name: index_investments_on_envelope_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investments_on_envelope_id ON public.investments USING btree (envelope_id);
+
+
+--
+-- Name: index_investments_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investments_on_household_id ON public.investments USING btree (household_id);
+
+
+--
+-- Name: index_investments_on_household_id_and_status; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_investments_on_household_id_and_status ON public.investments USING btree (household_id, status);
 
 
 --
@@ -4785,6 +5092,14 @@ ALTER TABLE ONLY public.spends
 
 
 --
+-- Name: investments fk_rails_07319f6a7a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investments
+    ADD CONSTRAINT fk_rails_07319f6a7a FOREIGN KEY (created_by_id) REFERENCES public.users(id);
+
+
+--
 -- Name: loan_events fk_rails_0a5e2a3824; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5089,6 +5404,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: investment_charges fk_rails_44d516b8dd; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_charges
+    ADD CONSTRAINT fk_rails_44d516b8dd FOREIGN KEY (charge_type_id) REFERENCES public.charge_types(id);
+
+
+--
 -- Name: debts fk_rails_44faaae521; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5161,6 +5484,14 @@ ALTER TABLE ONLY public.stamps
 
 
 --
+-- Name: investments fk_rails_5167d6d20c; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investments
+    ADD CONSTRAINT fk_rails_5167d6d20c FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id) ON DELETE SET NULL;
+
+
+--
 -- Name: coach_proposals fk_rails_53070611d7; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5217,6 +5548,14 @@ ALTER TABLE ONLY public.bill_payments
 
 
 --
+-- Name: investment_charges fk_rails_5d07b0dfd1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_charges
+    ADD CONSTRAINT fk_rails_5d07b0dfd1 FOREIGN KEY (investment_payment_id) REFERENCES public.investment_payments(id) ON DELETE CASCADE;
+
+
+--
 -- Name: mukando_locations fk_rails_5d1f20eda8; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5265,11 +5604,27 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: investment_payments fk_rails_6295736c01; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_payments
+    ADD CONSTRAINT fk_rails_6295736c01 FOREIGN KEY (investment_id) REFERENCES public.investments(id) ON DELETE CASCADE;
+
+
+--
 -- Name: allowance_transfers fk_rails_6304da5a11; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.allowance_transfers
     ADD CONSTRAINT fk_rails_6304da5a11 FOREIGN KEY (spend_entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
+
+
+--
+-- Name: investments fk_rails_63cd5018b6; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investments
+    ADD CONSTRAINT fk_rails_63cd5018b6 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -5294,6 +5649,14 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.entry_note_edits
     ADD CONSTRAINT fk_rails_674c50e3ed FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: investment_payments fk_rails_684530e21b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_payments
+    ADD CONSTRAINT fk_rails_684530e21b FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
 
 
 --
@@ -5473,6 +5836,14 @@ ALTER TABLE ONLY public.grocery_items
 
 
 --
+-- Name: investment_payments fk_rails_8ce4b901ae; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_payments
+    ADD CONSTRAINT fk_rails_8ce4b901ae FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: spends fk_rails_96ada03230; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5633,6 +6004,14 @@ ALTER TABLE ONLY public.envelopes
 
 
 --
+-- Name: investment_payments fk_rails_b679ecaf09; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_payments
+    ADD CONSTRAINT fk_rails_b679ecaf09 FOREIGN KEY (envelope_id) REFERENCES public.envelopes(id);
+
+
+--
 -- Name: bill_payments fk_rails_b7915d2220; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5702,6 +6081,14 @@ ALTER TABLE ONLY public.active_storage_attachments
 
 ALTER TABLE ONLY public.debt_events
     ADD CONSTRAINT fk_rails_c3bde9ea59 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE SET NULL;
+
+
+--
+-- Name: investment_charges fk_rails_c839fd7986; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.investment_charges
+    ADD CONSTRAINT fk_rails_c839fd7986 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -5782,6 +6169,14 @@ ALTER TABLE ONLY public.mukando_swaps
 
 ALTER TABLE ONLY public.invitations
     ADD CONSTRAINT fk_rails_d799c974a1 FOREIGN KEY (invited_by_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: charge_types fk_rails_d8986373c7; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.charge_types
+    ADD CONSTRAINT fk_rails_d8986373c7 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
 
 
 --
@@ -5935,6 +6330,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218100000'),
 ('20261215150000'),
 ('20261215140000'),
 ('20261215130000'),
