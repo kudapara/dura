@@ -1,6 +1,7 @@
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -2222,6 +2223,87 @@ ALTER SEQUENCE public.postings_id_seq OWNED BY public.postings.id;
 
 
 --
+-- Name: products; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.products (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    name character varying NOT NULL,
+    key character varying NOT NULL,
+    aisle character varying DEFAULT 'other'::character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT products_aisle CHECK (((aisle)::text = ANY ((ARRAY['produce'::character varying, 'dairy'::character varying, 'meat'::character varying, 'pantry'::character varying, 'household'::character varying, 'care'::character varying, 'other'::character varying])::text[]))),
+    CONSTRAINT products_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60)))
+);
+
+
+--
+-- Name: products_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.products_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: products_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.products_id_seq OWNED BY public.products.id;
+
+
+--
+-- Name: purchase_lines; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.purchase_lines (
+    id bigint NOT NULL,
+    household_id bigint NOT NULL,
+    product_id bigint NOT NULL,
+    entry_id bigint NOT NULL,
+    receipt_scan_id bigint,
+    source character varying NOT NULL,
+    name character varying NOT NULL,
+    merchant character varying,
+    purchased_on date NOT NULL,
+    quantity numeric(10,3),
+    size character varying,
+    amount_cents bigint NOT NULL,
+    currency_code character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT purchase_lines_amount_positive CHECK ((amount_cents > 0)),
+    CONSTRAINT purchase_lines_quantity_positive CHECK (((quantity IS NULL) OR (quantity > (0)::numeric))),
+    CONSTRAINT purchase_lines_source CHECK (((source)::text = ANY ((ARRAY['receipt'::character varying, 'list'::character varying, 'manual'::character varying])::text[])))
+);
+
+
+--
+-- Name: purchase_lines_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.purchase_lines_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: purchase_lines_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.purchase_lines_id_seq OWNED BY public.purchase_lines.id;
+
+
+--
 -- Name: receipt_scan_items; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2233,7 +2315,10 @@ CREATE TABLE public.receipt_scan_items (
     name character varying NOT NULL,
     amount_cents integer NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    product_name character varying,
+    quantity numeric(10,3),
+    size character varying
 );
 
 
@@ -2951,6 +3036,20 @@ ALTER TABLE ONLY public.postings ALTER COLUMN id SET DEFAULT nextval('public.pos
 
 
 --
+-- Name: products id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products ALTER COLUMN id SET DEFAULT nextval('public.products_id_seq'::regclass);
+
+
+--
+-- Name: purchase_lines id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_lines ALTER COLUMN id SET DEFAULT nextval('public.purchase_lines_id_seq'::regclass);
+
+
+--
 -- Name: receipt_scan_items id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -3446,6 +3545,22 @@ ALTER TABLE ONLY public.postings
 
 
 --
+-- Name: products products_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT products_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: purchase_lines purchase_lines_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_lines
+    ADD CONSTRAINT purchase_lines_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: receipt_scan_items receipt_scan_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3530,6 +3645,13 @@ ALTER TABLE ONLY public.write_offs
 --
 
 CREATE INDEX idx_on_household_id_expected_on_58da125d63 ON public.expected_income_occurrences USING btree (household_id, expected_on);
+
+
+--
+-- Name: idx_on_household_id_product_id_purchased_on_62f6a4b692; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_household_id_product_id_purchased_on_62f6a4b692 ON public.purchase_lines USING btree (household_id, product_id, purchased_on);
 
 
 --
@@ -4814,6 +4936,41 @@ CREATE INDEX index_postings_on_household_id_and_account_type_and_account_id ON p
 
 
 --
+-- Name: index_products_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_products_on_household_id ON public.products USING btree (household_id);
+
+
+--
+-- Name: index_products_on_household_id_and_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_products_on_household_id_and_key ON public.products USING btree (household_id, key);
+
+
+--
+-- Name: index_purchase_lines_on_entry_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_purchase_lines_on_entry_id ON public.purchase_lines USING btree (entry_id);
+
+
+--
+-- Name: index_purchase_lines_on_product_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_purchase_lines_on_product_id ON public.purchase_lines USING btree (product_id);
+
+
+--
+-- Name: index_purchase_lines_on_receipt_scan_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_purchase_lines_on_receipt_scan_id ON public.purchase_lines USING btree (receipt_scan_id);
+
+
+--
 -- Name: index_receipt_scan_items_on_envelope_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5161,6 +5318,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 ALTER TABLE ONLY public.mukando_locations
     ADD CONSTRAINT fk_rails_13a3de56f7 FOREIGN KEY (group_id) REFERENCES public.mukando_groups(id) ON DELETE CASCADE;
+
+
+--
+-- Name: purchase_lines fk_rails_16af0d873e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_lines
+    ADD CONSTRAINT fk_rails_16af0d873e FOREIGN KEY (product_id) REFERENCES public.products(id);
 
 
 --
@@ -5724,6 +5889,14 @@ ALTER TABLE ONLY public.sessions
 
 
 --
+-- Name: purchase_lines fk_rails_766da9dd7e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_lines
+    ADD CONSTRAINT fk_rails_766da9dd7e FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
+
+
+--
 -- Name: mukando_entries fk_rails_76cbdb82be; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6156,6 +6329,14 @@ ALTER TABLE ONLY public.spends
 
 
 --
+-- Name: products fk_rails_d2abfa4c4a; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.products
+    ADD CONSTRAINT fk_rails_d2abfa4c4a FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: mukando_swaps fk_rails_d6fde2a470; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6220,11 +6401,27 @@ ALTER TABLE ONLY public.bill_occurrences
 
 
 --
+-- Name: purchase_lines fk_rails_e2a790d293; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_lines
+    ADD CONSTRAINT fk_rails_e2a790d293 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: funding_sources fk_rails_ecc83ca75a; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.funding_sources
     ADD CONSTRAINT fk_rails_ecc83ca75a FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
+-- Name: purchase_lines fk_rails_f0cc6ec9a8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.purchase_lines
+    ADD CONSTRAINT fk_rails_f0cc6ec9a8 FOREIGN KEY (entry_id) REFERENCES public.entries(id) ON DELETE CASCADE;
 
 
 --
@@ -6330,6 +6527,8 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261220091000'),
+('20261220090000'),
 ('20261218100000'),
 ('20261215150000'),
 ('20261215140000'),

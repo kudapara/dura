@@ -15,12 +15,15 @@ module Ledger
         end
         positive_amount!(@amount_cents)
         Ledger::Reverse.new(household:, user:, entry_id: original.id).send(:silently).call
-        Ledger::RecordSpend.new(
+        revised = Ledger::RecordSpend.new(
           household:, user:,
           budget_envelope_id: spend.budget_envelope_id, cash_envelope_id: spend.cash_envelope_id,
           amount_cents: @amount_cents, note: @note.nil? ? original.note : @note, category: spend.category,
           receipts: original.receipts.blobs.to_a, occurred_at: original.occurred_at
         ).send(:silently).call
+        # What was bought has not changed, only what it cost or the note.
+        PurchaseLine.where(entry_id: original.id).update_all(entry_id: revised.id)
+        revised
       end
   end
 end

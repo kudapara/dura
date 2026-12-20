@@ -28,6 +28,7 @@ class Entry < ApplicationRecord
   has_one :exchange, dependent: :delete
   has_one :investment_payment, dependent: :destroy, inverse_of: :entry
   has_one :cash_count
+  has_many :purchase_lines, dependent: :delete_all
   has_many :note_edits, class_name: "EntryNoteEdit", dependent: :delete_all
 
   # Receipt photos and PDFs of a spend (several: a long slip in parts, front

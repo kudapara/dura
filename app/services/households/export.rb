@@ -181,7 +181,12 @@ module Households
         debt_plan: @household.debt_plan&.slice(:strategy, :extra_cents),
         investments: investments,
         charge_types: @household.charge_types.ordered.map { it.slice(:id, :name, :category, :archived_at) },
-        grocery_lists: grocery_lists
+        grocery_lists: grocery_lists,
+        products: @household.products.order(:id).map { it.slice(:id, :name, :aisle) },
+        purchase_lines: @household.purchase_lines.order(:id).map do |line|
+          line.slice(:product_id, :entry_id, :receipt_scan_id, :source, :name, :merchant, :purchased_on,
+            :size, :amount_cents, :currency_code).merge(quantity: line.quantity&.to_f)
+        end
       }.to_json
     end
 
