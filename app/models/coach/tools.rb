@@ -305,6 +305,75 @@ module Coach
         end
     end
 
+    # What the household buys, item by item (Catalogue::Stats): the biggest
+    # items, what is due, nice-to-haves and the savings Dura can see. Every
+    # figure is from the household's own purchase lines, and the result says
+    # what share of the spend those lines cover, so advice never claims more.
+    # In the chat and the weekly check-in (Privacy Notice 1.6, section 5).
+    class WhatWeBuy < Base
+      TOP = 15
+
+      description "What the household buys item by item, from its receipts and shopping lists: the items it spends most on " \
+        "(times bought, usual price, cost a month, how often), what is due to be bought again, nice-to-haves, and where it " \
+        "could save (a cheaper shop it already uses, a bigger pack, prices that rose). Always tell the person the itemised_share: " \
+        "the figures cover only that part of the spending."
+
+      def execute
+        stats = Catalogue::Stats.new(@household)
+        return { items: [], note: "Nothing is itemised yet. Scanning a receipt or finishing a shopping list starts it." } unless stats.any?
+        range = (stats.today - 89)..stats.today
+        cover = stats.coverage(range)
+        home_only({
+          last_90_days: { itemised_share_percent: cover.share && (cover.share * 100).round, spent: money(cover.spent_cents), itemised: money(cover.itemised_cents) },
+          top_items: stats.products.select { it.times_in(range).positive? }.sort_by { -it.total_cents(range) }.first(TOP).map { item_row(it, range) },
+          due_now: stats.due.first(TOP).map { tag({ name: it.stats.product.name, due_on: it.stats.due_on.iso8601, usual_price: money(it.estimate_cents) }, it.stats.currency_code) },
+          nice_to_haves: stats.nice_to_haves.first(TOP).map { tag({ name: it.product.name, a_month: money(it.monthly_cents), guessed: it.necessity_suggested? }, it.currency_code) },
+          cheaper_shops: stats.savings("shop").first(5).map { |row, s| tag({ name: row.product.name, usual_shop: s.detail[:usual].merchant, cheaper_shop: s.detail[:cheapest].merchant, saving_a_month: money(s.monthly_cents) }, row.currency_code) },
+          bigger_packs: stats.savings("pack").first(5).map { |row, s| tag({ name: row.product.name, usual_size: s.detail[:usual], bigger_size: s.detail[:bigger], saving_a_month: money(s.monthly_cents) }, row.currency_code) },
+          price_rises: stats.savings("rise").first(5).map { |row, s| tag({ name: row.product.name, rise_percent: (s.detail[:change] * 100).round, costs_a_month: money(s.monthly_cents) }, row.currency_code) }
+        })
+      end
+
+      private
+        def item_row(stats, range)
+          tag({ name: stats.product.name, times: stats.times_in(range), spent: money(stats.total_cents(range)),
+            usual_price: money(stats.typical_cents), a_month: money(stats.monthly_cents), rhythm: stats.rhythm,
+            every_days: stats.gap_days, need_or_nice: stats.necessity }.compact, stats.currency_code)
+        end
+    end
+
+    # One item's purchases: for "how much do we spend on bread" and "where
+    # is sugar cheapest". The item is found by name in the household's own
+    # catalogue; shops and prices are the household's own receipts.
+    class ItemPurchases < Base
+      MAX_LINES = 25
+
+      description "One item the household buys: how often, what it usually costs, its price at each shop, how the price has moved, " \
+        "and its recent purchases. Use what_we_buy first to see the item names."
+      parameter :item, type: :string, description: "The item's name, as in what_we_buy (e.g. Bread)", required: true
+
+      def execute(item:)
+        clean = item.to_s.strip
+        products = @household.products
+        product = products.find_by("LOWER(name) = ?", clean.downcase) || products.find_by(key: Catalogue::Naming.key(clean)) ||
+          products.where("name ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(clean)}%").order(:id).first
+        return { error: "The household has not bought anything called #{clean.truncate(40)}. Call what_we_buy for the names." } unless product
+        stats = Catalogue::Stats.new(@household).for(product).first
+        return { item: product.name, note: "Every purchase of this was undone." } unless stats
+        tag({
+          item: product.name, aisle: product.aisle_label, times_bought: stats.times, rhythm: stats.rhythm, every_days: stats.gap_days,
+          last_bought: stats.last_on.iso8601, next_due: stats.due_on&.iso8601, usual_price: money(stats.typical_cents),
+          a_month: money(stats.monthly_cents), spent_in_all: money(stats.total_cents), need_or_nice: stats.necessity,
+          price_change_percent: stats.price_change && (stats.price_change * 100).round,
+          shops: stats.shops.map { { shop: it.merchant, usual_price: money(it.unit_cents), times: it.times } },
+          purchases: stats.lines.last(MAX_LINES).reverse.map do |line|
+            { date: line.purchased_on.iso8601, shop: line.merchant, amount: money(line.amount_cents), quantity: line.quantity&.to_f,
+              size: line.size, price_is_a_share_of_the_spend: (true if line.estimated) }.compact
+          end
+        }.compact, stats.currency_code)
+      end
+    end
+
     # Asks for one UI block in the answer. Every value in it comes from the
     # server: a ref to an earlier tool result, or an envelope's live record.
     class Show < Base
@@ -364,7 +433,7 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders, MonthRecap ].freeze
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders, MonthRecap, WhatWeBuy, ItemPurchases ].freeze
 
     def self.proposal_tools = @proposal_tools ||= Coach::Proposals.types.map { Propose.for_type(it) }
 

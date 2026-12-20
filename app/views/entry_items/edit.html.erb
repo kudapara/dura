@@ -1,0 +1,11 @@
+<%= sheet title: "What was this spend?", back: [ "Activity", entries_path ] do %>
+  <p class="hint">One item a line. Add what it cost if you know it; Dura shares the rest of the <%= money(@entry.spend.amount_cents, currency: @entry.spend.cash_envelope.currency_code) %> between the others. The spend itself doesn't change.</p>
+  <%= form_with url: entry_items_path(@entry), method: :patch, scope: :items, data: { turbo_frame: "_top" } do %>
+    <label class="f" for="items_text">Items</label>
+    <%= text_area_tag "items[text]", @text, id: "items_text", class: "inp", rows: 7, autofocus: true,
+          placeholder: "tomatoes 2.50\nonions\nairtime 5", aria: { describedby: "items_help" } %>
+    <p class="help" id="items_help">A number at the end of a line is its price. Leave the box empty to clear the list.</p>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Save the items</button>
+  <% end %>
+<% end %>

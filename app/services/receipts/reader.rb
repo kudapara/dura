@@ -7,6 +7,7 @@ module Receipts
     NONE = "none".freeze
     MAX_ITEMS = 60
     MAX_EMAIL_CHARS = 20_000
+    MAX_KNOWN_PRODUCTS = 150
 
     PROMPT = <<~MD.freeze
       You read shop receipts for a household that budgets with cash envelopes
@@ -25,6 +26,17 @@ module Receipts
       envelope name from the list. Use "none" only when nothing fits. The
       household's earlier choices are strong hints: follow them for the same or
       similar items.
+
+      Also describe each line, so the household can see what it buys over time:
+      - product: the plain thing bought, without brand, size or count ("Bread",
+        "Cooking oil", "Washing powder"). When it is the same thing as an entry
+        in the household's list of things it already buys, use that exact name.
+        Leave it empty for lines that are not goods (tax, service charge,
+        delivery, deposits, discounts).
+      - quantity: how many units were bought (2 for two loaves). Use 1 when the
+        slip does not say, and for goods sold loose by weight or volume.
+      - size: the pack size or weight as printed ("2L", "700g", "1.2kg"), or
+        empty when there is none.
 
       If the image or email is not a purchase receipt or invoice, set
       is_receipt to false and leave items empty.
@@ -75,9 +87,12 @@ module Receipts
                 properties: {
                   name: { type: "string" },
                   amount: { type: "number" },
-                  envelope: { type: "string", enum: envelopes.map(&:name).uniq + [ NONE ] }
+                  envelope: { type: "string", enum: envelopes.map(&:name).uniq + [ NONE ] },
+                  product: { type: "string", description: "The plain thing bought, or empty if the line is not goods" },
+                  quantity: { type: "number", description: "Units bought; 1 if not printed" },
+                  size: { type: "string", description: "Pack size or weight as printed, or empty" }
                 },
-                required: %w[name amount envelope]
+                required: %w[name amount envelope product quantity size]
               }
             }
           },
@@ -95,6 +110,7 @@ module Receipts
       hints = past_choices.map { |name, envelope| "- #{name} -> #{envelope}" }
       text = +"Envelopes:\n#{lines.join("\n")}\n"
       text << "\nEarlier choices in this household:\n#{hints.join("\n")}\n" if hints.any?
+      text << "\nThings this household already buys:\n#{known_products.join(", ")}\n" if known_products.any?
       text << "\nHousehold currency: #{@household.currency_code} (#{@household.currency_symbol}).\n"
       text
     end
@@ -161,6 +177,11 @@ module Receipts
           .uniq { |name, _| name.downcase }.first(40)
       end
 
+      # The catalogue names the model should reuse, most recently bought first.
+      def known_products
+        @known_products ||= @household.products.order(updated_at: :desc, id: :desc).limit(MAX_KNOWN_PRODUCTS).pluck(:name)
+      end
+
       def apply(data, tokens)
         data = data.to_h.stringify_keys
         items = Array(data["items"]).first(MAX_ITEMS).filter_map { |row| item_from(row) }
@@ -186,6 +207,17 @@ module Receipts
         amount = cents(row["amount"])
         return if name.blank? || amount.nil? || amount.zero?
         { name: name, amount_cents: amount, envelope: envelopes.find { |e| e.name == row["envelope"] } }
+          .merge(description_from(row, amount))
+      end
+
+      # What the line is, for the catalogue (Catalogue::RecordReceipt). A
+      # quantity is always stored, so a described line with no product is
+      # known to be a fee rather than a line nobody described.
+      def description_from(row, amount)
+        quantity = BigDecimal(row["quantity"].to_s, exception: false)
+        quantity = 1 unless quantity&.between?(0.001, 9999)
+        product = amount.positive? ? row["product"].to_s.squish.first(Product::NAME_LENGTH).presence : nil
+        { product_name: product, quantity: quantity, size: row["size"].to_s.squish.first(20).presence }
       end
 
       def cents(value)

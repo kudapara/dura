@@ -143,6 +143,8 @@ module NavigationHelper
           controllers: %w[entries entry_receipts receipts])
         money << NavItem.new(key: :summary, label: "Month summary", icon: "chart-bar", path: month_summary_path,
           controllers: %w[month_summaries recaps])
+        money << NavItem.new(key: :buying, label: "What we buy", icon: "storefront", path: products_path,
+          controllers: %w[products purchase_lines])
         money << NavItem.new(key: :stamps, label: "Stamps", icon: "seal-check", path: stamps_path,
           controllers: %w[stamps], rail: false)
         money << NavItem.new(key: :savings, label: "Piggy bank", icon: "piggy-bank", path: piggy_path,

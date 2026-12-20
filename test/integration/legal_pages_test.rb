@@ -95,9 +95,22 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get privacy_path
     assert_includes response.body, "What changed in version 1.5:"
     assert_select "li strong", "Shopping lists."
-    assert_includes response.body, "In a coach chat only, and never in the weekly check-in,"
-    assert_includes response.body, "but never who added, claimed or ticked it"
-    assert_includes response.body, "or items for a shopping list"
+    assert_includes response.body, "items for a shopping list"
+  end
+
+  # Kuda (2026-12-20): Privacy 1.6. What a household trusts Dura with, the
+  # coach may use; what the household buys item by item is described; the
+  # pocket, addresses, account IDs and savings groups stay out.
+  test "privacy notice 1.6 covers what you buy item by item and the coach using any household record" do
+    get privacy_path
+    assert_includes response.body, "What changed in version 1.6:"
+    assert_select "li strong", "What you buy, item by item."
+    assert_select "li strong", "Keeping your list of items tidy."
+    assert_includes response.body, "can use any of the records your household keeps in Dura"
+    assert_includes response.body, "and the names of the things your household already buys"
+    assert_includes response.body, "never receives anything from a member&#39;s private pocket"
+    assert_includes response.body, "Savings groups never use Dura&#39;s AI."
+    assert_not_includes response.body, "never in the weekly check-in"
   end
 
   # Legal (2026-12-14): Privacy 1.4 says the coach can draft a change you confirm.

@@ -1,0 +1,96 @@
+<% content_for :title, "Where to cut" %>
+<div class="wrap page buying" id="buying-cuts">
+  <%= back_link "Money", money_path %>
+  <h1>What we buy</h1>
+  <p class="hint">Where money could stay in the envelope, from your own purchases. Each figure is what it comes to in a month.</p>
+  <%= flash_messages %>
+  <%= buying_tabs "cuts" %>
+  <%= coverage_note @coverage %>
+
+  <% if [ @nice, @rises, @shops, @packs ].all?(&:empty?) %>
+    <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "lightbulb" %></span>
+      <h2>Nothing to point at yet</h2>
+      <p class="hint">Dura compares prices once it has seen a thing bought a few times. Keep scanning receipts and this fills in.</p>
+    </div>
+  <% end %>
+
+  <% if @nice.any? %>
+    <h2 class="sec">Nice-to-haves <span class="sec-note"><%= money(@nice.select { it.currency_code == Current.household.currency_code }.sum(&:monthly_cents)) %> a month</span></h2>
+    <ul class="debt-history card" id="cuts-nice">
+      <% @nice.each do |row| %>
+        <li>
+          <span class="what">
+            <%= link_to row.product.name, product_path(row.product) %>
+            <span class="small"><%= row.rhythm_label %> · bought <%= pluralize(row.times, "time") %><%= " · Dura's guess" if row.necessity_suggested? %></span>
+          </span>
+          <b class="num bal"><%= money(row.monthly_cents, currency: row.currency_code) %></b>
+        </li>
+      <% end %>
+    </ul>
+    <p class="small">Not a nice-to-have? Open the item and mark it as a need.</p>
+  <% end %>
+
+  <% if @shops.any? %>
+    <h2 class="sec">Cheaper at a shop you already use</h2>
+    <ul class="debt-history card" id="cuts-shops">
+      <% @shops.each do |row, saving| %>
+        <li>
+          <span class="what">
+            <%= link_to row.product.name, product_path(row.product) %>
+            <span class="small"><%= money(saving.detail[:cheapest].unit_cents, currency: row.currency_code) %> at <%= saving.detail[:cheapest].merchant %>, <%= money(saving.detail[:usual].unit_cents, currency: row.currency_code) %> at <%= saving.detail[:usual].merchant %></span>
+          </span>
+          <b class="num bal"><%= money(saving.monthly_cents, currency: row.currency_code) %></b>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if @packs.any? %>
+    <h2 class="sec">Cheaper in the bigger pack</h2>
+    <ul class="debt-history card" id="cuts-packs">
+      <% @packs.each do |row, saving| %>
+        <li>
+          <span class="what">
+            <%= link_to row.product.name, product_path(row.product) %>
+            <span class="small">You mostly buy <%= saving.detail[:usual] %>. The <%= saving.detail[:bigger] %> you've bought cost less for the same amount.</span>
+          </span>
+          <b class="num bal"><%= money(saving.monthly_cents, currency: row.currency_code) %></b>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if @rises.any? %>
+    <h2 class="sec">Prices that have gone up</h2>
+    <ul class="debt-history card" id="cuts-rises">
+      <% @rises.each do |row, saving| %>
+        <li>
+          <span class="what">
+            <%= link_to row.product.name, product_path(row.product) %>
+            <span class="small"><%= percent_words(saving.detail[:change]) %> up on the three purchases before</span>
+          </span>
+          <b class="num bal"><%= money(saving.monthly_cents, currency: row.currency_code) %></b>
+        </li>
+      <% end %>
+    </ul>
+    <p class="small">The figure is what the rise now costs you a month. Nothing to cut by itself, but worth a look at other shops or brands.</p>
+  <% end %>
+
+  <% if @untagged.any? %>
+    <h2 class="sec">Need or nice-to-have?</h2>
+    <p class="hint">Dura couldn't tell with these. Say which and the nice-to-haves join the list above.</p>
+    <div class="card" id="cuts-untagged">
+      <% @untagged.each do |row| %>
+        <div class="kv tag-row">
+          <span><%= link_to row.product.name, product_path(row.product) %> <span class="sec-note"><%= money(row.monthly_cents, currency: row.currency_code) %> a month</span></span>
+          <span class="row">
+            <% Catalogue::Necessity::LABELS.each do |key, label| %>
+              <%= button_to label, product_path(row.product), method: :patch, params: { product: { necessity: key } }, class: "btn sm" %>
+            <% end %>
+          </span>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

@@ -227,6 +227,21 @@ Rails.application.routes.draw do
       end
     end
   end
+  # What the household buys, item by item (docs/brainstorms/2026-12-20-item-intelligence-requirements.md):
+  # the catalogue, what is due, and where to cut. Read from purchase lines;
+  # nothing here is money.
+  resources :products, path: "buying", only: %i[index show update] do
+    collection do
+      get :due
+      post :due, action: :add_due
+      get :cuts
+    end
+    member do
+      post :merge
+      post :not_a_bill
+    end
+    resources :lines, only: %i[edit update], controller: "purchase_lines"
+  end
   # Expected income: money the household knows is coming. Also a plan: the
   # cash-in moves the money, and matching it answers "did it arrive?".
   resources :expected_incomes, except: :destroy do
@@ -243,6 +258,8 @@ Rails.application.routes.draw do
   get "payday_plan" => "payday_plans#show", as: :payday_plan
   resources :entries, only: %i[index show edit update] do
     post :reverse, on: :member
+    # "What was this spend?": list what it bought (Catalogue::Itemise).
+    resource :items, only: %i[edit update], controller: "entry_items"
     # Add or remove receipt files on a spend (Receipts::EntryFiles).
     resources :receipts, only: %i[create destroy], controller: "entry_receipts"
   end
@@ -405,6 +422,8 @@ Rails.application.routes.draw do
         end
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
+          # What the spend bought (Catalogue::Itemise). Records, not money.
+          resource :items, only: %i[show update], controller: "entry_items"
         end
         # Investments: what the household pays into and keeps. A payment is a
         # ledger entry; charge_types is the household's list of extra costs.
@@ -415,6 +434,15 @@ Rails.application.routes.draw do
           end
         end
         resources :charge_types, only: %i[index create update destroy]
+        # What the household buys, item by item: reads over its purchase
+        # lines, and the two writes that tidy the catalogue.
+        resources :products, only: %i[index show update] do
+          collection do
+            get :due
+            get :cuts
+          end
+          post :merge, on: :member
+        end
         # Debts owed outside Dura (records, not money) and the payoff plan.
         resource :debt_plan, only: %i[show update], controller: "debt_plans"
         resources :debts, only: %i[index show create update destroy] do

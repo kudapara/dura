@@ -26,6 +26,8 @@ class BillsController < ApplicationController
 
   def new
     @bill = Current.household.bills.new(due_on: Current.household.today, repeat: "monthly")
+    # A suggestion from "What we buy" arrives filled in; the person still saves it.
+    @bill.assign_attributes(params.fetch(:bill, {}).permit(:name, :amount, :repeat, :due_on).to_h.compact_blank)
     prepare_form
   end
 

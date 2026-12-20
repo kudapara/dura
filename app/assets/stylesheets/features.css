@@ -874,3 +874,31 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .xchg-rate p{margin:0}
 .xchg-rate p:empty{display:none}
 .xchg-rate [data-exchange-target="last"]{color:var(--text-2);font:var(--t-xs)}
+
+/* What we buy: the catalogue read back (products, due, cuts) and the items on a spend. */
+.buying .buying-tabs{margin:var(--s-4) 0}
+.buying-filters{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-bottom:var(--s-3)}
+.buying .chips{margin-bottom:var(--s-3)}
+.buying .coverage{margin:0 0 var(--s-3);color:var(--text-2)}
+.buying .coverage b{color:var(--text)}
+.buying-table th[scope=row]{font-weight:400}
+.buying-table th[scope=row] .nm{display:block;font-weight:500;color:var(--text)}
+.buying-table th[scope=row] .small{display:block;color:var(--text-2)}
+.buying .card + .small,.buying .debt-history + .small{margin-top:var(--s-2)}
+.buying .debt-history .what > span,.buying .debt-history .what > .small{display:block}
+.buying .debt-history li.off{opacity:.55}
+.buying .summary-card .kv:last-child{border-bottom:0}
+.buying .kv b.neg{color:var(--neg)}
+.buying .move-line{color:var(--text-2)}
+.buying .due-pick{flex:none;display:grid;place-items:center;min-width:24px;min-height:24px}
+.buying .due-list + .btn,.buying .due-list + .f{margin-top:var(--s-3)}
+.buying .bill-suggestion{margin-bottom:var(--s-3)}
+.buying .bill-suggestion .row{display:flex;gap:var(--s-2);margin-top:var(--s-3)}
+.buying .tag-row .row{display:flex;gap:var(--s-2);flex:none}
+.buying-merge{margin-top:var(--s-6)}
+.buying-merge summary{cursor:pointer}
+.buying .summary-card + .debt-history{margin-top:var(--s-3)}
+.entry-items{margin-top:var(--s-4)}
+.item-lines{list-style:none;margin:0 0 var(--s-3);padding:0}
+.item-lines li{display:flex;align-items:baseline;gap:var(--s-2);padding:var(--s-2) 0;border-bottom:1px solid var(--line);font:var(--t-sm)}
+.item-lines li b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}

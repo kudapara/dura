@@ -407,6 +407,51 @@ an `Idempotency-Key`.
 - A payment is not a spend: it counts against no envelope's budget. Like a
   spend, it may take the envelope below zero.
 
+### What we buy
+
+What the household buys, item by item. A **product** is one thing the
+household buys ("Bread", "Cooking oil"), whatever the brand or size on the
+slip. A **purchase line** is one bought line on a spend: it comes from a
+confirmed receipt scan, a finished shopping list or a list of items put on
+a spend. Lines are records about a spend, never money, and count only while
+that spend has not been undone. Every figure is worked out from the
+household's own lines; nothing is looked up or predicted by a model.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/households/:hid/products` | `?period=month`, `quarter` (default), `year` or `all`; `?sort=spend` (default), `often` or `name`. `meta.count`, `meta.itemised` |
+| GET | `/households/:hid/products/due` | What is due before the month ends: `by`, `items` (each a product with `estimate`), `total`, and `bill_suggestions` |
+| GET | `/households/:hid/products/cuts` | `itemised`, `nice_to_haves`, `cheaper_shops`, `bigger_packs`, `price_rises`. Each saving carries `saving_monthly` |
+| GET | `/households/:hid/products/:id` | The product plus `price_change`, `basis_size`, `shops` and its last 100 `purchases` |
+| PATCH | `/households/:hid/products/:id` | `necessity` (`need`, `nice`, or `null` to let Dura guess again), `name`, `aisle` |
+| POST | `/households/:hid/products/:id/merge` | `into_id`. Every purchase moves to that product and later lines with the merged name follow. `422 cannot_merge` |
+| GET | `/households/:hid/entries/:id/items` | The purchase lines on a spend |
+| PUT | `/households/:hid/entries/:id/items` | `items` (a list of `{name, amount}`; `amount` may be left out) or `text` (`"tomatoes 2.50\nonions"`). Replaces what was listed by hand; an empty list clears it. `422 cannot_itemise` |
+
+- **A product.** `times` and `spent` are for the period asked for. `usual` is
+  the middle price of one purchase, `monthly` the spend per 30 days over the
+  last 90, `gap_days` the middle gap between purchases (null until it has
+  been bought three times) and `due_on` the last purchase plus that gap.
+  `rhythm` is `staple` (every two weeks or less), `regular`, `occasional` or
+  `one_off`.
+- **Need or nice-to-have.** `necessity` is `need`, `nice` or null.
+  `necessity_suggested: true` means it is Dura's suggestion (from AI when
+  the household has it on, otherwise from the name); a
+  member's choice is never overwritten.
+- **Estimated amounts.** A line from a finished list or a typed list has no
+  printed price: its `amount` is a share of the spend and `estimated` is
+  true. Estimated lines count toward `times` and `spent`, never toward
+  `usual`, `price_change`, `shops` or any saving.
+- **Itemised share.** `itemised.share` is the part of the period's spend
+  that has purchase lines (0 to 1). Savings rest on that part only; say so
+  when you report them.
+- **Listing a spend's items.** Amounts given are kept; what is left of the
+  spend is shared between the items without one. The total may not exceed
+  the spend. A spend recorded from a receipt or a finished list already has
+  its lines and refuses.
+- **Bill suggestions** are things bought at least three times, a week or a
+  month apart, for about the same amount. Add one with `POST /bills`.
+
 ### Bills
 
 What the household has committed to pay (rent, school fees, DStv, a lay-by)

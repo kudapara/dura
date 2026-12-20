@@ -1,0 +1,48 @@
+# Consent text dura-consent-2026-12-20 (Privacy Notice Version 1.6 and Terms
+# of Use Version 1.1: the coach can use any household record, and what the
+# household buys item by item).
+# A copy of dura-consent-2026-12-14b with the notice version in the core
+# checkbox and two wording changes in the AI text. Written on Kuda's
+# instruction (2026-12-20): what a household trusts Dura with, the coach may
+# use. Every older grant, core AND ai, is kept valid
+# (Consent::ACCEPTED_VERSIONS), following the earlier versions; Legal has not
+# yet ruled whether this wider AI wording needs people who turned AI on to be
+# asked again.
+# Paste-exact: change nothing here without Legal. Any wording change needs a
+# new version: copy this file to config/consent/<new version>.yml, edit the
+# copy, and point Consent::VERSION at it. Whether older grants stay valid is
+# Legal's call (Consent::ACCEPTED_VERSIONS).
+#
+# The consent screen (slice 2) and the emailed copy (ConsentsMailer) both read
+# this file, so what people see and what they get sent cannot drift apart.
+core:
+  heading: "Your money records are sensitive"
+  body: |-
+    Dura stores your money records: what you earn, budget, spend, save, lend and owe, and who you share a household with. Zimbabwe's data law treats this as sensitive information, so we need your written OK to store it.
+
+    What you're agreeing to:
+    • Kudapara Pty Ltd stores these records for you on servers in Finland, to run Dura.
+    • Everyone in a household you join sees that household's records. Only you see your private pocket.
+    • We don't sell your records or use them for ads.
+    • You can withdraw this at any time, free, in Settings. Then we stop storing new records about you and you can export what you have.
+  checkbox: "I agree that Kudapara Pty Ltd may store and use my money records and household details as described above and in the Privacy Notice (version 1.6)."
+  links: "Read the Terms of Use and the Privacy Notice."
+  terms_line: "By continuing you accept the Terms of Use (version 1.1)"
+  button: "Agree and continue"
+  decline: "Not now (sign out)"
+ai:
+  heading: "Optional: the AI coach and receipt reading"
+  body: |-
+    To answer your questions, write a weekly check-in and read receipts, Dura sends your household's records to AI companies through OpenRouter: first names and any of the records your household keeps in Dura, such as envelopes, balances, entries, bills, shopping lists and what you buy item by item, but never email addresses. They may process them outside Zimbabwe and South Africa, including in the United States. They don't use them to train their models.
+
+    If you say yes:
+    • You can use the coach and read receipts you upload.
+    • The weekly check-in and emailed receipts will use AI for every household you belong to. That sends the whole household's records, including entries the other members made, even if they haven't said yes themselves.
+    • The other members will see in Settings that you turned AI on.
+
+    Your private pocket uses AI only on your own yes. You can turn this off in Settings at any time.
+
+    The coach can draft a change for you, such as a spend, a bill, a budget, a reminder, items for a shopping list or the items a spend bought, but nothing changes unless you tap Confirm.
+  # Shown only when a household the person belongs to already has AI on (5.6 Q-2).
+  already_on: "AI is already on in %{household}, turned on by %{first_names}."
+  checkbox: "Yes, use AI, and send my households' records, including other members' entries, as described above."

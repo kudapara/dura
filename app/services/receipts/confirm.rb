@@ -42,6 +42,7 @@ module Receipts
         end
         @scan.update!(status: "confirmed", confirmed_at: Time.current)
       end
+      record_purchase_lines
       tick_shopping_lists
       entries
     end
@@ -51,6 +52,15 @@ module Receipts
       # after the commit: the receipt is recorded whatever happens here.
       def tick_shopping_lists
         Groceries::TickFromReceipt.call(scan: @scan, user: @user)
+      rescue StandardError => e
+        Rails.error.report(e, handled: true, context: { receipt_scan_id: @scan.id })
+      end
+
+      # What was bought, line by line, for the household's catalogue. Best
+      # effort and after the commit, like the ticking: the money is recorded
+      # whatever happens here, and Catalogue::Backfill picks up a miss.
+      def record_purchase_lines
+        Catalogue::RecordReceipt.call(@scan)
       rescue StandardError => e
         Rails.error.report(e, handled: true, context: { receipt_scan_id: @scan.id })
       end
@@ -83,10 +93,16 @@ module Receipts
 
       # Keep what was actually recorded: the envelope choices become hints the
       # Reader uses for this household's next receipt.
+      # A line the person left as the reader named it keeps the
+      # reader's description (product, quantity, size); a renamed or added
+      # line has none and is read from its name.
       def replace_items(lines)
+        read = @scan.items.to_a.group_by(&:name)
         @scan.items.delete_all
         lines.each_with_index do |line, i|
-          @scan.items.create!(name: line.name, amount_cents: line.amount_cents, envelope_id: line.envelope_id, position: i)
+          was = read[line.name]&.shift
+          @scan.items.create!(name: line.name, amount_cents: line.amount_cents, envelope_id: line.envelope_id, position: i,
+            product_name: was&.product_name, quantity: was&.quantity, size: was&.size)
         end
       end
 

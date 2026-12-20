@@ -1,7 +1,7 @@
 module Coach
   QUICK_PROMPTS = [
     "How are we doing this month?",
-    "Where is our money leaking?",
+    "What could we cut this month?",
     "Can we afford a $40 treat this weekend?",
     "How fast will the piggy reach its goal?"
   ].freeze

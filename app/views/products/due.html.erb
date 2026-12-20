@@ -1,0 +1,70 @@
+<% content_for :title, "Due soon" %>
+<% household = Current.household %>
+<div class="wrap page buying" id="buying-due">
+  <%= back_link "Money", money_path %>
+  <h1>What we buy</h1>
+  <p class="hint">What you usually buy by now, going by how often you've bought it before.</p>
+  <%= flash_messages %>
+  <%= buying_tabs "due" %>
+
+  <% if @due.empty? %>
+    <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "calendar-check" %></span>
+      <h2>Nothing due before <%= l(@by, format: :short) %></h2>
+      <p class="hint">Dura needs to see a thing bought three times before it can tell when the next one is due.</p>
+    </div>
+  <% else %>
+    <%= form_with url: due_products_path, method: :post, id: "due-form" do %>
+      <section class="card summary-card" aria-label="The next shop">
+        <div class="stat-strip">
+          <div class="stat"><span class="eyebrow">Due by <%= l(@by, format: :short) %></span><b class="num"><%= pluralize(@due.size, "item") %></b></div>
+          <div class="stat"><span class="eyebrow">Costs about</span><b class="num" id="due-total"><%= money(@total_cents) %></b></div>
+          <% if @envelope %>
+            <div class="stat"><span class="eyebrow">In <%= @envelope.name %></span><b class="num"><%= money(@envelope.balance_cents, currency: @envelope.currency_code) %></b></div>
+          <% end %>
+        </div>
+        <% if @envelope && @envelope.currency_code == household.currency_code && @total_cents > @envelope.balance_cents %>
+          <p class="err" id="due-short" role="status">That is <%= money(@total_cents - @envelope.balance_cents) %> more than <%= @envelope.name %> holds.</p>
+        <% end %>
+      </section>
+      <ul class="debt-history card due-list" id="due-items">
+        <% @due.each do |due| %>
+          <% on_list = @on_lists.any? { Groceries::Matcher.same_item?(it, due.stats.product.name) } %>
+          <li>
+            <label class="due-pick">
+              <%= check_box_tag "product_ids[]", due.stats.product.id, !on_list, id: "due_#{due.stats.product.id}", disabled: on_list %>
+              <span class="sr-only">Add <%= due.stats.product.name %> to the list</span>
+            </label>
+            <span class="what">
+              <%= link_to due.stats.product.name, product_path(due.stats.product) %>
+              <span class="small"><%= on_list ? "Already on a list" : due_words(due.stats.due_on) %> · <%= gap_words(due.stats.gap_days).downcase %></span>
+            </span>
+            <b class="num bal"><%= money(due.estimate_cents) %></b>
+          </li>
+        <% end %>
+      </ul>
+      <% if @lists.size > 1 %>
+        <label class="f" for="list_id">Which list?</label>
+        <%= select_tag :list_id, options_for_select(@lists.map { [ it.name, it.id ] }), id: "list_id", class: "inp" %>
+      <% end %>
+      <button type="submit" class="btn pri full" id="add-due"><%= icon "basket" %> Add the ticked ones to <%= @lists.size == 1 ? @lists.first.name : "a shopping list" %></button>
+      <p class="small">A list is a plan. Nothing leaves an envelope until you finish the shop. Prices are the middle of what you've paid before.</p>
+    <% end %>
+  <% end %>
+
+  <% if @bill_suggestions.any? %>
+    <h2 class="sec">Could these be bills?</h2>
+    <p class="hint">You've bought these at a steady gap for about the same amount. As a bill, Dura reminds you and plans for it.</p>
+    <% @bill_suggestions.each do |suggestion| %>
+      <% product = suggestion.stats.product %>
+      <section class="card bill-suggestion" id="bill-suggestion-<%= product.id %>" aria-label="<%= product.name %>">
+        <div class="kv"><span><b><%= product.name %></b> <span class="sec-note"><%= suggestion.repeat %>, <%= pluralize(suggestion.stats.times, "time") %> so far</span></span><b><%= money(suggestion.amount_cents, currency: suggestion.stats.currency_code) %></b></div>
+        <div class="row">
+          <%= sheet_link "Make it a bill", new_bill_path(bill: { name: product.name, amount: Money.to_input(suggestion.amount_cents), repeat: suggestion.repeat,
+                due_on: [ suggestion.next_on, household.today ].compact.max }), class: "btn pri" %>
+          <%= button_to "Not a bill", not_a_bill_product_path(product), method: :post, class: "btn" %>
+        </div>
+      </section>
+    <% end %>
+  <% end %>
+</div>

@@ -19,6 +19,7 @@ class HubsController < ApplicationController
     @investments = Current.household.investments.active.ordered.to_a
     # Paid toward each, never a sum across currencies.
     @invested = @investments.group_by(&:currency_code).transform_values { |list| list.sum { it.summary.paid_cents } }
+    @products = Current.household.products.count
     @mukando_groups = Mukando::Member.active.where(user_id: Current.user.id).count
     @mukando_waiting = Mukando::Notices.count_for(Current.user)
   end

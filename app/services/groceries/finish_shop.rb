@@ -20,7 +20,7 @@ module Groceries
     end
 
     def call
-      entry = nil
+      entry = bought = nil
       ApplicationRecord.transaction do
         @list.lock!
         items = @list.items.open.ticked.ordered.to_a
@@ -32,9 +32,19 @@ module Groceries
           amount_cents: @amount_cents, note: @note.presence || self.class.note_for(@list, items),
           receipt: @receipt, occurred_at: @occurred_at)
         @list.items.where(id: items.map(&:id)).update_all(done_at: Time.current, entry_id: entry.id, updated_at: Time.current)
+        bought = items
       end
+      record_purchase_lines(entry, bought)
       Broadcaster.after_commit(@list, actor: @user, message: "finished the shop for #{@list.name}")
       entry
+    end
+
+    # What was bought, for the household's catalogue. Best effort and after
+    # the commit: the shop is recorded whatever happens here.
+    def record_purchase_lines(entry, items)
+      Catalogue::RecordShop.call(entry: entry, items: items)
+    rescue StandardError => e
+      Rails.error.report(e, handled: true, context: { entry_id: entry.id })
     end
 
     # "Groceries: Bread, Milk x2, Rice" (500 characters at most, like a note).

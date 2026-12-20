@@ -1,0 +1,56 @@
+<%# Release note. Facts from this PR's code. The FAQ below mirrors config/guides.yml. %>
+<p>You know what you spent on groceries last month. Now Dura can tell you what you spent it on. Every item from your receipts and shopping lists is kept, counted and priced, so you can see what you buy, how often, and what could be cut.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>What we buy.</strong> Under Money, a list of every item: how many times you bought it, what one purchase usually costs and what you spent on it. Sort by most spent or most often, and filter by aisle.</li>
+<li><strong>Receipts are read item by item.</strong> When you confirm a scanned receipt, each line is matched to an item in your household's own list, with the quantity and pack size when the slip shows them. "Rice 2kg" and "RICE 5 KG" are the same item.</li>
+<li><strong>No receipt? Still counted.</strong> Finishing a shopping list records each ticked item. On any other spend, open it and tap "List what this was": type one item a line, with the price if you know it.</li>
+<li><strong>One page per item.</strong> How often you buy it, when the next one is due, how its price has moved, and what it costs at each shop you have bought it from.</li>
+<li><strong>Due soon.</strong> Once you have bought a thing three times, Dura knows its rhythm. The page lists what is due before the month ends and what that shop would cost, and tells you if the envelope will not cover it. Tick the items and add them to a shopping list.</li>
+<li><strong>Could this be a bill?</strong> Something bought every week or every month for about the same amount is offered as a bill. Say "Not a bill" and Dura will not ask again.</li>
+<li><strong>Where to cut.</strong> Nice-to-haves ranked by what they cost a month, items that are cheaper at another shop you already use, bigger packs that cost less for the same amount, and prices that have gone up.</li>
+<li><strong>Need or nice-to-have.</strong> Dura suggests one for each item. Your choice always wins and is never changed.</li>
+<li><strong>Ask the coach.</strong> "What could we cut this month?", "How much do we spend on bread?" or "Where is sugar cheapest?" The coach answers from your own items. Tell it "that $10 at the market was tomatoes and onions" and it drafts the list for you to confirm.</li>
+<li><strong>A tidy list, kept by AI.</strong> If AI is on for your household, it works out that "Mazoe orange crush" and "Orange crush" are the same thing, files each item under its aisle and suggests need or nice-to-have. With AI off, Dura uses simple rules instead.</li>
+<li><strong>On the API and the CLI too.</strong> <code>GET /households/:id/products</code> and <code>dura buying</code>.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Scan your receipts as usual and confirm them. That is all it takes to start.</li>
+<li>Open Money, then "What we buy".</li>
+<li>Tap an item to see its page. Mark it as a need or a nice-to-have.</li>
+<li>Open "Due soon" before you shop, tick what you want and add it to your list.</li>
+<li>Open "Where to cut" when you want to spend less next month.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>Every figure comes from your own household's purchases. Dura does not compare you with other households or look up shop prices.</li>
+<li>Dura says how much of your spending is listed item by item. If only half is, the advice covers that half.</li>
+<li>Nothing here moves money. Undo a spend and its items stop counting; edit a spend and its items stay with it.</li>
+<li>Rhythm and price comparisons need a few purchases of the same item, so they fill in over two or three months.</li>
+<li>If a purchase landed on the wrong item, open the item and tap "Not this?" next to it.</li>
+<li>Your items are in the full export, and are deleted with your household.</li>
+<li>The <a href="/privacy">Privacy Notice</a> is now version 1.6. It describes what you buy item by item, and section 5 now says that if AI is turned on, the coach and the weekly check-in can use any of the records your household keeps in Dura. Your private pocket, email addresses and savings groups stay out. Nobody is asked to agree again, and AI stays off unless you turned it on.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/shared-shopping-list">Shared shopping list</a>: plan the shop, then finish it as one spend.</li>
+<li><a href="/guides/upload-receipts-from-your-phone-or-computer">Upload receipts from your phone or computer</a>: how receipts get into Dura.</li>
+<li><a href="/developers/cli">The dura command line</a>: <code>dura buying</code> and every other command.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Where do the items come from?</h3>
+<p>From receipts you scan and confirm, from shopping lists you finish, and from spends where you list what was bought. Receipts you confirmed before this release are read in too.</p>
+<h3>Why does a price say "about"?</h3>
+<p>The price was not printed. It is a share of that spend, worked out from your estimates or split evenly. Those lines count toward how often you buy a thing, never toward its price.</p>
+<h3>Dura has two items that are the same thing. What now?</h3>
+<p>Open one of them, then "Same thing as another item?", and merge it into the other. Every purchase moves across and later receipts follow.</p>
+<h3>Does AI see what I buy?</h3>
+<p>Only if AI is turned on for your household. Then the coach and the weekly check-in can use your items, and AI keeps the list tidy using item names only. With AI off, nothing about your items is sent to any AI company.</p>
+<h3>Does anything here move money?</h3>
+<p>No. Items are records about spends you already made. Adding due items to a shopping list is a plan, and a suggested bill is only added when you save it.</p>

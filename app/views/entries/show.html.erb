@@ -52,6 +52,26 @@
       <% end %>
     </div>
   <% end %>
+  <% if @entry.kind == "spend" %>
+    <section class="entry-items" id="entry-items" aria-label="What was bought">
+      <% if @purchase_lines.any? %>
+        <h3 class="sec">What was bought</h3>
+        <ul class="item-lines">
+          <% @purchase_lines.each do |line| %>
+            <li>
+              <%= link_to line.product.name, product_path(line.product), data: { turbo_frame: "_top" } %>
+              <% detail = [ ("#{line.quantity.to_s("F").sub(/\.0\z/, "")} ×" if line.quantity && line.quantity != 1), line.size ].compact.join(" ") %>
+              <% if detail.present? %><span class="small"><%= detail %></span><% end %>
+              <b class="num"><%= "about " if line.estimated %><%= money(line.amount_cents, currency: line.currency_code) %></b>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+      <% if @entry.reversible? && @purchase_lines.none? { it.source != "manual" } %>
+        <%= sheet_link edit_entry_items_path(@entry), class: "btn", id: "list-items" do %><%= icon "list" %><%= @purchase_lines.any? ? "Change the items" : "List what this was" %><% end %>
+      <% end %>
+    </section>
+  <% end %>
   <% if @entry.reversible? %>
     <div class="entry-acts">
       <% if @entry.kind == "spend" && @entry.spend&.category != Ledger::PayAllowance::CATEGORY %>
