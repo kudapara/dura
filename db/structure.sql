@@ -2300,9 +2300,12 @@ CREATE TABLE public.products (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     necessity character varying,
+    suggested_necessity character varying,
+    curated_at timestamp(6) without time zone,
     CONSTRAINT products_aisle CHECK (((aisle)::text = ANY ((ARRAY['produce'::character varying, 'dairy'::character varying, 'meat'::character varying, 'pantry'::character varying, 'household'::character varying, 'care'::character varying, 'other'::character varying])::text[]))),
     CONSTRAINT products_name_length CHECK (((char_length((name)::text) >= 1) AND (char_length((name)::text) <= 60))),
-    CONSTRAINT products_necessity CHECK (((necessity IS NULL) OR ((necessity)::text = ANY ((ARRAY['need'::character varying, 'nice'::character varying])::text[]))))
+    CONSTRAINT products_necessity CHECK (((necessity IS NULL) OR ((necessity)::text = ANY ((ARRAY['need'::character varying, 'nice'::character varying])::text[])))),
+    CONSTRAINT products_suggested_necessity CHECK (((suggested_necessity IS NULL) OR ((suggested_necessity)::text = ANY ((ARRAY['need'::character varying, 'nice'::character varying])::text[]))))
 );
 
 
@@ -5077,6 +5080,13 @@ CREATE UNIQUE INDEX index_products_on_household_id_and_key ON public.products US
 
 
 --
+-- Name: index_products_to_curate; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_products_to_curate ON public.products USING btree (household_id) WHERE (curated_at IS NULL);
+
+
+--
 -- Name: index_purchase_lines_on_entry_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -6701,6 +6711,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261220110000'),
 ('20261220100000'),
 ('20261220091000'),
 ('20261220090000'),

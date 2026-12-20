@@ -23,7 +23,7 @@
     <%# Legal: Privacy 1.4 is announced, never blocked on. %>
     <div class="nrow" id="privacy-notice" role="status">
       <%= icon "lock-simple" %>
-      <p class="nrow-t"><b>We updated our Privacy Notice to version <%= Consent::PRIVACY_VERSION %>.</b> The coach can now draft a change for you to confirm. Nothing to do.</p>
+      <p class="nrow-t"><b>We updated our Privacy Notice to version <%= Consent::PRIVACY_VERSION %>.</b> Dura now keeps track of what you buy item by item, and if AI is on, the coach can use any of your household's records. Nothing to do.</p>
       <%= link_to "Read", privacy_path, class: "nrow-a", aria: { label: "Read what changed in the Privacy Notice" } %>
       <%= button_to icon("x"), privacy_notice_path, method: :delete, class: "nrow-x", aria: { label: "Dismiss privacy notice" } %>
     </div>

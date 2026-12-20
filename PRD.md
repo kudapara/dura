@@ -307,6 +307,7 @@ Give the model read-only tools:
 - `entries(envelope, from, to)`
 - `affordability(amount, envelope)`, which returns remaining budget and cash and the projected month-end.
 - `piggy_projection()`, which estimates the goal date from the average monthly feed.
+- `what_we_buy()`, the items the household spends most on, what is due, nice-to-haves and where it could save, with the share of spending that is itemised. `item_purchases(item)`, one item's history and its price at each shop. Both in the chat and the weekly check-in.
 - `shopping_lists(list)`, the open shopping lists as the list page shows them (items, claimed and ticked as yes/no, the still-to-buy estimate, what is left in the linked envelope). Chat only: the weekly insight doesn't get it.
 
 These tools are scoped to `Current.household`. The model never writes: changes go through drafted proposals (§8.7).
@@ -334,6 +335,7 @@ Drafted changes (`CoachProposal`, `Coach::Proposals`):
 - After confirming, the card says what was done, with the usual Undo for ledger entries and an Open link otherwise. The next question's history includes what became of the card.
 - Types (registry in `Coach::Proposals.types`): spend (`Ledger::RecordSpend`), move incl. feed the piggy (`Ledger::MoveCash`), new bill (as the Bills form), savings goal (`Goals::Set`), monthly budget (as the envelope form), the asker's bill reminder timing, items for a shopping list (`Groceries::AddItems`).
 - Shopping list items: "add milk, bread and 2 kg rice" or "what I need for spaghetti bolognese for 4" (the model lists the ingredients). The list is the household's only active list, or the one named (strictly, like envelopes; several lists and no name means the model asks). One card line holds up to 20 items, each shown with its quantity, the suggested aisle (`Groceries::Aisles`) and the list's own estimate (`Groceries::PriceHistory`) when one is found, in the household currency. Anything already open on the list is left off and the card says so. Confirm locks the list, leaves off anything added since, and adds the rest through `Groceries::AddItem` (aisles, estimates, validation) with one broadcast; if everything is already there the card fails. A list is never money.
+- What a spend bought: "that $10 at the market was tomatoes and onions" drafts `itemise_spend`. The spend is found by amount, with envelope and date to narrow it; confirming runs `Catalogue::Itemise`. It records items against a spend that already exists and never moves money.
 - Background work (weekly insight) gets read tools only.
 
 Rich answers (`Coach::Ui`):

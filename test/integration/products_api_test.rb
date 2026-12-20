@@ -154,17 +154,4 @@ class ProductsApiTest < ActionDispatch::IntegrationTest
     assert_equal 0, code, err
     assert_match "✓ White sugar is now part of Sugar (5 purchases).", out
   end
-
-  test "the coach's read of what the household buys is built but not offered to the model yet" do
-    spend!(@household, @groceries, 1_800, occurred_at: 2.days.ago)
-    assert_nil Coach::Tools.for(@household).find { it.name == "what_we_buy" }, "waits for the Privacy Notice to describe it"
-    result = Coach::Tools::WhatWeBuy.new(@household).execute
-    assert_equal 50, result.dig(:last_90_days, :itemised_share_percent)
-    assert_equal "Sugar", result[:top_items].first[:name]
-    assert_equal [ "Chocolate" ], result[:nice_to_haves].map { it[:name] }
-    assert_equal [ "Sugar" ], result[:cheaper_shops].map { it[:name] }
-
-    empty = Coach::Tools::WhatWeBuy.new(create_household(name: "New")).execute
-    assert_equal [], empty[:items]
-  end
 end

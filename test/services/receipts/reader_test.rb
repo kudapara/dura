@@ -96,7 +96,7 @@ class Receipts::ReaderTest < ActiveSupport::TestCase
     assert scan.reload.failed?
     assert_match AiGate::OFF_MESSAGE, scan.error
   end
-  test "each line is described for the catalogue, and the catalogue itself is never sent to the model" do
+  test "each line is described for the catalogue, and the model is told what the household already buys" do
     @household.products.create!(name: "Cooking oil", key: Catalogue::Naming.key("Cooking oil"), aisle: "pantry")
     scan = @household.receipt_scans.create!(user: @user, source: "email", status: "reading", email_text: "OK Mart receipt")
     described = reply.merge("items" => [
@@ -108,7 +108,7 @@ class Receipts::ReaderTest < ActiveSupport::TestCase
 
     chat = read_with_fake(scan)
 
-    assert_no_match(/Cooking oil/, chat.question, "the Privacy Notice lists what receipt reading receives; the catalogue is not on it")
+    assert_match "Things this household already buys:\nCooking oil", chat.question
     bread, levy, oil = scan.reload.items.to_a
     assert_equal [ "Bread", 2, "700g" ], [ bread.product_name, bread.quantity.to_i, bread.size ]
     assert_equal [ nil, 1, nil ], [ levy.product_name, levy.quantity.to_i, levy.size ]

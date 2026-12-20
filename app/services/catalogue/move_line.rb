@@ -12,6 +12,7 @@ module Catalogue
         raise Error, "Name the item this was." if key.blank?
         product = household.products.find_by(key: key) || household.products.create!(key: key,
           name: Naming.display(name), aisle: Groceries::Aisles.suggest(name))
+        CurateJob.later(household.id) if product.previously_new_record?
         line.update!(product: product)
         was.destroy! if was.id != product.id && !was.purchase_lines.exists? && !was.aliases.exists?
         product

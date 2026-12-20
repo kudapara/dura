@@ -7,6 +7,7 @@ module Receipts
     NONE = "none".freeze
     MAX_ITEMS = 60
     MAX_EMAIL_CHARS = 20_000
+    MAX_KNOWN_PRODUCTS = 150
 
     PROMPT = <<~MD.freeze
       You read shop receipts for a household that budgets with cash envelopes
@@ -28,8 +29,9 @@ module Receipts
 
       Also describe each line, so the household can see what it buys over time:
       - product: the plain thing bought, without brand, size or count ("Bread",
-        "Cooking oil", "Washing powder"). Use the same name for the same thing
-        every time. Leave it empty for lines that are not goods (tax, service charge,
+        "Cooking oil", "Washing powder"). When it is the same thing as an entry
+        in the household's list of things it already buys, use that exact name.
+        Leave it empty for lines that are not goods (tax, service charge,
         delivery, deposits, discounts).
       - quantity: how many units were bought (2 for two loaves). Use 1 when the
         slip does not say, and for goods sold loose by weight or volume.
@@ -108,6 +110,7 @@ module Receipts
       hints = past_choices.map { |name, envelope| "- #{name} -> #{envelope}" }
       text = +"Envelopes:\n#{lines.join("\n")}\n"
       text << "\nEarlier choices in this household:\n#{hints.join("\n")}\n" if hints.any?
+      text << "\nThings this household already buys:\n#{known_products.join(", ")}\n" if known_products.any?
       text << "\nHousehold currency: #{@household.currency_code} (#{@household.currency_symbol}).\n"
       text
     end
@@ -172,6 +175,11 @@ module Receipts
           .where(receipt_scans: { household_id: @household.id, status: "confirmed" }, envelopes: { archived_at: nil })
           .order(id: :desc).limit(200).pluck(:name, "envelopes.name")
           .uniq { |name, _| name.downcase }.first(40)
+      end
+
+      # The catalogue names the model should reuse, most recently bought first.
+      def known_products
+        @known_products ||= @household.products.order(updated_at: :desc, id: :desc).limit(MAX_KNOWN_PRODUCTS).pluck(:name)
       end
 
       def apply(data, tokens)

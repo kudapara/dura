@@ -410,5 +410,7 @@
     a: The price was not printed. It is a share of that spend, worked out from your estimates or split evenly. Those lines count toward how often you buy a thing, never toward its price.
   - q: Dura has two items that are the same thing. What now?
     a: Open one of them, then "Same thing as another item?", and merge it into the other. Every purchase moves across and later receipts follow.
+  - q: Does AI see what I buy?
+    a: Only if AI is turned on for your household. Then the coach and the weekly check-in can use your items, and AI keeps the list tidy using item names only. With AI off, nothing about your items is sent to any AI company.
   - q: Does anything here move money?
     a: No. Items are records about spends you already made. Adding due items to a shopping list is a plan, and a suggested bill is only added when you save it.

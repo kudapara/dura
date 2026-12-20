@@ -10,7 +10,9 @@ require "test_helper"
 # same day for Privacy 1.5 (the coach reads shopping lists): dura-consent-2026-12-14b.
 # Grants of -12-14, -12-11, -29, -28c and -28b (core AND ai) stay valid, so
 # nobody is asked again, API tokens keep working and household AI stays on. New
-# grants and withdrawals record -12-14b.
+# grants and withdrawals record -12-14b. Then Privacy 1.6 (2026-12-20, the
+# coach may use any household record, and what the household buys item by
+# item): dura-consent-2026-12-20, with -12-14b kept valid in the same way.
 class ConsentVersionsTest < ActionDispatch::IntegrationTest
   OLD = "dura-consent-2026-10-28b".freeze
 
@@ -28,17 +30,18 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     user
   end
 
-  test "the versions: -12-14b is current, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.5" do
-    assert_equal "dura-consent-2026-12-14b", Consent::VERSION
-    assert_equal [ "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
-    assert_equal "1.5", Consent::VERSION_NAME
+  test "the versions: -12-20 is current, -12-14b, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.6" do
+    assert_equal "dura-consent-2026-12-20", Consent::VERSION
+    assert_equal [ "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
+    assert_equal "1.6", Consent::VERSION_NAME
+    assert_equal "1.5", Consent.version_name("dura-consent-2026-12-14b")
     assert_equal "1.4", Consent.version_name("dura-consent-2026-12-14")
     assert_equal "1.3", Consent.version_name("dura-consent-2026-12-11")
     assert_equal "1.2", Consent.version_name("dura-consent-2026-10-29")
     assert_equal "1.1", Consent.version_name("dura-consent-2026-10-28c")
     assert_equal "1.0", Consent.version_name(OLD)
     assert_equal "1.1", Consent::TERMS_VERSION
-    assert_equal "1.5", Consent::PRIVACY_VERSION
+    assert_equal "1.6", Consent::PRIVACY_VERSION
     Consent::ACCEPTED_VERSIONS.each { assert Consent.text(it)[:core][:checkbox].present? }
   end
 
@@ -76,12 +79,24 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
   end
 
   test "Privacy 1.5: the -12-14b text differs from -12-14 only in the notice version and the shopping-list wording" do
-    old, new = Consent.text("dura-consent-2026-12-14"), Consent.text(Consent::VERSION)
+    old, new = Consent.text("dura-consent-2026-12-14"), Consent.text("dura-consent-2026-12-14b")
     assert_equal old[:core][:checkbox].sub("(version 1.4)", "(version 1.5)"), new[:core][:checkbox]
     assert_includes new[:core][:checkbox], "Privacy Notice (version 1.5)."
     expected_ai = old[:ai][:body]
       .sub("balances and recent entries, but never email addresses", "balances, recent entries and shopping lists, but never email addresses")
       .sub("The coach can draft a change for you, but nothing changes", "The coach can draft a change for you, such as a spend, a bill, a budget, a reminder or items for a shopping list, but nothing changes")
+    assert_equal expected_ai, new[:ai][:body]
+    assert_equal old.merge(core: old[:core].except(:checkbox), ai: old[:ai].except(:body)),
+                 new.merge(core: new[:core].except(:checkbox), ai: new[:ai].except(:body))
+  end
+
+  test "Privacy 1.6: the -12-20 text differs from -12-14b only in the notice version and what the AI text says is sent and drafted" do
+    old, new = Consent.text("dura-consent-2026-12-14b"), Consent.text(Consent::VERSION)
+    assert_equal old[:core][:checkbox].sub("(version 1.5)", "(version 1.6)"), new[:core][:checkbox]
+    expected_ai = old[:ai][:body]
+      .sub("first names, envelopes, balances, recent entries and shopping lists, but never email addresses",
+        "first names and any of the records your household keeps in Dura, such as envelopes, balances, entries, bills, shopping lists and what you buy item by item, but never email addresses")
+      .sub("a reminder or items for a shopping list, but nothing changes", "a reminder, items for a shopping list or the items a spend bought, but nothing changes")
     assert_equal expected_ai, new[:ai][:body]
     assert_equal old.merge(core: old[:core].except(:checkbox), ai: old[:ai].except(:body)),
                  new.merge(core: new[:core].except(:checkbox), ai: new[:ai].except(:body))
@@ -154,7 +169,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_redirected_to consent_path
   end
 
-  test "a new user grants -12-14b and the emailed copy names Privacy Notice version 1.5" do
+  test "a new user grants the current text and the emailed copy names the current Privacy Notice version" do
     sign_in_as @tendai
     get consent_path
     assert_includes response.body, "Privacy Notice (version #{Consent::PRIVACY_VERSION})."
@@ -168,7 +183,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_equal "1.1", @tendai.reload.terms_version
   end
 
-  test "a -28b user who turns AI off and on again records -12-14b; the core grant stays -28b" do
+  test "a -28b user who turns AI off and on again records the current version; the core grant stays -28b" do
     agree_to_old_text!(@rudo)
     sign_in_with_household @rudo, @household
     patch ai_consent_path, params: { enabled: "0" }

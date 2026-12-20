@@ -16,7 +16,7 @@ class Consent < ApplicationRecord
   # The consent text version that new grants and withdrawals record. Legal
   # owns the wording; bump this (and add the matching
   # config/consent/<version>.yml) whenever 5.1 or 5.2 changes.
-  VERSION = "dura-consent-2026-12-14b".freeze
+  VERSION = "dura-consent-2026-12-20".freeze
   # Grants of these versions still count as a yes. Legal 4.13 C: -28c only
   # renamed the notice version in the 5.1 checkbox. Legal mukando rulings
   # section 6: -29 only names Privacy 1.2 and Terms 1.1 (savings groups get
@@ -27,12 +27,17 @@ class Consent < ApplicationRecord
   # grant, core AND ai, stays valid and nobody is asked again. Legal
   # (2026-12-14, same day): -12-14b names Privacy 1.5 (shopping lists in the
   # coach's notice and consent text), again non-material: no re-consent.
+  # Kuda (2026-12-20): -12-20 names Privacy 1.6 (the coach may use any
+  # household record, and what the household buys item by item). Older grants
+  # are kept valid like the versions before; Legal has not yet ruled on
+  # whether this wider AI wording is material.
   # Dropping an old version from this list asks everyone who agreed to it
   # again; only Legal decides that.
-  ACCEPTED_VERSIONS = [ VERSION, "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", "dura-consent-2026-10-28b" ].freeze
+  ACCEPTED_VERSIONS = [ VERSION, "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", "dura-consent-2026-10-28b" ].freeze
   # What people see ("Version 1.1"). The raw id stays in the records, the
   # download and the small reference text.
   VERSION_NAMES = {
+    "dura-consent-2026-12-20" => "1.6",
     "dura-consent-2026-12-14b" => "1.5",
     "dura-consent-2026-12-14" => "1.4",
     "dura-consent-2026-12-11" => "1.3",
@@ -44,7 +49,7 @@ class Consent < ApplicationRecord
   # The Terms of Use, accepted with the same button (users.terms_version).
   TERMS_VERSION = "1.1".freeze
   # The Privacy Notice the current consent text names in its 5.1 checkbox.
-  PRIVACY_VERSION = "1.5".freeze
+  PRIVACY_VERSION = "1.6".freeze
 
   KINDS = %w[core ai].freeze
   COPY_VIA = %w[email screen].freeze

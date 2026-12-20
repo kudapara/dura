@@ -116,6 +116,15 @@ class GuideTest < ActiveSupport::TestCase
     assert_equal "dura-news-controls-and-closing-your-account", ten.previous_release.slug
   end
 
+  # Kuda (2026-12-20): the "What we buy" release announces Privacy 1.6 (the
+  # coach may use any household record) and says nobody is asked again.
+  test "the What we buy release announces Privacy Notice version 1.6 without asking anyone again" do
+    release = Guide.find("what-we-buy-item-by-item")
+    assert_includes release.text, "Privacy Notice is now version #{Consent::PRIVACY_VERSION}"
+    assert_includes release.text, "Nobody is asked to agree again"
+    assert_includes release.source, 'href="/privacy"'
+  end
+
   # M16 / Legal rulings 5.2 and 6: release 11 announces Privacy 1.2 and Terms
   # 1.1, links both, says nobody is asked again, and mentions dura mukando.
   test "release 11 announces savings groups, Privacy 1.2 and Terms 1.1 without asking anyone again" do

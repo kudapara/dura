@@ -23,10 +23,21 @@ module Catalogue
 
       def create(key, name)
         display = Naming.display(name)
-        @household.products.create_or_find_by!(key: key) do |product|
-          product.name = display
-          product.aisle = Groceries::Aisles.suggest(display)
+        product = @household.products.create_or_find_by!(key: key) do |new_product|
+          new_product.name = display
+          new_product.aisle = Groceries::Aisles.suggest(display)
         end
+        curate_later
+        product
+      end
+
+      # A new product is one nobody has looked at: ask the curator once the
+      # purchase is committed, once per batch of new products.
+      def curate_later
+        return if @curating
+        @curating = true
+        household_id = @household.id
+        ActiveRecord.after_all_transactions_commit { CurateJob.later(household_id) }
       end
   end
 end

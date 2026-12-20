@@ -435,7 +435,8 @@ household's own lines; nothing is looked up or predicted by a model.
   `rhythm` is `staple` (every two weeks or less), `regular`, `occasional` or
   `one_off`.
 - **Need or nice-to-have.** `necessity` is `need`, `nice` or null.
-  `necessity_suggested: true` means it is Dura's guess from the name; a
+  `necessity_suggested: true` means it is Dura's suggestion (from AI when
+  the household has it on, otherwise from the name); a
   member's choice is never overwritten.
 - **Estimated amounts.** A line from a finished list or a typed list has no
   printed price: its `amount` is a share of the spend and `estimated` is
