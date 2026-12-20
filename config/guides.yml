@@ -396,3 +396,19 @@
     a: Open the payment and tap Undo. The cash goes back to the envelope and the investment forgets it. Then record it again.
   - q: What if the tax or fee I pay is not on the list?
     a: Open "Another cost" on the payment sheet and type its name. It joins your household's list for next time. You can also manage the list under "Costs you track".
+- slug: what-we-buy-item-by-item
+  title: 'What we buy: every item, how often, and where to cut'
+  seo_title: 'See what you buy, how often and where to cut | Dura'
+  description: Dura now keeps every item from your receipts and shopping lists, shows how often you buy it and what it costs, and points at what to cut.
+  category: Releases
+  summary: 'Every item from your receipts and lists: how often you buy it, what it costs a month, what is due next and where you could save.'
+  published: 2026-12-20
+  faq:
+  - q: Where do the items come from?
+    a: From receipts you scan and confirm, from shopping lists you finish, and from spends where you list what was bought. Receipts you confirmed before this release are read in too.
+  - q: Why does a price say "about"?
+    a: The price was not printed. It is a share of that spend, worked out from your estimates or split evenly. Those lines count toward how often you buy a thing, never toward its price.
+  - q: Dura has two items that are the same thing. What now?
+    a: Open one of them, then "Same thing as another item?", and merge it into the other. Every purchase moves across and later receipts follow.
+  - q: Does anything here move money?
+    a: No. Items are records about spends you already made. Adding due items to a shopping list is a plan, and a suggested bill is only added when you save it.

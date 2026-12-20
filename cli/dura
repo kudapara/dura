@@ -27,7 +27,7 @@ require "time"
 require "socket"
 
 module Dura
-  VERSION = "1.5.0"
+  VERSION = "1.6.0"
   CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
   DEFAULT_URL = "https://dura.muchiround.com"
 
@@ -222,6 +222,7 @@ module Dura
       "debt" => "debt REF  One debt owed outside Dura, with its history",
       "investments" => "investments [--all] | investments add NAME [--price N --monthly N --by DATE --payee P --from ENVELOPE --paid-before N --note N] | investments pay REF [AMOUNT] --from ENVELOPE [--cost 'TYPE=AMOUNT' ...] [--date D] [--note N] | investments edit REF [--name --price --monthly --by --payee --from --paid-before --note] | investments archive REF | investments reopen REF  Things you pay into and keep (a stand, a car, shares); a payment leaves an envelope, and its costs (bank charge, fee, tax) are kept apart",
       "investment" => "investment REF  One investment: paid, left, costs by type, what it will have cost in all, and its payments",
+      "buying" => "buying [--period month|quarter|year|all] [--sort spend|often|name] | buying due | buying cuts | buying item REF | buying need|nice|unsure REF | buying merge REF --into REF | buying items ENTRY_ID 'tomatoes 2.50, onions'  What the household buys item by item: how often, how much, what is due, where to cut. Nothing here moves money",
       "costs" => "costs [--all] | costs add NAME [--kind fee|tax|interest|other] | costs rename REF NAME | costs archive REF  The household's list of extra costs for investment payments",
 
       "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders bills mine|all | reminders test  Bill nudges by email and push, before a bill is due",
@@ -1499,6 +1500,121 @@ module Dura
 
       def find_investment(ref, status: "active")
         match(client.get(hh("/investments"), status: status)["data"], ref, "investment")
+      end
+
+      # What the household buys, item by item. Reads over its purchase lines;
+      # need/nice, merge and items only tidy the records. An item is its id
+      # or a unique part of its name.
+      def cmd_buying
+        case @argv.first
+        when "due" then @argv.shift; buying_due
+        when "cuts", "cut" then @argv.shift; buying_cuts
+        when "item", "show" then @argv.shift; buying_item
+        when "need", "nice", "unsure" then buying_tag(@argv.shift)
+        when "merge" then @argv.shift; buying_merge
+        when "items" then @argv.shift; buying_items
+        else buying_list
+        end
+      end
+
+      def buying_list
+        period = sort = nil
+        options do |o|
+          o.on("--period P", "month, quarter (default), year or all") { period = it }
+          o.on("--sort S", "spend (default), often or name") { sort = it }
+        end
+        emit(client.get(hh("/products"), { period: period, sort: sort }.compact)) do |list, body|
+          if list.empty?
+            say "Nothing itemised in this time. Scan a receipt, finish a shopping list, or: dura buying items ENTRY_ID 'tomatoes 2.50, onions'"
+            next
+          end
+          list.each do |p|
+            rhythm = p["gap_days"] ? "every #{p["gap_days"]} days" : p["rhythm"].tr("_", "-")
+            say "#{p["name"]}  #{p["times"]}×  usually #{p["usual"]}  spent #{p["spent"]}  (#{rhythm}#{p["necessity"] == "nice" ? ", nice-to-have" : ""})  ##{p["id"]}"
+          end
+          itemised = body.dig("meta", "itemised")
+          say "#{(itemised["share"] * 100).round}% of the #{itemised["spent"]} spent in this time is itemised." if itemised && itemised["share"]
+        end
+      end
+
+      def buying_due
+        emit(client.get(hh("/products/due"))) do |d|
+          if d["items"].empty?
+            say "Nothing due before #{d["by"]}. Dura needs to see a thing bought three times to know its rhythm."
+          else
+            say "Due by #{d["by"]}:"
+            d["items"].each { |p| say "  #{p["name"]}  due #{p["due_on"]}  about #{p["estimate"]}" }
+            say "That shop would cost about #{d["total"]}."
+          end
+          d["bill_suggestions"].each do |s|
+            say "Could be a bill: #{s["name"]}, #{s["amount"]} #{s["repeat"]} (bought #{s["times"]} times). Add it: dura bills add \"#{s["name"]}\" #{s["amount_cents"] / 100.0} --due #{s["next_on"]} --repeat #{s["repeat"]}"
+          end
+        end
+      end
+
+      def buying_cuts
+        emit(client.get(hh("/products/cuts"))) do |d|
+          groups = {
+            "Nice-to-haves" => d["nice_to_haves"].map { |p| "#{p["name"]}  #{p["monthly"]} a month#{p["necessity_suggested"] ? " (a guess)" : ""}" },
+            "Cheaper at a shop you already use" => d["cheaper_shops"].map { |p| "#{p["name"]}  #{p["cheapest_shop"]} instead of #{p["usual_shop"]}: #{p["saving_monthly"]} a month" },
+            "Cheaper in the bigger pack" => d["bigger_packs"].map { |p| "#{p["name"]}  #{p["bigger_size"]} instead of #{p["usual_size"]}: #{p["saving_monthly"]} a month" },
+            "Prices that have gone up" => d["price_rises"].map { |p| "#{p["name"]}  #{(p["change"] * 100).round}% up: #{p["saving_monthly"]} a month more" }
+          }.reject { |_, rows| rows.empty? }
+          say "Nothing to point at yet. Dura compares once it has seen a thing bought a few times." if groups.empty?
+          groups.each do |title, rows|
+            say "#{title}:"
+            rows.each { |row| say "  #{row}" }
+          end
+          share = d.dig("itemised", "share")
+          say "From the #{(share * 100).round}% of the last 90 days' spending that is itemised." if share
+        end
+      end
+
+      def buying_item
+        product = find_product(arg!("item"))
+        emit(client.get(hh("/products/#{product["id"]}"))) do |p|
+          say "#{p["name"]}  ##{p["id"]}  #{p["rhythm"].to_s.tr("_", "-")}#{p["necessity"] ? ", #{p["necessity"] == "nice" ? "nice-to-have" : "need"}#{p["necessity_suggested"] ? " (a guess)" : ""}" : ""}"
+          say "  Bought #{p["times"]} times#{p["gap_days"] ? ", every #{p["gap_days"]} days" : ""} · usually #{p["usual"]} · #{p["monthly"]} a month#{p["due_on"] ? " · next due #{p["due_on"]}" : ""}"
+          say "  Price #{(p["price_change"].abs * 100).round}% #{p["price_change"].negative? ? "down" : "up"} on the three purchases before" if p["price_change"] && !p["price_change"].zero?
+          p["shops"].each { |s| say "  #{s["merchant"]}: #{s["unit"]} (#{s["times"]}×)" } if p["shops"].size > 1
+          p["purchases"].first(10).each do |l|
+            say "  #{l["purchased_on"]}  #{l["estimated"] ? "about " : ""}#{l["amount"]}  #{l["name"]}#{l["merchant"] ? " at #{l["merchant"]}" : ""}#{l["undone"] ? " (undone)" : ""}"
+          end
+        end
+      end
+
+      def buying_tag(word)
+        product = find_product(arg!("item"))
+        necessity = word == "unsure" ? nil : word
+        emit(client.patch(hh("/products/#{product["id"]}"), { necessity: necessity })) do |p|
+          say necessity ? "✓ #{p["name"]} is a #{necessity == "nice" ? "nice-to-have" : "need"}." : "✓ #{p["name"]}: left for Dura to guess."
+        end
+      end
+
+      def buying_merge
+        into = nil
+        options { |o| o.on("--into REF", "The item to keep") { into = it } }
+        raise UsageError, "Say which item to keep: dura buying merge REF --into REF" unless into
+        from = find_product(arg!("item"))
+        keep = find_product(into)
+        emit(client.post(hh("/products/#{from["id"]}/merge"), { into_id: keep["id"] })) do |p|
+          say "✓ #{from["name"]} is now part of #{p["name"]} (#{p["times"]} purchases). Later receipts will follow."
+        end
+      end
+
+      def buying_items
+        entry_id = arg!("spend id")
+        text = @argv.join(", ")
+        @argv = []
+        emit(client.put(hh("/entries/#{entry_id}/items"), { text: text })) do |lines|
+          next say("✓ Cleared the items on that spend.") if lines.empty?
+          say "✓ Listed #{lines.size} item#{"s" unless lines.size == 1} on that spend. Nothing moved."
+          lines.each { |l| say "  #{l["product_name"]}  #{l["estimated"] ? "about " : ""}#{l["amount"]}" }
+        end
+      end
+
+      def find_product(ref)
+        match(client.get(hh("/products"), period: "all", sort: "name")["data"], ref, "item")
       end
 
       # The household's list of extra costs (bank charge, platform fee, VAT).

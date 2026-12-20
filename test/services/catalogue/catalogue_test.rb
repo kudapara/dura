@@ -136,8 +136,11 @@ class CatalogueTest < ActiveSupport::TestCase
 
   test "the full export carries the catalogue" do
     confirm!(scan!, [ line("Bread", "1.20") ])
+    bread = @household.products.find_by!(name: "Bread")
+    bread.update!(necessity: "need")
+    Catalogue::Merge.call(from: @household.products.create!(name: "Loaf", key: "loaf", aisle: "pantry"), into: bread)
     data = JSON.parse(Households::Export.new(@household).to_json)
-    assert_equal [ "Bread" ], data["products"].map { it["name"] }
-    assert_equal [ 120 ], data["purchase_lines"].map { it["amount_cents"] }
+    assert_equal [ [ "Bread", "need", [ "loaf" ] ] ], data["products"].map { it.values_at("name", "necessity", "merged_names") }
+    assert_equal [ [ 120, false ] ], data["purchase_lines"].map { it.values_at("amount_cents", "estimated") }
   end
 end

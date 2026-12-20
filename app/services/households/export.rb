@@ -182,10 +182,14 @@ module Households
         investments: investments,
         charge_types: @household.charge_types.ordered.map { it.slice(:id, :name, :category, :archived_at) },
         grocery_lists: grocery_lists,
-        products: @household.products.order(:id).map { it.slice(:id, :name, :aisle) },
+        # What the household buys: its catalogue (with names merged into each
+        # product) and every bought line, tied to its spend by entry_id.
+        products: @household.products.includes(:aliases).order(:id).map do |product|
+          product.slice(:id, :name, :aisle, :necessity).merge(merged_names: product.aliases.map(&:key).sort.presence).compact
+        end,
         purchase_lines: @household.purchase_lines.order(:id).map do |line|
           line.slice(:product_id, :entry_id, :receipt_scan_id, :source, :name, :merchant, :purchased_on,
-            :size, :amount_cents, :currency_code).merge(quantity: line.quantity&.to_f)
+            :size, :amount_cents, :currency_code, :estimated).merge(quantity: line.quantity&.to_f)
         end
       }.to_json
     end

@@ -305,6 +305,47 @@ module Coach
         end
     end
 
+    # What the household buys, item by item (Catalogue::Stats): the biggest
+    # items, what is due, nice-to-haves and the savings Dura can see. Every
+    # figure is from the household's own purchase lines, and the result says
+    # what share of the spend those lines cover, so advice never claims more.
+    #
+    # NOT offered to the model yet (it is in neither ALL nor Tools.for): the
+    # Privacy Notice (section 5) lists what the coach receives, and item-level
+    # purchases are not on that list. Register it in the same change that
+    # updates the notice and the consent version.
+    class WhatWeBuy < Base
+      TOP = 15
+
+      description "What the household buys item by item, from its receipts and shopping lists: the items it spends most on " \
+        "(times bought, usual price, cost a month, how often), what is due to be bought again, nice-to-haves, and where it " \
+        "could save (a cheaper shop it already uses, a bigger pack, prices that rose). Always tell the person the itemised_share: " \
+        "the figures cover only that part of the spending."
+
+      def execute
+        stats = Catalogue::Stats.new(@household)
+        return { items: [], note: "Nothing is itemised yet. Scanning a receipt or finishing a shopping list starts it." } unless stats.any?
+        range = (stats.today - 89)..stats.today
+        cover = stats.coverage(range)
+        home_only({
+          last_90_days: { itemised_share_percent: cover.share && (cover.share * 100).round, spent: money(cover.spent_cents), itemised: money(cover.itemised_cents) },
+          top_items: stats.products.select { it.times_in(range).positive? }.sort_by { -it.total_cents(range) }.first(TOP).map { item_row(it, range) },
+          due_now: stats.due.first(TOP).map { tag({ name: it.stats.product.name, due_on: it.stats.due_on.iso8601, usual_price: money(it.estimate_cents) }, it.stats.currency_code) },
+          nice_to_haves: stats.nice_to_haves.first(TOP).map { tag({ name: it.product.name, a_month: money(it.monthly_cents), guessed: it.necessity_suggested? }, it.currency_code) },
+          cheaper_shops: stats.savings("shop").first(5).map { |row, s| tag({ name: row.product.name, usual_shop: s.detail[:usual].merchant, cheaper_shop: s.detail[:cheapest].merchant, saving_a_month: money(s.monthly_cents) }, row.currency_code) },
+          bigger_packs: stats.savings("pack").first(5).map { |row, s| tag({ name: row.product.name, usual_size: s.detail[:usual], bigger_size: s.detail[:bigger], saving_a_month: money(s.monthly_cents) }, row.currency_code) },
+          price_rises: stats.savings("rise").first(5).map { |row, s| tag({ name: row.product.name, rise_percent: (s.detail[:change] * 100).round, costs_a_month: money(s.monthly_cents) }, row.currency_code) }
+        })
+      end
+
+      private
+        def item_row(stats, range)
+          tag({ name: stats.product.name, times: stats.times_in(range), spent: money(stats.total_cents(range)),
+            usual_price: money(stats.typical_cents), a_month: money(stats.monthly_cents), rhythm: stats.rhythm,
+            every_days: stats.gap_days, need_or_nice: stats.necessity }.compact, stats.currency_code)
+        end
+    end
+
     # Asks for one UI block in the answer. Every value in it comes from the
     # server: a ref to an earlier tool result, or an envelope's live record.
     class Show < Base

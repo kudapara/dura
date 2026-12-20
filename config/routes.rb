@@ -422,6 +422,8 @@ Rails.application.routes.draw do
         end
         resources :entries, only: %i[index show update] do
           post :reverse, on: :member
+          # What the spend bought (Catalogue::Itemise). Records, not money.
+          resource :items, only: %i[show update], controller: "entry_items"
         end
         # Investments: what the household pays into and keeps. A payment is a
         # ledger entry; charge_types is the household's list of extra costs.
@@ -432,6 +434,15 @@ Rails.application.routes.draw do
           end
         end
         resources :charge_types, only: %i[index create update destroy]
+        # What the household buys, item by item: reads over its purchase
+        # lines, and the two writes that tidy the catalogue.
+        resources :products, only: %i[index show update] do
+          collection do
+            get :due
+            get :cuts
+          end
+          post :merge, on: :member
+        end
         # Debts owed outside Dura (records, not money) and the payoff plan.
         resource :debt_plan, only: %i[show update], controller: "debt_plans"
         resources :debts, only: %i[index show create update destroy] do

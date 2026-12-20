@@ -241,6 +241,21 @@ dura costs rename transfer "Stamp duty"               # and: dura costs archive 
 dura undo 31                                          # a wrong payment: undo its entry, then pay again
 ```
 
+What you buy, item by item: every line of a confirmed receipt, every ticked
+item of a finished shopping list. Nothing here moves money. An item is its
+id or a unique part of its name:
+
+```sh
+dura buying                                           # each item: times, usual price, spent (last 90 days)
+dura buying --period year --sort often                # month, quarter, year or all; spend, often or name
+dura buying due                                       # what is due before the month ends, and what that shop would cost
+dura buying cuts                                      # nice-to-haves, cheaper shops, bigger packs, price rises
+dura buying item sugar                                # rhythm, price by shop, the last purchases
+dura buying nice chocolate                            # or: need, unsure (let Dura guess again)
+dura buying merge "white sugar" --into sugar          # the same thing under two names
+dura buying items 412 "tomatoes 2.50" onions          # say what spend 412 bought; the rest is shared out
+```
+
 Paying off debt: debts you owe outside Dura and a plan to clear them (with
 the Dura loans you're paying back). A debt is a record: `pay` only lowers the
 recorded balance, unless `--from` names an envelope, which also records a

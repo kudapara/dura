@@ -66,7 +66,7 @@
         <span class="what">
           <%= link_to line.name, entry_path(line.entry), data: { turbo_frame: "sheet" } %>
           <span class="small"><%= [ quantity_words(line).presence, line.merchant.presence, ("undone" unless line.entry.reversible?) ].compact.join(" · ") %></span>
-          <%= sheet_link "Not #{@product.name}?", edit_product_line_path(@product, line), class: "small move-line" %>
+          <%= sheet_link "Not this?", edit_product_line_path(@product, line), class: "small move-line" %>
         </span>
         <b class="num bal"><%= "about " if line.estimated %><%= money(line.amount_cents, currency: line.currency_code) %></b>
       </li>

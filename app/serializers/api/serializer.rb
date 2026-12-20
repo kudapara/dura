@@ -268,6 +268,45 @@ module Api
 
     # --- Investments (records fed by ledger entries) --------------------------
 
+    # One product's figures (Catalogue::ProductStats). With a range, times and
+    # spent are for that range; gap, usual price and monthly are always from
+    # the whole history.
+    def product(stats, range: nil)
+      code = stats.currency_code
+      {
+        id: stats.product.id, name: stats.product.name, aisle: stats.product.aisle, currency_code: code,
+        times: stats.times_in(range), rhythm: stats.rhythm, gap_days: stats.gap_days,
+        last_on: stats.last_on&.iso8601, due_on: stats.due_on&.iso8601,
+        necessity: stats.necessity, necessity_suggested: stats.necessity ? stats.necessity_suggested? : nil,
+        **amount(:spent, stats.total_cents(range), code), **amount(:usual, stats.typical_cents, code),
+        **amount(:monthly, stats.monthly_cents, code)
+      }
+    end
+
+    def product_detail(record, rows)
+      stats = rows.find { it.currency_code == @household.currency_code } || rows.first
+      base = stats ? product(stats) : { id: record.id, name: record.name, aisle: record.aisle, times: 0 }
+      base.merge(
+        price_change: stats&.price_change, basis_size: stats&.basis_size,
+        shops: stats ? stats.shops.map { |shop| { merchant: shop.merchant, times: shop.times, **amount(:unit, shop.unit_cents, stats.currency_code) } } : [],
+        purchases: record.purchase_lines.includes(:entry).order(purchased_on: :desc, id: :desc).limit(100).map { purchase_line(it) }
+      )
+    end
+
+    def purchase_line(line)
+      {
+        id: line.id, product_id: line.product_id, product_name: line.product.name, entry_id: line.entry_id, name: line.name,
+        merchant: line.merchant, purchased_on: line.purchased_on.iso8601, quantity: line.quantity&.to_f, size: line.size,
+        source: line.source, estimated: line.estimated, undone: !line.entry.reversible?,
+        **amount(:amount, line.amount_cents, line.currency_code)
+      }
+    end
+
+    # How much of the spend in a period is itemised: what the advice rests on.
+    def coverage(cover)
+      { share: cover.share&.round(3), **amount(:itemised, cover.itemised_cents), **amount(:spent, cover.spent_cents) }
+    end
+
     # Every figure comes from the payments not yet undone (Investments::Summary).
     # paid: toward it. charges: the extra costs. paid_out: both. full_cost:
     # the price plus the costs so far (what it will have cost in all).

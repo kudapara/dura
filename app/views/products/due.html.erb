@@ -18,7 +18,7 @@
       <section class="card summary-card" aria-label="The next shop">
         <div class="stat-strip">
           <div class="stat"><span class="eyebrow">Due by <%= l(@by, format: :short) %></span><b class="num"><%= pluralize(@due.size, "item") %></b></div>
-          <div class="stat"><span class="eyebrow">Would cost about</span><b class="num" id="due-total"><%= money(@total_cents) %></b></div>
+          <div class="stat"><span class="eyebrow">Costs about</span><b class="num" id="due-total"><%= money(@total_cents) %></b></div>
           <% if @envelope %>
             <div class="stat"><span class="eyebrow">In <%= @envelope.name %></span><b class="num"><%= money(@envelope.balance_cents, currency: @envelope.currency_code) %></b></div>
           <% end %>
