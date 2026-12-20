@@ -1,0 +1,89 @@
+<% content_for :title, @product.name %>
+<% s = @product_stats %>
+<div class="wrap page buying" id="product">
+  <%= back_link "What we buy", products_path %>
+  <header class="detail-head">
+    <span class="detail-ic" aria-hidden="true"><%= icon "storefront" %></span>
+    <div class="bd">
+      <h1 class="detail-title"><%= @product.name %>
+        <% if s %><span class="lpill open"><%= s.rhythm_label %></span><% end %></h1>
+      <p class="hint"><%= @product.aisle_label %><% if s&.last_on %> · last bought <%= l(s.last_on, format: :short) %><% end %></p>
+    </div>
+  </header>
+  <%= flash_messages %>
+
+  <% if s.nil? %>
+    <p class="hint">Every purchase of this was undone, so there is nothing to count.</p>
+  <% else %>
+    <section class="card summary-card" aria-label="Summary">
+      <div class="stat-strip">
+        <div class="stat"><span class="eyebrow">Bought</span><b class="num" id="product-times"><%= pluralize(s.times, "time") %></b></div>
+        <div class="stat"><span class="eyebrow">Usually</span><b class="num"><%= money(s.typical_cents, currency: s.currency_code) %></b></div>
+        <div class="stat"><span class="eyebrow">A month</span><b class="num"><%= money(s.monthly_cents, currency: s.currency_code) %></b></div>
+      </div>
+      <div class="kv"><span>How often</span><b id="product-gap"><%= gap_words(s.gap_days) %></b></div>
+      <% if s.due_on %><div class="kv"><span>Next</span><b><%= due_words(s.due_on) %></b></div><% end %>
+      <div class="kv"><span>Spent in all</span><b><%= money(s.total_cents, currency: s.currency_code) %></b></div>
+      <% if s.price_change %>
+        <div class="kv"><span>Price<%= " of the #{s.basis_size} pack" if s.basis_size %>, last three against the three before</span>
+          <b class="<%= "neg" if s.price_change >= 0.05 %>"><%= s.price_change.zero? ? "No change" : "#{percent_words(s.price_change.abs)} #{s.price_change.positive? ? "up" : "down"}" %></b></div>
+      <% end %>
+    </section>
+
+    <% if s.shops.size > 1 %>
+      <h2 class="sec">By shop</h2>
+      <section class="card" aria-label="By shop" id="product-shops">
+        <% s.shops.each do |shop| %>
+          <div class="kv"><span><%= shop.merchant %> <span class="sec-note"><%= pluralize(shop.times, "time") %></span></span><b><%= money(shop.unit_cents, currency: s.currency_code) %></b></div>
+        <% end %>
+        <p class="small">The middle price<%= " of the #{s.basis_size} pack" if s.basis_size %> at each shop, from your own receipts.</p>
+      </section>
+    <% end %>
+  <% end %>
+
+  <h2 class="sec">Need or nice-to-have?</h2>
+  <section class="card" aria-label="Need or nice-to-have">
+    <%= form_with url: product_path(@product), method: :patch, scope: :product, class: "necessity-form", data: { controller: "autosubmit" } do %>
+      <% chosen = s&.necessity || @product.necessity %>
+      <div class="seg full" role="radiogroup" aria-label="Need or nice-to-have">
+        <% Catalogue::Necessity::LABELS.each do |key, label| %>
+          <label><%= radio_button_tag "product[necessity]", key, chosen == key, data: { action: "change->autosubmit#submit" } %><%= label %></label>
+        <% end %>
+      </div>
+    <% end %>
+    <p class="small" id="necessity-note">
+      <% if @product.necessity %>You chose this. Dura won't change it.
+      <% elsif s&.necessity %>Dura's guess from the name. Pick one to make it yours.
+      <% else %>Dura can't tell from the name. Pick one and it shows up under Where to cut.<% end %>
+    </p>
+  </section>
+
+  <h2 class="sec">Purchases</h2>
+  <ul class="debt-history card" id="product-lines">
+    <% @lines.each do |line| %>
+      <li class="<%= "off" unless line.entry.reversible? %>">
+        <span class="when"><%= l(line.purchased_on, format: :short) %></span>
+        <span class="what">
+          <%= link_to line.name, entry_path(line.entry), data: { turbo_frame: "sheet" } %>
+          <span class="small"><%= [ quantity_words(line).presence, line.merchant.presence, ("undone" unless line.entry.reversible?) ].compact.join(" · ") %></span>
+          <%= sheet_link "Not #{@product.name}?", edit_product_line_path(@product, line), class: "small move-line" %>
+        </span>
+        <b class="num bal"><%= "about " if line.estimated %><%= money(line.amount_cents, currency: line.currency_code) %></b>
+      </li>
+    <% end %>
+  </ul>
+  <p class="small">“About” means the price wasn't printed: it is a share of that spend, and isn't used for price figures.</p>
+
+  <% if @others.any? %>
+    <details class="buying-merge" id="merge">
+      <summary class="sec">Same thing as another item?</summary>
+      <%= form_with url: merge_product_path(@product), method: :post, class: "card",
+            data: { turbo_confirm: "Merge #{@product.name} into the item you picked? Every purchase moves there." } do %>
+        <label class="f" for="into_id">Merge <%= @product.name %> into</label>
+        <%= select_tag :into_id, options_for_select(@others.map { [ it.name, it.id ] }), id: "into_id", class: "inp", prompt: "Pick an item", required: true %>
+        <p class="help">Every purchase moves to the item you pick, and later receipts that say “<%= @product.name %>” go there too.</p>
+        <button type="submit" class="btn full">Merge</button>
+      <% end %>
+    </details>
+  <% end %>
+</div>

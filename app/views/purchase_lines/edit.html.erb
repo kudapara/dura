@@ -1,0 +1,13 @@
+<%= sheet title: "Not #{@product.name}?", back: [ @product.name, product_path(@product) ] do %>
+  <p class="hint">“<%= @line.name %>”, <%= l(@line.purchased_on, format: :short) %>, <%= money(@line.amount_cents, currency: @line.currency_code) %>. Name the item it really was and this one purchase moves there.</p>
+  <%= form_with url: product_line_path(@product, @line), method: :patch, scope: :line, data: { turbo_frame: "_top" } do %>
+    <label class="f" for="line_name">It was</label>
+    <%= text_field_tag "line[name]", params.dig(:line, :name), id: "line_name", class: "inp", maxlength: Product::NAME_LENGTH,
+          required: true, autofocus: true, list: "product-names", placeholder: "Brown bread" %>
+    <datalist id="product-names">
+      <% Current.household.products.ordered.pluck(:name).each do |name| %><option value="<%= name %>"></option><% end %>
+    </datalist>
+    <%= form_error @error %>
+    <button type="submit" class="btn pri full">Move it</button>
+  <% end %>
+<% end %>

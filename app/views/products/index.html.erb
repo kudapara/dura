@@ -1,0 +1,64 @@
+<% content_for :title, "What we buy" %>
+<div class="wrap page buying" id="buying">
+  <%= back_link %>
+  <h1>What we buy</h1>
+  <p class="hint">Every item from your receipts and shopping lists: how often you buy it and what it costs you.</p>
+  <%= flash_messages %>
+  <%= buying_tabs "index" %>
+
+  <% if !@stats.any? %>
+    <div class="empty">
+      <span class="empty-ico" aria-hidden="true"><%= icon "storefront" %></span>
+      <h2>Nothing listed yet</h2>
+      <p class="hint">Scan a receipt, finish a shopping list, or open a spend and list what it was. Each item lands here.</p>
+      <%= link_to safe_join([ icon("scan"), "Scan a receipt" ], " "), new_receipt_scan_path, class: "btn pri" %>
+    </div>
+  <% else %>
+    <div class="buying-filters">
+      <nav class="seg" aria-label="Time">
+        <% ProductsController::PERIODS.each do |key, (_, label)| %>
+          <%= link_to label, products_path(period: key, sort: @sort, aisle: @aisle), aria: { current: ("true" if key == @period) } %>
+        <% end %>
+      </nav>
+      <nav class="seg" aria-label="Order">
+        <% ProductsController::SORTS.each do |key, label| %>
+          <%= link_to label, products_path(period: @period, sort: key, aisle: @aisle), aria: { current: ("true" if key == @sort) } %>
+        <% end %>
+      </nav>
+    </div>
+    <% if @aisles.size > 1 || @aisle %>
+      <nav class="chips" aria-label="Aisle">
+        <%= link_to "All", products_path(period: @period, sort: @sort), class: "chip #{"on" unless @aisle}" %>
+        <% @aisles.each do |aisle| %>
+          <%= link_to Groceries::Aisles.label(aisle), products_path(period: @period, sort: @sort, aisle: aisle), class: "chip #{"on" if aisle == @aisle}" %>
+        <% end %>
+      </nav>
+    <% end %>
+    <%= coverage_note @coverage %>
+
+    <% if @rows.empty? %>
+      <div class="empty"><h2>Nothing in this time</h2><p class="hint">Pick a longer time, or another aisle.</p></div>
+    <% else %>
+      <div class="card">
+        <table class="summary buying-table" id="products">
+          <caption class="sr-only">Items bought, <%= ProductsController::PERIODS[@period].last.downcase %></caption>
+          <thead><tr><th scope="col">Item</th><th scope="col">Times</th><th scope="col" class="wide">Usually</th><th scope="col">Spent</th></tr></thead>
+          <tbody>
+            <% @rows.each do |row| %>
+              <tr id="product-<%= row.product.id %>">
+                <th scope="row">
+                  <%= link_to row.product.name, product_path(row.product), class: "nm" %>
+                  <span class="small"><%= gap_words(row.gap_days) if row.gap_days %><%= " · " if row.gap_days && row.necessity == "nice" %><%= "Nice-to-have" if row.necessity == "nice" %></span>
+                </th>
+                <td><%= row.times_in(@range) %></td>
+                <td class="wide"><%= money(row.typical_cents, currency: row.currency_code) %></td>
+                <td><%= money(row.total_cents(@range), currency: row.currency_code) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">“Usually” is the middle price of one purchase. <%= pluralize(@due, "item") %> due now: <%= link_to "see what's due", due_products_path %>.</p>
+    <% end %>
+  <% end %>
+</div>

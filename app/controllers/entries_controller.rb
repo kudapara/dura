@@ -19,6 +19,7 @@ class EntriesController < ApplicationController
 
   def show
     @envelopes = Current.household.envelopes.index_by(&:id)
+    @purchase_lines = @entry.purchase_lines.includes(:product).order(:id).to_a
   end
 
   def edit
