@@ -26,8 +26,7 @@ module Catalogue
         return unless item.envelope_id && item.amount_cents.positive?
         spend = spends[item.envelope_id] or return
         described = describe(item) or return
-        product = product_for(described.product) or return
-        product.touch unless product.previously_new_record?
+        product = products.for(described.product) or return
         PurchaseLine.create!(
           household: @household, product: product, entry: spend.entry, receipt_scan: @scan, source: "receipt",
           name: item.name, merchant: @scan.merchant, purchased_on: spend.entry.occurred_at.in_time_zone(@household.zone).to_date,
@@ -46,16 +45,7 @@ module Catalogue
         Naming::Parsed.new(product: Naming.display(item.product_name), size: item.size.presence, quantity: item.quantity)
       end
 
-      def product_for(name)
-        key = Naming.key(name)
-        return if key.blank?
-        products[key] ||= @household.products.create_or_find_by!(key: key) do |product|
-          product.name = name
-          product.aisle = Groceries::Aisles.suggest(name)
-        end
-      end
-
-      def products = @products ||= {}
+      def products = @products ||= Products.new(@household)
 
       # The spend each envelope's lines were recorded as. When a spend was
       # undone and recorded again, the newest one for that envelope.

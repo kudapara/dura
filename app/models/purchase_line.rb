@@ -8,6 +8,7 @@ class PurchaseLine < ApplicationRecord
   belongs_to :product
   belongs_to :entry
   belongs_to :receipt_scan, optional: true
+  belongs_to :grocery_item, optional: true
 
   validates :source, inclusion: { in: SOURCES }
   validates :name, presence: true
@@ -16,6 +17,8 @@ class PurchaseLine < ApplicationRecord
   validates :quantity, numericality: { greater_than: 0 }, allow_nil: true
 
   scope :live, -> { joins(:entry).merge(Entry.live) }
+  # A printed price, not a share of the spend: what price figures are built on.
+  scope :priced, -> { where(estimated: false) }
 
   # What one unit cost, when the number of units is known.
   def unit_price_cents = quantity ? (amount_cents / quantity).round : nil
