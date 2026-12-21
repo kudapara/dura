@@ -6,6 +6,8 @@ require "rails/all"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
+require_relative "../lib/middleware/canonical_host"
+
 module Dura
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
@@ -14,7 +16,10 @@ module Dura
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks middleware])
+
+    # One public address: other host names redirect to CANONICAL_HOST (when set).
+    config.middleware.insert_before 0, Middleware::CanonicalHost
 
     # structure.sql keeps the deferred zero-sum constraint trigger on postings.
     config.active_record.schema_format = :sql

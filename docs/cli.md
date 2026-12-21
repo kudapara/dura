@@ -6,7 +6,7 @@ talks to the [API](api.md) and is made for people and AI agents alike.
 ## Install
 
 ```sh
-curl -fsSL https://dura.muchiround.com/cli/dura -o ~/.local/bin/dura
+curl -fsSL https://durafinance.co.zw/cli/dura -o ~/.local/bin/dura
 chmod +x ~/.local/bin/dura                    # or anywhere on your PATH
 ```
 
@@ -37,7 +37,7 @@ dura login --token -        # paste the token on stdin
 dura login --email you@example.com
 ```
 
-`--url` defaults to https://dura.muchiround.com; pass it for a local or other
+`--url` defaults to https://durafinance.co.zw; pass it for a local or other
 server. The token and URL are saved to `~/.config/dura/config.json` (mode 600).
 Environment variables override the file: `DURA_URL`, `DURA_TOKEN`,
 `DURA_HOUSEHOLD`. In more than one household? `dura use "Moyo family"`.

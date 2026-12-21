@@ -257,7 +257,7 @@ export default class extends Controller {
     ctx.textAlign = "center"
     ctx.fillStyle = t.soft
     ctx.font = `600 ${tall ? 30 : 26}px ${t.ui}`
-    ctx.fillText("dura.muchiround.com", W / 2, cardY + cardH - (card.household ? 82 : 52))
+    ctx.fillText("durafinance.co.zw", W / 2, cardY + cardH - (card.household ? 82 : 52))
     if (card.household) {
       ctx.fillStyle = t.ink
       ctx.font = `600 ${tall ? 30 : 26}px ${t.hand}`
