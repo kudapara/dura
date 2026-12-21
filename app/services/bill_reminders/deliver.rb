@@ -145,6 +145,6 @@ module BillReminders
       def bills_url = Rails.application.routes.url_helpers.bills_url(host: default_host)
       def pay_bill_occurrence_path(bill, occurrence) = Rails.application.routes.url_helpers.pay_bill_occurrence_path(bill, occurrence)
       def bill_reminder_snooze_path(token:) = Rails.application.routes.url_helpers.bill_reminder_snooze_path(token: token)
-      def default_host = Rails.application.routes.default_url_options[:host] || "dura.muchiround.com"
+      def default_host = Rails.application.routes.default_url_options[:host] || "durafinance.co.zw"
   end
 end
