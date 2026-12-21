@@ -65,14 +65,14 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
 
   test "a second person on a shared phone takes over the device's subscription" do
     sign_in_as @kuda
-    post push_subscriptions_path, params: { endpoint: "https://push.example/shared", keys: { p256dh: "key-a", auth: "auth-a" } }, as: :json
+    post push_subscriptions_path, params: { endpoint: "https://fcm.googleapis.com/fcm/send/shared", keys: { p256dh: "key-a", auth: "auth-a" } }, as: :json
     assert_response :created
-    digest = Digest::SHA256.hexdigest("https://push.example/shared")
+    digest = Digest::SHA256.hexdigest("https://fcm.googleapis.com/fcm/send/shared")
     subscription = WebPushSubscription.find_by!(endpoint_digest: digest)
     assert_equal @kuda, subscription.user
 
     sign_in_as @rudo
-    post push_subscriptions_path, params: { endpoint: "https://push.example/shared", keys: { p256dh: "key-b", auth: "auth-b" } }, as: :json
+    post push_subscriptions_path, params: { endpoint: "https://fcm.googleapis.com/fcm/send/shared", keys: { p256dh: "key-b", auth: "auth-b" } }, as: :json
     assert_response :created
 
     assert_equal 1, WebPushSubscription.where(endpoint_digest: digest).count
@@ -82,8 +82,8 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
 
   test "signing out removes only this device's subscription" do
     sign_in_as @kuda
-    post push_subscriptions_path, params: { endpoint: "https://push.example/this", keys: { p256dh: "a", auth: "b" } }, as: :json
-    other = WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/other", p256dh: "a", auth: "b")
+    post push_subscriptions_path, params: { endpoint: "https://fcm.googleapis.com/fcm/send/this", keys: { p256dh: "a", auth: "b" } }, as: :json
+    other = WebPushSubscription.create!(user: @kuda, endpoint: "https://fcm.googleapis.com/fcm/send/other", p256dh: "a", auth: "b")
 
     delete session_path
     assert_redirected_to new_session_path
@@ -95,7 +95,7 @@ class PrivacyNoticeTest < ActionDispatch::IntegrationTest
     @household.memberships.find_by!(user: @rudo).update!(role: "owner") # the owner hands over first
     membership = @household.memberships.find_by!(user: @kuda)
     membership.regenerate_calendar_feed_token!
-    WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/x", p256dh: "a", auth: "b")
+    WebPushSubscription.create!(user: @kuda, endpoint: "https://fcm.googleapis.com/fcm/send/x", p256dh: "a", auth: "b")
 
     sign_in_as @kuda
     delete consent_path

@@ -27,6 +27,7 @@ module BillReminders
     def call
       return unless deliverable?
 
+      inbox(@nudges)
       deliver_email(@nudges)
       deliver_push(@nudges)
       remaining = snoozed_pending.reject { |row| @nudges.any? { |nudge| nudge.occurrence.id == row.bill_occurrence_id } }
@@ -51,6 +52,15 @@ module BillReminders
     private
       def deliverable?
         !@user.disabled? && @user.bill_reminders_subscribed? && @household.memberships.exists?(user: @user)
+      end
+
+      # The same nudge in the inbox, where it waits until the bill is paid.
+      # A later nudge for the same due date brings the row back to the top.
+      def inbox(nudges)
+        nudges.each do |nudge|
+          row = Notifications::Inbox.bump(user: @user, kind: Notifications::Kinds::BillDue, subject: nudge.occurrence, household: @household)
+          Notifications::Live.announce(row)
+        end
       end
 
       def deliver_email(nudges)

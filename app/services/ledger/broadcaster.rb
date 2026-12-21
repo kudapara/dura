@@ -50,7 +50,9 @@ module Ledger
           Turbo::StreamsChannel.broadcast_prepend_to(*stream, target: "activity_entries",
             partial: "entries/entry", locals: { entry: row_entry, household: @household })
         end
-        partner_toast(stream) if @actor
+        # A spend or a cash-in is announced by its notification, which reaches
+        # the other members on any page (Notifications::Live).
+        partner_toast(stream) if @actor && !Notifications.covers?(@entry)
       end
     end
 

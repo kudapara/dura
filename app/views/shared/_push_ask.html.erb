@@ -1,0 +1,22 @@
+<%# Asks for notifications on this device at a moment they would help. Hidden
+    until the push-ask controller finds the browser can still be asked: it
+    supports push, has not been asked or blocked, and the person has not
+    waved this ask away. On an iPhone outside the installed app it points at
+    Install instead, since iOS only allows push for apps on the Home Screen.
+    The permission prompt itself only ever follows the tap. %>
+<div class="card push-ask" id="push-ask-<%= context %>" hidden data-controller="push-ask"
+     data-push-ask-context-value="<%= context %>" data-push-ask-public-key-value="<%= WebPush.vapid_public_key %>"
+     data-push-ask-subscribe-url-value="<%= push_subscriptions_path %>">
+  <span class="hub-ic" aria-hidden="true"><%= icon "bell-ringing" %></span>
+  <div class="push-ask-bd">
+    <p class="t"><%= title %></p>
+    <p class="d" data-push-ask-target="body"><%= body %></p>
+    <p class="d" data-push-ask-target="install" hidden>On an iPhone, add Dura to your Home Screen first. Notifications only work from there.</p>
+    <p class="status-line" role="status" data-push-ask-target="status"></p>
+  </div>
+  <div class="push-ask-acts">
+    <button type="button" class="btn sm" data-push-ask-target="on" data-action="push-ask#enable">Turn on</button>
+    <%= link_to "How to install", settings_section_path("install"), class: "btn sm", hidden: true, data: { push_ask_target: "installLink" } %>
+    <button type="button" class="btn sm ghost" data-action="push-ask#dismiss">Not now</button>
+  </div>
+</div>

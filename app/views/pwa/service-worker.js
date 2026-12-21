@@ -109,29 +109,48 @@ async function receiveShare(request) {
   return Response.redirect("/receipt_scans/new?shared=1", 303)
 }
 
-// Bill reminders: a push notification with two actions. "Paid" opens the pay
-// sheet for that bill, "Snooze" opens the reminder's signed snooze link. The
-// payload is JSON written by BillReminders::Deliver.
+// Push notifications. Two payloads arrive here:
+//
+// - Declarative Web Push (Notifications::Push): { web_push: 8030,
+//   notification: { title, body, navigate, tag, app_badge } }. Safari 18.4+
+//   shows these itself and never wakes this worker; every other browser
+//   lands here and we show the same fields.
+// - Bill reminders (BillReminders::Deliver): { title, body, url, tag,
+//   actions: [{ action, title, url }] }. "Paid" opens the pay sheet for that
+//   bill, "Snooze" opens the reminder's signed snooze link.
 self.addEventListener("push", (event) => {
   let data = {}
   try { data = event.data ? event.data.json() : {} } catch { data = {} }
-  const actions = (data.actions || []).map((action) => ({ action: action.action, title: action.title }))
-  event.waitUntil(self.registration.showNotification(data.title || "Dura", {
-    body: data.body || "",
-    tag: data.tag,
+  const declared = data.web_push === 8030 && data.notification
+  const note = declared ? data.notification : data
+  const url = declared ? note.navigate : note.url
+  const linked = (note.actions || []).map((action) => ({ action: action.action, title: action.title, url: action.navigate || action.url }))
+  const work = [ self.registration.showNotification(note.title || "Dura", {
+    body: note.body || "",
+    tag: note.tag,
+    lang: note.lang,
     icon: "/icon-192.png",
     badge: "/badge-96.png",
-    data: { url: data.url, actions: data.actions || [] },
-    actions
-  }))
+    data: { url, actions: linked },
+    actions: linked.map((action) => ({ action: action.action, title: action.title }))
+  }) ]
+  const count = Number(note.app_badge)
+  if (declared && "setAppBadge" in self.navigator && Number.isFinite(count)) {
+    work.push((count > 0 ? self.navigator.setAppBadge(count) : self.navigator.clearAppBadge()).catch(() => {}))
+  }
+  event.waitUntil(Promise.all(work))
 })
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
   const data = event.notification.data || {}
   const chosen = (data.actions || []).find((action) => action.action === event.action) || { url: data.url }
-  const url = chosen.url || data.url
-  if (!url) return
+  const target = chosen.url || data.url
+  if (!target) return
+  // Whatever host the payload names, only its path is used: the page opens
+  // on this app's own origin, never anywhere else.
+  const resolved = new URL(target, self.location.origin)
+  const url = resolved.pathname + resolved.search + resolved.hash
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
     for (const client of windows) {

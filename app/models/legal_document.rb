@@ -21,7 +21,7 @@ class LegalDocument
     "terms" => { title: "Terms of Use", description: "The agreement between you and Kudapara Pty Ltd for using Dura.",
                  last_updated: "29 October 2026", version: Consent::TERMS_VERSION },
     "privacy" => { title: "Privacy Notice", description: "What Dura collects, why, who sees it, and your rights.",
-                   last_updated: "20 December 2026", version: Consent::PRIVACY_VERSION }
+                   last_updated: "21 December 2026", version: Consent::PRIVACY_VERSION }
   }.freeze
 
   Heading = Data.define(:id, :text)

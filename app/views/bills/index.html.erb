@@ -12,6 +12,10 @@
   </div>
   <p class="hint">What the household has committed to pay. Nothing leaves an envelope until you pay one.</p>
   <%= flash_messages %>
+  <% if groups.any? { |_, _, list| list.any? } && Current.user.bill_reminders_subscribed? %>
+    <%= render "shared/push_ask", context: "bills", title: "Remind me on this phone",
+          body: "A notification before each bill is due, with Paid and Snooze on it. Reminders come by email already." %>
+  <% end %>
 
   <% members = @month.members %>
   <% who = @month.members.find { it.id == @month.member_id } %>

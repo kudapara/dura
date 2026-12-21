@@ -29,6 +29,7 @@ module Receipts
       coach_card
       inbox
       ReceiptsMailer.read(@scan).deliver_later if @scan.source == "email"
+      Notifications.publish(:receipt_read, subject: @scan, household: @household)
     end
 
     def confirmed

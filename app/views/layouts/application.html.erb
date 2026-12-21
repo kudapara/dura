@@ -32,6 +32,8 @@
   <body data-controller="sound appearance<%= " shell" if shell? %>" data-sound-url-value="<%= account_path %>" data-appearance-colors-value="<%= User::THEME_COLORS.to_json %>"
     <%= tag.attributes(class: ("has-shell" if shell?), data: ({ action: "keydown@document->shell#key" } if shell?)) %>>
     <a class="skip" href="#main">Skip to content</a>
+    <%# This person's own notifications, on every signed-in page (Notifications::Live). %>
+    <% if shell? %><%= turbo_stream_from Current.user, :notifications %><% end %>
     <% if shell? %>
       <div class="app">
         <%= render "shared/rail" %>

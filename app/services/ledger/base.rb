@@ -38,6 +38,7 @@ module Ledger
           log(entry)
           Ledger::Broadcaster.new(household, entry: entry, actor: user).broadcast
           Gamification::EvaluateJob.perform_later(household.id)
+          Notifications.ledger(entry, actor: user) unless is_a?(Ledger::ReviseSpend)
         end
       end
 

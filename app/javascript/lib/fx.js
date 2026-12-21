@@ -95,6 +95,7 @@ function actionButton(action, done) {
   if (action.href) {
     el = document.createElement("a")
     el.href = action.href
+    el.dataset.turboPrefetch = "false"
     if (action.method) el.dataset.turboMethod = action.method
   } else {
     el = document.createElement("button")

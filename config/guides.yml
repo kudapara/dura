@@ -414,3 +414,21 @@
     a: Only if AI is turned on for your household. Then the coach and the weekly check-in can use your items, and AI keeps the list tidy using item names only. With AI off, nothing about your items is sent to any AI company.
   - q: Does anything here move money?
     a: No. Items are records about spends you already made. Adding due items to a shopping list is a plan, and a suggested bill is only added when you save it.
+- slug: notifications-know-when-money-moves
+  title: 'Notifications: know when money moves on your table'
+  seo_title: 'Know when your partner spends | Dura notifications'
+  description: Dura now tells you when someone else records a spend, cashes in or needs your answer, in a notifications list and on your phone if you allow it.
+  category: Releases
+  summary: 'A notifications list and phone notifications for spends, cash-ins, loan requests and receipts, with quiet hours and no amounts on your lock screen.'
+  published: 2026-12-21
+  faq:
+  - q: Will my phone buzz for every spend?
+    a: No. Spends recorded close together arrive as one notification, nothing is sent during your quiet hours, and after eight in a day the rest wait in your notifications list. You can also choose to hear only about spends above an amount.
+  - q: Can someone near my phone see how much was spent?
+    a: Not unless you turn amounts on. A notification shows who did it and which envelope or bill, never the amount, a note or anything anyone typed.
+  - q: Am I told about my partner's private pocket?
+    a: No. A private pocket notifies only its owner.
+  - q: Why did I not get a notification on my phone?
+    a: You may have had Dura open and seen it there already, in which case Dura does not send it twice. Otherwise check Settings, then Notifications, that this device is on and the kind is switched on. On an iPhone, Dura must be added to your Home Screen first.
+  - q: How do I stop them?
+    a: Open Settings, then Notifications. Switch a kind off, quieten one household, or turn notifications off on the device. Your notifications list in Dura still keeps every line.

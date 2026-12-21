@@ -20,6 +20,30 @@ StreamActions.partner_toast = function () {
   toast(this.getAttribute("data-message"))
 }
 
+// A notification for this person arrived or changed (Notifications::Live, on
+// the per-person stream in the layout). The bell follows it on every page.
+// If the person is looking at the app, the toast is their notification: the
+// page says so ("seen") and the server sends no push. A page in a background
+// tab stays quiet and lets the push do its job.
+StreamActions.notification = function () {
+  const count = Number(this.getAttribute("data-count") || 0)
+  document.querySelectorAll("[data-bell-count]").forEach((badge) => {
+    badge.textContent = count > 0 ? String(count) : ""
+    badge.hidden = count === 0
+    const bell = badge.closest(".bell")
+    if (bell) bell.setAttribute("aria-label", count > 0 ? `Notifications, ${count} new` : "Notifications")
+  })
+  if ("setAppBadge" in navigator) (count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {})
+  if (document.visibilityState !== "visible") return
+
+  const message = this.getAttribute("data-message")
+  const path = this.getAttribute("data-path")
+  if (message) toast(message, path ? { action: { label: "Open", href: path } } : {})
+  const seenUrl = this.getAttribute("data-seen-url")
+  const token = document.querySelector("meta[name=csrf-token]")?.content
+  if (seenUrl) fetch(seenUrl, { method: "POST", headers: { "X-CSRF-Token": token }, credentials: "same-origin" }).catch(() => {})
+}
+
 StreamActions.stamp_awarded = function () {
   // The sticker card already celebrated on this screen a moment ago.
   const justCelebrated = Date.now() - Number(document.body.dataset.stickerCelebrated || 0) < 15000

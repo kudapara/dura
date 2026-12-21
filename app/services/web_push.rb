@@ -21,11 +21,18 @@ module WebPush
   class << self
     # Sends one JSON payload to one subscription. Returns :ok, raises Gone
     # when the subscription is dead and Error for anything retryable.
-    def deliver(subscription, payload)
+    #
+    # ttl is how long the push service may hold it for a phone that is off;
+    # urgency (very-low, low, normal, high) is how hard it should try to wake
+    # one; topic lets a later push replace an undelivered earlier one.
+    def deliver(subscription, payload, ttl: TTL, urgency: "normal", topic: nil)
+      raise Error, "not a push service" unless WebPushSubscription.push_service_url?(subscription.endpoint)
+
       uri = URI.parse(subscription.endpoint)
       body, headers = encrypt(payload, p256dh: subscription.p256dh, auth: subscription.auth)
-      headers["TTL"] = TTL.to_s
-      headers["Urgency"] = "normal"
+      headers["TTL"] = ttl.to_i.to_s
+      headers["Urgency"] = urgency
+      headers["Topic"] = topic if topic.present?
       headers["Authorization"] = "vapid t=#{vapid_token(uri)}, k=#{vapid_public_key}"
 
       http = Net::HTTP.new(uri.host, uri.port)

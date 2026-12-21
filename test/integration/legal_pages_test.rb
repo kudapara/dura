@@ -101,6 +101,20 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
   # Kuda (2026-12-20): Privacy 1.6. What a household trusts Dura with, the
   # coach may use; what the household buys item by item is described; the
   # pocket, addresses, account IDs and savings groups stay out.
+  # Kuda (2026-12-21): Privacy 1.7. The notifications list, what reaches a
+  # phone, how long it is kept and how to control it.
+  test "privacy notice 1.7 covers the notifications list, what a push shows and how long it is kept" do
+    get privacy_path
+    assert_includes response.body, "What changed in version 1.7:"
+    assert_select "li strong", "Notifications."
+    assert_includes response.body, "Dura does not store the words of a notification"
+    assert_includes response.body, "no amounts unless you switch amounts on"
+    assert_includes response.body, "You are never told about anything in someone else&#39;s private pocket."
+    assert_includes response.body, "90 days, then deleted."
+    assert_includes response.body, "push address and keys are stored encrypted"
+    assert_includes response.body, "choose which notifications reach your phone"
+  end
+
   test "privacy notice 1.6 covers what you buy item by item and the coach using any household record" do
     get privacy_path
     assert_includes response.body, "What changed in version 1.6:"
@@ -126,7 +140,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
   test "privacy notice 1.3 covers bills, reminders, push and the calendar link" do
     get privacy_path
     assert_includes response.body, "What changed in version 1.3:"
-    assert_includes response.body, "Reminders and calendar links are yours to control."
+    assert_includes response.body, "Reminders, notifications and calendar links are yours to control."
     assert_select "li strong", "Bills and plans."
     assert_select "li strong", "Bill reminders."
     assert_select "li strong", "Your calendar link."

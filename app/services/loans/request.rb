@@ -16,6 +16,7 @@ module Loans
     def call
       loan = ApplicationRecord.transaction { perform }
       @household.broadcast_table_refresh
+      Notifications.publish(:loan_requested, subject: loan, household: @household, actor: @user) if loan.pending?
       loan
     end
 
