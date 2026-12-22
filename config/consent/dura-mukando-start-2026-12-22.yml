@@ -1,0 +1,27 @@
+# Savings-group start consent dura-mukando-start-2026-12-22. A copy of dura-mukando-start-2026-10-29 with two
+# changes: the checkbox names Privacy Notice version 1.8 (was 1.2), and one
+# bullet says the group can notify its members. PROPOSED by Kuda's session on
+# 2026-12-22 for Legal to confirm or replace (Legal's condition for group
+# push, kanban t_683f0b2d): Legal has not yet reviewed this text, and whether
+# older grants stay valid is Legal's call. Until Legal rules, older grants
+# are kept valid (Mukando::GROUP_CONSENT_VERSIONS).
+#
+# %{group}  the group's name
+# %{keeper} the keeper's first name
+mukando:
+  heading: "Start %{group}"
+  body: |-
+    You're starting %{group}, a savings group kept on Dura, and you'll be its keeper. Before anything about you is recorded in it, we need your written OK.
+
+    What you're agreeing to:
+    • Members of %{group} will see your contributions, payouts, loans from the pool, repayments, payout turn and share-out, and any of the group's money you hold and where. They see you by first name. They never see your email address, your households or your private pocket.
+    • Some members may live outside Zimbabwe, so your group records may be seen from other countries.
+    • As keeper, you record entries for the group. An entry you record that involves only you counts straight away. Members confirm or dispute the entries that involve them. If another member becomes keeper, you'll be asked to confirm or dispute every entry she records that involves you.
+    • %{group} can notify you inside Dura, and on your phone if you allow it: when an entry waits for you, on contribution day and when your payout turn is next. A notification shows the group's name and never an amount. You can turn a group's notifications off in Settings. The group never emails you except to invite you.
+    • Dura never sends group records to AI. Members can read the group's book in Dura's app and with their own Dura access, for example in a tool or AI assistant they choose.
+    • If you leave, withdraw this agreement or close your account, your past entries stay in the group's book so the members can settle what's owed. Once your cycle has closed, your name in them becomes "Former member".
+    • You can withdraw this agreement at any time, free, by writing to privacy@muchiround.com, or by closing your Dura account. While you're the keeper and others are in the group, the keeper role passes to another member before your account closes. After that, nothing new is recorded about you, except what's needed to settle the cycle you're in.
+  checkbox: "I agree that Kudapara Pty Ltd may store my records in %{group} and show them to its members, including members outside Zimbabwe, as described above and in the Privacy Notice (version 1.8), section 6A. I accept section 4 of the Terms of Use (version 1.1)."
+  links: "Read the Terms of Use and the Privacy Notice."
+  button: "Agree and start the group"
+  decline: "Change the details"

@@ -24,6 +24,7 @@ class PasswordsController < ApplicationController
   def update
     if @user.update(params.permit(:password, :password_confirmation))
       @user.sessions.destroy_all
+      Notifications.publish(:password_changed, subject: @user, params: { at: Time.current.to_i.to_s })
       redirect_to new_session_path, notice: "Password changed. Sign in with the new one."
     else
       @error = @user.errors.full_messages.to_sentence.presence || "Passwords did not match."

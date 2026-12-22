@@ -45,7 +45,7 @@ class CoachConfigurationTest < ActiveSupport::TestCase
     household = Households::Setup.call(user: User.create!(first_name: "T", email_address: "t-#{SecureRandom.hex(3)}@example.test", password: "password123"),
       name: "T", envelope_names: [ "Groceries" ], goal_name: "Fund", goal_cents: 1_000)
     schemas = Coach::Tools.for(household).to_h { |t| [ t.name, t.parameters_schema ] }
-    assert_equal %w[affordability bills_due entries item_purchases month_recap my_reminders piggy_projection plan savings_goals spending_by_envelope what_we_buy], schemas.keys.sort
+    assert_equal %w[affordability bills_due entries item_purchases month_recap my_notifications my_reminders piggy_projection plan savings_goals spending_by_envelope what_we_buy], schemas.keys.sort
     assert_equal [], schemas["savings_goals"]["required"], "savings_goals takes no arguments"
     assert_equal [], schemas["my_reminders"]["required"], "my_reminders takes no arguments"
     assert_equal [], schemas["bills_due"]["required"], "bills_due's month is optional"

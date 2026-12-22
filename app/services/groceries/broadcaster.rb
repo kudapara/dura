@@ -12,6 +12,17 @@ module Groceries
       ActiveRecord.after_all_transactions_commit { new(list, actor: actor, message: message).broadcast }
     end
 
+    # Items were added: the open copies refresh, and the other members are
+    # told through Notifications (a toast if they have Dura open, a push if
+    # they are in the shop), which replaces this stream's own toast.
+    def self.added(list, items, actor:)
+      ActiveRecord.after_all_transactions_commit do
+        new(list, actor: actor).broadcast
+        Notifications.publish(:list_items_added, subject: list, household: list.household, actor: actor,
+          params: { item_ids: items.map(&:id) })
+      end
+    end
+
     def initialize(list, actor: nil, message: nil)
       @list = list
       @actor = actor

@@ -8,7 +8,7 @@
   <% occurrence = item[:occurrence] %>
   <%= email_note do %>
     <b><%= occurrence.bill.name %></b><br>
-    <%= @household.format_money(occurrence.remaining_cents) %> still due on <%= occurrence.due_on.strftime("%-d %b") %> · from <%= occurrence.bill.envelope.label %>
+    <%= @household.format_money(occurrence.remaining_cents) %> still due on <%= occurrence.due_on.strftime("%-d %b") %> · from <%= occurrence.bill.envelope.label %><%= " (the envelope is short)" if occurrence.short? %>
   <% end %>
 <% end %>
 

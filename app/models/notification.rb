@@ -15,17 +15,22 @@ class Notification < ApplicationRecord
 
   scope :newest_first, -> { order(bumped_at: :desc, id: :desc) }
   scope :unread, -> { where(read_at: nil) }
+  # Rows whose kind this release still knows. A kind that was retired leaves
+  # rows behind until they are pruned; nothing shows or pushes them.
+  scope :known, -> { where(kind: Notifications.kinds.keys) }
 
   def kind_class = Notifications.kind(kind)
   def presenter = @presenter ||= kind_class.new(self)
 
-  delegate :text, :detail, :path, :icon, :resolved?, :still_true?, to: :presenter
-  delegate :category, to: :kind_class
+  delegate :text, :detail, :path, :icon, :place, :zone, to: :presenter
+  delegate :category, to: :kind_class, allow_nil: true
 
   # Shown at all: its kind still exists and its records are still there.
   def visible? = kind_class.present? && presenter.visible?
   def unread? = read_at.nil?
-  def needs_you? = kind_class.actionable && !resolved?
+  def needs_you? = visible? && kind_class.actionable && !presenter.resolved?
+  def still_true? = visible? && presenter.still_true?
+  def resolved? = !visible? || presenter.resolved?
 
   # The person saw it in the app after the last thing that joined it.
   def seen? = seen_at.present? && seen_at >= bumped_at

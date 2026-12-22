@@ -21,7 +21,7 @@ module Coach
     class Failed < StandardError; end
 
     def self.types
-      [ Spend, Move, NewBill, SetGoal, SetBudget, ReminderTiming, AddGroceryItems, ItemiseSpend ]
+      [ Spend, Move, NewBill, SetGoal, SetBudget, ReminderTiming, NotificationSetting, AddGroceryItems, ItemiseSpend ]
     end
 
     def self.find(key) = types.find { it.key == key.to_s }

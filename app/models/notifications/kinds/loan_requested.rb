@@ -8,6 +8,7 @@ module Notifications
       self.actionable = true
       self.wait = 20.seconds
       self.ttl = 2.days
+      self.email = :fallback
 
       def self.recipients(subject:, household:, actor:)
         super.select { |user| subject.approver?(user) }

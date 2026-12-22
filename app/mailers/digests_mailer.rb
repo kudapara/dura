@@ -10,7 +10,7 @@ class DigestsMailer < ApplicationMailer
     return unless deliverable?
 
     @snapshot = Ledger::Snapshot.new(household)
-    @insight = household.insights.where(dismissed_at: nil).find_by(period_start: @period_start)
+    @insight = household.insights.weekly.where(dismissed_at: nil).find_by(period_start: @period_start)
     @envelopes = @snapshot.spendable
     @needs = @envelopes.filter_map { |e| [ e, @snapshot.need_cents(e) ] if @snapshot.need_cents(e).positive? }
     @last_week = last_week_spends

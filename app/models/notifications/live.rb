@@ -12,8 +12,10 @@ module Notifications
         "data-id": notification.id,
         "data-message": notification.kind_class.toast ? notification.text : nil,
         "data-path": routes.open_notification_path(notification),
-        "data-seen-url": routes.seen_notification_path(notification),
-        "data-count": Notifications.unread_count(user)
+        # Only a line the page really showed counts as seen (and stops the push).
+        "data-seen-url": (routes.seen_notification_path(notification) if notification.kind_class.toast),
+        "data-count": (badge = Notifications.badge(user)).needs_you,
+        "data-unread": badge.unread
       }.compact)
     end
 

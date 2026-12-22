@@ -15,6 +15,8 @@ require "test_helper"
 # item): dura-consent-2026-12-20, with -12-14b kept valid in the same way.
 # Then Privacy 1.7 (2026-12-21, notifications): dura-consent-2026-12-21, which
 # only names the new notice version; -12-20 stays valid.
+# Then Privacy 1.8 (2026-12-22, more notifications): dura-consent-2026-12-22,
+# again only the notice version; -12-21 stays valid.
 class ConsentVersionsTest < ActionDispatch::IntegrationTest
   OLD = "dura-consent-2026-10-28b".freeze
 
@@ -32,10 +34,11 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     user
   end
 
-  test "the versions: -12-21 is current, -12-20, -12-14b, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.7" do
-    assert_equal "dura-consent-2026-12-21", Consent::VERSION
-    assert_equal [ "dura-consent-2026-12-21", "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
-    assert_equal "1.7", Consent::VERSION_NAME
+  test "the versions: -12-22 is current, -12-21, -12-20, -12-14b, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.8" do
+    assert_equal "dura-consent-2026-12-22", Consent::VERSION
+    assert_equal [ "dura-consent-2026-12-22", "dura-consent-2026-12-21", "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
+    assert_equal "1.8", Consent::VERSION_NAME
+    assert_equal "1.7", Consent.version_name("dura-consent-2026-12-21")
     assert_equal "1.6", Consent.version_name("dura-consent-2026-12-20")
     assert_equal "1.5", Consent.version_name("dura-consent-2026-12-14b")
     assert_equal "1.4", Consent.version_name("dura-consent-2026-12-14")
@@ -44,7 +47,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_equal "1.1", Consent.version_name("dura-consent-2026-10-28c")
     assert_equal "1.0", Consent.version_name(OLD)
     assert_equal "1.1", Consent::TERMS_VERSION
-    assert_equal "1.7", Consent::PRIVACY_VERSION
+    assert_equal "1.8", Consent::PRIVACY_VERSION
     Consent::ACCEPTED_VERSIONS.each { assert Consent.text(it)[:core][:checkbox].present? }
   end
 
@@ -106,9 +109,28 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
   end
 
   test "Privacy 1.7: the -12-21 text differs from -12-20 only in the notice version the checkbox names" do
-    old, new = Consent.text("dura-consent-2026-12-20"), Consent.text(Consent::VERSION)
+    old, new = Consent.text("dura-consent-2026-12-20"), Consent.text("dura-consent-2026-12-21")
     assert_equal old[:core][:checkbox].sub("(version 1.6)", "(version 1.7)"), new[:core][:checkbox]
     assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
+  end
+
+  test "Privacy 1.8: the -12-22 text differs from -12-21 only in the notice version the checkbox names" do
+    old, new = Consent.text("dura-consent-2026-12-21"), Consent.text(Consent::VERSION)
+    assert_equal old[:core][:checkbox].sub("(version 1.7)", "(version 1.8)"), new[:core][:checkbox]
+    assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
+  end
+
+  test "the savings group texts name the current notice, say a group can notify, and older grants still stand" do
+    join = Mukando.consent_text(group_name: "Sisters circle", keeper_name: "Chipo")
+    start = Mukando.consent_text(group_name: "Sisters circle", keeper_name: "Chipo", version: Mukando::GROUP_START_CONSENT_VERSION)
+    [ join, start ].each do |text|
+      assert_includes text["checkbox"], "Privacy Notice (version #{Consent::PRIVACY_VERSION})"
+      assert_includes text["body"], "never an amount"
+    end
+    assert_includes Mukando::GROUP_CONSENT_VERSIONS, "dura-mukando-2026-10-29"
+    assert_includes Mukando::GROUP_CONSENT_VERSIONS, "dura-mukando-start-2026-10-29"
+    old = Mukando.consent_text(group_name: "Sisters circle", keeper_name: "Chipo", version: "dura-mukando-2026-10-29")
+    assert_includes old["checkbox"], "Privacy Notice (version 1.2)"
   end
 
   test "a -12-20 user is not asked again and keeps AI" do

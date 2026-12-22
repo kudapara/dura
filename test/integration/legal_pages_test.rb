@@ -103,6 +103,21 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
   # pocket, addresses, account IDs and savings groups stay out.
   # Kuda (2026-12-21): Privacy 1.7. The notifications list, what reaches a
   # phone, how long it is kept and how to control it.
+  # Kuda (2026-12-22): Privacy 1.8. Dates, savings groups, the coach's
+  # mid-week note, account and security notices, the waiting email and the
+  # cookie that remembers which accounts signed in on a browser.
+  test "privacy notice 1.8 covers group notifications, security notices, the waiting email and the new cookie" do
+    get privacy_path
+    assert_includes response.body, "Version 1.8"
+    assert_includes response.body, "What changed in version 1.8:"
+    assert_includes response.body, "never an amount, a balance or another member&#39;s name"
+    assert_includes response.body, "A group never emails you except to invite you."
+    assert_includes response.body, "These cannot be switched off"
+    assert_includes response.body, "A second cookie remembers which accounts have signed in on this browser"
+    assert_includes response.body, "One email when something has waited a day for your answer"
+    assert_includes response.body, "most weeks it says nothing"
+  end
+
   test "privacy notice 1.7 covers the notifications list, what a push shows and how long it is kept" do
     get privacy_path
     assert_includes response.body, "What changed in version 1.7:"

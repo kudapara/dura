@@ -194,7 +194,7 @@ class GroceriesTest < ActiveSupport::TestCase
     add("Bread")
     stream = Turbo::StreamsChannel.send(:stream_name_from, [ @household, :groceries ])
     added, skipped = nil
-    assert_broadcasts(stream, 4) do # summary, items, card, one toast for the lot
+    assert_broadcasts(stream, 3) do # summary, items, card; the others are told once, through Notifications
       added, skipped = Groceries::AddItems.call(list: @list, user: @tafadzwa,
         items: [ { name: "Milk", quantity: "2 litres" }, { "name" => "bread" }, { name: "Mince" }, { name: "milk" } ])
     end

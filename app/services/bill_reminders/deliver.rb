@@ -127,7 +127,7 @@ module BillReminders
         days = (occurrence.due_on - @household.today).to_i
         when_text = days.zero? ? "due today" : days == 1 ? "due tomorrow" : "due in #{days} days"
         push_payload(
-          title: "#{occurrence.bill.name} #{when_text}",
+          title: "#{occurrence.bill.name} #{when_text}#{", and the envelope is short" if occurrence.short?}",
           body: push_body(occurrence),
           url: pay_bill_occurrence_path(occurrence.bill, occurrence),
           tag: "bill-reminder-#{row.id}",

@@ -226,6 +226,15 @@ module Coach
       end
     end
 
+    class MyNotifications < Base
+      description "What Dura may send to the person's phone: each category's switch, quiet hours, lock screen amounts, and the level for each household and savings group. Account and security notices are always sent."
+
+      def execute
+        return { error: "No person is asking." } unless @user
+        ::Notifications::Settings.new(@user).to_h
+      end
+    end
+
     # The recap page's numbers as a tool: one month or one year at a glance.
     class MonthRecap < Base
       description "The month or year in review: money in, spent and saved, top envelopes, stamps earned and the best streak."
@@ -433,7 +442,7 @@ module Coach
       end
     end
 
-    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders, MonthRecap, WhatWeBuy, ItemPurchases ].freeze
+    ALL = [ SpendingByEnvelope, Entries, Affordability, PiggyProjection, SavingsGoals, BillsDue, Plan, MyReminders, MyNotifications, MonthRecap, WhatWeBuy, ItemPurchases ].freeze
 
     def self.proposal_tools = @proposal_tools ||= Coach::Proposals.types.map { Propose.for_type(it) }
 

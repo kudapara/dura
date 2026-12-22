@@ -63,6 +63,7 @@ module Visa
       # Columns only: linking must not fail on unrelated validation drift in an old record.
       user.update_columns(visa_sub: sub, visa_linked_at: now, visa_link_notice_version: Visa::LINK_NOTICE_VERSION, updated_at: now)
       VisaMailer.linked(user).deliver_later if notify
+      Notifications.publish(:visa_linked, subject: user, params: { at: now.to_i.to_s }) if notify
       user
     rescue ActiveRecord::RecordNotUnique
       raise Refused, TAKEN

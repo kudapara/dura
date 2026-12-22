@@ -19,6 +19,7 @@ module Api
         return render_error(:unauthorized, "invalid_credentials", "Try another email address or password.") unless user
 
         token_session = Session.issue_token!(user: user, name: params[:name].presence || "API token", request: request)
+        Notifications.publish(:api_token_created, subject: token_session)
         render_data(Api::Serializer.new.token(token_session, plain: token_session.token).merge(user: { id: user.id, first_name: user.display_name }),
           status: :created)
       end

@@ -910,6 +910,7 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .bell-count{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:var(--r-full);background:var(--accent);color:var(--on-accent,#fff);
   font:600 10px/1 var(--font);font-variant-numeric:tabular-nums}
 .bell-count[hidden]{display:none}
+.bell-count[data-dot]{min-width:8px;width:8px;height:8px;padding:0}
 .topbar-bell .bell-count{position:absolute;top:6px;right:4px;box-shadow:0 0 0 2px var(--bg)}
 .rail-link.bell .bell-count{margin-left:auto}
 .notifications .hub-sec:first-of-type{margin-top:var(--s-2)}

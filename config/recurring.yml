@@ -29,6 +29,13 @@ production:
     queue: default
     schedule: every hour at minute 50
   # Inbox rows are kept for 90 days (Privacy Notice, section 8).
+  # Income day, loan payments, savings group contribution day, recaps and
+  # the nudge after a quiet spell, at 08:00 and 18:00 in each household's
+  # own zone (Notifications::Dates).
+  notifications_dates:
+    class: Notifications::DatesSchedulerJob
+    queue: default
+    schedule: every hour at minute 5
   notifications_prune:
     class: Notifications::PruneJob
     queue: default

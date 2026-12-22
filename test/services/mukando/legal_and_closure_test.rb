@@ -67,7 +67,7 @@ class MukandoLegalAndClosureTest < ActiveSupport::TestCase
     farai = create_user("Farai")
     invite = Mukando::InviteMember.call(group: @group, user: @chipo, email: farai.email_address)
     member = Mukando::Join.call(token: invite.token, user: farai, group_consent: true, ip: "196.27.1.10")
-    assert_equal [ "dura-mukando-2026-10-29", Time.current, "196.27.1.10" ], [ member.consent_version, member.consented_at, member.consent_ip ]
+    assert_equal [ Mukando::GROUP_CONSENT_VERSION, Time.current, "196.27.1.10" ], [ member.consent_version, member.consented_at, member.consent_ip ]
     copy = member.consent_copy
     assert_equal "Join Sisters circle", copy["heading"]
     assert_match(/\AChipo invited you to Sisters circle, a savings group kept on Dura\./, copy["body"])
@@ -81,7 +81,7 @@ class MukandoLegalAndClosureTest < ActiveSupport::TestCase
     nyasha = create_user("Nyasha")
     group = Mukando::CreateGroup.call(user: nyasha, name: "Market traders", contribution_day: 5, closed_circle: true, group_consent: true, ip: "196.27.1.11")
     keeper = group.keeper
-    assert_equal [ "dura-mukando-start-2026-10-29", Time.current, "196.27.1.11" ], [ keeper.consent_version, keeper.consented_at, keeper.consent_ip ]
+    assert_equal [ Mukando::GROUP_START_CONSENT_VERSION, Time.current, "196.27.1.11" ], [ keeper.consent_version, keeper.consented_at, keeper.consent_ip ]
     copy = keeper.consent_copy
     assert_equal [ "Start Market traders", "Agree and start the group", "Change the details" ], copy.values_at("heading", "button", "decline")
     assert_match(/\AYou're starting Market traders, a savings group kept on Dura, and you'll be its keeper\./, copy["body"])

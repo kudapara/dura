@@ -12,6 +12,9 @@ module Mukando
     belongs_to :group, class_name: "Mukando::Group", inverse_of: :members
     belongs_to :user, optional: true
 
+    # What this group may send to her phone (Settings > Notifications).
+    include NotificationLevel
+
     validates :position, numericality: { only_integer: true, greater_than: 0 }
     validates :consent_version, :consented_at, :joined_at, presence: true
     # C-5 / rulings 5.3A: a joiner's id or the starter's id, nothing else.

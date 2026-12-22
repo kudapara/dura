@@ -37,10 +37,7 @@ module Groceries
             broadcast: false, price_history: history)
         end
       end
-      if added.any?
-        what = added.size == 1 ? added.first.name.truncate(40) : "#{added.size} items"
-        Broadcaster.after_commit(@list, actor: @user, message: "added #{what} to #{@list.name}")
-      end
+      Broadcaster.added(@list, added, actor: @user) if added.any?
       [ added, skipped ]
     end
   end

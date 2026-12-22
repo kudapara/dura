@@ -368,7 +368,7 @@ class MukandoS3WebTest < ActionDispatch::IntegrationTest
 
     get agreement_mukando_group_membership_path(@group)
     assert_select "h1", text: "Join Sisters circle"
-    assert_select ".hint", text: /version dura-mukando-2026-10-29/
+    assert_select ".hint", text: /version #{Mukando::GROUP_CONSENT_VERSION}/
 
     outsider = create_user("Nyasha")
     sign_in_as outsider

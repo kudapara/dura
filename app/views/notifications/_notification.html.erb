@@ -6,7 +6,7 @@
     <span class="hub-bd">
       <span class="hub-t"><span class="notif-t"><%= notification.text %></span><% if unread_ids.include?(notification.id) %><span class="dot notif-dot" role="img" aria-label="New"></span><% end %></span>
       <span class="hub-d">
-        <% if several_households && notification.household %><%= notification.household.name %> · <% end %>
+        <% if several_places && notification.place %><%= notification.place %> · <% end %>
         <%= notification_when(notification) %>
       </span>
     </span>

@@ -17,6 +17,7 @@ module Gamification
       end
       result.milestones.each do |m|
         envelope = m.envelope
+        Notifications.publish(:goal_reached, subject: m, household: household, actor: tipped_by(household, envelope)) if m.threshold == 100
         message = if m.threshold == 100
           "Goal reached. #{envelope.piggy? ? "The piggy bank is full." : "#{envelope.name} is full."}"
         else
@@ -26,5 +27,13 @@ module Gamification
           attributes: { "data-threshold": m.threshold, "data-message": message })
       end
     end
+
+    private
+      # Whoever recorded the entry that filled it, if one just did: they saw
+      # it happen and are not told.
+      def tipped_by(household, envelope)
+        entry = household.entries_touching(envelope).live.where(created_at: 10.minutes.ago..).order(:id).last
+        entry && User.find_by(id: entry.created_by_id)
+      end
   end
 end

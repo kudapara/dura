@@ -10,7 +10,7 @@ module Coach
     def perform(household_id)
       household = Household.find(household_id)
       week_start = household.today.beginning_of_week(:monday)
-      return if household.insights.exists?(period_start: week_start)
+      return if household.insights.weekly.exists?(period_start: week_start)
       return unless Coach.configured?
       return unless household.entries.exists?
       # Household background AI (K-5): runs only while a current member has AI on.
@@ -20,7 +20,8 @@ module Coach
       Coach.log_usage(household, tokens: Coach.tokens_used(response), kind: "weekly_insight")
       content = response.content.to_s.strip
       return if content.blank?
-      household.insights.create!(period_start: week_start, content: content, generated_at: Time.current)
+      insight = household.insights.create!(period_start: week_start, content: content, generated_at: Time.current)
+      Notifications.publish(:weekly_check_in, subject: insight, household: household)
     rescue ActiveRecord::RecordNotUnique
       nil
     rescue RubyLLM::Error, Faraday::Error => e

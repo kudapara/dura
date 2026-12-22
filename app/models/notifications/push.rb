@@ -14,12 +14,12 @@ module Notifications
 
     def deliver(notification, now: Time.current, quiet: true)
       user = notification.user
-      return :gone unless notification.visible? && notification.still_true?
-      return :seen if notification.seen? || notification.read_at.present?
+      return :gone unless notification.still_true?
+      return :seen if !notification.kind_class.mandatory && (notification.seen? || notification.read_at.present?)
       return :off unless allowed?(notification, now: now)
       return :no_device unless user.web_push_subscriptions.exists?
 
-      if quiet && (until_time = user.quiet_until(now, zone: zone_for(notification)))
+      if quiet && !notification.kind_class.mandatory && (until_time = user.quiet_until(now, zone: notification.zone))
         notification.update!(held_until: until_time)
         MorningJob.set(wait_until: until_time).perform_later(user.id)
         return :held
@@ -37,9 +37,9 @@ module Notifications
     def deliver_held(user, now: Time.current)
       Notification.transaction do
         Inbox.lock(user)
-        rows = user.notifications.where(pushed_at: nil, held_until: ..now).newest_first
+        rows = user.notifications.known.where(pushed_at: nil, held_until: ..now).newest_first
           .includes(:subject, :actor, :household).select do |row|
-            row.visible? && row.still_true? && !row.seen? && row.read_at.nil? && allowed?(row, now: now)
+            row.still_true? && !row.seen? && row.read_at.nil? && allowed?(row, now: now)
           end
         user.notifications.where(pushed_at: nil, held_until: ..now).update_all(held_until: nil)
         next :nothing if rows.empty? || !user.web_push_subscriptions.exists?
@@ -58,14 +58,17 @@ module Notifications
       kind = notification.kind_class
       return false if user.disabled?
 
-      if notification.household
-        membership = notification.household.memberships.find_by(user_id: user.id) or return false
+      presenter = notification.presenter
+      return false unless presenter.entitled?
+      return true if kind.mandatory
+
+      if (membership = presenter.membership)
         return false if membership.notifications_muted?(now)
         return false if membership.notifications_level == "none"
         return false if membership.notifications_level == "needs_me" && kind.category != "needs_you"
       end
       preference = NotificationPreference.for(user, kind.category)
-      preference.push && notification.presenter.push_for?(preference)
+      preference.push && presenter.push_for?(preference)
     end
 
     def capped?(notification, now: Time.current)
@@ -79,12 +82,12 @@ module Notifications
       amounts = notification.user.bill_reminder_show_amounts
       message(title: presenter.push_title, body: presenter.push_body(amounts: amounts),
         url: routes.open_notification_url(notification, from: "push", **host), tag: "n-#{notification.id}",
-        badge: Notifications.unread_count(notification.user))
+        badge: Notifications.badge(notification.user).needs_you)
     end
 
     def summary_payload(user, count)
       message(title: "#{count} new things in Dura", body: "Open Dura to see what happened while it was quiet.",
-        url: routes.notifications_url(**host), tag: "held", badge: Notifications.unread_count(user))
+        url: routes.notifications_url(**host), tag: "held", badge: Notifications.badge(user).needs_you)
     end
 
     def message(title:, body:, url:, tag:, badge:)
@@ -97,10 +100,6 @@ module Notifications
         subscription.push(payload, ttl: kind.ttl.to_i, urgency: kind.urgency, topic: topic)
       end
       sent.positive?
-    end
-
-    def zone_for(notification)
-      (notification.household || notification.user.households.first)&.zone || Time.zone
     end
 
     def host = Rails.application.config.action_mailer.default_url_options || {}

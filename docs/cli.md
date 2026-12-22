@@ -275,6 +275,24 @@ dura debts paid-off "aunt rudo"                       # or: dura debts archive v
 dura debt visa                                        # one debt with its history
 ```
 
+Notifications: what Dura has told you, and what may reach your phone. These
+are your own, across every household and savings group. A line marked `!` is
+waiting for you.
+
+```sh
+dura notifications                                    # the inbox; --unread for new lines only
+dura notifications read                               # mark everything read
+dura notifications settings                           # every switch, quiet hours, each household's level
+dura notifications off shopping                       # a category off for your phone (it stays in the inbox); or on
+dura notifications spends 20                          # only spends of 20 or more; `all` for every spend
+dura notifications lists all                          # every shopping list; `shopping` for only while you shop
+dura notifications email off                          # no email when something has waited a day
+dura notifications quiet 21:00 07:00                  # quiet hours; or quiet on, quiet off
+dura notifications amounts on                         # amounts on the lock screen (off by default)
+dura notifications level needs_me                     # this household: all, needs_me or none
+dura notifications level none --group 3               # one savings group
+```
+
 Bill reminders and the calendar feed. Reminders are your own settings (they
 follow you across households); the calendar URL is private to one household,
 so treat it like a password.

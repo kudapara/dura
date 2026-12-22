@@ -27,7 +27,7 @@ require "time"
 require "socket"
 
 module Dura
-  VERSION = "1.6.0"
+  VERSION = "1.7.0"
   CONFIG_PATH = File.join(ENV.fetch("XDG_CONFIG_HOME", File.join(Dir.home, ".config")), "dura", "config.json")
   DEFAULT_URL = "https://durafinance.co.zw"
 
@@ -225,6 +225,7 @@ module Dura
       "buying" => "buying [--period month|quarter|year|all] [--sort spend|often|name] | buying due | buying cuts | buying item REF | buying need|nice|unsure REF | buying merge REF --into REF | buying items ENTRY_ID 'tomatoes 2.50, onions'  What the household buys item by item: how often, how much, what is due, where to cut. Nothing here moves money",
       "costs" => "costs [--all] | costs add NAME [--kind fee|tax|interest|other] | costs rename REF NAME | costs archive REF  The household's list of extra costs for investment payments",
 
+      "notifications" => "notifications [--unread] | notifications read | notifications settings | notifications on|off CATEGORY | notifications spends AMOUNT|all | notifications lists all|shopping | notifications email on|off | notifications quiet on|off | notifications quiet HH:MM HH:MM | notifications amounts on|off | notifications level all|needs_me|none [--group ID]  What Dura has told you, and what may reach your phone",
       "reminders" => "reminders | reminders on|off | reminders days N | reminders time HH:MM | reminders bills mine|all | reminders test  Bill nudges by email and push, before a bill is due",
       "calendar" => "calendar | calendar amounts on|off | calendar bills mine|all | calendar rotate | calendar revoke  The private calendar feed of bill due dates",
       "spend" => "spend ENVELOPE AMOUNT [NOTE] [--from ENVELOPE] [--date D] [--receipt FILE ...] [--category C]",
@@ -1655,6 +1656,84 @@ module Dura
           say
           print_entries(e["recent_entries"])
         end
+      end
+
+      # The inbox (the API's /notifications) and what may reach the person's
+      # phone (/notification_settings). Both follow the person across every
+      # household and savings group; only `level` is for one of them.
+      def cmd_notifications
+        case @argv.first
+        when "read"
+          @argv.shift
+          emit(client.post("/notifications/read", {})) { |d| say "✓ #{d["read"]} marked read." }
+        when "settings" then @argv.shift; emit(client.get("/notification_settings")) { |d| print_notification_settings(d) }
+        when "on", "off"
+          push = @argv.shift == "on"
+          notifications_update(category: arg!("category"), push: push)
+        when "spends"
+          @argv.shift
+          amount = arg!("amount|all")
+          notifications_update(category: "money", spends_over: amount == "all" ? "0" : amount)
+        when "lists"
+          @argv.shift
+          choice = arg!("all|shopping")
+          raise UsageError, "notifications lists takes all or shopping." unless %w[all shopping].include?(choice)
+          notifications_update(category: "shopping", all_lists: choice == "all")
+        when "email" then @argv.shift; notifications_update(category: "needs_you", email: on_off!)
+        when "amounts" then @argv.shift; notifications_update(show_amounts: on_off!)
+        when "quiet"
+          @argv.shift
+          first = arg!("on|off|HH:MM")
+          if %w[on off].include?(first) then notifications_update(quiet_hours: first == "on")
+          else notifications_update(quiet_hours: true, quiet_from: first, quiet_to: arg!("HH:MM"))
+          end
+        when "level"
+          @argv.shift
+          group = nil
+          options { |o| o.on("--group ID") { |v| group = v } }
+          level = arg!("all|needs_me|none")
+          notifications_update({ level: level }.merge(group ? { group_id: group } : { household_id: household_id }))
+        else
+          unread = false
+          options { |o| o.on("--unread") { unread = true } }
+          emit(client.get("/notifications#{"?unread=1" if unread}")) do |rows, body|
+            say "Nothing new." if rows.empty?
+            rows.each do |row|
+              mark = row["needs_you"] ? "!" : row["unread"] ? "•" : " "
+              say "#{mark} #{row["text"]}#{"  #{row["detail"]}" if row["detail"]}#{"  (#{row["place"]})" if row["place"]}"
+            end
+            waiting = body.dig("meta", "needs_you").to_i
+            say "#{waiting} waiting for you (marked !)." if waiting.positive?
+          end
+        end
+      end
+
+      def on_off!
+        choice = arg!("on|off")
+        raise UsageError, "Say on or off." unless %w[on off].include?(choice)
+        choice == "on"
+      end
+
+      def notifications_update(body)
+        emit(client.patch("/notification_settings", body)) do |d|
+          say "✓ Saved."
+          print_notification_settings(d)
+        end
+      end
+
+      def print_notification_settings(d)
+        Array(d["categories"]).each do |c|
+          extra = []
+          extra << "email after a day: #{c["email"] ? "on" : "off"}" if c.key?("email")
+          extra << (c["spends_over_cents"].to_i.positive? ? "spends of #{format("%.2f", c["spends_over_cents"] / 100.0)} or more" : "every spend") if c.key?("spends_over_cents")
+          extra << (c["all_lists"] ? "every list" : "only while you shop") if c.key?("all_lists")
+          say "#{c["push"] ? "on " : "off"}  #{c["key"].ljust(10)} #{c["label"]}#{"  (#{extra.join(", ")})" unless extra.empty?}"
+        end
+        quiet = d["quiet_hours"] || {}
+        say "Quiet hours: #{quiet["enabled"] ? "#{quiet["from"]} to #{quiet["to"]}" : "off"} · amounts on the lock screen: #{d["show_amounts"] ? "on" : "off"} · push devices: #{d["push_devices"]}"
+        Array(d["households"]).each { |h| say "  #{h["name"]}: #{h["level"]}#{" (quiet until #{h["muted_until"]})" if h["muted_until"]}" }
+        Array(d["groups"]).each { |g| say "  #{g["name"]} (savings group #{g["group_id"]}): #{g["level"]}" }
+        say "Account and security notices are always sent."
       end
 
       # Bill reminders and the calendar feed: settings that follow the person

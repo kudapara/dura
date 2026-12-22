@@ -8,7 +8,7 @@ A nudge from <%= @household.name %>: <%= @items.size == 1 ? "a bill is" : "#{@it
 
 <% @items.each do |item| -%>
 <% occurrence = item[:occurrence] -%>
-- <%= occurrence.bill.name %>: <%= @household.format_money(occurrence.remaining_cents) %> still due on <%= occurrence.due_on.strftime("%-d %b") %>, from <%= occurrence.bill.envelope.label %>
+- <%= occurrence.bill.name %>: <%= @household.format_money(occurrence.remaining_cents) %> still due on <%= occurrence.due_on.strftime("%-d %b") %>, from <%= occurrence.bill.envelope.label %><%= " (the envelope is short)" if occurrence.short? %>
 <% end -%>
 
 Pay them, or see the month: <%= @url %>
