@@ -1,0 +1,16 @@
+<% content_for :title, "Waiting emails" %>
+<div class="wrap auth">
+  <p class="brand"><%= brand_logo %></p>
+  <% if @user %>
+    <h1 class="h-sm">Stop these emails?</h1>
+    <p class="hint">Dura will stop emailing you when something has waited a day for you. It still shows in your notifications. You can turn the emails back on in Settings.</p>
+    <%= form_with url: notification_unsubscribe_path, method: :post, data: { turbo: false } do %>
+      <%= hidden_field_tag :token, @token %>
+      <button type="submit" class="btn pri full">Stop the emails</button>
+    <% end %>
+  <% else %>
+    <h1 class="h-sm">That link doesn't work</h1>
+    <p class="hint">It may have been copied wrongly. You can turn these emails off in Settings once you sign in.</p>
+    <%= link_to "Sign in", new_session_path, class: "btn full" %>
+  <% end %>
+</div>

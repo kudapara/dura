@@ -41,29 +41,30 @@ class PublicPagesTest < ActionDispatch::IntegrationTest
     hrefs = css_select("section.shelf-releases a.shelf-item").map { |a| a["href"] }
     assert_equal Guide.releases.map { |g| guide_path(g) }, hrefs
     assert_equal Guide.releases.map(&:published).sort.reverse, Guide.releases.map(&:published)
-    assert_equal guide_path("notifications-know-when-money-moves"), hrefs.first
-    assert_equal guide_path("what-we-buy-item-by-item"), hrefs[1]
-    assert_equal guide_path("investments-a-stand-a-car-shares"), hrefs[2]
-    assert_equal guide_path("dura-has-a-new-look"), hrefs[3]
-    assert_equal guide_path("getting-around-dura-the-tab-bar-plan-and-money"), hrefs[4]
-    assert_equal guide_path("record-a-spend-cash-in-and-move-in-one-sheet"), hrefs[5]
-    assert_equal guide_path("sound-and-motion-in-dura"), hrefs[6]
-    assert_equal guide_path("zig-rand-and-us-dollars-in-one-household"), hrefs[7]
-    assert_equal guide_path("whose-bill-whose-envelope"), hrefs[8]
-    assert_equal guide_path("coach-drafts-changes-you-confirm"), hrefs[9]
-    assert_equal guide_path("shared-shopping-list"), hrefs[10]
-    assert_equal guide_path("paying-off-debt"), hrefs[11]
-    assert_equal guide_path("upload-receipts-from-your-phone-or-computer"), hrefs[12]
-    assert_equal guide_path("monthly-and-yearly-recap"), hrefs[13]
-    assert_equal guide_path("savings-goals-with-a-date"), hrefs[14]
-    assert_equal guide_path("expected-income-and-payday-plan"), hrefs[15]
-    assert_equal guide_path("bill-reminders-and-calendar-feed"), hrefs[16]
-    assert_equal guide_path("bills-with-due-dates"), hrefs[17]
-    assert_equal guide_path("notes-on-moves-and-long-rows"), hrefs[18]
-    assert_equal guide_path("forgiving-a-debt-between-envelopes"), hrefs[19]
-    assert_equal guide_path("mukando-your-savings-group-on-the-record"), hrefs[20]
-    assert_equal guide_path("household-loans-from-the-piggy"), hrefs[21], "same date as release 10, but newer"
-    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs[22], "same date as release 8, but newer"
+    assert_equal guide_path("more-notifications-dates-groups-and-the-coach"), hrefs.first
+    assert_equal guide_path("notifications-know-when-money-moves"), hrefs[1]
+    assert_equal guide_path("what-we-buy-item-by-item"), hrefs[2]
+    assert_equal guide_path("investments-a-stand-a-car-shares"), hrefs[3]
+    assert_equal guide_path("dura-has-a-new-look"), hrefs[4]
+    assert_equal guide_path("getting-around-dura-the-tab-bar-plan-and-money"), hrefs[5]
+    assert_equal guide_path("record-a-spend-cash-in-and-move-in-one-sheet"), hrefs[6]
+    assert_equal guide_path("sound-and-motion-in-dura"), hrefs[7]
+    assert_equal guide_path("zig-rand-and-us-dollars-in-one-household"), hrefs[8]
+    assert_equal guide_path("whose-bill-whose-envelope"), hrefs[9]
+    assert_equal guide_path("coach-drafts-changes-you-confirm"), hrefs[10]
+    assert_equal guide_path("shared-shopping-list"), hrefs[11]
+    assert_equal guide_path("paying-off-debt"), hrefs[12]
+    assert_equal guide_path("upload-receipts-from-your-phone-or-computer"), hrefs[13]
+    assert_equal guide_path("monthly-and-yearly-recap"), hrefs[14]
+    assert_equal guide_path("savings-goals-with-a-date"), hrefs[15]
+    assert_equal guide_path("expected-income-and-payday-plan"), hrefs[16]
+    assert_equal guide_path("bill-reminders-and-calendar-feed"), hrefs[17]
+    assert_equal guide_path("bills-with-due-dates"), hrefs[18]
+    assert_equal guide_path("notes-on-moves-and-long-rows"), hrefs[19]
+    assert_equal guide_path("forgiving-a-debt-between-envelopes"), hrefs[20]
+    assert_equal guide_path("mukando-your-savings-group-on-the-record"), hrefs[21]
+    assert_equal guide_path("household-loans-from-the-piggy"), hrefs[22], "same date as release 10, but newer"
+    assert_equal guide_path("dura-news-controls-and-closing-your-account"), hrefs[23], "same date as release 8, but newer"
     assert_select "section.shelf-releases .shelf-meta time[datetime=?]", "2026-10-28", text: "28 October 2026"
     assert_equal [ "Money basics", "Using Dura", "Make it fun", "What's new" ], css_select("section.shelf h2").map(&:text)
     ordinary = css_select("section.shelf:not(.shelf-releases) a.shelf-item").map { |a| a["href"] }

@@ -6,6 +6,7 @@ class ApiTokensController < ApplicationController
 
   def create
     @new_token = Session.issue_token!(user: Current.user, name: params.dig(:api_token, :name).presence || "API token", request: request)
+    Notifications.publish(:api_token_created, subject: @new_token)
     @sessions = Current.user.sessions.devices.order(Arel.sql("COALESCE(last_used_at, created_at) DESC"))
     @tokens = Current.user.sessions.api_tokens.order(created_at: :desc)
     @section = "account"

@@ -14,6 +14,7 @@ module Mukando
         member = active_member!(@member_id)
         raise Error, "You're already the keeper." if member.id == actor.id
         group.update!(keeper_offer: member, keeper_offered_at: Time.current)
+        tell(:mukando_keeper_offered, group, offered_at: group.keeper_offered_at.to_i.to_s)
         group
       end
   end

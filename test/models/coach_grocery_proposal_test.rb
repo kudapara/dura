@@ -169,7 +169,7 @@ class CoachGroceryProposalTest < ActiveSupport::TestCase
   test "confirming twice adds once, with one broadcast for the list" do
     proposal = draft(from_tool(items: "Milk; Bread; Eggs").to_payload)
     stream = Turbo::StreamsChannel.send(:stream_name_from, [ @household, :groceries ])
-    assert_broadcasts(stream, 4) do # summary, items, the lists-page card, one partner toast
+    assert_broadcasts(stream, 3) do # summary, items, the lists-page card; the others are told through Notifications
       proposal.confirm!
       proposal.confirm!
       CoachProposal.find(proposal.id).confirm!

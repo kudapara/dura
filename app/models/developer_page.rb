@@ -32,7 +32,7 @@ class DeveloperPage
   end
 
   # Bump when the developer pages change meaningfully (sitemap lastmod).
-  UPDATED = Date.new(2026, 10, 29)
+  UPDATED = Date.new(2026, 12, 22)
 
   def initialize(slug:, title:, nav:, description:, summary:)
     @slug, @title, @nav, @description, @summary = slug, title, nav, description, summary

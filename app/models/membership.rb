@@ -7,12 +7,12 @@ class Membership < ApplicationRecord
   SCOPES = %w[mine all].freeze
   # What this household may push to this person: everything, only what needs
   # them (a request, a receipt to check), or nothing. The inbox is unaffected.
-  NOTIFICATION_LEVELS = %w[all needs_me none].freeze
+  include NotificationLevel
+  NOTIFICATION_LEVELS = NotificationLevel::LEVELS
 
   validates :role, inclusion: { in: ROLES }
   validates :user_id, uniqueness: { scope: :household_id }
   validates :bill_reminder_scope, :calendar_scope, inclusion: { in: SCOPES }
-  validates :notifications_level, inclusion: { in: NOTIFICATION_LEVELS }
   validates :member_filter, format: { with: /\A(all|mine|\d+)\z/ }
   validate :pocket_stays_private
 
@@ -21,6 +21,10 @@ class Membership < ApplicationRecord
   # a custom split that lost a share becomes equal between who is left, so
   # its shares never stop adding up. Other members' filters on them reset.
   before_destroy :release_per_person_labels
+  # Someone joining a household that already has people in it is told to its
+  # owners (Notifications::Kinds::MemberJoined).
+  after_create_commit -> { Notifications.publish(:member_joined, subject: self, household: household, actor: user) },
+    unless: -> { role == "owner" || household.pocket? }
 
   private def release_per_person_labels
     household.envelopes.where(owner_id: user_id).update_all(owner_id: nil)
@@ -58,9 +62,6 @@ class Membership < ApplicationRecord
   end
 
   def owner? = role == "owner"
-
-  # A timed mute ("for an hour", "until tomorrow") on top of the level.
-  def notifications_muted?(now = Time.current) = notifications_muted_until.present? && notifications_muted_until > now
 
   # The private calendar feed: a signed token per membership, no secret
   # stored. Revoking stamps calendar_feed_revoked_at (the token embeds it, so

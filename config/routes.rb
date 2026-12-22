@@ -87,6 +87,8 @@ Rails.application.routes.draw do
   # also takes RFC 8058 one-click) and the Settings on/off toggle.
   get "digest/unsubscribe" => "digest_unsubscribes#show", as: :digest_unsubscribe
   post "digest/unsubscribe" => "digest_unsubscribes#create"
+  get "notifications/unsubscribe" => "notification_unsubscribes#show", as: :notification_unsubscribe
+  post "notifications/unsubscribe" => "notification_unsubscribes#create"
   resource :digest_subscription, only: :update
   # Bill reminders: one-click unsubscribe (signed token, no sign-in; POST also
   # takes RFC 8058 one-click), the Settings controls, the "send me a test"
@@ -369,6 +371,12 @@ Rails.application.routes.draw do
       end
       resources :push_subscriptions, only: :create
       delete "push_subscriptions" => "push_subscriptions#destroy", as: :push_subscription
+      # The inbox and what may reach the person's phone (also the person's
+      # own, across every household and savings group).
+      resources :notifications, only: :index do
+        post :read, on: :collection
+      end
+      resource :notification_settings, only: %i[show update], controller: "notification_settings"
       # Mukando (savings groups, M15): a group keeps its own book, so these
       # live outside /households.
       scope "mukando", as: "mukando" do

@@ -58,6 +58,7 @@ Dura (<%= base %>) is a shared cash-envelope budget for households. You are acti
 | Expected income (money you know is coming) | `dura income add Salary 1200 --on 2026-12-25 --source payoneer --repeat monthly` | `POST /households/:id/expected_incomes {name, amount, funding_source_id, expected_on, repeat}` |
 | Mark a pay date received by a cash-in | `dura income received 12 --entry 41` | `POST /households/:id/expected_incomes/:iid/occurrences/:oid/receive {entry_id}` |
 | The month plan, or a suggested payday split | `dura income plan`, `dura income payday 200` | `GET /households/:id/plan`, `GET /households/:id/payday_plan?cash=200` |
+| See what Dura has told the person, or change what reaches their phone | `dura notifications`, `dura notifications settings`, `dura notifications off shopping` | `GET /notifications`, `GET /notification_settings`, `PATCH /notification_settings {category, push}` |
 | Turn bill nudges on or off, or set how early | `dura reminders off`, `dura reminders days 5`, `dura reminders time 07:30` | `PATCH /reminder_settings {enabled, days_before, at}` |
 | The private calendar feed of bill due dates | `dura calendar`, `dura calendar rotate`, `dura calendar revoke` | `GET /households/:id/calendar_feed`, `POST .../rotate`, `POST .../revoke` |
 

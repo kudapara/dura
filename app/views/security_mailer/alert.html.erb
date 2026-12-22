@@ -1,0 +1,8 @@
+<% content_for :preheader, @lines.first %>
+<% content_for :footer_note, "Dura sends this kind of email about your account whatever your notification settings are." %>
+<%= email_heading @title %>
+<% @lines.each do |line| %><%= email_p line %><% end %>
+<% if @url %><%= email_button "Open Dura", @url %><% end %>
+<%= email_note do %>
+  Something here you don't recognise? <strong>Reply to this email</strong> and we'll help.
+<% end %>

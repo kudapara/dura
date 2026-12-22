@@ -9,6 +9,7 @@ class NotificationsTest < ActiveSupport::TestCase
     @kuda = owner_of(@household)
     @tari = create_user("Tari")
     @household.memberships.create!(user: @tari, role: "member")
+    clear_enqueued_jobs # Tari joining is its own notification (notifications_more_test.rb)
     @groceries = env(@household, "Groceries")
     @sent = []
     perform_enqueued_jobs { cash_in!(@household, { @groceries => 100_000, @household.piggy => 50_000 }, user: @kuda) }
@@ -55,7 +56,8 @@ class NotificationsTest < ActiveSupport::TestCase
     assert_equal "Tari recorded a spend from Groceries", row.text
     assert_equal "$12.00", row.detail
     assert_equal Rails.application.routes.url_helpers.entry_path(entry), row.path
-    assert_equal 1, Notifications.unread_count(@kuda)
+    assert Notifications.badge(@kuda).unread
+    assert_equal 0, Notifications.badge(@kuda).needs_you
   end
 
   test "the push says who and where, and no amount unless the person asked for amounts" do
@@ -120,7 +122,7 @@ class NotificationsTest < ActiveSupport::TestCase
     assert_not row.reload.visible?
     assert_equal :gone, push!
     assert_empty @sent
-    assert_equal 0, Notifications.unread_count(@kuda)
+    assert_not Notifications.badge(@kuda).any?
   end
 
   test "seen in the app means no push, until something new joins" do

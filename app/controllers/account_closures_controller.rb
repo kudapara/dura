@@ -22,6 +22,7 @@ class AccountClosuresController < ApplicationController
       return redirect_to(account_closure_path, alert: "Tick the box to confirm.", status: :see_other)
     end
     Users::Closure.request!(Current.user, ip: request.remote_ip, user_agent: request.user_agent)
+    SecurityMailer.closure_requested(Current.user).deliver_later
     cookies.delete(:session_id)
     reset_session
     redirect_to new_session_path, status: :see_other,

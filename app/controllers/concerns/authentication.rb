@@ -44,7 +44,22 @@ module Authentication
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
         cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+        note_device(user, session)
       end
+    end
+
+    KNOWN_USERS = 8
+
+    # A sign-in from a browser this person has not used before is told to
+    # their other devices and by email (Notifications::Kinds::NewSignIn). The
+    # browser remembers who has signed in on it in a signed cookie: ids only.
+    # An account made a moment ago is signing in for the first time anywhere.
+    def note_device(user, session)
+      known = Array(cookies.signed[:known_users]).map(&:to_i)
+      return if known.include?(user.id)
+
+      cookies.signed.permanent[:known_users] = { value: ([ user.id ] + known).first(KNOWN_USERS), httponly: true, same_site: :lax }
+      Notifications.publish(:new_sign_in, subject: session) if user.created_at < 10.minutes.ago
     end
 
     def terminate_session

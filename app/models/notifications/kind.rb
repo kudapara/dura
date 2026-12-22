@@ -22,6 +22,15 @@ module Notifications
     class_attribute :urgency, default: "normal"
     # Whether the app shows a toast when it arrives while the person is there.
     class_attribute :toast, default: true
+    # Whose it is: a :household's, a savings :group's (no household at all),
+    # or the :person's own account.
+    class_attribute :scope, default: :household
+    # Account and security: no switch turns it off and quiet hours do not
+    # hold it.
+    class_attribute :mandatory, default: false
+    # :always sends an email as well (security). :fallback sends one email if
+    # the thing still waits after a day and no phone could be reached.
+    class_attribute :email, default: nil
 
     class << self
       # The people to tell. The actor is dropped by the fan-out.
@@ -29,16 +38,19 @@ module Notifications
         household.users.merge(User.enabled).to_a
       end
 
-      # Lands once per person per key.
-      def dedup_key(subject) = "#{key}:#{subject.class.name.underscore}:#{subject.id}"
+      # Ids and counts the row keeps beside its subject. Never words.
+      def params_for(subject) = {}
+
+      # Lands once per person per key. `params` is what the caller passed to
+      # publish (a due date, a month), for kinds told more than once about
+      # one record.
+      def dedup_key(subject, _params = {}) = "#{key}:#{subject.class.name.underscore}:#{subject.id}"
 
       # What later events join, or nil to stand alone.
       def bundle_key(subject:, household:, actor:) = nil
 
-      def params_for(subject) = {}
-
       # A later event joins an open row.
-      def join(notification, subject)
+      def join(notification, subject, _params = {})
         notification.count += 1
       end
     end
@@ -59,6 +71,16 @@ module Notifications
     def resolved? = true
     # This person's own options for the kind (a spend amount, say).
     def push_for?(_preference) = true
+
+    # The person may still be told: a member of the household it is about.
+    def entitled? = membership.present?
+    # Whose level and timed mute apply (a household membership or a savings
+    # group member). nil: nothing to quieten.
+    def membership = household&.memberships&.find_by(user_id: user.id)
+    # Shown beside the line when a person has several households or groups.
+    def place = household&.name
+    # The zone its times are told in.
+    def zone = household&.zone || user.households.first&.zone || Time.zone
 
     def icon = "bell"
     def detail = nil

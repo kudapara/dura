@@ -432,3 +432,21 @@
     a: You may have had Dura open and seen it there already, in which case Dura does not send it twice. Otherwise check Settings, then Notifications, that this device is on and the kind is switched on. On an iPhone, Dura must be added to your Home Screen first.
   - q: How do I stop them?
     a: Open Settings, then Notifications. Switch a kind off, quieten one household, or turn notifications off on the device. Your notifications list in Dura still keeps every line.
+- slug: more-notifications-dates-groups-and-the-coach
+  title: 'More notifications: dates, savings groups and the coach'
+  seo_title: 'Income day, loan payments and savings group reminders | Dura'
+  description: Dura now tells you when income is expected, a loan payment is due, an envelope runs out, your savings group needs you or a new browser signs in.
+  category: Releases
+  summary: 'Notifications for income day, loan payments, envelopes that run out, goals reached, shopping lists, savings groups, the coach and your account security.'
+  published: 2026-12-22
+  faq:
+  - q: Does a savings group notification show how much I owe?
+    a: No. A savings group push shows the group's name and a fixed sentence. It never shows an amount or a balance, even if you turned amounts on for your household. Inside Dura, a group line can name the member it is about, as the group's book already does.
+  - q: Can I turn the security notices off?
+    a: No. A sign-in from a new browser, a new API token, a changed password and who joins or leaves a household you own are always sent, by email as well, so that you find out even if someone else has your phone.
+  - q: Will Dura email me about every notification?
+    a: No. Security notices are emailed. Apart from those, Dura sends one email only when a loan request or a loan payment has waited a day for you and it has no phone of yours to tell. You can switch that email off.
+  - q: Does the coach read anything new for its mid-week note?
+    a: No. It looks at the same household records as the weekly check-in, and only if someone in the household has turned AI on. Most weeks it decides there is nothing worth telling you and sends nothing.
+  - q: Why did the number on the bell change?
+    a: The number now counts only the things that are waiting for you, such as a loan request. Other news shows as a plain dot.

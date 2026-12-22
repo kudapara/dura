@@ -8,6 +8,7 @@ class NotificationsWebTest < ActionDispatch::IntegrationTest
     @kuda = owner_of(@household)
     @tari = create_user("Tari")
     @household.memberships.create!(user: @tari, role: "member")
+    clear_enqueued_jobs # Tari joining is its own notification (notifications_more_test.rb)
     @groceries = env(@household, "Groceries")
     perform_enqueued_jobs { cash_in!(@household, { @groceries => 100_000, @household.piggy => 50_000 }, user: @kuda) }
     Notification.delete_all
@@ -28,8 +29,15 @@ class NotificationsWebTest < ActionDispatch::IntegrationTest
 
     tari_spends!
     get root_path
-    assert_select "#topbar-bell[aria-label='Notifications, 1 new'] .bell-count", text: "1"
-    assert_select "#rail-bell .bell-count", text: "1"
+    # A spend is news, not something waiting on Kuda: a dot, no number.
+    assert_select "#topbar-bell[aria-label='Notifications, something new'] .bell-count[data-dot]:not([hidden])", text: ""
+    assert_select "#rail-bell .bell-count[data-dot]"
+
+    loan = Loans::Request.call(household: @household, user: @tari, kind: "personal", principal_cents: 10_000, months: 2)
+    perform_enqueued_jobs(only: Notifications::FanOutJob)
+    get root_path
+    assert_select "#topbar-bell[aria-label='Notifications, 1 waiting for you'] .bell-count", text: "1"
+    Loans::Decline.call(loan: loan, user: @kuda)
 
     get notifications_path
     assert_response :success

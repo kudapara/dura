@@ -1419,7 +1419,9 @@ CREATE TABLE public.insights (
     generated_at timestamp(6) without time zone NOT NULL,
     dismissed_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    kind character varying DEFAULT 'weekly'::character varying NOT NULL,
+    CONSTRAINT insights_kind CHECK (((kind)::text = ANY ((ARRAY['weekly'::character varying, 'heads_up'::character varying])::text[])))
 );
 
 
@@ -2090,6 +2092,9 @@ CREATE TABLE public.mukando_members (
     pseudonymised_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    notifications_level character varying DEFAULT 'needs_me'::character varying NOT NULL,
+    notifications_muted_until timestamp(6) without time zone,
+    CONSTRAINT mukando_members_notifications_level CHECK (((notifications_level)::text = ANY ((ARRAY['all'::character varying, 'needs_me'::character varying, 'none'::character varying])::text[]))),
     CONSTRAINT mukando_members_user_or_pseudonym CHECK (((user_id IS NOT NULL) OR (pseudonymised_at IS NOT NULL)))
 );
 
@@ -2195,7 +2200,8 @@ CREATE TABLE public.notification_preferences (
     push boolean DEFAULT true NOT NULL,
     options jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    email boolean DEFAULT true NOT NULL
 );
 
 
@@ -4638,10 +4644,10 @@ CREATE UNIQUE INDEX index_idempotency_keys_on_user_id_and_key ON public.idempote
 
 
 --
--- Name: index_insights_on_household_id_and_period_start; Type: INDEX; Schema: public; Owner: -
+-- Name: index_insights_on_household_id_and_period_start_and_kind; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX index_insights_on_household_id_and_period_start ON public.insights USING btree (household_id, period_start);
+CREATE UNIQUE INDEX index_insights_on_household_id_and_period_start_and_kind ON public.insights USING btree (household_id, period_start, kind);
 
 
 --
@@ -6910,6 +6916,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261222090000'),
 ('20261221090000'),
 ('20261220110000'),
 ('20261220100000'),

@@ -10,14 +10,16 @@ module Notifications
       self.actionable = true
       self.toast = false
 
-      def self.dedup_key(subject) = "bill_due:#{subject.id}"
+      def self.dedup_key(subject, _params = {}) = "bill_due:#{subject.id}"
 
       def icon = "calendar-check"
       def visible? = subject.present? && subject.bill.present? && !subject.bill.archived?
       def still_true? = visible? && subject.open?
       def resolved? = !subject.open?
 
-      def text
+      def text = "#{due_line}#{" and the envelope is short" if subject.short?}"
+
+      def due_line
         days = (subject.due_on - household.today).to_i
         return "#{subject.bill.name} was #{subject.skipped? ? "skipped" : "paid"}" unless subject.open?
         case days

@@ -12,10 +12,10 @@ module Notifications
 
       class << self
         def bundle_key(subject:, household:, actor:) = "spends:#{household.id}:#{actor&.id}"
-        def dedup_key(subject) = "spend:entry:#{subject.id}"
+        def dedup_key(subject, _params = {}) = "spend:entry:#{subject.id}"
         def params_for(subject) = { "entry_ids" => [ subject.id ] }
 
-        def join(notification, subject)
+        def join(notification, subject, _params = {})
           ids = Array(notification.params["entry_ids"]) | [ subject.id ]
           notification.params = notification.params.merge("entry_ids" => ids)
           notification.count = ids.size

@@ -589,6 +589,27 @@ responsible for, and everyone's; `all` for every bill in that household.
 | POST | `/push_subscriptions` | `endpoint`, `keys: { p256dh, auth }` from the browser's `PushSubscription` |
 | DELETE | `/push_subscriptions` | `endpoint`. Forgets that device (a sign-out does the same for that device) |
 
+### Notifications
+
+What Dura has told you, across every household and savings group you belong
+to: something another member did, something waiting for your answer, or a
+date that came round. You are never told about your own actions. Reading the
+list changes nothing. Each line's words are written when you ask, from the
+live records, so an undone spend drops out by itself.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/notifications` | `?unread=1` for new lines only. Each: `id`, `kind`, `category`, `text`, `detail`, `place`, `household_id`, `needs_you`, `unread`, `at`, `url`. `meta`: `needs_you` (how many wait on you), `unread` |
+| POST | `/notifications/read` | `ids` (optional). Marks those lines read, or every line |
+| GET | `/notification_settings` | `categories [{key, label, push, ...}]`, `quiet_hours {enabled, from, to}`, `show_amounts`, `push_devices`, `households [{household_id, name, level, muted_until}]`, `groups [{group_id, name, level}]` |
+| PATCH | `/notification_settings` | `category` with `push`; for `needs_you` also `email`; for `money` also `spends_over` (an amount, `0` for every spend); for `shopping` also `all_lists`. `quiet_hours`, `quiet_from`, `quiet_to` (`HH:MM`), `show_amounts`. `level` (`all` / `needs_me` / `none`) with `household_id` or `group_id` |
+
+Categories are `needs_you`, `money`, `dates`, `shopping` and `coach`. A
+switch decides what reaches your phone; every line still lands in the list.
+Account and security notices (a new sign-in, a new API token, a changed
+password, who joins or leaves a household) have no switch and are also sent
+by email. Creating a token with `POST /tokens` sends one.
+
 The calendar feed is a private, revocable `.ics` URL per membership, for
 Google Calendar, Apple Calendar or anything that reads iCalendar: bill due
 dates as all-day events. The URL is a credential, so anyone who has it can

@@ -1,0 +1,9 @@
+<% content_for :preheader, "It has been waiting since yesterday." %>
+<% content_for :footer_note do %>You get this because something waited a day and Dura could not reach a phone of yours. <a href="<%= @unsubscribe_url %>">Stop these emails</a>.<% end %>
+<%= email_heading "Hi #{@user.display_name}, something is waiting for you" %>
+<%= email_p @text %>
+<% if @place %><%= email_small "In #{@place}." %><% end %>
+<%= email_button "Open it in Dura", @url %>
+<%= email_note do %>
+  Want these on your phone instead? Turn on notifications in Dura's Settings.
+<% end %>

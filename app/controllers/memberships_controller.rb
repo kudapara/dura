@@ -15,6 +15,9 @@ class MembershipsController < ApplicationController
       return redirect_to memberships_path, alert: "Transfer ownership before leaving.", status: :see_other
     end
     @membership.destroy!
+    Notifications.publish(:member_removed, subject: Current.household, household: Current.household, actor: Current.user,
+      params: { user_id: @membership.user_id, left: leaving, at: Time.current.to_i.to_s })
+    SecurityMailer.removed(@membership.user, Current.household).deliver_later unless leaving
     if leaving
       session.delete(:household_id)
       redirect_to root_path, notice: "You left #{Current.household.name}.", status: :see_other
@@ -29,6 +32,8 @@ class MembershipsController < ApplicationController
       @membership.update!(role: "owner")
       Current.membership.update!(role: "member") unless @membership == Current.membership
     end
+    Notifications.publish(:ownership_moved, subject: @membership, household: Current.household, actor: Current.user,
+      params: { at: Time.current.to_i.to_s })
     redirect_to memberships_path, notice: "#{@membership.user.display_name} is now the owner."
   end
 

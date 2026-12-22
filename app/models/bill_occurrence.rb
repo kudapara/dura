@@ -41,5 +41,8 @@ class BillOccurrence < ApplicationRecord
   def paid? = state == "paid"
   def open? = !skipped? && !paid?
 
+  # Still to pay, and its envelope does not hold enough to pay it.
+  def short? = open? && bill.envelope.balance_cents < remaining_cents
+
   def overdue?(today = household.today) = open? && due_on < today
 end

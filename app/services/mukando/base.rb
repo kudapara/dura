@@ -16,6 +16,13 @@ module Mukando
     private
       def perform = raise(NotImplementedError)
 
+      # Tell the people a change concerns, once it has committed
+      # (Notifications). The acting person is never told about her own act.
+      def tell(kind, subject, **params)
+        by = user
+        ActiveRecord.after_all_transactions_commit { Notifications.publish(kind, subject: subject, actor: by, params: params) }
+      end
+
       def fmt(cents) = group.format_money(cents)
       def today = group.today
 
@@ -86,7 +93,8 @@ module Mukando
         # C-6: a member who withdrew is no longer asked to confirm anything.
         involved.compact.uniq(&:id).select(&:active?).each do |member|
           mine = member.id == actor.id
-          entry.confirmations.create!(member: member, state: mine ? "confirmed" : "pending", decided_at: (Time.current if mine))
+          confirmation = entry.confirmations.create!(member: member, state: mine ? "confirmed" : "pending", decided_at: (Time.current if mine))
+          tell(:mukando_confirm, confirmation) unless mine
         end
         entry.refresh_status!
         entry

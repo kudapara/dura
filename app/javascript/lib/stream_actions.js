@@ -26,12 +26,16 @@ StreamActions.partner_toast = function () {
 // page says so ("seen") and the server sends no push. A page in a background
 // tab stays quiet and lets the push do its job.
 StreamActions.notification = function () {
+  // The number is what waits on the person; with none, a dot for anything new.
   const count = Number(this.getAttribute("data-count") || 0)
+  const unread = this.getAttribute("data-unread") === "true"
   document.querySelectorAll("[data-bell-count]").forEach((badge) => {
     badge.textContent = count > 0 ? String(count) : ""
-    badge.hidden = count === 0
+    badge.hidden = count === 0 && !unread
+    badge.toggleAttribute("data-dot", count === 0 && unread)
     const bell = badge.closest(".bell")
-    if (bell) bell.setAttribute("aria-label", count > 0 ? `Notifications, ${count} new` : "Notifications")
+    const name = count > 0 ? `Notifications, ${count} waiting for you` : unread ? "Notifications, something new" : "Notifications"
+    if (bell) bell.setAttribute("aria-label", name)
   })
   if ("setAppBadge" in navigator) (count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {})
   if (document.visibilityState !== "visible") return

@@ -7,21 +7,21 @@ module Notifications
     module_function
 
     # Returns the row, or nil when this person has already been told.
-    def add(user:, kind:, subject:, household:, actor: nil, now: Time.current)
+    def add(user:, kind:, subject:, household:, actor: nil, params: {}, now: Time.current)
       Notification.transaction do
         lock(user)
-        key = kind.dedup_key(subject)
+        key = kind.dedup_key(subject, params)
         next nil if Notification.exists?(user_id: user.id, key: key)
 
         bundle = kind.bundle_key(subject: subject, household: household, actor: actor)
         open = open_bundle(user, bundle, kind, now)
         if open
-          kind.join(open, subject)
+          kind.join(open, subject, params)
           open.update!(bumped_at: now, read_at: nil)
           open
         else
           Notification.create!(user: user, household: household, actor: actor, kind: kind.key, subject: subject,
-            key: key, bundle: bundle, params: kind.params_for(subject), bumped_at: now)
+            key: key, bundle: bundle, params: kind.params_for(subject).merge(params), bumped_at: now)
         end
       end
     end

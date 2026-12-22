@@ -49,6 +49,8 @@ class User < ApplicationRecord
   # households. The unsubscribe link in each email carries this token; it never
   # expires, so old emails keep working, and it only ever names its own user.
   generates_token_for :digest_unsubscribe
+  # The same, for the "something is waiting for you" email (NotificationsMailer).
+  generates_token_for :notification_unsubscribe
 
   scope :digest_subscribed, -> { where(weekly_digest_opted_out_at: nil) }
 

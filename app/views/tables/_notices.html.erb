@@ -23,7 +23,7 @@
     <%# Legal: Privacy 1.4 is announced, never blocked on. %>
     <div class="nrow" id="privacy-notice" role="status">
       <%= icon "lock-simple" %>
-      <p class="nrow-t"><b>We updated our Privacy Notice to version <%= Consent::PRIVACY_VERSION %>.</b> Dura can now notify you when someone else records a spend or needs your answer. Nothing to do.</p>
+      <p class="nrow-t"><b>We updated our Privacy Notice to version <%= Consent::PRIVACY_VERSION %>.</b> Dura can now tell you about more: dates, savings groups, the coach, and your account's security. Nothing to do.</p>
       <%= link_to "Read", privacy_path, class: "nrow-a", aria: { label: "Read what changed in the Privacy Notice" } %>
       <%= button_to icon("x"), privacy_notice_path, method: :delete, class: "nrow-x", aria: { label: "Dismiss privacy notice" } %>
     </div>
@@ -48,7 +48,7 @@
     <div class="nrow insight-row" id="<%= dom_id(insight) %>">
       <%= icon "lightbulb" %>
       <details class="insight-fold">
-        <summary aria-label="This week's insight. Open to read all of it">
+        <summary aria-label="<%= insight.kind == "heads_up" ? "A note from your coach" : "This week's insight" %>. Open to read all of it">
           <p class="nrow-t"><%= insight.content %></p>
           <span class="insight-more" aria-hidden="true"><span class="more">More</span><span class="less">Less</span><%= icon "caret-down" %></span>
         </summary>

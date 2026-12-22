@@ -26,6 +26,7 @@ module Mukando
         raise Error, "Say what's wrong, so the keeper can put it right." if @state == "disputed" && @note.blank?
         confirmation.update!(state: @state, note: @note, decided_at: Time.current)
         @entry.refresh_status!
+        tell(:mukando_disputed, @entry) if @state == "disputed"
         @entry
       end
   end

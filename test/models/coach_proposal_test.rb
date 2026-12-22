@@ -146,6 +146,30 @@ class CoachProposalTest < ActiveSupport::TestCase
     assert_not from_tool("reminder_timing", days_before: 30).valid?
   end
 
+  test "notification settings: the asker's own, checked like the API, and never security" do
+    change = from_tool("notification_setting", change: "push", category: "shopping", on: false)
+    assert change.valid?
+    assert_equal "Stop sending shopping lists to your phone", change.summary
+    draft(change.to_payload).confirm!
+    assert_not NotificationPreference.for(@user.reload, "shopping").push
+
+    draft(from_tool("notification_setting", change: "spends_over", amount: "20").to_payload).confirm!
+    assert_equal 2_000, NotificationPreference.for(@user.reload, "money").options["spends_over_cents"]
+
+    quiet = from_tool("notification_setting", change: "quiet_hours", from: "22:00", to: "06:00")
+    assert_equal "Keep your phone quiet from 22:00 to 06:00", quiet.summary
+    draft(quiet.to_payload).confirm!
+    assert_equal [ true, "22:00", "06:00" ], @user.reload.values_at(:quiet_hours_enabled, :quiet_hours_start, :quiet_hours_end)
+
+    draft(from_tool("notification_setting", change: "level", level: "needs_me").to_payload).confirm!
+    assert_equal "needs_me", @household.memberships.find_by!(user: @user).notifications_level
+
+    assert_not from_tool("notification_setting", change: "push", category: "security", on: false).valid?
+    assert_not from_tool("notification_setting", change: "quiet_hours", from: "9pm", to: "6am").valid?
+    assert_not from_tool("notification_setting", change: "level", level: "loud").valid?
+    assert_not from_tool("notification_setting", change: "everything").valid?
+  end
+
   # ---- tenancy, idempotency, expiry, all-or-nothing ----
 
   test "another household's envelope id never validates, at draft or confirm" do

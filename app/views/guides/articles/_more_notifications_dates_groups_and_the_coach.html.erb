@@ -1,0 +1,55 @@
+<%# Release note. Facts from this PR's code and Privacy Notice 1.8. The FAQ below mirrors config/guides.yml. %>
+<p>Yesterday Dura started telling you when someone else spends or needs your answer. Today it tells you about dates, savings groups, your coach and the safety of your account as well.</p>
+
+<h2 id="whats-new">What's new</h2>
+<ul>
+<li><strong>Income day.</strong> On the day income is expected, Dura asks that evening whether it arrived, and waits under "Needs you" until you cash it in.</li>
+<li><strong>Loan payments.</strong> Whoever repays a loan from the piggy is told the morning a payment is due. If it passes unpaid, the household is told the next morning.</li>
+<li><strong>A bill and a short envelope.</strong> A bill reminder now says when the envelope it is paid from does not hold enough.</li>
+<li><strong>An envelope that runs out.</strong> When a spend empties an envelope, or an envelope starts spending another's cash, the other members are told, once a month for each envelope.</li>
+<li><strong>A goal reached.</strong> When a savings goal reaches 100%, everyone but the person who filled it is told.</li>
+<li><strong>Shopping lists.</strong> If someone adds to a list while you are in the shop, your phone tells you. Dura takes "in the shop" to mean you ticked something on that list in the last two hours.</li>
+<li><strong>Savings groups.</strong> A group tells you when an entry waits for you to confirm, on contribution day if yours is not recorded yet, when your payout turn is next, when someone asks to swap turns or hands you the book, and the keeper when an entry is disputed.</li>
+<li><strong>The coach.</strong> You are told when Monday's check-in is ready. In the middle of the week the coach may leave one note if something is worth acting on before the weekend. Most weeks it stays quiet.</li>
+<li><strong>Recaps and quiet spells.</strong> You are told when last month's recap is ready, and once if nothing has been recorded for a week.</li>
+<li><strong>Your account's security.</strong> A sign-in from a browser Dura has not seen you use, a new API token, a changed password, and who joins or leaves a household you own. These are always sent, and by email too.</li>
+<li><strong>One email if something waits.</strong> If a loan request or a loan payment has waited a day and Dura has no phone of yours to tell, it sends one email.</li>
+<li><strong>A clearer bell.</strong> The number on the bell now counts only what is waiting for you. Other news shows as a dot.</li>
+</ul>
+
+<h2 id="how-to-use-it">How to use it</h2>
+<ol>
+<li>Open Settings, then Notifications. There are now five kinds to switch on or off for your phone: things that need you, money on the table, dates, shopping lists, and coach and recaps.</li>
+<li>If you belong to a savings group, choose under "Savings groups" what each group may send to your phone.</li>
+<li>Want every shopping list addition, not only while you shop? Turn on "Every list".</li>
+<li>You can also ask the coach: "stop telling me about shopping lists" or "only tell me about spends over $20". It drafts the change and you confirm it.</li>
+</ol>
+
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>A savings group push shows the group's name and a fixed sentence: never an amount or a balance. Inside Dura, a group line can name the member it is about, as the group's book already does. A group never emails you except to invite you.</li>
+<li>A notification about a check-in or a coach's note says only that it is there. The coach's words stay inside Dura.</li>
+<li>Security notices cannot be switched off, and quiet hours do not hold them.</li>
+<li>Everything still lands in your notifications list, whatever you switch off for your phone.</li>
+<li>Developers and agents can read the list and change the settings through the API and the <code>dura notifications</code> command.</li>
+<li>The <a href="/privacy">Privacy Notice</a> is now version 1.8. It describes the new kinds of notification, the security notices and their emails, the email for something that has waited a day, and a cookie that remembers which accounts have signed in on a browser. Nobody is asked to agree again.</li>
+</ul>
+
+<h2 id="go-deeper">Go deeper</h2>
+<ul>
+<li><a href="/guides/notifications-know-when-money-moves">Notifications: know when money moves on your table</a>: the list, quiet hours and the lock screen.</li>
+<li><a href="/guides/mukando-your-savings-group-on-the-record">Mukando: your savings group on the record</a>: the group's book that these notifications are about.</li>
+<li><a href="/privacy">The Privacy Notice</a>: what is kept and for how long.</li>
+</ul>
+
+<h2 id="faq">Frequently asked questions</h2>
+<h3>Does a savings group notification show how much I owe?</h3>
+<p>No. A savings group push shows the group's name and a fixed sentence. It never shows an amount or a balance, even if you turned amounts on for your household. Inside Dura, a group line can name the member it is about, as the group's book already does.</p>
+<h3>Can I turn the security notices off?</h3>
+<p>No. A sign-in from a new browser, a new API token, a changed password and who joins or leaves a household you own are always sent, by email as well, so that you find out even if someone else has your phone.</p>
+<h3>Will Dura email me about every notification?</h3>
+<p>No. Security notices are emailed. Apart from those, Dura sends one email only when a loan request or a loan payment has waited a day for you and it has no phone of yours to tell. You can switch that email off.</p>
+<h3>Does the coach read anything new for its mid-week note?</h3>
+<p>No. It looks at the same household records as the weekly check-in, and only if someone in the household has turned AI on. Most weeks it decides there is nothing worth telling you and sends nothing.</p>
+<h3>Why did the number on the bell change?</h3>
+<p>The number now counts only the things that are waiting for you, such as a loan request. Other news shows as a plain dot.</p>

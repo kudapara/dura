@@ -1,0 +1,10 @@
+Hi <%= @user.display_name %>,
+
+Something is waiting for you in Dura:
+
+<%= @text %><% if @place %> (in <%= @place %>)<% end %>
+
+Open it: <%= @url %>
+
+You get this because something waited a day and Dura could not reach a phone of yours.
+Stop these emails: <%= @unsubscribe_url %>

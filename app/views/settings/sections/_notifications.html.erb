@@ -2,6 +2,8 @@
 <% needs_you = NotificationPreference.for(user, "needs_you") %>
 <% money_pref = NotificationPreference.for(user, "money") %>
 <% spends_over = money_pref.options["spends_over_cents"].to_i %>
+<% shopping = NotificationPreference.for(user, "shopping") %>
+<% groups = Mukando::Member.active.where(user_id: user.id).includes(:group).order(:id) %>
 <%= settings_page_head "Notifications", "What Dura tells you, and how. These follow you into every household." %>
 
 <section class="card set-card" id="push" aria-labelledby="push-title">
@@ -27,6 +29,9 @@
   <%= settings_switch id: "notify-needs_you", url: notification_settings_path(category: "needs_you"), param: :push,
         checked: needs_you.push, label: Notifications::CATEGORIES["needs_you"].label,
         hint: Notifications::CATEGORIES["needs_you"].hint %>
+  <%= settings_switch id: "notify-needs_you-email", url: notification_settings_path(category: "needs_you"), param: :email,
+        checked: needs_you.email, label: "Email me if it waits a day",
+        hint: "One email when a loan request or a loan payment has waited a day and Dura has no phone of yours to tell. Never for savings groups." %>
   <%= settings_switch id: "notify-money", url: notification_settings_path(category: "money"), param: :push,
         checked: money_pref.push, label: Notifications::CATEGORIES["money"].label,
         hint: "#{Notifications::CATEGORIES["money"].hint} Spends close together arrive as one." %>
@@ -46,6 +51,17 @@
     <p class="status-line" id="notify-money-spends-status" role="status"></p>
     <noscript><button type="submit" class="btn sm mt-sm">Save</button></noscript>
   <% end %>
+  <% %w[dates shopping coach].each do |key| %>
+    <% category = Notifications::CATEGORIES[key] %>
+    <%= settings_switch id: "notify-#{key}", url: notification_settings_path(category: key), param: :push,
+          checked: NotificationPreference.for(user, key).push, label: category.label, hint: category.hint %>
+    <% if key == "shopping" %>
+      <%= settings_switch id: "notify-shopping-all", url: notification_settings_path(category: "shopping"), param: :all_lists,
+            checked: shopping.options["all_lists"] == true, label: "Every list, even when I am not shopping",
+            hint: "Off: only a list you ticked something on in the last two hours." %>
+    <% end %>
+  <% end %>
+  <p class="help" id="notify-security">Account and security notices (a new sign-in, a new API token, a changed password, who joins or leaves a household) are always sent, by email as well, and quiet hours do not hold them.</p>
 </section>
 
 <section class="card set-card" id="bill-reminders" aria-labelledby="bill-reminders-title">
@@ -127,6 +143,24 @@
         <%= button_to "Quiet for an hour", notification_settings_path, method: :patch, params: { mute: "hour" }, class: "btn sm", id: "mute-hour" %>
         <%= button_to "Quiet until tomorrow", notification_settings_path, method: :patch, params: { mute: "morning" }, class: "btn sm", id: "mute-morning" %>
       </div>
+    <% end %>
+  </section>
+<% end %>
+
+<% if groups.any? %>
+  <section class="card set-card" id="group-notifications" aria-labelledby="group-notifications-title">
+    <h2 id="group-notifications-title">Savings groups</h2>
+    <p class="help">A savings group tells you when an entry waits for you to confirm, on contribution day, and when your payout turn is next. Its notifications never show an amount and never come by email.</p>
+    <% groups.each do |member| %>
+      <%= form_with url: notification_settings_path, method: :patch, id: "group-level-#{member.group_id}", class: "set-form",
+            data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+        <%= hidden_field_tag :group_id, member.group_id, id: nil %>
+        <%= label_tag "group_level_#{member.group_id}", "What #{member.group.name} may send to your phone", class: "f" %>
+        <%= select_tag :group_level, options_for_select([ [ "Everything you have switched on", "all" ], [ "Only things that need you", "needs_me" ], [ "Nothing", "none" ] ], member.notifications_level),
+              class: "inp", id: "group_level_#{member.group_id}" %>
+        <p class="status-line" id="group-level-<%= member.group_id %>-status" role="status"></p>
+        <noscript><button type="submit" class="btn sm mt-sm">Save</button></noscript>
+      <% end %>
     <% end %>
   </section>
 <% end %>

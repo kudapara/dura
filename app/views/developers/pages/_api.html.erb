@@ -175,6 +175,19 @@
 <tr><td><code>DELETE /push_subscriptions</code></td><td><code>endpoint</code>. Forgets that device.</td></tr>
 </tbody>
 </table>
+<h2 id="notifications">Notifications</h2>
+<p>What Dura has told you, across every household and savings group you belong to: something another member did, something waiting for your answer, or a date that came round. You are never told about your own actions. Reading the list changes nothing.</p>
+<table>
+<thead><tr><th>Method and path</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>GET /notifications</code></td><td><code>?unread=1</code> for new lines only. Each line: <code>kind</code>, <code>category</code>, <code>text</code>, <code>detail</code>, <code>place</code>, <code>needs_you</code>, <code>unread</code>, <code>at</code>, <code>url</code>. <code>meta.needs_you</code> counts what waits on you.</td></tr>
+<tr><td><code>POST /notifications/read</code></td><td><code>ids</code> (optional). Marks those lines read, or every line.</td></tr>
+<tr><td><code>GET /notification_settings</code></td><td><code>categories</code>, <code>quiet_hours</code>, <code>show_amounts</code>, <code>push_devices</code>, and a <code>level</code> for each household and savings group.</td></tr>
+<tr><td><code>PATCH /notification_settings</code></td><td><code>category</code> with <code>push</code> (and <code>email</code>, <code>spends_over</code> or <code>all_lists</code> where they apply); <code>quiet_hours</code>, <code>quiet_from</code>, <code>quiet_to</code>, <code>show_amounts</code>; <code>level</code> with <code>household_id</code> or <code>group_id</code>.</td></tr>
+</tbody>
+</table>
+<p>Categories are <code>needs_you</code>, <code>money</code>, <code>dates</code>, <code>shopping</code> and <code>coach</code>. A switch decides what reaches your phone; every line still lands in the list. Account and security notices have no switch and are also sent by email: creating a token sends one.</p>
+
 <p>The calendar feed is a private, revocable <code>.ics</code> URL per membership, for Google Calendar, Apple Calendar or anything that reads iCalendar: bill due dates as all-day events. <strong>The URL is a credential</strong>: anyone who has it can read the household's bills, so it is only ever returned to the member. Titles carry the bill name; amounts are only in it when you turn them on.</p>
 <table>
 <thead><tr><th>Method and path</th><th>What it does</th></tr></thead>

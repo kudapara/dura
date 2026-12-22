@@ -21,11 +21,15 @@ module Mukando
   class Error < StandardError; end
 
   # C-5 / M9: the join consent, recorded per member with time and IP.
-  GROUP_CONSENT_VERSION = "dura-mukando-2026-10-29".freeze
+  GROUP_CONSENT_VERSION = "dura-mukando-2026-12-22".freeze
   # Rulings 5.3A: the person who starts a group (its first keeper) agrees to
   # her own text, so the stored id names the words she saw (3.6).
-  GROUP_START_CONSENT_VERSION = "dura-mukando-start-2026-10-29".freeze
-  GROUP_CONSENT_VERSIONS = [ GROUP_CONSENT_VERSION, GROUP_START_CONSENT_VERSION ].freeze
+  GROUP_START_CONSENT_VERSION = "dura-mukando-start-2026-12-22".freeze
+  # -12-22 names Privacy Notice 1.8 and says the group can notify its members.
+  # Members who agreed to the 2026-10-29 texts are not asked again and start at
+  # "needs_me" (Legal, 2026-12-22, kanban t_dd422bc3).
+  GROUP_CONSENT_VERSIONS = [ GROUP_CONSENT_VERSION, GROUP_START_CONSENT_VERSION,
+                             "dura-mukando-2026-10-29", "dura-mukando-start-2026-10-29" ].freeze
   # C-2 / T-5: the keeper's acknowledgement of a loan charge at cycle start.
   LOAN_CHARGE_ACK_VERSION = "dura-mukando-2026-10-29".freeze
 

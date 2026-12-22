@@ -20,7 +20,7 @@ module Mukando
         if cycle.swaps.pending.where(asked_by_member: [ actor, other ], with_member: [ actor, other ]).exists?
           raise Error, "You've already asked #{other.display_name} about swapping."
         end
-        cycle.swaps.create!(asked_by_member: actor, with_member: other)
+        cycle.swaps.create!(asked_by_member: actor, with_member: other).tap { |swap| tell(:mukando_swap_offered, swap) }
       end
   end
 end

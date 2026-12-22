@@ -1,6 +1,6 @@
 # Dura notifications: what to notify and how
 
-Status: **phase 1 built** (2026-12-21) on the recommended answer to each decision below. Phases 2 and 3 are not built.
+Status: **phases 1, 2 and 3 built** (phase 1 on 2026-12-21, phases 2 and 3 on 2026-12-22) on the recommended answer to each decision below. See "as built" at the end for where each build differs from the plan.
 
 ## Where Dura is today
 
@@ -214,6 +214,24 @@ Where the build differs from the plan above:
 - **The explicit VAPID key is a deploy step, not code.** The app already reads `VAPID_PRIVATE_KEY` when it is set.
 - **The table's notice rows are unchanged.** They still read the loan, mukando and receipt records directly.
 - **Settings shows three categories**, the ones with kinds behind them: things that need you, money on the table, and bills.
+
+## Phases 2 and 3 as built
+
+Built 2026-12-22. Where the build differs from the plan above:
+
+- **Three kinds of audience.** A kind belongs to a household, a savings group or one person. Group and person kinds have no household, so the inbox, the bell and the settings page work without one.
+- **The bell number means "waiting on you".** Other unread news shows as a dot. This answers the phase 1 review, where a spend and a loan request both counted as 1.
+- **Security notices are mandatory.** New sign-in, password changed, API token created, member joined or removed, ownership moved. They have no switch, ignore quiet hours, push even when the page is open, and always email. A linked Visa is told in the app and by push only.
+- **New browser detection uses a cookie.** A signed cookie remembers which accounts have signed in on this browser. Accounts younger than ten minutes are not told about their own first sign-in. The Privacy Notice describes the cookie.
+- **Savings groups follow Legal's conditions.** Active members only. The push shows the group name and a fixed line, never an amount, a balance, another member's name, a note or the payout order. Each group has its own switch (everything, only what needs me, nothing) on each membership. Groups never email. Share-outs are not announced.
+- **The email fallback is one email, after a day.** If something under "needs you" is still unanswered and unread after 24 hours, one email goes out. It has its own switch and a one-click unsubscribe.
+- **Dates run hourly.** One scheduler finds the households where it is 08:00 or 18:00 locally. Income expected, loan instalments due and missed, group contributions due and the next payout all hang off it.
+- **Shopping lists moved off the partner toast.** Adding items now goes through notifications, bundled, with a switch for "every list" or only the lists you have used.
+- **The mid-week heads-up is a model's call.** On Wednesdays the coach is asked whether anything is worth saying. Most weeks it answers NOTHING and nothing is stored or sent. The push itself is a fixed line and names no envelope; the detail is in the app.
+- **WhatsApp is not built.** It is a decision, not code. The recommendation is to wait until there is a month of phase 1 and 2 usage to show whether push and email are missing people.
+- **Not built from the "what to notify" table:** transfers between households, IOUs squared or forgiven, a cash-count difference, an entry undone by someone else, debt payment day, and "shop finished". None was in the build order.
+- **Settings by API, CLI and coach.** `GET/PATCH /api/v1/notification_settings`, `GET /api/v1/notifications`, `dura notifications`, and a coach proposal the person confirms.
+- **Privacy Notice 1.8** and consent version `dura-consent-2026-12-22`. Nobody is asked again. The group join and start texts have new versions that name notice 1.8 and say a group can notify; Legal reviewed both on 2026-12-22: 1.8 is not a material change, and older group grants still stand, but a member who agreed to the older text starts at "only what needs me" for that group until she chooses more.
 
 ## How we will know it works
 

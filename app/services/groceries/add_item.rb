@@ -32,7 +32,7 @@ module Groceries
         end
       end
       item.save!
-      Broadcaster.after_commit(@list, actor: @user, message: "added #{item.name.truncate(40)} to #{@list.name}") if @broadcast
+      Broadcaster.added(@list, [ item ], actor: @user) if @broadcast
       item
     end
   end
