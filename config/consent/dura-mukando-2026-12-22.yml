@@ -1,10 +1,9 @@
 # Savings-group join consent dura-mukando-2026-12-22. A copy of dura-mukando-2026-10-29 with two
 # changes: the checkbox names Privacy Notice version 1.8 (was 1.2), and one
-# bullet says the group can notify its members. PROPOSED by Kuda's session on
-# 2026-12-22 for Legal to confirm or replace (Legal's condition for group
-# push, kanban t_683f0b2d): Legal has not yet reviewed this text, and whether
-# older grants stay valid is Legal's call. Until Legal rules, older grants
-# are kept valid (Mukando::GROUP_CONSENT_VERSIONS).
+# bullet says the group can notify its members. Legal reviewed and corrected this text on 2026-12-22 (kanban
+# t_dd422bc3): older grants stay valid, and a member who agreed to the
+# 2026-10-29 text starts at "Only things that need you" until she chooses
+# more in Settings (Mukando::GROUP_CONSENT_VERSIONS).
 #
 # %{group}  the group's name
 # %{keeper} the keeper's first name
@@ -17,7 +16,7 @@ mukando:
     • Members of %{group} will see your contributions, payouts, loans from the pool, repayments, payout turn and share-out, and any of the group's money you hold and where. They see you by first name. They never see your email address, your households or your private pocket.
     • Some members may live outside Zimbabwe, so your group records may be seen from other countries.
     • The keeper records entries for the group. You'll be asked to confirm or dispute every entry that involves you.
-    • %{group} can notify you inside Dura, and on your phone if you allow it: when an entry waits for you, on contribution day and when your payout turn is next. A notification shows the group's name and never an amount. You can turn a group's notifications off in Settings. The group never emails you except to invite you.
+    • %{group} can notify you inside Dura, and on your phone if you allow it: when something in the group needs you, on contribution day and when your payout turn is next. A notification on your phone shows the group's name and a fixed sentence, never an amount or a balance. You can choose what each group may send to your phone in Settings. The group never emails you except to invite you.
     • Dura never sends group records to AI. Members can read the group's book in Dura's app and with their own Dura access, for example in a tool or AI assistant they choose.
     • If you leave, withdraw this agreement or close your account, your past entries stay in the group's book so the members can settle what's owed. Once your cycle has closed, your name in them becomes "Former member".
     • You can withdraw this agreement at any time, free, by writing to privacy@muchiround.com, or by closing your Dura account. After that, nothing new is recorded about you, except what's needed to settle the cycle you're in.

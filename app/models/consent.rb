@@ -36,7 +36,7 @@ class Consent < ApplicationRecord
   # Older grants stay valid: Legal ruled 1.7 non-material on 2026-12-21 (t_683f0b2d).
   # Kuda (2026-12-22): -12-22 only names Privacy 1.8 (more notifications:
   # dates, savings groups, the coach, account and security notices). Older
-  # grants are kept valid on the same reasoning; Legal has not yet reviewed 1.8.
+  # grants stay valid: Legal ruled 1.8 non-material on 2026-12-22 (t_dd422bc3).
   # Dropping an old version from this list asks everyone who agreed to it
   # again; only Legal decides that.
   ACCEPTED_VERSIONS = [ VERSION, "dura-consent-2026-12-21", "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", "dura-consent-2026-10-28b" ].freeze

@@ -2092,7 +2092,7 @@ CREATE TABLE public.mukando_members (
     pseudonymised_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    notifications_level character varying DEFAULT 'all'::character varying NOT NULL,
+    notifications_level character varying DEFAULT 'needs_me'::character varying NOT NULL,
     notifications_muted_until timestamp(6) without time zone,
     CONSTRAINT mukando_members_notifications_level CHECK (((notifications_level)::text = ANY ((ARRAY['all'::character varying, 'needs_me'::character varying, 'none'::character varying])::text[]))),
     CONSTRAINT mukando_members_user_or_pseudonym CHECK (((user_id IS NOT NULL) OR (pseudonymised_at IS NOT NULL)))

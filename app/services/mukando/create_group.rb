@@ -26,7 +26,7 @@ module Mukando
           closed_circle_confirmed_at: now, closed_circle_version: Consent::TERMS_VERSION) # T-4: with the Terms version
         raise Error, group.errors.full_messages.to_sentence unless group.save
         keeper = group.members.create!(user: @user, position: 1, consent_version: GROUP_START_CONSENT_VERSION,
-          consented_at: now, consent_ip: @ip, joined_at: now)
+          consented_at: now, consent_ip: @ip, joined_at: now, notifications_level: "all")
         group.update!(keeper: keeper)
         group
       end

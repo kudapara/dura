@@ -254,6 +254,30 @@ class NotificationsMoreTest < ActiveSupport::TestCase
     assert_empty rows(rudo, :mukando_payout_next)
   end
 
+  # Legal (2026-12-22): the 2026-10-29 group text promised the asks, not date
+  # reminders. A member who agreed to it starts at "needs_me"; one who agrees
+  # to the current text starts at "all".
+  test "a member on the old group consent is pushed the asks but not the date reminders" do
+    assert_equal "needs_me", Mukando::Member.column_defaults["notifications_level"]
+    group, sisters = mukando_group!(day: 5)
+    keeper, tsitsi, rudo = sisters["Chipo"], sisters["Tsitsi"], sisters["Rudo"]
+    assert_equal "all", mem(group, tsitsi).notifications_level, "she agreed to the current text"
+    mem(group, tsitsi).update_columns(consent_version: "dura-mukando-2026-10-29", notifications_level: "needs_me")
+    start_cycle!(group, keeper, month: Date.new(2026, 12, 1))
+    cash = location!(group, keeper, keeper, "Chipo's tin")
+    [ tsitsi, rudo ].each { |user| device!(user) }
+
+    travel_to group.zone.local(2026, 12, 5, 8)
+    Notifications::Dates.group_morning(group, Date.new(2026, 12, 5))
+    fan_out!
+    assert_equal :off, push!(row(tsitsi, :mukando_contribution_due)), "in the app, but not on her phone"
+    assert_equal :sent, push!(row(rudo, :mukando_contribution_due))
+
+    contribute!(group, keeper, tsitsi, 0, cash)
+    fan_out!
+    assert_equal :sent, push!(row(tsitsi, :mukando_confirm))
+  end
+
   test "a turn swap and a keeper offer wait on the member asked" do
     group, sisters = mukando_group!
     keeper, tsitsi, rudo = sisters["Chipo"], sisters["Tsitsi"], sisters["Rudo"]

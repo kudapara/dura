@@ -112,9 +112,10 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "What changed in version 1.8:"
     assert_includes response.body, "never an amount, a balance or another member&#39;s name"
     assert_includes response.body, "A group never emails you except to invite you."
-    assert_includes response.body, "These cannot be switched off"
+    assert_includes response.body, "These cannot be switched off, though you can still object (section 10)"
+    assert_includes response.body, "It holds only the Dura account ids that signed in there"
     assert_includes response.body, "A second cookie remembers which accounts have signed in on this browser"
-    assert_includes response.body, "One email when something has waited a day for your answer"
+    assert_includes response.body, "One email when a loan request or a loan payment has waited a day for your answer"
     assert_includes response.body, "most weeks it says nothing"
   end
 

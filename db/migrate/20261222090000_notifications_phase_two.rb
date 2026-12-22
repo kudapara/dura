@@ -12,7 +12,10 @@ class NotificationsPhaseTwo < ActiveRecord::Migration[8.1]
   def change
     add_column :notification_preferences, :email, :boolean, null: false, default: true
 
-    add_column :mukando_members, :notifications_level, :string, null: false, default: "all"
+    # Legal (2026-12-22): a member who agreed to the 2026-10-29 group text was
+    # promised the asks, not date reminders, so existing members start at
+    # "needs_me". Joining under the current text sets "all".
+    add_column :mukando_members, :notifications_level, :string, null: false, default: "needs_me"
     add_column :mukando_members, :notifications_muted_until, :datetime
     add_check_constraint :mukando_members, "notifications_level IN ('all', 'needs_me', 'none')",
       name: "mukando_members_notifications_level"

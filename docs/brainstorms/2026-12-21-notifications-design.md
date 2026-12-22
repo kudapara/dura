@@ -231,7 +231,7 @@ Built 2026-12-22. Where the build differs from the plan above:
 - **WhatsApp is not built.** It is a decision, not code. The recommendation is to wait until there is a month of phase 1 and 2 usage to show whether push and email are missing people.
 - **Not built from the "what to notify" table:** transfers between households, IOUs squared or forgiven, a cash-count difference, an entry undone by someone else, debt payment day, and "shop finished". None was in the build order.
 - **Settings by API, CLI and coach.** `GET/PATCH /api/v1/notification_settings`, `GET /api/v1/notifications`, `dura notifications`, and a coach proposal the person confirms.
-- **Privacy Notice 1.8** and consent version `dura-consent-2026-12-22`. Nobody is asked again. The group join and start texts have new versions that name notice 1.8 and say a group can notify; older grants still stand, pending Legal's ruling.
+- **Privacy Notice 1.8** and consent version `dura-consent-2026-12-22`. Nobody is asked again. The group join and start texts have new versions that name notice 1.8 and say a group can notify; Legal reviewed both on 2026-12-22: 1.8 is not a material change, and older group grants still stand, but a member who agreed to the older text starts at "only what needs me" for that group until she chooses more.
 
 ## How we will know it works
 

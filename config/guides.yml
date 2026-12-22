@@ -441,7 +441,7 @@
   published: 2026-12-22
   faq:
   - q: Does a savings group notification show how much I owe?
-    a: No. A savings group notification shows the group's name and a fixed sentence. It never shows an amount, a balance or another member's name, even if you turned amounts on for your household.
+    a: No. A savings group push shows the group's name and a fixed sentence. It never shows an amount or a balance, even if you turned amounts on for your household. Inside Dura, a group line can name the member it is about, as the group's book already does.
   - q: Can I turn the security notices off?
     a: No. A sign-in from a new browser, a new API token, a changed password and who joins or leaves a household you own are always sent, by email as well, so that you find out even if someone else has your phone.
   - q: Will Dura email me about every notification?

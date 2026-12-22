@@ -24,7 +24,8 @@ module Mukando
         raise Error, "#{group.name} already has #{Group::MAX_MEMBERS} members." if group.full?
         now = Time.current
         member = group.members.create!(user: @user, position: group.members.maximum(:position).to_i + 1,
-          consent_version: GROUP_CONSENT_VERSION, consented_at: now, consent_ip: @ip, joined_at: now)
+          consent_version: GROUP_CONSENT_VERSION, consented_at: now, consent_ip: @ip, joined_at: now,
+          notifications_level: "all") # the text just agreed to covers date reminders
         invite.destroy!
         member
       end
