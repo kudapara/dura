@@ -33,7 +33,7 @@ class Consent < ApplicationRecord
   # whether this wider AI wording is material.
   # Kuda (2026-12-21): -12-21 only names Privacy 1.7 (the notifications inbox
   # and the wider set of things Dura can push), a new-feature change like 1.3.
-  # Older grants stay valid; Legal has not yet reviewed 1.7.
+  # Older grants stay valid: Legal ruled 1.7 non-material on 2026-12-21 (t_683f0b2d).
   # Dropping an old version from this list asks everyone who agreed to it
   # again; only Legal decides that.
   ACCEPTED_VERSIONS = [ VERSION, "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", "dura-consent-2026-10-28b" ].freeze

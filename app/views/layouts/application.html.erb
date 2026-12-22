@@ -15,6 +15,7 @@
     <% if authenticated? %>
       <meta name="current-user-id" content="<%= Current.user.id %>">
       <meta name="sound-enabled" content="<%= Current.user.sound_enabled %>">
+      <meta name="push-key" content="<%= WebPush.vapid_public_key %>" data-url="<%= push_subscriptions_path %>">
     <% end %>
     <meta name="currency-symbol" content="<%= Current.household&.currency_symbol || "$" %>">
     <meta name="turbo-refresh-method" content="morph">

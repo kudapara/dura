@@ -36,6 +36,40 @@ export async function subscribe(publicKey, url) {
   return permission
 }
 
+// A device subscribed under an older server key gets nothing: the push
+// service refuses our messages, and the browser refuses a second subscription
+// under a new key. So when the key this device holds is not today's, swap the
+// subscription for a fresh one. Permission is already granted, so nothing is
+// asked. Resolves true when it swapped.
+export async function renew(publicKey, url) {
+  if (!publicKey || !supported() || Notification.permission !== "granted") return false
+  const subscription = await currentSubscription()
+  const held = subscription?.options?.applicationServerKey
+  if (!held || same(new Uint8Array(held), decode(publicKey))) return false
+  const old = subscription.endpoint
+  await subscription.unsubscribe()
+  const registration = await navigator.serviceWorker.ready
+  const fresh = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decode(publicKey) })
+  const saved = await fetch(url, { method: "POST", headers: headers(), body: JSON.stringify(fresh.toJSON()) })
+  if (!saved.ok) throw new Error(saved.status)
+  await fetch(url, { method: "DELETE", headers: headers(), body: JSON.stringify({ endpoint: old }) })
+  return true
+}
+
+function same(a, b) {
+  return a.length === b.length && a.every((byte, index) => byte === b[index])
+}
+
+// Once per page load, for a signed-in person: keep this device's subscription
+// on the current key.
+let checked = false
+document.addEventListener("turbo:load", () => {
+  const key = document.querySelector("meta[name=push-key]")
+  if (checked || !key) return
+  checked = true
+  renew(key.content, key.dataset.url).catch(() => {})
+})
+
 export function headers() {
   return {
     "Content-Type": "application/json",

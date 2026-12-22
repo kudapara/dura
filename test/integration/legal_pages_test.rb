@@ -142,7 +142,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "What changed in version 1.3:"
     assert_includes response.body, "Reminders, notifications and calendar links are yours to control."
     assert_select "li strong", "Bills and plans."
-    assert_select "li strong", "Bill reminders."
+    assert_select "li strong", "Bill reminders and notifications on a device."
     assert_select "li strong", "Your calendar link."
     assert_includes response.body, "Bill reminders by email, and by push if you allow it"
     assert_includes response.body, "A private calendar of bill due dates, if you ask for one"

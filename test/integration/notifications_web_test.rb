@@ -166,6 +166,15 @@ class NotificationsWebTest < ActionDispatch::IntegrationTest
     assert WebPushSubscription.push_service_url?("https://wns2-by3p.notify.windows.com/w/?token=abc")
   end
 
+  test "every signed-in page carries today's push key, so a device on an old key can swap itself" do
+    get notifications_path
+    assert_select "meta[name=push-key][content=?][data-url=?]", WebPush.vapid_public_key, push_subscriptions_path
+
+    sign_out
+    get new_session_path
+    assert_select "meta[name=push-key]", count: 0
+  end
+
   test "the asks sit where a notification would have helped" do
     @household.bills.create!(name: "Rent", amount_cents: 30_000, due_on: Date.new(2026, 12, 5), repeat: "monthly",
       envelope: @groceries, created_by: @kuda)
