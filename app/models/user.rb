@@ -10,6 +10,8 @@ class User < ApplicationRecord
   has_many :households, through: :memberships
   # One row per installed PWA that allowed notifications.
   has_many :web_push_subscriptions, dependent: :destroy
+  has_many :notifications, dependent: :delete_all
+  has_many :notification_preferences, dependent: :delete_all
   # The user's private pocket (created on first use by Users::Pocket).
   has_one :pocket, class_name: "Household", foreign_key: :pocket_owner_id, inverse_of: :pocket_owner
   # Written consent audit trail (append-only; see Consent). No dependent and
@@ -103,6 +105,25 @@ class User < ApplicationRecord
   def reminder_offsets = [ bill_reminder_days_before, 1, 0 ].uniq.sort.reverse
   def reminder_hour = bill_reminder_at.to_s.split(":").first.to_i
   def reminder_minute = bill_reminder_at.to_s.split(":").last.to_i
+
+  # Quiet hours: activity pushes wait until the morning (Notifications::Push).
+  # The clock is the household's the notification is about.
+  validates :quiet_hours_start, :quiet_hours_end, format: { with: BILL_REMINDER_AT }
+
+  # When quiet hours end, if `now` is inside them in `zone`; nil otherwise.
+  def quiet_until(now = Time.current, zone: Time.zone)
+    return unless quiet_hours_enabled && quiet_hours_start != quiet_hours_end
+
+    local = now.in_time_zone(zone)
+    clock = ->(day, text) { day.in_time_zone(zone).change(hour: text[0, 2].to_i, min: text[3, 2].to_i) }
+    [ local.to_date - 1, local.to_date ].each do |day|
+      from = clock.(day, quiet_hours_start)
+      to = clock.(day, quiet_hours_end)
+      to += 1.day if to <= from
+      return to if local >= from && local < to
+    end
+    nil
+  end
 
   # How the table looks to this person, in every household they open (pockets
   # included). Display only and per user: in a shared household one member's

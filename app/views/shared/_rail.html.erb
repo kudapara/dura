@@ -30,6 +30,7 @@
     </ul>
   </nav>
   <div class="rail-foot">
+    <%= notification_bell css: "rail-link rail-top", id: "rail-bell", label: "Notifications" %>
     <% if (you = nav_section(:you)) %>
       <%= link_to settings_path, class: "rail-link rail-top", aria: { current: nav_section_current(you) }, id: "rail-settings", data: { tour: :you } do %>
         <%= icon "gear-six" %><span>Settings</span>

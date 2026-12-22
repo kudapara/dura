@@ -38,7 +38,9 @@ class LedgerBroadcastOriginTest < ActionDispatch::IntegrationTest
     assert_includes tagged_targets, "table_header"
 
     # Not in the response, so the acting tab still needs them from the broadcast.
-    assert_equal %w[partner_toast prepend], untagged.map { it["action"] }.sort
+    # A spend's "Tari recorded a spend" now comes from its notification, on the
+    # other members' own streams (Notifications::Live), not from here.
+    assert_equal %w[prepend], untagged.map { it["action"] }.sort
 
     # The tab that drops the tagged broadcasts gets each of those parts here.
     response_targets = Nokogiri::HTML5.fragment(response.body).css("turbo-stream").map { it["target"] }

@@ -93,7 +93,7 @@ class BillRemindersTest < ActiveSupport::TestCase
   end
 
   test "push goes to every device with actions, and a snooze comes back tomorrow" do
-    subscription = WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/one", p256dh: "a", auth: "b")
+    subscription = WebPushSubscription.create!(user: @kuda, endpoint: "https://fcm.googleapis.com/fcm/send/one", p256dh: "a", auth: "b")
     sent = []
     fake = ->(_subscription, payload) { sent << JSON.parse(payload); :ok }
 
@@ -121,7 +121,7 @@ class BillRemindersTest < ActiveSupport::TestCase
   end
 
   test "a push body names the bill and the timing, and money only when asked" do
-    WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/plain", p256dh: "a", auth: "b")
+    WebPushSubscription.create!(user: @kuda, endpoint: "https://fcm.googleapis.com/fcm/send/plain", p256dh: "a", auth: "b")
     sent = []
     with_web_push(->(_subscription, payload) { sent << JSON.parse(payload); :ok }) { deliver! }
 
@@ -131,7 +131,7 @@ class BillRemindersTest < ActiveSupport::TestCase
 
   test "the amount in a push body is the person's own choice" do
     @kuda.update!(bill_reminder_show_amounts: true)
-    WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/amounts", p256dh: "a", auth: "b")
+    WebPushSubscription.create!(user: @kuda, endpoint: "https://fcm.googleapis.com/fcm/send/amounts", p256dh: "a", auth: "b")
     sent = []
     with_web_push(->(_subscription, payload) { sent << JSON.parse(payload); :ok }) { deliver! }
 
@@ -139,7 +139,7 @@ class BillRemindersTest < ActiveSupport::TestCase
   end
 
   test "a dead push subscription is forgotten" do
-    subscription = WebPushSubscription.create!(user: @kuda, endpoint: "https://push.example/gone", p256dh: "a", auth: "b")
+    subscription = WebPushSubscription.create!(user: @kuda, endpoint: "https://fcm.googleapis.com/fcm/send/gone", p256dh: "a", auth: "b")
     gone = ->(*) { raise WebPush::Gone }
 
     with_web_push(gone) { deliver! }

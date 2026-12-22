@@ -1751,8 +1751,11 @@ CREATE TABLE public.memberships (
     member_filter character varying DEFAULT 'all'::character varying NOT NULL,
     bill_reminder_scope character varying DEFAULT 'mine'::character varying NOT NULL,
     calendar_scope character varying DEFAULT 'all'::character varying NOT NULL,
+    notifications_level character varying DEFAULT 'all'::character varying NOT NULL,
+    notifications_muted_until timestamp(6) without time zone,
     CONSTRAINT memberships_bill_reminder_scope CHECK (((bill_reminder_scope)::text = ANY ((ARRAY['mine'::character varying, 'all'::character varying])::text[]))),
     CONSTRAINT memberships_calendar_scope CHECK (((calendar_scope)::text = ANY ((ARRAY['mine'::character varying, 'all'::character varying])::text[]))),
+    CONSTRAINT memberships_notifications_level CHECK (((notifications_level)::text = ANY ((ARRAY['all'::character varying, 'needs_me'::character varying, 'none'::character varying])::text[]))),
     CONSTRAINT memberships_role CHECK (((role)::text = ANY ((ARRAY['owner'::character varying, 'member'::character varying])::text[])))
 );
 
@@ -2179,6 +2182,86 @@ CREATE SEQUENCE public.mukando_turns_id_seq
 --
 
 ALTER SEQUENCE public.mukando_turns_id_seq OWNED BY public.mukando_turns.id;
+
+
+--
+-- Name: notification_preferences; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notification_preferences (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    category character varying NOT NULL,
+    push boolean DEFAULT true NOT NULL,
+    options jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: notification_preferences_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.notification_preferences_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: notification_preferences_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.notification_preferences_id_seq OWNED BY public.notification_preferences.id;
+
+
+--
+-- Name: notifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notifications (
+    id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    household_id bigint,
+    actor_id bigint,
+    kind character varying NOT NULL,
+    subject_type character varying,
+    subject_id bigint,
+    key character varying NOT NULL,
+    bundle character varying,
+    params jsonb DEFAULT '{}'::jsonb NOT NULL,
+    count integer DEFAULT 1 NOT NULL,
+    bumped_at timestamp(6) without time zone NOT NULL,
+    seen_at timestamp(6) without time zone,
+    read_at timestamp(6) without time zone,
+    pushed_at timestamp(6) without time zone,
+    held_until timestamp(6) without time zone,
+    opened_at timestamp(6) without time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: notifications_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.notifications_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: notifications_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.notifications_id_seq OWNED BY public.notifications.id;
 
 
 --
@@ -2609,6 +2692,9 @@ CREATE TABLE public.users (
     appearance character varying DEFAULT 'system'::character varying NOT NULL,
     motion character varying DEFAULT 'system'::character varying NOT NULL,
     tour_version integer DEFAULT 2 NOT NULL,
+    quiet_hours_enabled boolean DEFAULT true NOT NULL,
+    quiet_hours_start character varying DEFAULT '21:00'::character varying NOT NULL,
+    quiet_hours_end character varying DEFAULT '07:00'::character varying NOT NULL,
     CONSTRAINT users_accent CHECK (((accent)::text = ANY ((ARRAY['jacaranda'::character varying, 'kariba'::character varying, 'baobab'::character varying, 'msasa'::character varying, 'flamelily'::character varying, 'maize'::character varying, 'ink'::character varying])::text[]))),
     CONSTRAINT users_appearance CHECK (((appearance)::text = ANY ((ARRAY['system'::character varying, 'light'::character varying, 'dark'::character varying])::text[]))),
     CONSTRAINT users_bill_reminder_days_before CHECK (((bill_reminder_days_before >= 1) AND (bill_reminder_days_before <= 14))),
@@ -2645,11 +2731,13 @@ CREATE TABLE public.web_push_subscriptions (
     user_id bigint NOT NULL,
     endpoint text NOT NULL,
     endpoint_digest character varying NOT NULL,
-    p256dh character varying NOT NULL,
-    auth character varying NOT NULL,
+    p256dh text NOT NULL,
+    auth text NOT NULL,
     user_agent character varying,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    last_delivered_at timestamp(6) without time zone,
+    failure_count integer DEFAULT 0 NOT NULL
 );
 
 
@@ -3098,6 +3186,20 @@ ALTER TABLE ONLY public.mukando_swaps ALTER COLUMN id SET DEFAULT nextval('publi
 --
 
 ALTER TABLE ONLY public.mukando_turns ALTER COLUMN id SET DEFAULT nextval('public.mukando_turns_id_seq'::regclass);
+
+
+--
+-- Name: notification_preferences id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_preferences ALTER COLUMN id SET DEFAULT nextval('public.notification_preferences_id_seq'::regclass);
+
+
+--
+-- Name: notifications id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications ALTER COLUMN id SET DEFAULT nextval('public.notifications_id_seq'::regclass);
 
 
 --
@@ -3620,6 +3722,22 @@ ALTER TABLE ONLY public.mukando_turns
 
 ALTER TABLE ONLY public.mukando_turns
     ADD CONSTRAINT mukando_turns_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: notification_preferences notification_preferences_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_preferences
+    ADD CONSTRAINT notification_preferences_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: notifications notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT notifications_pkey PRIMARY KEY (id);
 
 
 --
@@ -5010,6 +5128,55 @@ CREATE INDEX index_mukando_turns_on_member_id ON public.mukando_turns USING btre
 
 
 --
+-- Name: index_notification_preferences_on_user_id_and_category; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_notification_preferences_on_user_id_and_category ON public.notification_preferences USING btree (user_id, category);
+
+
+--
+-- Name: index_notifications_on_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notifications_on_actor_id ON public.notifications USING btree (actor_id);
+
+
+--
+-- Name: index_notifications_on_household_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notifications_on_household_id ON public.notifications USING btree (household_id);
+
+
+--
+-- Name: index_notifications_on_subject_type_and_subject_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notifications_on_subject_type_and_subject_id ON public.notifications USING btree (subject_type, subject_id);
+
+
+--
+-- Name: index_notifications_on_user_id_and_bundle_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notifications_on_user_id_and_bundle_and_created_at ON public.notifications USING btree (user_id, bundle, created_at) WHERE (bundle IS NOT NULL);
+
+
+--
+-- Name: index_notifications_on_user_id_and_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_notifications_on_user_id_and_created_at ON public.notifications USING btree (user_id, created_at);
+
+
+--
+-- Name: index_notifications_on_user_id_and_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_notifications_on_user_id_and_key ON public.notifications USING btree (user_id, key);
+
+
+--
 -- Name: index_piggy_milestones_on_envelope_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5382,6 +5549,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 ALTER TABLE ONLY public.spends
     ADD CONSTRAINT fk_rails_057348f0e3 FOREIGN KEY (receipt_scan_id) REFERENCES public.receipt_scans(id) ON DELETE SET NULL;
+
+
+--
+-- Name: notifications fk_rails_06a39bb8cc; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT fk_rails_06a39bb8cc FOREIGN KEY (actor_id) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -5873,6 +6048,14 @@ ALTER TABLE ONLY public.allowance_transfers
 
 
 --
+-- Name: notifications fk_rails_5c22549406; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT fk_rails_5c22549406 FOREIGN KEY (household_id) REFERENCES public.households(id) ON DELETE CASCADE;
+
+
+--
 -- Name: debt_events fk_rails_5c8033b97e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6193,6 +6376,14 @@ ALTER TABLE ONLY public.investment_payments
 
 
 --
+-- Name: notification_preferences fk_rails_9503aade25; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notification_preferences
+    ADD CONSTRAINT fk_rails_9503aade25 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: spends fk_rails_96ada03230; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6334,6 +6525,14 @@ ALTER TABLE ONLY public.expected_incomes
 
 ALTER TABLE ONLY public.web_push_subscriptions
     ADD CONSTRAINT fk_rails_b006f28dac FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: notifications fk_rails_b080fb4855; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notifications
+    ADD CONSTRAINT fk_rails_b080fb4855 FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -6711,6 +6910,7 @@ ALTER TABLE ONLY public.postings
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261221090000'),
 ('20261220110000'),
 ('20261220100000'),
 ('20261220091000'),

@@ -9,6 +9,10 @@ module Loans
       @note = note
     end
 
+    def call
+      super.tap { |loan| Notifications.publish(:loan_answered, subject: loan, household: loan.household, actor: user) }
+    end
+
     private
       # One-member household (R36): no approver to wait for.
       def automatically

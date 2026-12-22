@@ -42,7 +42,13 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   end
 
   # Run jobs (stamps, celebrations) inline like the app's live queue would.
-  def queue_adapter_for_test = ActiveJob::QueueAdapters::InlineAdapter.new
+  # A job set for later (a push two minutes after a spend) never runs here:
+  # the inline adapter refuses those, and a browser test has no "later".
+  class InlineNow < ActiveJob::QueueAdapters::InlineAdapter
+    def enqueue_at(*) = nil
+  end
+
+  def queue_adapter_for_test = InlineNow.new
 
   def assert_envelope(name, inside)
     assert_selector ".slot", text: /#{Regexp.escape(name)}\s+#{Regexp.escape(inside)}(\s|\z)/

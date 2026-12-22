@@ -1,5 +1,52 @@
 <% user = Current.user %>
+<% needs_you = NotificationPreference.for(user, "needs_you") %>
+<% money_pref = NotificationPreference.for(user, "money") %>
+<% spends_over = money_pref.options["spends_over_cents"].to_i %>
 <%= settings_page_head "Notifications", "What Dura tells you, and how. These follow you into every household." %>
+
+<section class="card set-card" id="push" aria-labelledby="push-title">
+  <h2 id="push-title">This device</h2>
+  <div class="set-switch" data-controller="push" data-push-public-key-value="<%= WebPush.vapid_public_key %>"
+       data-push-subscribe-url-value="<%= push_subscriptions_path %>" data-push-unsubscribe-url-value="<%= push_subscription_path %>">
+    <label class="switch-row" for="push-input">
+      <span class="bd"><span class="t">Notifications on this device</span>
+        <span class="d" data-push-target="hint">Notifications pop up here, even when Dura is closed.</span></span>
+      <span class="switch-state" aria-hidden="true"></span>
+      <input type="checkbox" id="push-input" class="switch" role="switch" disabled aria-describedby="push-status"
+             data-push-target="toggle" data-action="change->push#toggle">
+    </label>
+    <p class="status-line" id="push-status" role="status" data-push-target="status"></p>
+    <noscript><p class="note">Notifications need JavaScript. Turn it on in your browser to use them.</p></noscript>
+  </div>
+</section>
+
+
+<section class="card set-card" id="notify-what" aria-labelledby="notify-what-title">
+  <h2 id="notify-what-title">What Dura tells you</h2>
+  <p class="help">Everything lands in <%= link_to "your notifications", notifications_path %>. These switches decide what also reaches your phone. You are never told about your own actions.</p>
+  <%= settings_switch id: "notify-needs_you", url: notification_settings_path(category: "needs_you"), param: :push,
+        checked: needs_you.push, label: Notifications::CATEGORIES["needs_you"].label,
+        hint: Notifications::CATEGORIES["needs_you"].hint %>
+  <%= settings_switch id: "notify-money", url: notification_settings_path(category: "money"), param: :push,
+        checked: money_pref.push, label: Notifications::CATEGORIES["money"].label,
+        hint: "#{Notifications::CATEGORIES["money"].hint} Spends close together arrive as one." %>
+  <%= form_with url: notification_settings_path(category: "money"), method: :patch, id: "notify-money-spends", class: "set-form",
+        data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+    <div class="set-inline">
+      <div>
+        <%= label_tag :spends, "Which spends", class: "f" %>
+        <%= select_tag :spends, options_for_select([ [ "Every spend", "all" ], [ "Only above an amount", "over" ] ], spends_over.positive? ? "over" : "all"), class: "inp" %>
+      </div>
+      <div>
+        <%= label_tag :spends_over, "Amount", class: "f" %>
+        <%= money_input :spends_over, (Money.format(spends_over, symbol: "") if spends_over.positive?), size: :md %>
+      </div>
+    </div>
+    <p class="help">A spend from an envelope you keep is always told, whatever its size.</p>
+    <p class="status-line" id="notify-money-spends-status" role="status"></p>
+    <noscript><button type="submit" class="btn sm mt-sm">Save</button></noscript>
+  <% end %>
+</section>
 
 <section class="card set-card" id="bill-reminders" aria-labelledby="bill-reminders-title">
   <h2 id="bill-reminders-title">Bill reminders</h2>
@@ -22,9 +69,6 @@
     <p class="status-line" id="bill-reminders-when-status" role="status"></p>
     <noscript><button type="submit" class="btn sm mt-sm">Save</button></noscript>
   <% end %>
-  <%= settings_switch id: "bill-reminders-amounts", url: bill_reminders_path, param: :show_amounts,
-        checked: user.bill_reminder_show_amounts, label: "Show amounts on the lock screen",
-        hint: "Off by default, so someone near your phone can't see them. The bill's name and due date always show." %>
   <% unless Current.household.pocket? %>
     <%= settings_switch id: "bill-reminders-scope", url: bill_reminders_path, param: :only_mine,
           checked: current_membership.bill_reminder_scope == "mine", label: "Only the bills I pay",
@@ -35,21 +79,57 @@
   </div>
 </section>
 
-<section class="card set-card" id="push" aria-labelledby="push-title">
-  <h2 id="push-title">This device</h2>
-  <div class="set-switch" data-controller="push" data-push-public-key-value="<%= WebPush.vapid_public_key %>"
-       data-push-subscribe-url-value="<%= push_subscriptions_path %>" data-push-unsubscribe-url-value="<%= push_subscription_path %>">
-    <label class="switch-row" for="push-input">
-      <span class="bd"><span class="t">Notifications on this device</span>
-        <span class="d" data-push-target="hint">Bill reminders pop up here, even when Dura is closed.</span></span>
-      <span class="switch-state" aria-hidden="true"></span>
-      <input type="checkbox" id="push-input" class="switch" role="switch" disabled aria-describedby="push-status"
-             data-push-target="toggle" data-action="change->push#toggle">
-    </label>
-    <p class="status-line" id="push-status" role="status" data-push-target="status"></p>
-    <noscript><p class="note">Notifications need JavaScript. Turn it on in your browser to use them.</p></noscript>
-  </div>
+
+<section class="card set-card" id="notify-quiet" aria-labelledby="notify-quiet-title">
+  <h2 id="notify-quiet-title">Quiet hours and the lock screen</h2>
+  <%= settings_switch id: "quiet-hours", url: notification_settings_path, param: :quiet_hours,
+        checked: user.quiet_hours_enabled, label: "Quiet hours",
+        hint: "Nothing is pushed during these hours. What happened waits and arrives together in the morning. Bill reminders keep their own time." %>
+  <%= form_with url: notification_settings_path, method: :patch, id: "quiet-hours-when", class: "set-form",
+        data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+    <div class="row">
+      <div>
+        <%= label_tag :quiet_from, "From", class: "f" %>
+        <%= time_field_tag :quiet_from, user.quiet_hours_start, class: "inp", step: 900 %>
+      </div>
+      <div>
+        <%= label_tag :quiet_to, "Until", class: "f" %>
+        <%= time_field_tag :quiet_to, user.quiet_hours_end, class: "inp", step: 900 %>
+      </div>
+    </div>
+    <p class="status-line" id="quiet-hours-when-status" role="status"></p>
+    <noscript><button type="submit" class="btn sm mt-sm">Save</button></noscript>
+  <% end %>
+  <%= settings_switch id: "bill-reminders-amounts", url: bill_reminders_path, param: :show_amounts,
+        checked: user.bill_reminder_show_amounts, label: "Show amounts on the lock screen",
+        hint: "Off by default, so someone near your phone can't see them. Names always show: who, which envelope, which bill." %>
 </section>
+
+<% unless Current.household.pocket? %>
+  <% membership = current_membership %>
+  <section class="card set-card" id="household-notifications" aria-labelledby="household-notifications-title">
+    <h2 id="household-notifications-title"><%= Current.household.name %></h2>
+    <%= form_with url: notification_settings_path, method: :patch, id: "household-level", class: "set-form",
+          data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+      <%= label_tag :level, "What this household may send to your phone", class: "f" %>
+      <%= select_tag :level, options_for_select([ [ "Everything you have switched on", "all" ], [ "Only things that need you", "needs_me" ], [ "Nothing", "none" ] ], membership.notifications_level), class: "inp" %>
+      <p class="help">For <%= Current.household.name %> only. Your other households keep their own choice.</p>
+      <p class="status-line" id="household-level-status" role="status"></p>
+      <noscript><button type="submit" class="btn sm mt-sm">Save</button></noscript>
+    <% end %>
+    <% if membership.notifications_muted? %>
+      <p class="note" id="household-muted">Quiet until <%= l(membership.notifications_muted_until.in_time_zone(Current.household.zone), format: "%H:%M on %-d %b") %>.</p>
+      <div class="set-actions">
+        <%= button_to "Turn back on", notification_settings_path, method: :patch, params: { mute: "off" }, class: "btn sm", id: "unmute-household" %>
+      </div>
+    <% else %>
+      <div class="set-actions">
+        <%= button_to "Quiet for an hour", notification_settings_path, method: :patch, params: { mute: "hour" }, class: "btn sm", id: "mute-hour" %>
+        <%= button_to "Quiet until tomorrow", notification_settings_path, method: :patch, params: { mute: "morning" }, class: "btn sm", id: "mute-morning" %>
+      </div>
+    <% end %>
+  </section>
+<% end %>
 
 <section class="card set-card" aria-labelledby="email-title">
   <h2 id="email-title">Email</h2>

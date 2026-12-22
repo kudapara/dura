@@ -13,6 +13,8 @@ require "test_helper"
 # grants and withdrawals record -12-14b. Then Privacy 1.6 (2026-12-20, the
 # coach may use any household record, and what the household buys item by
 # item): dura-consent-2026-12-20, with -12-14b kept valid in the same way.
+# Then Privacy 1.7 (2026-12-21, notifications): dura-consent-2026-12-21, which
+# only names the new notice version; -12-20 stays valid.
 class ConsentVersionsTest < ActionDispatch::IntegrationTest
   OLD = "dura-consent-2026-10-28b".freeze
 
@@ -30,10 +32,11 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     user
   end
 
-  test "the versions: -12-20 is current, -12-14b, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.6" do
-    assert_equal "dura-consent-2026-12-20", Consent::VERSION
-    assert_equal [ "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
-    assert_equal "1.6", Consent::VERSION_NAME
+  test "the versions: -12-21 is current, -12-20, -12-14b, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.7" do
+    assert_equal "dura-consent-2026-12-21", Consent::VERSION
+    assert_equal [ "dura-consent-2026-12-21", "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
+    assert_equal "1.7", Consent::VERSION_NAME
+    assert_equal "1.6", Consent.version_name("dura-consent-2026-12-20")
     assert_equal "1.5", Consent.version_name("dura-consent-2026-12-14b")
     assert_equal "1.4", Consent.version_name("dura-consent-2026-12-14")
     assert_equal "1.3", Consent.version_name("dura-consent-2026-12-11")
@@ -41,7 +44,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_equal "1.1", Consent.version_name("dura-consent-2026-10-28c")
     assert_equal "1.0", Consent.version_name(OLD)
     assert_equal "1.1", Consent::TERMS_VERSION
-    assert_equal "1.6", Consent::PRIVACY_VERSION
+    assert_equal "1.7", Consent::PRIVACY_VERSION
     Consent::ACCEPTED_VERSIONS.each { assert Consent.text(it)[:core][:checkbox].present? }
   end
 
@@ -91,7 +94,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
   end
 
   test "Privacy 1.6: the -12-20 text differs from -12-14b only in the notice version and what the AI text says is sent and drafted" do
-    old, new = Consent.text("dura-consent-2026-12-14b"), Consent.text(Consent::VERSION)
+    old, new = Consent.text("dura-consent-2026-12-14b"), Consent.text("dura-consent-2026-12-20")
     assert_equal old[:core][:checkbox].sub("(version 1.5)", "(version 1.6)"), new[:core][:checkbox]
     expected_ai = old[:ai][:body]
       .sub("first names, envelopes, balances, recent entries and shopping lists, but never email addresses",
@@ -100,6 +103,19 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_equal expected_ai, new[:ai][:body]
     assert_equal old.merge(core: old[:core].except(:checkbox), ai: old[:ai].except(:body)),
                  new.merge(core: new[:core].except(:checkbox), ai: new[:ai].except(:body))
+  end
+
+  test "Privacy 1.7: the -12-21 text differs from -12-20 only in the notice version the checkbox names" do
+    old, new = Consent.text("dura-consent-2026-12-20"), Consent.text(Consent::VERSION)
+    assert_equal old[:core][:checkbox].sub("(version 1.6)", "(version 1.7)"), new[:core][:checkbox]
+    assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
+  end
+
+  test "a -12-20 user is not asked again and keeps AI" do
+    @rudo.consents.create!(kind: "core", version: "dura-consent-2026-12-20", granted_at: 1.day.ago, copy_via: "email")
+    @rudo.consents.create!(kind: "ai", version: "dura-consent-2026-12-20", granted_at: 1.day.ago, copy_via: "email")
+    assert @rudo.core_consent?
+    assert @rudo.ai_consent?
   end
 
   test "a -29 user is not asked again and keeps AI" do

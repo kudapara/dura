@@ -5,10 +5,14 @@ class Membership < ApplicationRecord
   belongs_to :user
 
   SCOPES = %w[mine all].freeze
+  # What this household may push to this person: everything, only what needs
+  # them (a request, a receipt to check), or nothing. The inbox is unaffected.
+  NOTIFICATION_LEVELS = %w[all needs_me none].freeze
 
   validates :role, inclusion: { in: ROLES }
   validates :user_id, uniqueness: { scope: :household_id }
   validates :bill_reminder_scope, :calendar_scope, inclusion: { in: SCOPES }
+  validates :notifications_level, inclusion: { in: NOTIFICATION_LEVELS }
   validates :member_filter, format: { with: /\A(all|mine|\d+)\z/ }
   validate :pocket_stays_private
 
@@ -54,6 +58,9 @@ class Membership < ApplicationRecord
   end
 
   def owner? = role == "owner"
+
+  # A timed mute ("for an hour", "until tomorrow") on top of the level.
+  def notifications_muted?(now = Time.current) = notifications_muted_until.present? && notifications_muted_until > now
 
   # The private calendar feed: a signed token per membership, no secret
   # stored. Revoking stamps calendar_feed_revoked_at (the token embeds it, so

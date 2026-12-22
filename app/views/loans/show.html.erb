@@ -25,6 +25,10 @@
     <% end %>
   </header>
   <%= flash_messages %>
+  <% if @loan.pending? && @loan.requested_by_id == Current.user.id %>
+    <%= render "shared/push_ask", context: "loan", title: "Tell me when it is answered",
+          body: "Dura can notify this phone when someone approves or declines your request." %>
+  <% end %>
 
   <% if @loan.pending? %>
     <div class="card approval" id="loan_approval">

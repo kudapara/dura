@@ -6,8 +6,10 @@
 # VAPID keys: VAPID_PRIVATE_KEY (base64url, 32 bytes) when the deployment sets
 # it; otherwise a key derived from secret_key_base. Deriving keeps dev and
 # existing deploys working with no new secret, and stays stable across deploys
-# as long as the app's secret does. Rotating the secret retires old push
-# subscriptions (the browsers resubscribe on the next visit).
+# as long as the app's secret does. Changing the key retires every push
+# subscription made under the old one: the push service refuses our messages
+# to it. Each device swaps its subscription for one under the new key the
+# next time its owner opens Dura (renew in lib/push.js).
 module WebPush
   class Error < StandardError; end
   # The push service no longer knows this subscription (404/410): delete it.
@@ -21,11 +23,18 @@ module WebPush
   class << self
     # Sends one JSON payload to one subscription. Returns :ok, raises Gone
     # when the subscription is dead and Error for anything retryable.
-    def deliver(subscription, payload)
+    #
+    # ttl is how long the push service may hold it for a phone that is off;
+    # urgency (very-low, low, normal, high) is how hard it should try to wake
+    # one; topic lets a later push replace an undelivered earlier one.
+    def deliver(subscription, payload, ttl: TTL, urgency: "normal", topic: nil)
+      raise Error, "not a push service" unless WebPushSubscription.push_service_url?(subscription.endpoint)
+
       uri = URI.parse(subscription.endpoint)
       body, headers = encrypt(payload, p256dh: subscription.p256dh, auth: subscription.auth)
-      headers["TTL"] = TTL.to_s
-      headers["Urgency"] = "normal"
+      headers["TTL"] = ttl.to_i.to_s
+      headers["Urgency"] = urgency
+      headers["Topic"] = topic if topic.present?
       headers["Authorization"] = "vapid t=#{vapid_token(uri)}, k=#{vapid_public_key}"
 
       http = Net::HTTP.new(uri.host, uri.port)

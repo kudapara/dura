@@ -104,6 +104,18 @@ Rails.application.routes.draw do
   end
   resources :push_subscriptions, only: :create
   delete "push_subscriptions" => "push_subscriptions#destroy", as: :push_subscription
+  # The inbox (Notifications): every line Dura has told this person. "seen"
+  # is a page saying the person saw the toast, which stops the push; "open"
+  # marks it read and goes to the thing itself, in its own household.
+  resources :notifications, only: :index do
+    member do
+      post :seen
+      get :open
+    end
+  end
+  # Settings > Notifications: the category switches, quiet hours, and this
+  # household's level and mute.
+  resource :notification_settings, only: :update
   # The private calendar feed (bills as all-day events). The token is the
   # secret: no sign-in, and revoking it in Settings kills every old URL.
   # It is a query parameter, never a path segment: Rails logs the request path

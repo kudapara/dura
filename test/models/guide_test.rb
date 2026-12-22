@@ -1,8 +1,8 @@
 require "test_helper"
 
 class GuideTest < ActiveSupport::TestCase
-  test "thirty-five guides, unique slugs, each with a body partial" do
-    assert_equal 35, Guide.all.size
+  test "thirty-six guides, unique slugs, each with a body partial" do
+    assert_equal 36, Guide.all.size
     assert_equal Guide.all.map(&:slug).uniq, Guide.all.map(&:slug)
     Guide.all.each { |guide| assert guide.source.present?, guide.slug }
   end
@@ -53,17 +53,18 @@ class GuideTest < ActiveSupport::TestCase
   test "releases: newest first after the reading-order guides, with previous and next" do
     releases = Guide.releases
     slugs = releases.map(&:slug)
-    assert_equal 30, releases.size
+    assert_equal 31, releases.size
     assert_equal releases.map(&:published).sort.reverse, releases.map(&:published)
-    assert_equal "what-we-buy-item-by-item", slugs.first
-    assert_equal "investments-a-stand-a-car-shares", slugs.second
-    assert_equal "dura-has-a-new-look", slugs.third
-    assert_equal "getting-around-dura-the-tab-bar-plan-and-money", slugs.fourth
-    assert_equal "record-a-spend-cash-in-and-move-in-one-sheet", slugs.fifth
-    assert_equal "sound-and-motion-in-dura", slugs[5]
-    assert_equal "zig-rand-and-us-dollars-in-one-household", slugs[6]
-    assert_equal "upload-receipts-from-your-phone-or-computer", slugs[11]
-    assert_equal %w[monthly-and-yearly-recap savings-goals-with-a-date expected-income-and-payday-plan bill-reminders-and-calendar-feed bills-with-due-dates notes-on-moves-and-long-rows], slugs[12, 6]
+    assert_equal "notifications-know-when-money-moves", slugs.first
+    assert_equal "what-we-buy-item-by-item", slugs.second
+    assert_equal "investments-a-stand-a-car-shares", slugs.third
+    assert_equal "dura-has-a-new-look", slugs.fourth
+    assert_equal "getting-around-dura-the-tab-bar-plan-and-money", slugs.fifth
+    assert_equal "record-a-spend-cash-in-and-move-in-one-sheet", slugs[5]
+    assert_equal "sound-and-motion-in-dura", slugs[6]
+    assert_equal "zig-rand-and-us-dollars-in-one-household", slugs[7]
+    assert_equal "upload-receipts-from-your-phone-or-computer", slugs[12]
+    assert_equal %w[monthly-and-yearly-recap savings-goals-with-a-date expected-income-and-payday-plan bill-reminders-and-calendar-feed bills-with-due-dates notes-on-moves-and-long-rows], slugs[13, 6]
     assert_equal "dura-1-0-your-households-cash-table", slugs.last
     assert_equal Guide.all.reject(&:release?).map(&:slug) + slugs, Guide.all.map(&:slug), "guides keep reading order, releases go last"
     assert_equal [ "Money basics", "Money basics", "Using Dura", "Using Dura", "Make it fun" ], Guide.all.reject(&:release?).map(&:category)
@@ -79,13 +80,13 @@ class GuideTest < ActiveSupport::TestCase
 
   test "releases on the same date: the one further down guides.yml is the newer, so links stay stable" do
     slugs = Guide.releases.map(&:slug)
-    assert_equal %w[dura-has-a-new-look getting-around-dura-the-tab-bar-plan-and-money record-a-spend-cash-in-and-move-in-one-sheet sound-and-motion-in-dura], slugs[2, 4], "same date: the one further down guides.yml is newer"
-    assert_equal %w[mukando-your-savings-group-on-the-record household-loans-from-the-piggy], slugs[19, 2]
-    assert_equal Guide.find(slugs[19]).published, Guide.find(slugs[20]).published
-    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs[21, 2]
-    nine, eight = Guide.find(slugs[21]), Guide.find(slugs[22])
+    assert_equal %w[dura-has-a-new-look getting-around-dura-the-tab-bar-plan-and-money record-a-spend-cash-in-and-move-in-one-sheet sound-and-motion-in-dura], slugs[3, 4], "same date: the one further down guides.yml is newer"
+    assert_equal %w[mukando-your-savings-group-on-the-record household-loans-from-the-piggy], slugs[20, 2]
+    assert_equal Guide.find(slugs[20]).published, Guide.find(slugs[21]).published
+    assert_equal %w[dura-news-controls-and-closing-your-account your-privacy-consent-ai-controls-terms-and-privacy], slugs[22, 2]
+    nine, eight = Guide.find(slugs[22]), Guide.find(slugs[23])
     assert_equal nine.published, eight.published
-    assert_equal slugs[20], nine.next_release.slug
+    assert_equal slugs[21], nine.next_release.slug
     assert_equal eight.slug, nine.previous_release.slug
     assert_equal nine.slug, eight.next_release.slug
     assert_equal "arrange-your-table-styles-order-and-groups", eight.previous_release.slug
@@ -120,6 +121,15 @@ class GuideTest < ActiveSupport::TestCase
   # coach may use any household record) and says nobody is asked again.
   test "the What we buy release announces Privacy Notice version 1.6 without asking anyone again" do
     release = Guide.find("what-we-buy-item-by-item")
+    assert_includes release.text, "Privacy Notice is now version 1.6"
+    assert_includes release.text, "Nobody is asked to agree again"
+    assert_includes release.source, 'href="/privacy"'
+  end
+
+  # Kuda (2026-12-21): the notifications release announces Privacy 1.7 (the
+  # notifications list and what Dura can push) and says nobody is asked again.
+  test "the notifications release announces Privacy Notice version 1.7 without asking anyone again" do
+    release = Guide.find("notifications-know-when-money-moves")
     assert_includes release.text, "Privacy Notice is now version #{Consent::PRIVACY_VERSION}"
     assert_includes release.text, "Nobody is asked to agree again"
     assert_includes release.source, 'href="/privacy"'

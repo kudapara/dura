@@ -15,6 +15,7 @@
     <% if authenticated? %>
       <meta name="current-user-id" content="<%= Current.user.id %>">
       <meta name="sound-enabled" content="<%= Current.user.sound_enabled %>">
+      <meta name="push-key" content="<%= WebPush.vapid_public_key %>" data-url="<%= push_subscriptions_path %>">
     <% end %>
     <meta name="currency-symbol" content="<%= Current.household&.currency_symbol || "$" %>">
     <meta name="turbo-refresh-method" content="morph">
@@ -32,6 +33,8 @@
   <body data-controller="sound appearance<%= " shell" if shell? %>" data-sound-url-value="<%= account_path %>" data-appearance-colors-value="<%= User::THEME_COLORS.to_json %>"
     <%= tag.attributes(class: ("has-shell" if shell?), data: ({ action: "keydown@document->shell#key" } if shell?)) %>>
     <a class="skip" href="#main">Skip to content</a>
+    <%# This person's own notifications, on every signed-in page (Notifications::Live). %>
+    <% if shell? %><%= turbo_stream_from Current.user, :notifications %><% end %>
     <% if shell? %>
       <div class="app">
         <%= render "shared/rail" %>

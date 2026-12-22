@@ -1,0 +1,38 @@
+<% content_for :title, "Notifications" %>
+<div class="wrap page notifications" id="notifications-page">
+  <%= back_link "Table", root_path %>
+  <div class="page-head">
+    <div>
+      <h1>Notifications</h1>
+      <p class="hint">What others did, and what is waiting for you.</p>
+    </div>
+    <%= link_to settings_section_path("notifications"), class: "btn sm ghost", id: "notification-settings-link" do %><%= icon "gear-six" %>Settings<% end %>
+  </div>
+
+  <%= render "shared/push_ask", context: "inbox", title: "Get these on this phone",
+        body: "Dura can tell you when someone records a spend or needs your answer, even when it is closed." %>
+
+  <% if @needs_you.empty? && @earlier.empty? %>
+    <div class="empty" id="notifications-empty">
+      <%= icon "bell" %>
+      <h2>Nothing yet</h2>
+      <p>When someone else records a spend, asks for a loan or a bill comes due, it shows here.</p>
+    </div>
+  <% end %>
+
+  <% if @needs_you.any? %>
+    <h2 class="hub-sec" id="needs-you-title">Needs you</h2>
+    <ul class="hub-list notif-list" id="needs-you" aria-labelledby="needs-you-title">
+      <%= render partial: "notifications/notification", collection: @needs_you,
+            locals: { unread_ids: @unread_ids, several_households: @several_households } %>
+    </ul>
+  <% end %>
+
+  <% @earlier.group_by { |n| n.bumped_at.in_time_zone(Current.household.zone).to_date }.each do |day, rows| %>
+    <h2 class="hub-sec"><%= notification_day(day) %></h2>
+    <ul class="hub-list notif-list">
+      <%= render partial: "notifications/notification", collection: rows,
+            locals: { unread_ids: @unread_ids, several_households: @several_households } %>
+    </ul>
+  <% end %>
+</div>

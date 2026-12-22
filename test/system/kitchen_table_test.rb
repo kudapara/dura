@@ -102,7 +102,27 @@ class KitchenTableTest < ApplicationSystemTestCase
 
     using_session(:kuda) do
       assert_envelope "Groceries", "$87.50"
-      assert_text "Rudo added a spend"
+      # The toast is the notification: the page saw it, so no push follows,
+      # and the bell counts it until the inbox is opened.
+      assert_selector ".toast", text: "Rudo recorded a spend from Groceries"
+      assert_selector "#topbar-bell .bell-count", text: "1"
+      row = kuda.notifications.sole
+      assert_equal "spend_recorded", row.kind
+      Timeout.timeout(5) { sleep 0.1 until row.reload.seen? }
+
+      find("#topbar-bell").click
+      assert_selector "h1", text: "Notifications"
+      assert_selector ".notif-list li", text: "Rudo recorded a spend from Groceries"
+      assert_selector ".notif-list .hub-v", text: "$12.50"
+      find(".notif-row").click
+      assert_text "$12.50"
+      assert_no_selector "#topbar-bell .bell-count", visible: true
+    end
+
+    using_session(:rudo) do
+      # Nobody is told about their own spend. Rudo's one line is Kuda's cash-in.
+      assert_no_selector ".toast", text: "Rudo recorded a spend"
+      assert_equal [ "cash_in" ], rudo.notifications.pluck(:kind)
     end
   end
 

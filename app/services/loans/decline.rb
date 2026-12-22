@@ -6,6 +6,10 @@ module Loans
       @note = note
     end
 
+    def call
+      super.tap { |loan| Notifications.publish(:loan_answered, subject: loan, household: loan.household, actor: user) }
+    end
+
     private
       def perform
         pending!
