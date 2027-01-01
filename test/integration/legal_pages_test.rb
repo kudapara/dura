@@ -8,7 +8,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     get terms_path
     assert_response :success
     assert_select "h1", { count: 1, text: "Dura Terms of Use" }
-    assert_select ".legal-head p", "Version 1.1. Last updated #{LegalDocument.find("terms").last_updated}."
+    assert_select ".legal-head p", "Version #{Consent::TERMS_VERSION}. Last updated #{LegalDocument.find("terms").last_updated}."
     assert_select "h2#section-4-money-records-only", "4. Money records only"
     assert_select "strong", "Dura keeps records. It does not handle money."
     assert_includes response.body, "If any one member of a household has turned on AI"
@@ -61,7 +61,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
   # Legal 4.13 C: each document has its own date (Terms 1.1 and Privacy 1.2
   # both go live with savings groups).
   test "each document has its own last-updated date" do
-    LegalDocument.all.each { assert_match(/\A\d{1,2} [A-Z][a-z]+ 2026\z/, it.last_updated, it.slug) }
+    LegalDocument.all.each { assert_match(/\A\d{1,2} [A-Z][a-z]+ 202[67]\z/, it.last_updated, it.slug) }
     LegalDocument.all.each { assert_not_includes it.text, LegalDocument::DATE_PLACEHOLDER, it.slug }
   end
 
@@ -101,6 +101,19 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
   # Kuda (2026-12-20): Privacy 1.6. What a household trusts Dura with, the
   # coach may use; what the household buys item by item is described; the
   # pocket, addresses, account IDs and savings groups stay out.
+  # Kuda (2027-01-01): Privacy 1.8 and Terms 1.2 rename the sign-in from
+  # Muchiround Visa to Muchiround ID and change nothing else.
+  test "privacy notice 1.8 and terms 1.2 call the sign-in Muchiround ID" do
+    get privacy_path
+    assert_includes response.body, "Version 1.8. Last updated 1 January 2027."
+    assert_includes response.body, "What changed in version 1.8:"
+    assert_includes response.body, "we receive your ID number, email address and name from Muchiround ID"
+    get terms_path
+    assert_includes response.body, "Version 1.2. Last updated 1 January 2027."
+    assert_includes response.body, "2.3 If you sign in with Muchiround ID, the Muchiround ID terms also apply to your Muchiround ID."
+    LegalDocument.all.each { assert_equal 0, it.text.scan("Visa").size - it.text.scan("Muchiround Visa to Muchiround ID").size, it.slug }
+  end
+
   # Kuda (2026-12-21): Privacy 1.7. The notifications list, what reaches a
   # phone, how long it is kept and how to control it.
   test "privacy notice 1.7 covers the notifications list, what a push shows and how long it is kept" do

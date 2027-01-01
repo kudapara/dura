@@ -1,6 +1,6 @@
 # Dura Terms of Use
 
-Version 1.1. Last updated {D Month 2026}.
+Version 1.2. Last updated {D Month 2026}.
 
 These terms are an agreement between you and **Kudapara Pty Ltd**, a company registered in South Africa (registration number 2021/1861529/07), 21 Aquila Roos Street, Sandton, Johannesburg, 2191, South Africa ("we", "us"). Kudapara Pty Ltd also runs Muchiround. By creating a Dura account or using Dura, you agree to these terms. Please read them. The parts that matter most are in **bold**.
 
@@ -14,7 +14,7 @@ Dura helps a household plan and track its money with envelopes: what comes in, w
 
 2.2 Give us a real email address and keep your password, sign-in links and API tokens to yourself. You are responsible for what is done with your account, unless someone used it because we failed to protect it.
 
-2.3 If you sign in with Muchiround Visa, the Visa terms also apply to your Visa account.
+2.3 If you sign in with Muchiround ID, the Muchiround ID terms also apply to your Muchiround ID.
 
 ## 3. Households and pockets
 

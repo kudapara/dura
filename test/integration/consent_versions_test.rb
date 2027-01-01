@@ -32,10 +32,11 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     user
   end
 
-  test "the versions: -12-21 is current, -12-20, -12-14b, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.1 and the notice is 1.7" do
-    assert_equal "dura-consent-2026-12-21", Consent::VERSION
-    assert_equal [ "dura-consent-2026-12-21", "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
-    assert_equal "1.7", Consent::VERSION_NAME
+  test "the versions: -01-01 is current, -12-21, -12-20, -12-14b, -12-14, -12-11, -29, -28c and -28b are still accepted, the Terms are 1.2 and the notice is 1.8" do
+    assert_equal "dura-consent-2027-01-01", Consent::VERSION
+    assert_equal [ "dura-consent-2027-01-01", "dura-consent-2026-12-21", "dura-consent-2026-12-20", "dura-consent-2026-12-14b", "dura-consent-2026-12-14", "dura-consent-2026-12-11", "dura-consent-2026-10-29", "dura-consent-2026-10-28c", OLD ], Consent::ACCEPTED_VERSIONS
+    assert_equal "1.8", Consent::VERSION_NAME
+    assert_equal "1.7", Consent.version_name("dura-consent-2026-12-21")
     assert_equal "1.6", Consent.version_name("dura-consent-2026-12-20")
     assert_equal "1.5", Consent.version_name("dura-consent-2026-12-14b")
     assert_equal "1.4", Consent.version_name("dura-consent-2026-12-14")
@@ -43,8 +44,8 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
     assert_equal "1.2", Consent.version_name("dura-consent-2026-10-29")
     assert_equal "1.1", Consent.version_name("dura-consent-2026-10-28c")
     assert_equal "1.0", Consent.version_name(OLD)
-    assert_equal "1.1", Consent::TERMS_VERSION
-    assert_equal "1.7", Consent::PRIVACY_VERSION
+    assert_equal "1.2", Consent::TERMS_VERSION
+    assert_equal "1.8", Consent::PRIVACY_VERSION
     Consent::ACCEPTED_VERSIONS.each { assert Consent.text(it)[:core][:checkbox].present? }
   end
 
@@ -106,9 +107,25 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
   end
 
   test "Privacy 1.7: the -12-21 text differs from -12-20 only in the notice version the checkbox names" do
-    old, new = Consent.text("dura-consent-2026-12-20"), Consent.text(Consent::VERSION)
+    old, new = Consent.text("dura-consent-2026-12-20"), Consent.text("dura-consent-2026-12-21")
     assert_equal old[:core][:checkbox].sub("(version 1.6)", "(version 1.7)"), new[:core][:checkbox]
     assert_equal old.merge(core: old[:core].except(:checkbox)), new.merge(core: new[:core].except(:checkbox))
+  end
+
+  # Kuda (2027-01-01): Privacy 1.8 and Terms 1.2 rename the sign-in from
+  # Muchiround Visa to Muchiround ID. -01-01 only names the two new versions.
+  test "Privacy 1.8 and Terms 1.2: the -01-01 text differs from -12-21 only in the versions it names" do
+    old, new = Consent.text("dura-consent-2026-12-21"), Consent.text(Consent::VERSION)
+    assert_equal old[:core][:checkbox].sub("(version 1.7)", "(version 1.8)"), new[:core][:checkbox]
+    assert_equal old[:core][:terms_line].sub("(version 1.1)", "(version 1.2)"), new[:core][:terms_line]
+    assert_equal old.merge(core: old[:core].except(:checkbox, :terms_line)), new.merge(core: new[:core].except(:checkbox, :terms_line))
+  end
+
+  test "a -12-21 user is not asked again and keeps AI" do
+    @rudo.consents.create!(kind: "core", version: "dura-consent-2026-12-21", granted_at: 1.day.ago, copy_via: "email")
+    @rudo.consents.create!(kind: "ai", version: "dura-consent-2026-12-21", granted_at: 1.day.ago, copy_via: "email")
+    assert @rudo.core_consent?
+    assert @rudo.ai_consent?
   end
 
   test "a -12-20 user is not asked again and keeps AI" do
@@ -196,7 +213,7 @@ class ConsentVersionsTest < ActionDispatch::IntegrationTest
       assert_equal "Your Dura agreement (version #{Consent::VERSION})", mail.subject
       assert_includes mail.text_part.decoded, "Privacy Notice (version #{Consent::PRIVACY_VERSION})."
     end
-    assert_equal "1.1", @tendai.reload.terms_version
+    assert_equal Consent::TERMS_VERSION, @tendai.reload.terms_version
   end
 
   test "a -28b user who turns AI off and on again records the current version; the core grant stays -28b" do

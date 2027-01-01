@@ -130,7 +130,7 @@ class GuideTest < ActiveSupport::TestCase
   # notifications list and what Dura can push) and says nobody is asked again.
   test "the notifications release announces Privacy Notice version 1.7 without asking anyone again" do
     release = Guide.find("notifications-know-when-money-moves")
-    assert_includes release.text, "Privacy Notice is now version #{Consent::PRIVACY_VERSION}"
+    assert_includes release.text, "Privacy Notice is now version 1.7"
     assert_includes release.text, "Nobody is asked to agree again"
     assert_includes release.source, 'href="/privacy"'
   end

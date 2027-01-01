@@ -1,8 +1,10 @@
 # Dura Privacy Notice
 
-Version 1.7. Last updated {D Month 2026}.
+Version 1.8. Last updated {D Month 2026}.
 
 Dura is run by **Kudapara Pty Ltd**, a company registered in South Africa (registration number 2021/1861529/07), 21 Aquila Roos Street, Sandton, Johannesburg, 2191, South Africa ("we", "us"). We decide how your information in Dura is used. Contact our privacy lead at privacy@muchiround.com, or write to the address above. This notice explains what Dura collects, why, who sees it, and your rights.
+
+**What changed in version 1.8:** the sign-in account we run was renamed from Muchiround Visa to Muchiround ID, and sections 2 and 6 now use the new name. It is the same account, run by us, and what it tells Dura is the same. Nothing else changed. Version 1.7 added the notifications list.
 
 **What changed in version 1.7:** Dura can now tell you about more than bills. When someone else in your household records a spend, cashes in, asks to borrow from the piggy or answers your request, and when a receipt you sent is ready to check, Dura keeps a line for you in a new notifications list, and sends it to your phone if you have allowed notifications. Sections 1, 2, 4, 8, 9 and 10 say what is kept, how it is protected and how to control it. Each device's push address and keys are now stored encrypted. Nothing else changed. Version 1.6 added what you buy item by item and widened what the coach can use.
 
@@ -25,7 +27,7 @@ Dura is run by **Kudapara Pty Ltd**, a company registered in South Africa (regis
 
 ## 2. What we collect
 
-- **Your account.** Your first name, email address and password (stored only in scrambled form). If you sign in with Muchiround Visa, we receive your Visa ID, email address and name from Visa.
+- **Your account.** Your first name, email address and password (stored only in scrambled form). If you sign in with Muchiround ID, we receive your ID number, email address and name from Muchiround ID.
 - **Signing in.** For each device you sign in on, and each API token you create, we record the IP address, browser or app type, and when it was last used. A cookie keeps you signed in until you sign out. We use no advertising or analytics cookies.
 - **Your households.** The household name, currency, time zone and month start; who is a member and who owns it; and the email address of anyone you invite.
 - **Your money records.** Envelopes, budgets, savings goals, money in (and where it came from, for example "Payoneer" or "FNB"), spending, moves between envelopes, who owes whom between envelopes, allowances, cash counts and the reason for any difference, and who recorded each entry and when. Notes you write on entries are stored encrypted.
@@ -95,7 +97,7 @@ These features are optional, and you can turn AI on or off for yourself at any t
 - **Our service providers**, which handle information only on our instructions:
   - **Hetzner** hosts our servers, database, file storage and email server in Finland.
   - **OpenRouter and the AI model providers** in section 5, for the coach and receipt reading only.
-  - **Muchiround Visa**, which we also run, if you sign in with it. Your Dura records are not sent to Visa or to any other Muchiround app.
+  - **Muchiround ID**, which we also run, if you sign in with it. Your Dura records are not sent to Muchiround ID or to any other Muchiround app.
   - **Your browser's push service** (for example Google's, Mozilla's or Apple's), which delivers notifications to your device. A message is encrypted to your device, so it cannot read it, but it sees the device's address and when a message was sent.
   - **Your calendar provider** (for example Google Calendar or Apple Calendar), which keeps the copy of the feed you add to it.
 - **A recap you share** leaves Dura as a picture only when you share it; amounts and your household's name are off unless you turn them on.
