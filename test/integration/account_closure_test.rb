@@ -60,7 +60,7 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
     linked.(@tendai)
     sign_in_with_household(@tendai, @household)
     get account_closure_path
-    assert_select "#close-what li", text: /Your Muchiround Visa is unlinked now/
+    assert_select "#close-what li", text: /Your Muchiround ID is unlinked now/
 
     post account_closure_path, params: { confirm: "1" }
     @tendai.reload
@@ -83,7 +83,7 @@ class AccountClosureTest < ActionDispatch::IntegrationTest
   test "the close page says nothing about Visa when none is linked" do
     sign_in_with_household(@tendai, @household)
     get account_closure_path
-    assert_select "#close-what li", text: /Visa/, count: 0
+    assert_select "#close-what li", text: /Muchiround ID/, count: 0
   end
 
   test "an owner can't close or withdraw while a shared household still needs them" do

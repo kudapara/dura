@@ -34,13 +34,13 @@
   <% if user.visa_linked? %>
     <li class="set-row static" id="visa-status">
       <span class="set-ic" aria-hidden="true"><%= icon "seal-check" %></span>
-      <span class="t">Muchiround Visa</span><span class="v">Linked to Muchiround Visa</span>
+      <span class="t">Muchiround ID</span><span class="v">Linked to Muchiround ID</span>
     </li>
   <% elsif Visa.configured? %>
     <li>
       <%= button_to visa_link_path, class: "set-row", id: "visa-link", form: { data: { turbo: false } } do %>
         <span class="set-ic" aria-hidden="true"><%= icon "link-simple" %></span>
-        <span class="t">Link your Visa</span><span class="v">Sign in with Muchiround</span>
+        <span class="t">Link your Muchiround ID</span><span class="v">Sign in with Muchiround</span>
         <%= icon "caret-right", css: "chev" %>
       <% end %>
     </li>

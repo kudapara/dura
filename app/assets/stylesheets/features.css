@@ -616,9 +616,10 @@ details.mk-share-today:not([open]) > summary.kv,details.mk-share-line:not([open]
 .recap-share h2{margin-top:0}
 .recap-share .chips{margin:0 0 var(--s-3)}
 
-/* ---------- Visa sign-in button ---------- */
+/* ---------- Muchiround ID sign-in button (class names keep the old word) ---------- */
 .visa-btn{display:flex;align-items:center;justify-content:center;gap:var(--s-2)}
 .visa-sign-in{margin-top:var(--s-3)}
+.auth .visa-about{margin:var(--s-1) 0 0}
 
 /* ---------- Settings: grouped rows, a page per group, two panes from 1100 px ----------
    settings/show renders the index (.set-index) and one page (.set-pane).

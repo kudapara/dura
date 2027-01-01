@@ -1,4 +1,4 @@
-# Sign in with Muchiround Visa (Logto, OIDC authorization-code flow + PKCE).
+# Sign in with Muchiround ID (Logto, OIDC authorization-code flow + PKCE).
 # Dual-run: password, magic link, invitations and API/CLI tokens still work.
 #
 #   POST   /auth/visa           start: off to Visa (signed-out)
@@ -18,7 +18,7 @@
 # Dura account exactly as it was.
 class VisaAuthController < ApplicationController
   PENDING_TTL = 30.minutes
-  EXPIRED = "That took too long. Start again with Muchiround Visa.".freeze
+  EXPIRED = "That took too long. Start again with Muchiround ID.".freeze
 
   allow_unauthenticated_access only: %i[start callback destroy confirm accept_link decline_link welcome accept_welcome decline_welcome]
   skip_household
@@ -50,7 +50,7 @@ class VisaAuthController < ApplicationController
     redirect_to(link_user_id && authenticated? ? account_path : new_session_path, alert: e.message)
   rescue StandardError => e
     Rails.logger.warn("Visa callback failed: #{e.class}: #{e.message.truncate(200)}")
-    redirect_to new_session_path, alert: "We couldn't sign you in with Visa. Please try again."
+    redirect_to new_session_path, alert: "We couldn't sign you in with Muchiround ID. Please try again."
   end
 
   # The link notice for an existing Dura account (verified-email match, or Settings).
@@ -58,7 +58,7 @@ class VisaAuthController < ApplicationController
     @link = pending(:visa_link) or return redirect_to(new_session_path, alert: EXPIRED)
     @user = User.find_by(id: @link["user_id"]) or return redirect_to(new_session_path)
     if @link["mode"] == "settings" && (!authenticated? || Current.user != @user)
-      redirect_to new_session_path, alert: "Sign in to Dura first, then link your Visa."
+      redirect_to new_session_path, alert: "Sign in to Dura first, then link your Muchiround ID."
     end
   end
 
@@ -97,7 +97,7 @@ class VisaAuthController < ApplicationController
 
   def decline_welcome
     session.delete(:visa_pending)
-    redirect_to new_session_path, notice: "Not linked. Nothing from Visa was kept."
+    redirect_to new_session_path, notice: "Not linked. Nothing from Muchiround ID was kept."
   end
 
   def destroy
@@ -130,14 +130,14 @@ class VisaAuthController < ApplicationController
 
     def finish_link(link_user_id, claims, household_id)
       user = Current.user if authenticated?
-      return redirect_to(new_session_path, alert: "Sign in to Dura first, then link your Visa.") unless user&.id == link_user_id
+      return redirect_to(new_session_path, alert: "Sign in to Dura first, then link your Muchiround ID.") unless user&.id == link_user_id
 
       session[:household_id] = household_id if household_id
       sub = claims.with_indifferent_access[:sub].to_s.strip
       if (reason = Visa::Link.refusal(user, sub))
         return redirect_to(account_path, alert: reason)
       end
-      return redirect_to(account_path, notice: "This Visa is already linked.") if user.visa_sub == sub
+      return redirect_to(account_path, notice: "This Muchiround ID is already linked.") if user.visa_sub == sub
 
       session[:visa_link] = { "mode" => "settings", "sub" => sub, "user_id" => user.id, "at" => Time.current.to_i }
       redirect_to visa_confirm_path
@@ -146,10 +146,10 @@ class VisaAuthController < ApplicationController
     # Settings: only the Dura session that asked can accept.
     def accept_settings_link(link)
       user = Current.user if authenticated?
-      return redirect_to(new_session_path, alert: "Sign in to Dura first, then link your Visa.") unless user&.id == link["user_id"]
+      return redirect_to(new_session_path, alert: "Sign in to Dura first, then link your Muchiround ID.") unless user&.id == link["user_id"]
 
       Visa::Link.call(user: user, sub: link["sub"])
-      redirect_to account_path, notice: "Your Visa is linked. Next time, sign in with Muchiround Visa."
+      redirect_to account_path, notice: "Your Muchiround ID is linked. Next time, sign in with Muchiround ID."
     end
 
     # They proved the email to Visa and pressed "Link my account": link, then sign in.
@@ -157,7 +157,7 @@ class VisaAuthController < ApplicationController
       user = User.find_by(id: link["user_id"]) or return redirect_to(new_session_path, alert: EXPIRED)
       Visa::Link.confirm_email(user: user, sub: link["sub"], email: link["email"])
       sign_in_with_visa(user)
-      redirect_to link["return_to"] || root_path, notice: "Your Dura account is now linked to your Visa."
+      redirect_to link["return_to"] || root_path, notice: "Your Dura account is now linked to your Muchiround ID."
     end
 
     def sign_in_with_visa(user)
@@ -181,7 +181,7 @@ class VisaAuthController < ApplicationController
     end
 
     def require_visa
-      redirect_to new_session_path, alert: "Visa sign-in isn't switched on yet." unless Visa.configured?
+      redirect_to new_session_path, alert: "Muchiround ID sign-in isn't switched on yet." unless Visa.configured?
     end
 
     def visa

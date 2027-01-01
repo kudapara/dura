@@ -22,8 +22,8 @@ class BrandedEmailsTest < ActionMailer::TestCase
     mail = VisaMailer.linked(@user)
     assert_branded mail
     assert_equal [ @user.email_address ], mail.to
-    assert_includes html_of(mail), "your Visa is linked"
-    assert_includes mail.text_part.decoded, "Continue with Muchiround Visa"
+    assert_includes html_of(mail), "your Muchiround ID is linked"
+    assert_includes mail.text_part.decoded, "Continue with Muchiround ID"
   end
 
   test "Visa linked email is not sent to a placeholder address" do

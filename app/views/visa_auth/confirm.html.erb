@@ -1,11 +1,11 @@
-<% content_for :title, "Link Muchiround Visa" %>
+<% content_for :title, "Link Muchiround ID" %>
 <div class="wrap auth" id="visa-confirm">
   <%= link_to root_path, class: "brand", aria: { label: "Dura home" } do %><%= brand_logo %><% end %>
   <p class="hint"><%= @link["mode"] == "settings" ? "One account for every Muchiround app" : "We found your Dura account, #{@user.display_name}" %></p>
-  <h1 class="visa-title">Link your Visa to this Dura account</h1>
+  <h1 class="visa-title">Link your Muchiround ID to this Dura account</h1>
   <div class="panel-card">
     <div class="link-pair" aria-label="What gets linked">
-      <span class="link-side"><span class="eyebrow">Muchiround Visa</span><b><%= @link["email"].presence || "Your Visa" %></b></span>
+      <span class="link-side"><span class="eyebrow">Muchiround ID</span><b><%= @link["email"].presence || "Your Muchiround ID" %></b></span>
       <span class="link-arrow" aria-hidden="true"><%= icon "arrows-left-right" %></span>
       <span class="link-side"><span class="eyebrow">Dura</span><b><%= @user.email_address %></b></span>
     </div>

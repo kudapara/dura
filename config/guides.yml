@@ -116,12 +116,13 @@
   published: 2026-10-14
   faq: []
 - slug: sign-in-with-muchiround-visa
-  title: Sign in with Muchiround Visa
-  seo_title: Sign in with Muchiround Visa | Dura
-  description: 'Sign in to Dura with your Muchiround Visa, or link it to the account you already have from Settings. Email, password and magic link sign-in still work.'
+  title: Sign in with Muchiround ID
+  seo_title: Sign in with Muchiround ID | Dura
+  description: 'Sign in to Dura with your Muchiround ID, or link it to the account you already have from Settings. Email, password and magic link sign-in still work.'
   category: Releases
-  summary: 'Continue with Muchiround Visa on the sign-in screen, and Link your Visa in Settings.'
+  summary: 'Continue with Muchiround ID on the sign-in screen, and Link your Muchiround ID in Settings.'
   published: 2026-10-18
+  updated: 2027-01-01
   faq: []
 - slug: weekly-email-and-weekly-check-in
   title: The weekly email and weekly check-in

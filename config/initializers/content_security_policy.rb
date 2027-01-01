@@ -11,9 +11,9 @@ Rails.application.configure do
     policy.media_src   :self
     policy.frame_ancestors :none
     policy.base_uri :self
-    # Visa sign-in/out are form POSTs that redirect to the Visa host; browsers
+    # Muchiround ID sign-in/out are form POSTs that redirect to the Muchiround ID host; browsers
     # check form-action on that redirect too.
-    policy.form_action :self, *([ ENV.fetch("VISA_URL", "https://visa.muchiround.com") ] if ENV["VISA_CLIENT_ID"].present?)
+    policy.form_action :self, *([ ENV.fetch("VISA_URL", "https://id.muchiround.com") ] if ENV["VISA_CLIENT_ID"].present?)
     policy.worker_src :self
     policy.manifest_src :self
   end

@@ -1,5 +1,5 @@
 module Visa
-  # Attaches a Visa account to a Dura account. Only called after the person
+  # Attaches a Muchiround ID to a Dura account. Only called after the person
   # pressed "Link my account" on the link notice (Legal L2). attach! is the
   # only code that writes users.visa_sub, so every link records the notice
   # version they agreed to and when.
@@ -11,10 +11,10 @@ module Visa
   #   Link.sign_up(sub:, email:, first_name:)  someone new: a Dura account linked
   #                                            from the start
   module Link
-    TAKEN = "That Visa is already linked to another Dura account.".freeze
-    LINKED_ELSEWHERE = "Your Dura account is already linked to a different Visa.".freeze
+    TAKEN = "That Muchiround ID is already linked to another Dura account.".freeze
+    LINKED_ELSEWHERE = "Your Dura account is already linked to a different Muchiround ID.".freeze
     EMAIL_TAKEN = "A Dura account with this email already exists. " \
-      "Sign in with your email, then link your Visa from Settings.".freeze
+      "Sign in with your email, then link your Muchiround ID from Settings.".freeze
 
     module_function
 
@@ -50,9 +50,9 @@ module Visa
       raise Refused, EMAIL_TAKEN
     end
 
-    # Why this signed-in user can't link this Visa, or nil if they can.
+    # Why this signed-in user can't link this Muchiround ID, or nil if they can.
     def refusal(user, sub)
-      return "Visa didn't say who you are. Please try again." if sub.blank?
+      return "Muchiround ID didn't say who you are. Please try again." if sub.blank?
       return if user.visa_sub == sub
       return LINKED_ELSEWHERE if user.visa_sub.present?
       TAKEN if User.where(visa_sub: sub).where.not(id: user.id).exists?
