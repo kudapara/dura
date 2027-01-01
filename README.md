@@ -186,17 +186,19 @@ Dockerfile, Postgres 16 `dura-db`, Garage S3 `dura-s3`, Stalwart for mail.
   origin.
 - Mail: `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`
   (or `smtp:` in credentials), `MAILER_FROM`, `APP_HOST`.
-- Sign in with Muchiround Visa (Logto): `VISA_CLIENT_ID`, `VISA_CLIENT_SECRET`,
-  optional `VISA_URL` (default `https://visa.muchiround.com`) and
-  `VISA_REDIRECT_URI` (default `<origin>/auth/visa/callback`). Unset = the Visa
+- Sign in with Muchiround ID (Logto; called Muchiround Visa until 2027-01-01,
+  so the setting, route and column names keep `visa`): `VISA_CLIENT_ID`, `VISA_CLIENT_SECRET`,
+  optional `VISA_URL` (default `https://id.muchiround.com`) and
+  `VISA_REDIRECT_URI` (default `<origin>/auth/visa/callback`). Unset = the Muchiround ID
   buttons stay hidden and email sign-in is the only way in. Register
   `<origin>/auth/visa/callback` as the redirect URI and `<origin>/session/new`
-  as the post-sign-out URI on the Visa app. Users are linked on `visa_sub`;
-  email is a link offer only when Visa says it is verified. Nothing links
+  as the post-sign-out URI on the Muchiround ID app. Users are linked on `visa_sub`;
+  email is a link offer only when Muchiround ID says it is verified. Nothing links
   without the link notice (`/auth/visa/confirm`, `/auth/visa/welcome` for new
   people); "Link my account" stores `visa_linked_at` and
   `visa_link_notice_version` (`Visa::LINK_NOTICE_VERSION`). Scopes are exactly
-  `openid profile email`.
+  `openid profile email`. The Logto discovery and key cache is scoped to
+  `<client id>@<VISA_URL host>`, so a change of address starts with a clean cache.
 - `users.disabled_at` switches an account off (web sign-in of every kind and
   API tokens).
 - `RAILS_MASTER_KEY` unlocks credentials, including the Active Record

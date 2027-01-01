@@ -12,7 +12,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
       post visa_sign_in_path
       assert_redirected_to new_session_path
-      assert_equal "Visa sign-in isn't switched on yet.", flash[:alert]
+      assert_equal "Muchiround ID sign-in isn't switched on yet.", flash[:alert]
 
       sign_in_as owner_of(create_household)
       get account_path
@@ -23,7 +23,8 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
   test "Visa is the primary sign-in button when configured; email sign-in stays" do
     with_visa do
       get new_session_path
-      assert_select "form.visa-sign-in[action='#{visa_sign_in_path}'] button.btn.pri", text: /Continue with Muchiround Visa/
+      assert_select "form.visa-sign-in[action='#{visa_sign_in_path}'] button.btn.pri", text: /Continue with Muchiround ID/
+      assert_select "a.visa-about[href='https://id.muchiround.com'][target=_blank][rel=noopener]", text: "What is Muchiround ID?"
       assert_select "form[action='#{session_path}'] button[type=submit].btn.pri", 0
       assert_select "form[action='#{session_path}'] button[type=submit]", text: "Sign in with email"
       assert_select "a#use-magic-link"
@@ -63,9 +64,9 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
       follow_redirect!
       assert_response :success
-      assert_select "h1", text: "Link your Visa to this Dura account"
+      assert_select "h1", text: "Link your Muchiround ID to this Dura account"
       assert_select ".visa-notice li", text: /household budgets and entries\) stays in Dura/
-      assert_select "#visa-operators", text: /Dura is run by #{Visa::DURA_OPERATOR}\. Muchiround Visa is run by #{Visa::VISA_OPERATOR}\./
+      assert_select "#visa-operators", text: /Dura is run by #{Visa::DURA_OPERATOR}\. Muchiround ID is run by #{Visa::VISA_OPERATOR}\./
       assert_select "form[action='#{visa_confirm_path}'] button", text: "Link my account"
       assert_select "form[action='#{visa_confirm_path}'] input[name=_method][value=delete]"
 
@@ -205,9 +206,9 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
       follow_redirect!
       assert_response :success
-      assert_select ".hint", text: /signed in to Muchiround Visa as Tendai/
+      assert_select ".hint", text: /signed in to Muchiround ID as Tendai/
       assert_select ".visa-notice li", text: /household budgets and entries\) stays in Dura/
-      assert_select "#visa-operators", text: /Muchiround Visa is run by #{Visa::VISA_OPERATOR}/
+      assert_select "#visa-operators", text: /Muchiround ID is run by #{Visa::VISA_OPERATOR}/
       assert_select "form[action='#{visa_welcome_path}'] button", text: "Link my account"
 
       freeze_time do
@@ -356,7 +357,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
         visa_round_trip(sub: "sub-x", email: "x@example.test", email_verified: true)
       end
       assert_redirected_to new_session_path
-      assert_equal "We couldn't sign you in with Visa. Please try again.", flash[:alert]
+      assert_equal "We couldn't sign you in with Muchiround ID. Please try again.", flash[:alert]
       assert_nil signed_in_user
     end
   end
@@ -394,7 +395,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
 
       follow_redirect!
       assert_select "#visa-link", 0
-      assert_select "#visa-status", text: /Linked to Muchiround Visa/
+      assert_select "#visa-status", text: /Linked to Muchiround ID/
     end
   end
 
@@ -454,7 +455,7 @@ class VisaAuthTest < ActionDispatch::IntegrationTest
     with_visa do
       visa_round_trip({ sub: "sub-taken" }, start: visa_link_path)
       assert_redirected_to account_path
-      assert_equal "That Visa is already linked to another Dura account.", flash[:alert]
+      assert_equal "That Muchiround ID is already linked to another Dura account.", flash[:alert]
       assert_nil user.reload.visa_sub
     end
   end

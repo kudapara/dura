@@ -1,5 +1,5 @@
 module Visa
-  # Decides what verified Visa ID-token claims mean for Dura (PRD: Visa owns
+  # Decides what verified Muchiround ID token claims mean for Dura (PRD: Visa owns
   # identity, Dura owns households). It never writes (Legal L2: no silent link):
   #
   #   1. A user already linked to this Visa (visa_sub)          -> :signed_in
@@ -15,9 +15,9 @@ module Visa
   class Resolve
     Result = Data.define(:outcome, :user, :sub, :email, :first_name)
 
-    UNMATCHED = "That Visa doesn't match a Dura account we can link safely. " \
-      "Sign in with your email, then link your Visa from Settings.".freeze
-    LINKED_ELSEWHERE = "The Dura account for this email is linked to a different Visa.".freeze
+    UNMATCHED = "That Muchiround ID doesn't match a Dura account we can link safely. " \
+      "Sign in with your email, then link your Muchiround ID from Settings.".freeze
+    LINKED_ELSEWHERE = "The Dura account for this email is linked to a different Muchiround ID.".freeze
     DISABLED = "This Dura account is switched off. Contact support if you think that's a mistake.".freeze
 
     def self.call(claims) = new(claims).call
@@ -28,7 +28,7 @@ module Visa
     end
 
     def call
-      raise Refused, "Visa didn't say who you are. Please try again." if @sub.blank?
+      raise Refused, "Muchiround ID didn't say who you are. Please try again." if @sub.blank?
 
       if (user = User.find_by(visa_sub: @sub))
         return result(:signed_in, user)

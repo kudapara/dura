@@ -3,7 +3,7 @@ Rails.application.routes.draw do
   resource :registration, only: %i[new create]
   resources :passwords, param: :token, only: %i[new create edit update]
   resource :magic_link, only: %i[create show]
-  # Muchiround Visa (shared Muchiround account, Logto OIDC). See VisaAuthController.
+  # Muchiround ID, formerly Muchiround Visa (shared Muchiround account, Logto OIDC). The paths are registered redirect addresses and stay. See VisaAuthController.
   post "auth/visa" => "visa_auth#start", as: :visa_sign_in
   post "auth/visa/link" => "visa_auth#link", as: :visa_link
   get "auth/visa/callback" => "visa_auth#callback", as: :visa_callback

@@ -171,6 +171,8 @@ class User < ApplicationRecord
 
   # Visa users without a verified email get an address nobody can receive
   # mail at, so an unverified email is never stored against an account.
+  # Kept on purpose after the rename to Muchiround ID: these addresses are stored
+  # against real accounts, and changing the domain would detach people from them.
   VISA_PLACEHOLDER_DOMAIN = "users.visa.muchiround.invalid".freeze
 
   def self.visa_placeholder_email(sub)

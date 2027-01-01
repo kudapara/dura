@@ -47,7 +47,7 @@ gem "ruby_llm"
 # Auth throttling
 gem "rack-attack"
 
-# Sign in with Muchiround Visa (Logto OIDC)
+# Sign in with Muchiround ID (Logto OIDC)
 gem "logto", "~> 0.2.0", require: "logto/client"
 
 # Private S3-compatible receipt storage in production
