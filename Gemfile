@@ -79,4 +79,4 @@ group :test do
   gem "cuprite"
 end
 
-gem "csv", "~> 3.3"
+gem "csv", "~> 3.4"
